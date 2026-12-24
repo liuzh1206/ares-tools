@@ -332,7 +332,10 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         "--kpoints",
         required=True,
         metavar="FILE",
-        help="k-point fragment file containing exactly one [KPTS] section",
+        help=(
+            "k-point fragment file containing exactly one [KPTS] section; "
+            "modes: gamma, automatic, spacing, reduced, explicit, line"
+        ),
     )
     init_parser.add_argument(
         "--species",

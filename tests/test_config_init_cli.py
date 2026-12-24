@@ -322,6 +322,34 @@ def test_config_init_requires_task_and_kpoints(tmp_path, capsys):
     assert "--kpoints" in captured.err
 
 
+def test_config_init_missing_kpoints_file_lists_modes(tmp_path, monkeypatch, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+                "--kpoints",
+                "g",
+            ]
+        )
+        == EXIT_IO
+    )
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "valid k-point modes:" in captured.err
+    for mode in ("gamma", "automatic", "spacing", "reduced", "explicit", "line"):
+        assert mode in captured.err
+    assert "arestools kpoints generate" in captured.err
+
+
 def test_config_init_refuses_to_overwrite_structure(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     before = structure.read_bytes()

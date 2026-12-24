@@ -40,6 +40,7 @@
   （vc-relax）、`[KPTS]`、`[OUT]`。
 - 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7。
 - `--kpoints FILE` 必填；读取一个 `[KPTS]` 片段并写入生成配置，不提供 Gamma 或其他默认 k 点。
+  文件不存在或不可读时，错误提示列出可用 k 点模式和 `kpoints generate` 生成示例。
 - 所有任务写 `[ELEC]`：`CONV = 1.0e-6`、`MAXSCF = 100`、`BETA = 0.7`。
 - `relax`/`vc-relax` 写 `[ION]`：`IONDYN = bfgs`、`NSTEP = 50`、`ETOTTHR = 1.0e-4`、
   `FTHR = 1.0e-3`；`vc-relax` 另写 `[LATT]`：`CELLDYN = bfgs`、`PRESS = 0.0`、

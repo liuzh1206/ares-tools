@@ -2714,6 +2714,17 @@ def _load_fragment(
     scope: str,
     option: str,
 ) -> dict[str, Any]:
+    source = Path(path)
+    if scope == "kpoints" and not source.is_file():
+        modes = ", ".join(word for _code, word in vocabulary.ENUM_TABLES["kpoints.mode"])
+        raise FileIOError(
+            f"cannot read k-points fragment {source}",
+            hint=(
+                "provide a [KPTS] TOML file, or generate one with "
+                f"`arestools kpoints generate --mode <mode> -o kpoints.toml`; "
+                f"valid k-point modes: {modes}"
+            ),
+        )
     document = load(path)
     upper = vocabulary.uppercase_name("", scope)
     if set(document) != {scope}:
