@@ -57,6 +57,25 @@ def test_valid_minimal_config_without_optional_sections(tmp_path):
     assert report.errors == ()
 
 
+def test_lowercase_names_and_enum_words_are_accepted(tmp_path):
+    report = _check(
+        tmp_path,
+        {
+            "control": {"calculation": "scf", "structure": "POSCAR"},
+            "species": [{"label": "Si", "pseudo": "Si.UPF"}],
+            "system": {
+                "ecutwfc": 10.0,
+                "ecutrho": 40.0,
+                "vdw_correction": "none",
+            },
+            "kpoints": {"mode": "gamma"},
+        },
+    )
+
+    assert report.ok
+    assert report.errors == ()
+
+
 def test_unknown_field_is_a_warning(tmp_path):
     document = _document()
     document["control"]["future_option"] = 1  # type: ignore[index]

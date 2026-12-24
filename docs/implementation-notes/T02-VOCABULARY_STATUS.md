@@ -29,14 +29,16 @@
   3 个数组枚举键；一次性对照 ARES 输入规范核对名称表与枚举表，结果均一致。
 - 实现 `normalize_document`、`emit_document`、`canonical_name`、`uppercase_name`、
   `enum_code`、`enum_word`、`unknown_fields` 和只读数据常量。
-- 解析接受大写官方名称与规范小写名称、数字枚举、`true`/`false`/`1`/`0` 布尔值；生成一律
-  大写名称、数字枚举和 `true`/`false`。
+- 解析接受大写官方名称与规范小写名称、ARES 枚举词或数字、`true`/`false`/`1`/`0` 布尔值；
+  生成一律大写名称、数字枚举和 `true`/`false`。
 - 7 个已知历史拼写明确报输入错误；未知字段保留并由 `unknown_fields` 报告。
 - 实现 `input_dft` 内置/libxc 编号空间、`xc_backend`/`libxc` 冲突检查、`VDW` 值相关分支、
   数组枚举和数组表作用域。
 - R1 提交：`99e621b feat(vocabulary): implement ARES input vocabulary`。
-- 测试：`tests/test_vocabulary.py` 全部通过，全量 `78 passed`；`ruff check` 和
-  `ruff format --check` 通过。
+- 测试：`tests/test_vocabulary.py` 全部通过；后续枚举词输入补强后 `45 passed`，全量
+  `638 passed`；`ruff check` 和 `ruff format --check` 通过。
+- 后续补强（2026-12-24）：按用户要求，词表解析改为接受 ARES 枚举词与数字，生成仍固定为大写
+  名称和数字枚举；新增枚举词/数组枚举往返测试。
 
 ## 开放问题
 

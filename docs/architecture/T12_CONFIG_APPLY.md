@@ -41,7 +41,7 @@ arestools config apply --target TARGET --fragment FRAGMENT
   table 改写成普通 table。
 - 片段至少包含一个 section，不能是空文件或只有注释。
 - 已知 section/key 的名字使用 ARES 大写名称，枚举写数字，布尔写 `true`/`false`；输入接受
-  大写或规范小写名称、数字枚举、`true`/`false`/`1`/`0`。
+  大写或规范小写名称、枚举词或数字、`true`/`false`/`1`/`0`。
 - 已知 section 内的未知字段原样保留并输出 warning；未知的简单顶层 section 保持其原始
   名称并输出 warning，无词表映射时不改名。
 - 片段自身的注释不要求保留；目标文件中未触及的文本必须保留。

@@ -7,8 +7,8 @@
 
 ## 1. 架构目标
 
-1. 输入侧支持 ARES TOML 的大写官方写法与规范小写写法，但枚举值一律使用数字；内部转换为
-   规范模型；生成时一律输出大写块名/键名和数字枚举。
+1. 输入侧支持 ARES TOML 的大写官方写法与规范小写写法，枚举值接受 ARES 枚举词或数字；内部
+   转换为规范模型；生成时一律输出大写块名/键名和数字枚举。
 2. 输出侧只消费 ARES 的报告和文档化数据文件，不猜文件名、不解析 `.log` 获取科学数据。
 3. 解析、导出和绘图彼此分离：解析器产出带版本和单位的类型化数据，导出只改变表示形式，
    绘图只消费已解析数据。
@@ -22,7 +22,7 @@
 | --- | --- |
 | A-01 | 包是纯 Python 库加 `arestools` 命令行；CLI 只做参数解析、交互和退出码映射，不承载业务逻辑。 |
 | A-02 | ARES TOML 的读写规则由单一词表模块 `ares/vocabulary.py` 承担；词表按 ARES 输入规范独立维护，不散落在各模块。 |
-| A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，但枚举值只接受永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
+| A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，枚举值接受 ARES 枚举词或永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
 | A-05 | `config derive` 默认逐项复制源配置字段；自包含目标任务允许显式覆盖结构、赝势映射、XC、nspin、cutoff 和 FFT grid，固定势目标保持既有 SCF 来源与源态参数匹配。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
 | A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1），产物路径以报告 `artifacts` 列表和配置解析结果为准。 |
@@ -71,7 +71,7 @@
 `core.schemas` 与 `ares.vocabulary` 的边界：
 
 - `vocabulary` 管 ARES **输入**的名字和值：大写与规范小写名称、表作用域、枚举永久编号和
-  布尔键；解析接受两种规范名称写法，枚举只接受数字。
+  布尔键；解析接受两种规范名称写法和枚举词/数字。
 - `schemas` 管 ARES **输出**的数据契约：报告和 `.bands.dat`/`.eigen.dat`/`.dos.dat`/
   `.pdos.dat`/`.optics.dat` 的 schema、列、单位和导出格式。
 
@@ -86,7 +86,7 @@
 | `core/fs.py` | 路径解析、原子写入、备份、stdout/文件输出 | 安全的写入和替换辅助 |
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
 | `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
-| `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；数字枚举转内部值；输出大写名称和数字 |
+| `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_config`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path)`、`parse_structure(text) -> Structure`；只读、不修改结构，保留运动标志 |
@@ -114,7 +114,7 @@
 ### 5.1 上游和覆盖
 
 `ares/vocabulary.py` 的词表按 ARES 输入规范独立维护，不包含 ARES 源码。大写法是 ARES 官方
-推荐写法，小写规范写法也支持解析；枚举值一律使用数字。词表包含：
+推荐写法，小写规范写法也支持解析；枚举值接受 ARES 枚举词或数字。词表包含：
 
 - 大写块名/键名及作用域；每个名称在每个作用域内唯一。
 - 枚举永久编号及每个枚举键的数字代码。
@@ -133,13 +133,13 @@ ARES 新增键或枚举变体时只能追加名称和编号，不能重排既有
    路径、标签、前缀等字符串值保持原样。
 2. 块名和键名接受 ARES 大写名称或对应的规范小写名称；嵌套表同理。其他拼写明确报错。
    同一表内同一字段同时出现大小写两种写法时报冲突。
-3. 枚举键的值只接受 ARES 永久数字编号；数组枚举（如 `OUTPUT.RHO_FORMATS`）逐元素处理。
-   越界编号报错并列出该键合法的 `编号=名称`；枚举文字写法报错。
+3. 枚举键的值接受 ARES 枚举词或永久数字编号；数组枚举（如 `OUTPUT.RHO_FORMATS`）逐元素
+   处理。未知枚举词、越界编号报错并列出该键合法的 `编号=名称`。
 4. 布尔键接受 `true`/`false` 或 `1`/`0`，生成写 `true`/`false`；路径、标签、前缀等字符串
    保持 TOML 字符串。
 5. `input_dft` 是特殊选择器：接受数字内置/libxc 编号、libxc 数字对，或没有数字编码的名称
    （如 `"lda"`）；内置与 libxc 编号空间不混用。`xc_backend` 使用数字枚举。
-6. 未知字段不静默丢弃，保留并报告；枚举文字写法、大小写冲突和其他不支持的输入写法按输入
+6. 未知字段不静默丢弃，保留并报告；未知枚举词、大小写冲突和其他不支持的输入写法按输入
    错误处理。
 
 读取在内部产生规范小写名和规范枚举值，仅用于分析和派生；写出时仍按 5.3 节使用大写名称和
@@ -174,13 +174,13 @@ KSHIFT = [0, 0, 0]
 
 - 块名和键名使用 ARES 大写名称；嵌套表逐层写大写名称，例如 `[CTRL.STATS]`。
 - 枚举键写永久数字，例如 `CALC = 0`、`POTSRC = 2`、`KMODE = 4`、`OCC = 1`、`SMEAR = 0`、
-  `VDW = 0`；不写 `"scf"`、`"file"`、`"automatic"` 等词。
+  `VDW = 0`；输入同时接受 `"scf"`、`"file"`、`"automatic"` 等 ARES 枚举词。
 - `input_dft` 按 5.2 节写数字形式或 ARES 定义的词形；`xc_backend` 这类枚举写编号
   （`XCBACK = 0`/`1`）。
 - 布尔值写 `true`/`false`；路径、物种标签、前缀写 TOML 字符串；数组写 ARES 要求的 TOML 数组。
 - 不写出小写规范名或其他输入写法；不写 `LIBXC` 和 `XCBACK` 两套重复键。
-- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV]`/`[SYMMET]`、`[KPTS]`、
-  `[OUT]` 等设计需要的顺序，
+- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV]`/`[SYMMET]`、`[ELEC]`、
+  可选 `[ION]`/`[LATT]`、`[KPTS]`、`[OUT]` 等设计需要的顺序，
   其余已存在节保持原顺序，保证 diff 稳定。
 
 `config apply` 面对用户已有文件时：
@@ -194,7 +194,7 @@ KSHIFT = [0, 0, 0]
 
 ### 5.4 校验边界
 
-`config check` 使用同一词表检查语法、名称作用域、同表大小写冲突、枚举编号、布尔值、不支持
+`config check` 使用同一词表检查语法、名称作用域、同表大小写冲突、枚举词/编号、布尔值、不支持
 的输入写法、类型、必需 section/key 和生成器内部一致性。它不是 ARES 的完整科学校验：不改写
 用户未明确要求修改的字段，不判断赝势、截断、网格或源态兼容性，也不运行 ARES。
 
@@ -212,9 +212,10 @@ KSHIFT = [0, 0, 0]
 - `[[SPEC]]`：每个 `--species LABEL:PSEUDO` 一项，`LABEL`/`PSEUDO`。
 - `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN`、`ECUT`、`ERHO`、`NR1`/`NR2`/`NR3` 等，
   其余由 ARES 默认。
+- `[ELEC]`：写基础 `CONV`、`MAXSCF`、`BETA`。
+- `[ION]`/`[LATT]`：`relax`/`vc-relax` 写基础优化器、步数和收敛阈值；`vc-relax` 写晶胞参数。
 - `[KPTS]`：默认 `KMODE = 0`（Gamma；ARES 的最小 k 点语义）。
-- `[OUT]`：为空节，由 ARES 的任务输出策略决定默认产物；只有显式未来选项才增加开关。
-- `relax`/`vc-relax` 不凭空写入优化器或收敛阈值，使用 ARES 的任务默认值。
+- `[OUT]`：写任务相关的 `SAVEWFC`/`SAVERHO`/`SAVEEIG` 及 relax 的 `TRAJ` 基础控制。
 - `md` 当前被 ARES 拒绝；生成最小模板时必须给出可见警告，不能宣称可直接运行。
 - 固定势任务（nscf/bands/dos/pdos/optics）不在本命令生成；见 6.2 节。
 
@@ -225,7 +226,7 @@ KSHIFT = [0, 0, 0]
 
 `config derive` 从现有 ARES 输入生成目标任务，目标覆盖 `scf`/`relax`/`vc-relax`/`md` 和
 `nscf`/`bands`/`dos`/`pdos`/`optics`（Wannier/PAO 除外）。读取源配置时接受 5.1 的大写或
-规范小写名称和数字枚举，内部保存规范名；写出时统一转换为大写名称/数字枚举。默认逐项复制
+规范小写名称和枚举词/数字，内部保存规范名；写出时统一转换为大写名称/数字枚举。默认逐项复制
 源配置，只改任务字段和显式覆盖项。
 
 `--from` 省略时依次查找当前目录 `scf.toml`、`ares.toml`；输出默认 `<task>.toml`，覆盖需

@@ -26,7 +26,7 @@
 - 当前版本 `0.1.0` 是骨架版本；功能里程碑版本仍由后续发布任务决定；本任务不改版本号。
 - 支持的 Python：3.11/3.12/3.13；运行依赖：numpy、toml、ASE、matplotlib。
 - ARES 输入/输出兼容范围：
-  - TOML：接受大写和规范小写名称，枚举写数字；生成使用大写名称和数字枚举；
+  - TOML：接受大写和规范小写名称、枚举词或数字；生成使用大写名称和数字枚举；
   - 报告：`<prefix>.json` schema 1；
   - eigen：schema 1；bands：schema 1/2；DOS/PDOS：schema 1；
   - optics：T07 用户跳过，当前不提供解析/导出兼容承诺。

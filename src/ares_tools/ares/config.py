@@ -271,7 +271,7 @@ def build_init_config(
     spin_angle: Sequence[str] = (),
     input_dft: str | None = None,
     xc_backend: str | None = None,
-    vdw_correction: str = "none",
+    vdw_correction: str | None = None,
     hubbard: Sequence[str] = (),
     hubbard_atom: Sequence[str] = (),
     dftu_formulation: str | None = None,
@@ -333,20 +333,19 @@ def build_init_config(
 
     xc = _xc_system(input_dft, xc_backend)
     uses_hybrid = xc.get("input_dft") in vocabulary.INPUT_DFT_HYBRID
-    if vdw_correction not in INIT_VDW_RECIPES:
-        raise InputError(
-            f"unsupported vdW correction {vdw_correction!r}",
-            hint="supported recipes: " + ", ".join(INIT_VDW_RECIPES),
-        )
-    vdw_code = vocabulary.vdw_recipe_code(vdw_correction)
-
     system: dict[str, Any] = {}
     if nspin is not None:
         system["nspin"] = nspin
     if lspinorb:
         system["lspinorb"] = True
     system.update(xc)
-    system["vdw_correction"] = vdw_code
+    if vdw_correction not in (None, "none"):
+        if vdw_correction not in INIT_VDW_RECIPES:
+            raise InputError(
+                f"unsupported vdW correction {vdw_correction!r}",
+                hint="supported recipes: " + ", ".join(INIT_VDW_RECIPES),
+            )
+        system["vdw_correction"] = vocabulary.vdw_recipe_code(vdw_correction)
     if ecut is not None:
         system["ecutwfc"] = _nonnegative_finite(ecut, "--ecut")
     if erho is not None:
@@ -378,6 +377,48 @@ def build_init_config(
         v_pairs=v_pairs,
         config_dir=config_dir,
     )
+    electrons: dict[str, Any] = {
+        "conv_thr": 1.0e-6,
+        "electron_maxstep": 100,
+        "mixing_beta": 0.7,
+    }
+    ions: dict[str, Any] | None = None
+    cell: dict[str, Any] | None = None
+    output: dict[str, Any]
+    if task in ("relax", "vc-relax"):
+        ions = {
+            "ion_dynamics": "bfgs",
+            "nstep": 50,
+            "etot_conv_thr": 1.0e-4,
+            "force_conv_thr": 1.0e-3,
+        }
+        output = {
+            "save_wfc": False,
+            "save_rho": False,
+            "save_eigen": True,
+            "write_traj": True,
+        }
+    elif task == "md":
+        output = {
+            "save_wfc": False,
+            "save_rho": False,
+            "save_eigen": False,
+            "write_traj": False,
+        }
+    else:
+        output = {
+            "save_wfc": True,
+            "save_rho": True,
+            "save_eigen": True,
+        }
+    if task == "vc-relax":
+        cell = {
+            "cell_dynamics": "bfgs",
+            "press": 0.0,
+            "cell_conv_thr": 0.5,
+            "cell_dofree": "all",
+        }
+
     document: dict[str, Any] = {
         "control": {
             "calculation": task,
@@ -393,8 +434,13 @@ def build_init_config(
         document["advanced"] = advanced
     if uses_hybrid:
         document["symmetry"] = {"use_symmetry": False}
+    document["electrons"] = electrons
+    if ions is not None:
+        document["ions"] = ions
+    if cell is not None:
+        document["cell"] = cell
     document["kpoints"] = {"mode": "gamma"}
-    document["output"] = {}
+    document["output"] = output
     return vocabulary.emit_document(document)
 
 

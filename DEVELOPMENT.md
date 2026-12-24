@@ -79,7 +79,7 @@ Keep these boundaries:
   full scientific validation.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
-  Reading accepts uppercase or canonical lowercase names with numeric enum values and
+  Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and
   `true`/`false` or `1`/`0` booleans; generated TOML always writes uppercase names, numeric enum
   codes and `true`/`false`.
   Business modules never hardcode names or codes.

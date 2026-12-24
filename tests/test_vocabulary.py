@@ -126,6 +126,27 @@ def test_normalize_accepts_both_name_spellings_and_emit_uses_uppercase():
     }
 
 
+def test_normalize_accepts_enum_words_and_emit_uses_numeric_codes():
+    document = {
+        "CTRL": {"CALC": "relax"},
+        "KPTS": {"KMODE": "gamma"},
+        "OUT": {"RHOFMT": ["xsf", "aresbin"], "SAVEEIG": True},
+    }
+
+    normalized = vocabulary.normalize_document(document)
+
+    assert normalized == {
+        "control": {"calculation": "relax"},
+        "kpoints": {"mode": "gamma"},
+        "output": {"rho_formats": ["xsf", "aresbin"], "save_eigen": True},
+    }
+    assert vocabulary.emit_document(normalized) == {
+        "CTRL": {"CALC": 5},
+        "KPTS": {"KMODE": 0},
+        "OUT": {"RHOFMT": [0, 2], "SAVEEIG": True},
+    }
+
+
 @pytest.mark.parametrize(
     "document",
     [
@@ -169,8 +190,8 @@ def test_wrong_case_wrong_scope_and_historical_spellings_are_rejected():
     ("document", "fragment"),
     [
         ({"CTRL": {"CALC": 99}}, "0=scf"),
-        ({"CTRL": {"CALC": "scf"}}, "numeric code"),
-        ({"CTRL": {"CALC": [0]}}, "numeric code"),
+        ({"CTRL": {"CALC": "unknown"}}, "unknown enum value"),
+        ({"CTRL": {"CALC": [0]}}, "enum word or numeric code"),
         ({"OUT": {"RHOFMT": [0, 99]}}, "2=aresbin"),
         ({"OUT": {"RHOFMT": 0}}, "array"),
     ],

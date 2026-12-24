@@ -21,8 +21,9 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
 5. Derive ARES filenames, report fields, units and format versions from real ARES output and
    the ARES input/output specification. Never guess them or parse `.log` for scientific data.
 6. ARES TOML input accepts both the official uppercase block/key names and their canonical
-   lowercase names, but enum values are numeric only; booleans accept `true`/`false` or `1`/`0`.
-   Generated TOML always uses uppercase names, numeric enum codes and `true`/`false`.
+   lowercase names, and accepts enum values as ARES words or numeric codes; booleans accept
+   `true`/`false` or `1`/`0`. Generated TOML always uses uppercase names, numeric enum codes and
+   `true`/`false`.
 
 ## Local context
 

@@ -940,17 +940,15 @@ def _allowed_codes(path: str) -> str:
 def _normalize_enum(path: str, value: Any, field_path: str) -> str:
     by_word = _ENUM_CODE_BY_WORD[path]
     if isinstance(value, str):
-        code = by_word.get(value)
-        hint = _allowed_codes(path)
-        if code is not None:
-            hint = f"use numeric code {code} for {value!r}; {hint}"
+        if value in by_word:
+            return value
         raise InputError(
-            f"enum value at {field_path!r} must be a numeric code, got {value!r}",
-            hint=hint,
+            f"unknown enum value {value!r} at {field_path!r}",
+            hint=_allowed_codes(path),
         )
     if isinstance(value, bool) or not isinstance(value, int):
         raise InputError(
-            f"enum value at {field_path!r} must be a numeric code, got {value!r}",
+            f"enum value at {field_path!r} must be an enum word or numeric code, got {value!r}",
             hint=_allowed_codes(path),
         )
     word = _ENUM_WORD_BY_CODE[path].get(value)
@@ -965,7 +963,7 @@ def _normalize_enum(path: str, value: Any, field_path: str) -> str:
 def _normalize_enum_array(path: str, value: Any, field_path: str) -> list[str]:
     if not isinstance(value, list):
         raise InputError(
-            f"array enum at {field_path!r} must be an array of numeric codes",
+            f"array enum at {field_path!r} must be an array of enum words or numeric codes",
             hint=_allowed_codes(path),
         )
     return [

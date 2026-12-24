@@ -152,9 +152,9 @@ worktree is clean.
    it. Distinguish passed, failed, skipped, pending and blocked coverage. Tests must not require
    network access, an ARES executable or a DFT run.
 9. Generated ARES TOML must use uppercase block/key names and numeric enum codes. Reading also
-   accepts canonical lowercase names, but enum values are numeric only and booleans accept
-   `true`/`false` or `1`/`0`; tests must cover both spellings, conflict rejection and uppercase
-   output.
+   accepts canonical lowercase names and ARES enum words as well as numeric codes; booleans
+   accept `true`/`false` or `1`/`0`; tests must cover both names, enum words, numeric codes,
+   conflict rejection and uppercase numeric output.
 
 ## Verification
 

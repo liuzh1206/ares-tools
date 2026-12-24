@@ -29,10 +29,18 @@
 - 自旋：`--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`。
 - DFT+U/V：物种级和原子级 Hubbard、`--v-pairs`、`--dftu-formulation`、
   `--dftu-projector`。
-- vdW：未指定时默认 `VDWCORR = 0`（none）；可选 D3/D3M recipe；不支持 D2 的逐物种
-  C6/半径参数。
+- vdW：未指定时默认不写 `VDWCORR`；可选 D3/D3M recipe；不支持 D2 的逐物种 C6/半径参数。
 - hybrid：只通过 `--input-dft`/`--xc-backend` 设置；不暴露 `[ADV.EXX]` 高级参数。
 - 输出：默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 路径相对输出 TOML。
+
+## 后续模板补强（2026-12-24）
+
+- 按用户要求补充 VASPKIT 风格基础模板：所有任务写 `ELEC` 基础参数；`relax`/`vc-relax`
+  写 `ION`，`vc-relax` 写 `LATT`；`[OUT]` 写任务相关基础控制；默认不写 vdW 字段。
+- 默认写入 `CONV`/`MAXSCF`/`BETA`、`IONDYN`/`NSTEP`/`ETOTTHR`/`FTHR`、
+  `CELLDYN`/`PRESS`/`CTHR`/`CELLDOF` 以及 `SAVEWFC`/`SAVERHO`/`SAVEEIG`/`TRAJ`；
+  `md` 的 `[OUT]` 显式关闭基础输出。
+- T09 当前目标测试：`85 passed`；全量：`638 passed`。
 
 ## 当前范围与实际缺口
 

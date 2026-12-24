@@ -62,6 +62,10 @@ arestools config derive --from scf.toml --task bands \
   --kpoints kpoints.toml -o bands.toml
 ```
 
+生成的模板默认写入 SCF 收敛阈值/最大步数、relax 的基础离子/晶胞参数和 `[OUT]` 基础控制；
+未指定 `--vdw-correction` 时不写 `VDWCORR`。可选自旋、vdW、DFT+U/V 等参数打开时，会同时
+写出对应的基础配置。
+
 ### 检查与合并配置
 
 ```bash
@@ -110,8 +114,8 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ## 输入/输出约定
 
-- ARES TOML 接受大写名称和规范小写名称，但枚举必须写数字；生成片段统一用大写名称和数字
-  枚举。
+- ARES TOML 接受大写名称和规范小写名称，枚举可写 ARES 枚举词或数字；生成片段统一用大写
+  名称和数字枚举。
 - 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。

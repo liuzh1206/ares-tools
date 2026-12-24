@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | CFI-Q1 | 自旋范围 | `NSPIN=1/2/4` + SOC + 初始磁化/角度 |
 | CFI-Q2 | DFT+U/V 的 CLI | 物种/原子级 Hubbard + `VPAIRS` + DFTU formulation/projector |
-| CFI-Q3 | vdW 范围 | 未指定时默认 `VDWCORR=0`（none）；支持现代 D3/D3M；不支持 D2 的 C6/半径参数 |
+| CFI-Q3 | vdW 范围 | 未指定时默认不写 `VDWCORR`；支持现代 D3/D3M；不支持 D2 的 C6/半径参数 |
 | CFI-Q4 | hybrid/EXX 范围 | 只支持 `DFT`/`XCBACK`；不暴露 `[ADV.EXX]` 高级参数 |
 | CFI-Q5 | 输出与路径 | 默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 相对输出 TOML |
 

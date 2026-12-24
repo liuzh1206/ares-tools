@@ -33,6 +33,27 @@ def test_load_accepts_uppercase_names_and_numeric_enums(tmp_path):
     assert document == {"control": {"calculation": "scf", "prefix": "sample"}}
 
 
+def test_load_accepts_lowercase_names_and_string_enum_values(tmp_path):
+    path = tmp_path / "ares.toml"
+    path.write_text(
+        "[control]\n"
+        'calculation = "relax"\n'
+        "[kpoints]\n"
+        'mode = "gamma"\n'
+        "[output]\n"
+        'rho_formats = ["xsf", "aresbin"]\n',
+        encoding="utf-8",
+    )
+
+    document = config.load(path)
+
+    assert document == {
+        "control": {"calculation": "relax"},
+        "kpoints": {"mode": "gamma"},
+        "output": {"rho_formats": ["xsf", "aresbin"]},
+    }
+
+
 def test_load_accepts_ares_mixed_type_line_path():
     document = config.load(BANDS_INPUT)
 

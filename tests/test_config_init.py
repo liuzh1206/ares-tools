@@ -75,9 +75,42 @@ def test_build_task_codes(tmp_path, task, code):
         {"LABEL": "Si", "PSEUDO": "Si.UPF"},
         {"LABEL": "O", "PSEUDO": "O.UPF"},
     ]
-    assert document["SYS"] == {"VDWCORR": 0}
+    assert document["SYS"] == {}
+    assert document["ELEC"] == {"CONV": 1.0e-6, "MAXSCF": 100, "BETA": 0.7}
     assert document["KPTS"] == {"KMODE": 0}
-    assert document["OUT"] == {}
+    if task in ("relax", "vc-relax"):
+        assert document["ION"] == {
+            "IONDYN": 1,
+            "NSTEP": 50,
+            "ETOTTHR": 1.0e-4,
+            "FTHR": 1.0e-3,
+        }
+        assert document["OUT"] == {
+            "SAVEWFC": False,
+            "SAVERHO": False,
+            "SAVEEIG": True,
+            "TRAJ": True,
+        }
+    elif task == "md":
+        assert document["OUT"] == {
+            "SAVEWFC": False,
+            "SAVERHO": False,
+            "SAVEEIG": False,
+            "TRAJ": False,
+        }
+    else:
+        assert document["OUT"] == {
+            "SAVEWFC": True,
+            "SAVERHO": True,
+            "SAVEEIG": True,
+        }
+    if task == "vc-relax":
+        assert document["LATT"] == {
+            "CELLDYN": 4,
+            "PRESS": 0.0,
+            "CTHR": 0.5,
+            "CELLDOF": 0,
+        }
 
 
 def test_default_prefix_skips_zero_count_and_allows_override(tmp_path):
@@ -209,7 +242,6 @@ def test_xc_mapping(tmp_path, input_dft, xc_backend, expected):
     system = document["SYS"]
     for key, value in expected.items():
         assert system[key] == value
-    assert system["VDWCORR"] == 0
 
 
 @pytest.mark.parametrize(
@@ -262,11 +294,16 @@ def test_semilocal_xc_does_not_add_symmetry(tmp_path):
     ],
 )
 def test_vdw_mapping(tmp_path, recipe, code):
-    assert _build(tmp_path, vdw_correction=recipe)["SYS"]["VDWCORR"] == code
+    system = _build(tmp_path, vdw_correction=recipe)["SYS"]
+    if recipe == "none":
+        assert "VDWCORR" not in system
+    else:
+        assert system["VDWCORR"] == code
 
 
 def test_vdw_defaults_to_none_and_rejects_d2(tmp_path):
-    assert _build(tmp_path)["SYS"]["VDWCORR"] == 0
+    assert "VDWCORR" not in _build(tmp_path)["SYS"]
+    assert "VDWCORR" not in _build(tmp_path, vdw_correction=None)["SYS"]
 
     with pytest.raises(InputError, match="unsupported vdW correction"):
         _build(tmp_path, vdw_correction="d2")
@@ -374,6 +411,7 @@ def test_write_section_order_and_parseable_output(tmp_path):
         "[ADV.DFTU]",
         "[[ADV.DFTU.UHUBB]]",
         "[SYMMET]",
+        "[ELEC]",
         "[KPTS]",
         "[OUT]",
     ]
@@ -381,8 +419,24 @@ def test_write_section_order_and_parseable_output(tmp_path):
     assert [text.index(item) for item in headings] == sorted(text.index(item) for item in headings)
     parsed = toml.loads(text)
     assert parsed["SYS"]["NSPIN"] == 2
-    assert parsed["SYS"]["VDWCORR"] == 0
-    assert config.load(output)["system"]["vdw_correction"] == 0
+    assert "VDWCORR" not in parsed["SYS"]
+    assert "vdw_correction" not in config.load(output)["system"]
+
+
+@pytest.mark.parametrize("task", ["scf", "relax", "vc-relax", "md"])
+def test_generated_init_passes_local_config_check(tmp_path, task):
+    output = tmp_path / "ares.toml"
+    config.write_init_config(
+        output_path=output,
+        task=task,
+        structure_path=_write_cell(tmp_path / "si.cell"),
+        species=["Si:Si.UPF", "O:O.UPF"],
+        pseudo_dir=tmp_path / "pot",
+    )
+
+    report = config.check_config(output)
+
+    assert report.ok
 
 
 def test_write_output_safety(tmp_path):

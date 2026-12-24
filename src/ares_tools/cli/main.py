@@ -380,9 +380,9 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.add_argument(
         "--vdw-correction",
-        choices=INIT_VDW_RECIPES,
+        choices=("none", *INIT_VDW_RECIPES),
         default="none",
-        help="vdW correction recipe (default: none)",
+        help="vdW correction recipe (default: none; omitted from the template)",
     )
     init_parser.add_argument(
         "--hubbard",

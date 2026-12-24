@@ -1,6 +1,6 @@
 # T09-CONFIG_INIT 设计
 
-- 状态：已完成（R2）
+- 状态：已完成（R2；后续模板默认值补强）
 - 任务：`T09-CONFIG_INIT`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.1～5.3 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 5～6 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -10,7 +10,8 @@
   科学校验、自动选择赝势/泛函/物理参数、运行 ARES
 - 用户决定：自旋包含 `NSPIN=1/2/4`、SOC、初始磁化/角度；DFT+U/V 支持物种/原子级和
   `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
-  默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。
+  默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
+  SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段。
 
 ## 1. 固定部分
 
@@ -28,10 +29,18 @@
   `--force` 才替换；原子写入；输出路径解析为源结构文件或 `VPAIRS` 输入文件时拒绝；
   `-o -` 不支持。
 - 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、
-  `[SYMMET]`（hybrid 时需要）、`[KPTS]`、`[OUT]`。
-- 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`；`[OUT]` 为空节。
+  `[SYMMET]`（hybrid 时需要）、`[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`
+  （vc-relax）、`[KPTS]`、`[OUT]`。
+- 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`。
+- 所有任务写 `[ELEC]`：`CONV = 1.0e-6`、`MAXSCF = 100`、`BETA = 0.7`。
+- `relax`/`vc-relax` 写 `[ION]`：`IONDYN = bfgs`、`NSTEP = 50`、`ETOTTHR = 1.0e-4`、
+  `FTHR = 1.0e-3`；`vc-relax` 另写 `[LATT]`：`CELLDYN = bfgs`、`PRESS = 0.0`、
+  `CTHR = 0.5`、`CELLDOF = all`。
+- `[OUT]` 写任务相关基础控制：scf 为 `SAVEWFC`/`SAVERHO`/`SAVEEIG = true`；
+  relax/vc-relax 为 `SAVEWFC`/`SAVERHO = false`、`SAVEEIG`/`TRAJ = true`；md 为上述
+  四项 `false`。这些值采用 ARES 任务默认，不改写科学行为。
 - `md` 生成模板但打印可见警告：当前 ARES 不能运行 md；不修改退出码。
-- 生成只写用户显式给出的物理参数；未给出的字段由 ARES 默认值决定。
+- 除上述任务默认值和用户显式参数外，其余字段仍由 ARES 默认值决定；默认不写 `VDWCORR`。
 
 ## 2. CLI
 
@@ -46,7 +55,7 @@ arestools config init --task scf|relax|vc-relax|md
                       [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
                       [--input-dft VALUE]
                       [--xc-backend {builtin,libxc}]
-                      [--vdw-correction RECIPE]       # 默认 none
+                      [--vdw-correction RECIPE]       # 默认 none；不写字段
                       [--hubbard SPECIES:ORBITAL:U[:J] ...]
                       [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
                       [--dftu-formulation {dudarev,liechtenstein}]
@@ -111,7 +120,7 @@ arestools config init --task scf|relax|vc-relax|md
 
 | CLI 名称 | 生成值 |
 | --- | --- |
-| `none`（默认） | `VDWCORR = 0` |
+| `none`（默认） | 不写 `VDWCORR` |
 | `d3-zero` | `VDWCORR = 2` |
 | `d3-zero-atm` | `VDWCORR = 3` |
 | `d3-bj` | `VDWCORR = 4` |
@@ -121,8 +130,8 @@ arestools config init --task scf|relax|vc-relax|md
 | `d3m-bj` | `VDWCORR = 8` |
 | `d3m-bj-atm` | `VDWCORR = 9` |
 
-- 未给 `--vdw-correction` 时默认 `none`，始终写出 `VDWCORR = 0`；这不改变 ARES 默认
-  物理行为，但让生成配置显式可读。
+- 未给 `--vdw-correction`（或显式给出 `none`）时不写 `VDWCORR`，由 ARES 默认 none；
+  D3/D3M 选择仍写对应数字。
 - D3/D3M 的阻尼、ATM、版本由 recipe 决定；不额外写 `DFTD3` 字段。
 - 不支持 D2：D2 需要逐物种 C6/半径经验参数，本任务不提供 CLI，不生成 `D2C6`/
   `D2RADIUS`；需要 D2 时手工配置或由后续任务扩展。
@@ -191,10 +200,18 @@ J = 0.05
 [SYMMET]
 SYMM = false
 
+[ELEC]
+CONV = 1.0e-6
+MAXSCF = 100
+BETA = 0.7
+
 [KPTS]
 KMODE = 0
 
 [OUT]
+SAVEWFC = true
+SAVERHO = true
+SAVEEIG = true
 ```
 
 ## 8. 已确认
@@ -202,9 +219,10 @@ KMODE = 0
 1. 自旋：`--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`。
 2. DFT+U/V：物种/原子级 Hubbard、`--v-pairs`、`--dftu-formulation`、
    `--dftu-projector`。
-3. vdW：默认写 `VDWCORR = 0`（none）；可选 D3/D3M recipe；不支持 D2 C6/半径参数。
+3. vdW：默认不写 `VDWCORR`；可选 D3/D3M recipe；不支持 D2 C6/半径参数。
 4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
 5. 输出：默认 `ares.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
+6. 模板补强：SCF/优化基础参数和 `[OUT]` 默认控制显式写入；默认不写 vdW 字段。
 
 ## 9. R 阶段
 

@@ -9,7 +9,7 @@ ARES 的 Python 输入输出与配置工具，提供配置生成/修改、k 点�
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、收敛性和 k 点/带数。
 - `bands extract` / `bands plot`：读取 `.eigen.dat`、`.bands.dat`，导出 CSV/TSV/JSON 或绘图。
 - `dos extract` / `dos plot`：读取总 DOS、PDOS 和自旋数据，导出或绘图。
-- `config init`：从 `ares.cell` 生成 `scf`、`relax`、`vc-relax`、`md` 初始配置。
+- `config init`：从 `ares.cell` 生成 `scf`、`relax`、`vc-relax`、`md` 初始配置；默认带基础收敛/优化参数和 `OUT` 控制，不写 vdW 字段。
 - `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束。
 - `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性；不调用 ARES。
 - `config apply`：将简单顶层 section 片段合并进已有配置，保留未触及文本；有变化时先备份。
@@ -97,7 +97,7 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ### 常用约定
 
-- ARES TOML 接受大写和规范小写名称，枚举写数字；生成的片段统一使用大写名称和数字枚举。
+- ARES TOML 接受大写和规范小写名称，枚举可用 ARES 枚举词或数字；生成的片段统一使用大写名称和数字枚举。
 - 结果文件按声明的 schema 解析，缺少必需字段/列、坏行或不支持 schema 时明确报错。
 - 数据写 stdout 或文件，诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入。
