@@ -56,6 +56,20 @@ def test_runtime_dependencies_include_ase_and_matplotlib():
     )
 
 
+def test_requires_python_contract():
+    metadata = importlib.metadata.metadata("ares-tools")
+
+    assert metadata["Requires-Python"] == ">=3.11"
+
+
+def test_console_script_entry_point():
+    scripts = importlib.metadata.entry_points(group="console_scripts")
+    matches = [entry for entry in scripts if entry.name == "arestools"]
+
+    assert len(matches) == 1
+    assert matches[0].value == "ares_tools.cli:main"
+
+
 def test_modules_importable():
     for name in MODULES:
         importlib.import_module(name)

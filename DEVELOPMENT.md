@@ -41,8 +41,10 @@ exit code `6` remain reserved for future optional dependencies, not for ASE or m
 
 | Package | Role |
 | --- | --- |
+| `build` | Build sdist/wheel for packaging verification |
 | `pytest` | Unit, parser, CLI and plotting tests |
 | `ruff` | Lint and format gate |
+| `twine` | Check built distribution metadata before release |
 
 ## Architecture rules
 

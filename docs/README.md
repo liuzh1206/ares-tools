@@ -123,7 +123,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T15-CI_MATRIX_STATUS.md](implementation-notes/T15-CI_MATRIX_STATUS.md)、
 [testing/T15-CI_MATRIX_TESTING.md](testing/T15-CI_MATRIX_TESTING.md) 和
 [open-questions/T15-CI_MATRIX_OPEN_QUESTIONS.md](open-questions/T15-CI_MATRIX_OPEN_QUESTIONS.md)。
-当前任务 `T16-SCHEMA_HARDENING`（R0），设计、状态、测试矩阵和开放问题见
+当前任务 `T16-SCHEMA_HARDENING`（R1），设计、状态、测试矩阵和开放问题见
 [architecture/T16_SCHEMA_HARDENING.md](architecture/T16_SCHEMA_HARDENING.md)、
 [implementation-notes/T16-SCHEMA_HARDENING_STATUS.md](implementation-notes/T16-SCHEMA_HARDENING_STATUS.md)、
 [testing/T16-SCHEMA_HARDENING_TESTING.md](testing/T16-SCHEMA_HARDENING_TESTING.md) 和

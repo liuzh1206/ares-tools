@@ -1,6 +1,6 @@
 # T16-SCHEMA_HARDENING 设计
 
-- 状态：进行中（R0）
+- 状态：进行中（R1）
 - 任务：`T16-SCHEMA_HARDENING`
 - 依据：[任务拆分](TASKS.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 10 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)

@@ -24,7 +24,7 @@
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前进行中任务为 `T16-SCHEMA_HARDENING`（R0）；M3 的配置和 k 点任务已完成。
+当前进行中任务为 `T16-SCHEMA_HARDENING`（R1）；M3 的配置和 k 点任务已完成。
 
 ## 里程碑
 
