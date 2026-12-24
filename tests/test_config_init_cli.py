@@ -9,6 +9,8 @@ import toml
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
 
+KPOINTS = Path(__file__).parent / "fixtures" / "kpoints" / "gamma.toml"
+
 
 def _write_cell(path: Path) -> Path:
     path.write_text(
@@ -41,6 +43,8 @@ def _base_args(structure: Path) -> list[str]:
         "scf",
         "--structure",
         str(structure),
+        "--kpoints",
+        str(KPOINTS),
         "--species",
         "Si:Si.UPF",
         "--species",
@@ -85,6 +89,8 @@ def test_init_accepts_default_species_and_pseudo_dir(tmp_path, monkeypatch, caps
                 "scf",
                 "--structure",
                 str(structure),
+                "--kpoints",
+                str(KPOINTS),
             ]
         )
         == 0
@@ -105,7 +111,7 @@ def test_init_defaults_structure_to_current_ares_cell(tmp_path, monkeypatch, cap
     _write_cell(tmp_path / "ares.cell")
     monkeypatch.chdir(tmp_path)
 
-    assert main(["config", "init", "--task", "scf"]) == 0
+    assert main(["config", "init", "--task", "scf", "--kpoints", str(KPOINTS)]) == 0
     capsys.readouterr()
 
     parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
@@ -118,7 +124,21 @@ def test_init_uses_final_cell_from_explicit_outdir(tmp_path, monkeypatch, capsys
     _write_cell(outdir / "Si2.final.cell")
     monkeypatch.chdir(tmp_path)
 
-    assert main(["config", "init", "--task", "scf", "--outdir", "out"]) == 0
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--kpoints",
+                str(KPOINTS),
+                "--outdir",
+                "out",
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
 
     parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
@@ -280,14 +300,26 @@ def test_advanced_init_options(tmp_path, capsys):
     assert parsed["ADV"]["DFTU"]["UHUBB"][1]["ATOMS"] == [1]
 
 
-def test_config_init_requires_task_and_structure(tmp_path, capsys):
+def test_config_init_requires_task_and_kpoints(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
 
-    assert main(["config", "init", "--structure", str(structure)]) == EXIT_USAGE
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+            ]
+        )
+        == EXIT_USAGE
+    )
     captured = capsys.readouterr()
 
     assert captured.out == ""
-    assert "required" in captured.err
+    assert "--kpoints" in captured.err
 
 
 def test_config_init_refuses_to_overwrite_structure(tmp_path, capsys):

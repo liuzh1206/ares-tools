@@ -202,7 +202,7 @@ KSHIFT = [0, 0, 0]
 
 ### 6.1 `config init`（自包含任务）
 
-输入为显式 `--task scf|relax|vc-relax|md`，以及可选的结构、物种到赝势映射、赝势目录、
+输入为显式 `--task scf|relax|vc-relax|md` 和 `--kpoints` 片段，以及可选的结构、物种到赝势映射、赝势目录、
 `--input-dft`/`--xc-backend`/`--nspin`/`--ecut`/`--erho`/`--fft-grid`。省略物种映射时默认
 `<LABEL>.upf`，省略赝势目录时默认 `.`；不检查文件是否存在，不自动猜泛函或物理参数。输出是
 完整的最小配置，使用大写名称和数字枚举：
@@ -215,7 +215,7 @@ KSHIFT = [0, 0, 0]
   其余由 ARES 默认；没有任何字段时省略该节。
 - `[ELEC]`：写基础 `CONV`、`MAXSCF`、`BETA`。
 - `[ION]`/`[LATT]`：`relax`/`vc-relax` 写基础优化器、步数和收敛阈值；`vc-relax` 写晶胞参数。
-- `[KPTS]`：默认 `KMODE = 0`（Gamma；ARES 的最小 k 点语义）。
+- `[KPTS]`：来自必填的 `--kpoints` 片段；不提供默认 Gamma。
 - `[OUT]`：写任务相关的 `SAVEWFC`/`SAVERHO`/`SAVEEIG` 及 relax 的 `TRAJ` 基础控制。
 - `md` 当前被 ARES 拒绝；生成最小模板时必须给出可见警告，不能宣称可直接运行。
 - 固定势任务（nscf/bands/dos/pdos/optics）不在本命令生成；见 6.2 节。

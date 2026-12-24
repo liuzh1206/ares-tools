@@ -12,7 +12,7 @@
   `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
   默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
   SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
-  `<LABEL>.upf`，`--pseudo-dir` 默认 `.`。
+  `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma。
 
 ## 1. 固定部分
 
@@ -37,7 +37,8 @@
 - 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ADV]`（如需要）、
   `[SYMMET]`（hybrid 时需要）、`[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`
   （vc-relax）、`[KPTS]`、`[OUT]`。
-- 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`。
+- 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7。
+- `--kpoints FILE` 必填；读取一个 `[KPTS]` 片段并写入生成配置，不提供 Gamma 或其他默认 k 点。
 - 所有任务写 `[ELEC]`：`CONV = 1.0e-6`、`MAXSCF = 100`、`BETA = 0.7`。
 - `relax`/`vc-relax` 写 `[ION]`：`IONDYN = bfgs`、`NSTEP = 50`、`ETOTTHR = 1.0e-4`、
   `FTHR = 1.0e-3`；`vc-relax` 另写 `[LATT]`：`CELLDYN = bfgs`、`PRESS = 0.0`、
@@ -53,6 +54,7 @@
 ```text
 arestools config init --task scf|relax|vc-relax|md
                       [--structure FILE]       # 默认当前 ares.cell；有 --outdir 时取最终结构
+                      --kpoints FILE
                       [--species LABEL:PSEUDO ...]
                       [--pseudo-dir DIR]       # 默认 .
                       [--nspin {1,2,4}]
@@ -115,8 +117,8 @@ arestools config init --task scf|relax|vc-relax|md
 - 数字输入必须与 backend 所属编号空间一致；不一致时词表报错，不猜测。
 - `scan`/`r2scan` 显式要求 `--xc-backend libxc`（若未要求，仍由 ARES 检查）。
 - hybrid 通过 `--input-dft pbe0|hse06|b3lyp`（或对应数字）选择；不另设功能名。
-- 显式选择 hybrid 时写 `[SYMMET] SYMM = false`：默认 `[KPTS] KMODE = 0` 是 Gamma，
-  ARES 的 hybrid 约化要求完整网格；该字段是输入兼容性设置，不改变其他任务的 symmetry 默认。
+- 显式选择 hybrid 时写 `[SYMMET] SYMM = false`；所需 k 点由 `--kpoints` 显式指定，
+  不再假定 Gamma；该字段不改变其他任务的 symmetry 默认。
 - 不生成 `[ADV.EXX]` 的 `q_grid`、`alpha`、`screening_bohr_inv`、收敛/ACE 参数；
   这些由 ARES 默认值决定，需要高级控制时后续显式扩展或手工配置。
 

@@ -319,9 +319,10 @@ def build_init_config(
     *,
     task: str,
     structure_path: str | Path,
+    output_path: str | Path,
+    kpoints_path: str | Path,
     species: Sequence[str] = (),
     pseudo_dir: str | Path = ".",
-    output_path: str | Path,
     nspin: int | None = None,
     lspinorb: bool = False,
     starting_magnetization: Sequence[str] = (),
@@ -347,6 +348,7 @@ def build_init_config(
             f"unsupported config-init task {task!r}",
             hint="supported tasks: " + ", ".join(INIT_TASKS),
         )
+    kpoints = _load_fragment(kpoints_path, "kpoints", "--kpoints")
     if nspin is not None and (
         isinstance(nspin, bool) or not isinstance(nspin, int) or nspin not in INIT_NSPIN
     ):
@@ -497,7 +499,7 @@ def build_init_config(
         document["ions"] = ions
     if cell is not None:
         document["cell"] = cell
-    document["kpoints"] = {"mode": "gamma"}
+    document["kpoints"] = kpoints
     document["output"] = output
     return vocabulary.emit_document(document)
 
@@ -526,6 +528,12 @@ def write_init_config(
     if v_pairs_option is not None and output == Path(v_pairs_option).resolve():
         raise FileIOError(
             "refusing to overwrite the VPAIRS input file",
+            hint="choose a different --output path",
+        )
+    kpoints_option = options.get("kpoints_path")
+    if kpoints_option is not None and output == Path(kpoints_option).resolve():
+        raise FileIOError(
+            "refusing to overwrite the k-points fragment file",
             hint="choose a different --output path",
         )
     document = build_init_config(output_path=output, **options)

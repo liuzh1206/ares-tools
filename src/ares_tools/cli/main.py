@@ -329,6 +329,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="input ares.cell structure (default: ./ares.cell, or a final structure from --outdir)",
     )
     init_parser.add_argument(
+        "--kpoints",
+        required=True,
+        metavar="FILE",
+        help="k-point fragment file containing exactly one [KPTS] section",
+    )
+    init_parser.add_argument(
         "--species",
         action="append",
         default=[],
@@ -381,7 +387,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.add_argument(
         "--vdw-correction",
-        choices=("none", *INIT_VDW_RECIPES),
+        choices=INIT_VDW_RECIPES,
         default="none",
         help="vdW correction recipe (default: none; omitted from the template)",
     )
@@ -963,6 +969,7 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         force=args.force,
         task=args.task,
         structure_path=structure_path,
+        kpoints_path=args.kpoints,
         species=args.species,
         pseudo_dir=args.pseudo_dir,
         nspin=args.nspin,

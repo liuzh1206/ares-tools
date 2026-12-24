@@ -42,13 +42,22 @@ def _write_cell(path: Path, *, counts: str = "2 2", labels: str = "Si O") -> Pat
     return path
 
 
+def _write_kpoints(path: Path, text: str = "[KPTS]\nKMODE = 0\n") -> Path:
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
 def _build(tmp_path: Path, **overrides):
     structure = overrides.pop("structure_path", None)
     if structure is None:
         structure = _write_cell(tmp_path / "si.cell")
+    kpoints_path = overrides.pop("kpoints_path", None)
+    if kpoints_path is None:
+        kpoints_path = _write_kpoints(tmp_path / "kpoints.toml")
     options = {
         "task": "scf",
         "structure_path": structure,
+        "kpoints_path": kpoints_path,
         "species": ["Si:Si.UPF", "O:O.UPF"],
         "pseudo_dir": tmp_path / "pot",
         "output_path": tmp_path / "ares.toml",
@@ -113,6 +122,17 @@ def test_build_task_codes(tmp_path, task, code):
         }
 
 
+def test_build_uses_supplied_kpoints(tmp_path):
+    kpoints = _write_kpoints(
+        tmp_path / "automatic.toml",
+        "[KPTS]\nKMODE = 1\nKGRID = [2, 2, 2]\n",
+    )
+
+    document = _build(tmp_path, kpoints_path=kpoints)
+
+    assert document["KPTS"] == {"KMODE": 1, "KGRID": [2, 2, 2]}
+
+
 def test_default_prefix_skips_zero_count_and_allows_override(tmp_path):
     document = _build(tmp_path)
     assert document["CTRL"]["PREFIX"] == "Si2O2"
@@ -132,6 +152,7 @@ def test_species_default_to_label_upf_and_pseudo_dir_default_dot(tmp_path, monke
     document = config.build_init_config(
         task="scf",
         structure_path=structure,
+        kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
         output_path=tmp_path / "ares.toml",
     )
 
@@ -451,6 +472,7 @@ def test_write_section_order_and_parseable_output(tmp_path):
         output_path=output,
         task="scf",
         structure_path=_write_cell(tmp_path / "si.cell"),
+        kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
         species=["Si:Si.UPF", "O:O.UPF"],
         pseudo_dir=tmp_path / "pot",
         nspin=2,
@@ -486,6 +508,7 @@ def test_generated_init_passes_local_config_check(tmp_path, task):
         output_path=output,
         task=task,
         structure_path=_write_cell(tmp_path / "si.cell"),
+        kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
         species=["Si:Si.UPF", "O:O.UPF"],
         pseudo_dir=tmp_path / "pot",
     )
@@ -501,6 +524,7 @@ def test_write_output_safety(tmp_path):
     options = {
         "task": "scf",
         "structure_path": structure,
+        "kpoints_path": _write_kpoints(tmp_path / "kpoints.toml"),
         "species": ["Si:Si.UPF", "O:O.UPF"],
         "pseudo_dir": tmp_path / "pot",
     }
@@ -534,12 +558,28 @@ def test_write_refuses_to_overwrite_vpairs(tmp_path):
             force=True,
             task="scf",
             structure_path=structure,
+            kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
             species=["Si:Si.UPF", "O:O.UPF"],
             pseudo_dir=tmp_path / "pot",
             hubbard=["Si:3d:0.1"],
             v_pairs=v_pairs,
         )
     assert v_pairs.read_text(encoding="utf-8") == "keep\n"
+
+
+def test_write_refuses_to_overwrite_kpoints(tmp_path):
+    structure = _write_cell(tmp_path / "si.cell")
+    kpoints = _write_kpoints(tmp_path / "kpoints.toml")
+
+    with pytest.raises(FileIOError, match="k-points fragment"):
+        config.write_init_config(
+            output_path=kpoints,
+            force=True,
+            task="scf",
+            structure_path=structure,
+            kpoints_path=kpoints,
+        )
+    assert kpoints.read_text(encoding="utf-8") == "[KPTS]\nKMODE = 0\n"
 
 
 def test_vocabulary_vdw_recipe_names():
