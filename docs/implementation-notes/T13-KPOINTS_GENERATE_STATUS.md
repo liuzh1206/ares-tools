@@ -3,8 +3,8 @@
 - 任务：`T13-KPOINTS_GENERATE`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`cb088c7`
-- 当前阶段：R0（进行中）
-- 第一个未完成阶段：R1
+- 当前阶段：R1（实现完成，待 R2）
+- 第一个未完成阶段：R2
 - 设计：[T13-KPOINTS_GENERATE 设计](../architecture/T13_KPOINTS_GENERATE.md)
 - 测试矩阵：[T13-KPOINTS_GENERATE 测试](../testing/T13-KPOINTS_GENERATE_TESTING.md)
 - 开放问题：[T13-KPOINTS_GENERATE 开放问题](../open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md)
@@ -13,8 +13,8 @@
 
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
-| R0 | 设计、CLI/文件格式、校验边界和测试计划 | `main` 基线 | 设计冻结 | 进行中 |
-| R1 | 六种明确模式、手动 line、reduced 校验、CLI 和测试 | R0 | 目标测试通过，任务文档同步 | 待开始 |
+| R0 | 设计、CLI/文件格式、校验边界和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
+| R1 | 六种明确模式、手动 line、reduced 校验、CLI 和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
 | R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
 
 ## 依赖
@@ -26,8 +26,8 @@
 
 ## 当前范围与缺口
 
-- `ares/kpoints.py` 目前只有模块 docstring；六种生成模式和手动 line 解析尚未实现。
-- `kpoints generate` 子命令尚未注册；`config check` 对 `mode = reduced` 暂时直接跳过。
+- `ares/kpoints.py`、`kpoints generate`、手动 line、reduced 片段和 `config check` reduced
+  校验已实现。
 - 本任务不实现 ASE 自动路径；T14 负责 `--auto-path` 和 `--pbc`。
 
 ## 已决定
@@ -38,6 +38,17 @@
 - reduced 的 `KGEN` 为 3×3 有限非奇异矩阵，`KSHIFT` 为三个有限数。
 - `config check` 同步 reduced 的本地校验；不计算 IBZ 或 HNF。
 
+## 实现结果（R1）
+
+- `ares/kpoints.py` 实现六种模式片段、手动路径、explicit 点文件、reduced 生成矩阵、输出
+  渲染和本地校验。
+- `kpoints generate` 实现 stdout/文件输出、`--force`、源文件保护、模式专属参数检查和
+  `reduced` 支持。
+- `config check` 实现 reduced 的 `KGEN`/`KSHIFT` 校验；不计算 HNF、IBZ 或约化点列。
+- T13 目标测试：`tests/test_kpoints.py`、`tests/test_kpoints_cli.py` 和
+  `tests/test_config_check.py` 共 `102 passed`；全量：`615 passed`。
+- R0 提交：`357eb09 docs(kpoints): record T13 k-point generation design`。
+
 ## 下一步
 
-R1 实现 `ares/kpoints.py`、`kpoints generate`、`config check` 的 reduced 规则和测试。
+R2 复核契约/文档/测试证据并运行完整检查。

@@ -1035,6 +1035,7 @@ _KPOINT_ALLOWED_FIELDS = {
     "gamma": frozenset({"mode"}),
     "automatic": frozenset({"mode", "grid", "shift"}),
     "spacing": frozenset({"mode", "spacing", "shift"}),
+    "reduced": frozenset({"mode", "generators", "shift"}),
     "explicit": frozenset({"mode", "points"}),
     "line": frozenset({"mode", "npoints", "path"}),
 }
@@ -1466,12 +1467,10 @@ def _check_kpoints(document: Mapping[str, Any], errors: list[ConfigIssue]) -> No
         )
         return
     mode = kpoints["mode"]
-    if mode == "reduced":
-        return
     if mode in _KPOINT_ALLOWED_FIELDS:
         allowed = _KPOINT_ALLOWED_FIELDS[mode]
         for key in kpoints:
-            if key in _KNOWN_KPOINT_FIELDS and key not in allowed and key != "generators":
+            if key in _KNOWN_KPOINT_FIELDS and key not in allowed:
                 errors.append(
                     ConfigIssue(
                         "inconsistent",
@@ -1520,6 +1519,19 @@ def _check_kpoints(document: Mapping[str, Any], errors: list[ConfigIssue]) -> No
             )
         if "shift" in kpoints:
             _check_shift(kpoints["shift"], "kpoints.shift", errors)
+    elif mode == "reduced":
+        if "generators" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.generators",
+                    "kpoints.generators is required for reduced mode",
+                )
+            )
+        else:
+            _check_generators(kpoints["generators"], errors)
+        if "shift" in kpoints:
+            _check_finite_vector(kpoints["shift"], "kpoints.shift", errors)
     elif mode == "explicit":
         if "points" not in kpoints:
             errors.append(
@@ -1609,6 +1621,80 @@ def _check_shift(value: Any, path: str, errors: list[ConfigIssue]) -> None:
                     f"{path}[{index}] must be 0 or 1",
                 )
             )
+
+
+def _check_finite_vector(value: Any, path: str, errors: list[ConfigIssue]) -> None:
+    if not isinstance(value, list) or len(value) != 3:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must contain exactly three values",
+            )
+        )
+        return
+    for index, item in enumerate(value):
+        if not _is_number(item) or not math.isfinite(float(item)):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    f"{path}[{index}]",
+                    f"{path}[{index}] must be a finite number",
+                )
+            )
+
+
+def _check_generators(value: Any, errors: list[ConfigIssue]) -> None:
+    path = "kpoints.generators"
+    if not isinstance(value, list) or len(value) != 3:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must contain exactly three rows",
+            )
+        )
+        return
+    rows: list[list[float]] = []
+    valid = True
+    for row_index, row in enumerate(value):
+        row_path = f"{path}[{row_index}]"
+        if not isinstance(row, list) or len(row) != 3:
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    row_path,
+                    f"{row_path} must contain exactly three numbers",
+                )
+            )
+            valid = False
+            continue
+        if not all(_is_number(item) and math.isfinite(float(item)) for item in row):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    row_path,
+                    f"{row_path} must contain finite numbers",
+                )
+            )
+            valid = False
+            continue
+        rows.append([float(item) for item in row])
+    if not valid or len(rows) != 3:
+        return
+    determinant = (
+        rows[0][0] * (rows[1][1] * rows[2][2] - rows[1][2] * rows[2][1])
+        - rows[0][1] * (rows[1][0] * rows[2][2] - rows[1][2] * rows[2][0])
+        + rows[0][2] * (rows[1][0] * rows[2][1] - rows[1][1] * rows[2][0])
+    )
+    if abs(determinant) < 1e-12:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must form a non-singular 3x3 matrix",
+            )
+        )
 
 
 def _check_explicit_points(value: Any, errors: list[ConfigIssue]) -> None:

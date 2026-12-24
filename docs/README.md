@@ -107,7 +107,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T12-CONFIG_APPLY_STATUS.md](implementation-notes/T12-CONFIG_APPLY_STATUS.md)、
 [testing/T12-CONFIG_APPLY_TESTING.md](testing/T12-CONFIG_APPLY_TESTING.md) 和
 [open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md](open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md)。
-当前任务 `T13-KPOINTS_GENERATE`（R0），设计、状态、测试矩阵和开放问题见
+当前任务 `T13-KPOINTS_GENERATE`（R1），设计、状态、测试矩阵和开放问题见
 [architecture/T13_KPOINTS_GENERATE.md](architecture/T13_KPOINTS_GENERATE.md)、
 [implementation-notes/T13-KPOINTS_GENERATE_STATUS.md](implementation-notes/T13-KPOINTS_GENERATE_STATUS.md)、
 [testing/T13-KPOINTS_GENERATE_TESTING.md](testing/T13-KPOINTS_GENERATE_TESTING.md) 和

@@ -1,6 +1,6 @@
 # T13-KPOINTS_GENERATE 设计
 
-- 状态：进行中（R0）
+- 状态：进行中（R1）
 - 任务：`T13-KPOINTS_GENERATE`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 6.2/6.3 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 9 节、[任务拆分](TASKS.md)
@@ -76,7 +76,9 @@ arestools kpoints generate --mode gamma|automatic|spacing|reduced|explicit|line
 
 - line 的 `NKPTS` 是每段区间数（ARES 语义），不是总点数；工具不生成中间点。
 - 路径节点标签可省略；输出保留坐标顺序和节点标签。
-- 输入文件注释不要求保留；生成片段由 `toml.dumps` 输出且必须能被 TOML 解析。
+- 输入文件注释不要求保留；生成片段由 `toml.dumps` 输出，并由 ARES TOML/词表加载器接受。
+  带标签和无标签混用的 line 数组按 ARES 的节点语义处理；严格同构数组的通用 TOML
+  解析器可能不接受该混合数组。
 - `reduced` 只输出 ARES 的生成格点描述，不输出约化后的 `explicit` 点列。
 - 不根据 `use_symmetry` 修改 k 点列表；不猜测网格、路径或权重。
 

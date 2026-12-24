@@ -84,13 +84,12 @@ arestools config check [FILE] [--json]
 - `mode` 必须存在；`gamma` 只允许 `mode`。
 - `automatic`：`grid` 必填，三个正整数；`shift` 若存在，三项均为 0 或 1。
 - `spacing`：`spacing` 必填、有限正数；`shift` 规则同上。
+- `reduced`：`generators` 必填，三行三列有限数矩阵且非奇异；`shift` 若存在，三项有限数。
 - `explicit`：`points` 必填、非空；每项四元数组，前三项有限数，权重有限正数，权重和
   必须在 `1e-9` 容差内等于 1。
 - `line`：`npoints` 必填且为正整数；`path` 必填、至少两个节点；节点为三个有限数，
   或“字符串标签 + 三个有限数”四项数组。
-- 已识别的 `kpoints` 字段超出当前 mode 允许集合时报错（`generators`/`reduced` 暂不由本
-  检查限制；T13 实现 reduced 后应在本节补齐 `KGEN`/`KSHIFT` 校验）。未知字段仍按第 2 节
-  警告。
+- 已识别的 `kpoints` 字段超出当前 mode 允许集合时报错。未知字段仍按第 2 节警告。
 
 ## 5. 类型、范围与生成器一致性
 

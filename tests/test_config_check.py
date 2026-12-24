@@ -195,6 +195,70 @@ def test_gamma_kpoints_reject_extra_known_fields(tmp_path):
     assert any(issue.path == "kpoints.grid" for issue in report.errors)
 
 
+def test_reduced_kpoints_accepts_generators_and_float_shift(tmp_path):
+    document = _document()
+    document["kpoints"] = {
+        "mode": 5,
+        "generators": [
+            [0.0, 0.125, 0.125],
+            [0.125, 0.0, 0.125],
+            [0.125, 0.125, 0.0],
+        ],
+        "shift": [0.25, 0.0, 0.5],
+    }
+
+    report = _check(tmp_path, document)
+
+    assert report.ok
+    assert report.errors == ()
+
+
+@pytest.mark.parametrize(
+    ("kpoints", "code", "path"),
+    [
+        ({"mode": 5}, "missing_key", "kpoints.generators"),
+        ({"mode": 5, "generators": [[0, 0, 0], [0, 1, 0]]}, "out_of_range", "kpoints.generators"),
+        (
+            {"mode": 5, "generators": [[0, 0], [0, 1, 0], [0, 0, 1]]},
+            "out_of_range",
+            "kpoints.generators[0]",
+        ),
+        (
+            {"mode": 5, "generators": [[0, 0, 0], [0, 1, 0], [1, 1, 0]]},
+            "out_of_range",
+            "kpoints.generators",
+        ),
+        (
+            {"mode": 5, "generators": [[0, 0, 0], [0, 1, 0], [0, 0, 1]], "shift": [0, 0]},
+            "out_of_range",
+            "kpoints.shift",
+        ),
+        (
+            {
+                "mode": 5,
+                "generators": [[0, 0, 0], [0, 1, 0], [0, 0, 1]],
+                "shift": [0, float("nan"), 0],
+            },
+            "invalid_type",
+            "kpoints.shift[1]",
+        ),
+        (
+            {"mode": 5, "generators": [[0, 0, 0], [0, 1, 0], [0, 0, 1]], "grid": [2, 2, 2]},
+            "inconsistent",
+            "kpoints.grid",
+        ),
+    ],
+)
+def test_reduced_kpoints_validation(tmp_path, kpoints, code, path):
+    document = _document()
+    document["kpoints"] = kpoints
+
+    report = _check(tmp_path, document)
+
+    assert code in _codes(report.errors)
+    assert any(issue.path == path for issue in report.errors)
+
+
 @pytest.mark.parametrize(
     ("system", "code", "path"),
     [

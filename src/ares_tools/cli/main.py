@@ -28,12 +28,22 @@ from ares_tools.ares.config import (
     derive_config,
     write_init_config,
 )
+from ares_tools.ares.kpoints import (
+    KPOINT_MODES,
+    build_fragment,
+    parse_generators,
+    parse_manual_path,
+    read_explicit_points,
+    read_manual_path,
+    render_fragment,
+)
 from ares_tools.core.errors import (
     EXIT_INPUT,
     EXIT_USAGE,
     AresToolsError,
     ArtifactError,
     FileIOError,
+    InputError,
     UsageError,
 )
 from ares_tools.core.export import render_dataset
@@ -612,6 +622,87 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     apply_parser.set_defaults(handler=_handle_config_apply)
 
+    kpoints_parser = subparsers.add_parser(
+        "kpoints",
+        help="generate ARES k-point fragments",
+        description="Generate ARES [KPTS] fragments from explicit sampling choices.",
+    )
+    kpoints_subparsers = kpoints_parser.add_subparsers(
+        dest="kpoints_command",
+        metavar="ACTION",
+        required=True,
+    )
+    generate_parser = kpoints_subparsers.add_parser(
+        "generate",
+        help="generate a [KPTS] fragment",
+        description="Generate one ARES k-point sampling fragment.",
+    )
+    generate_parser.add_argument(
+        "--mode",
+        choices=KPOINT_MODES,
+        required=True,
+        help="k-point sampling mode",
+    )
+    generate_parser.add_argument(
+        "--grid",
+        type=int,
+        nargs=3,
+        metavar=("NX", "NY", "NZ"),
+        help="automatic grid dimensions",
+    )
+    generate_parser.add_argument(
+        "--spacing",
+        type=float,
+        metavar="VAL",
+        help="target reciprocal spacing for spacing mode",
+    )
+    generate_parser.add_argument(
+        "--generators",
+        metavar="TEXT",
+        help="three rows of a 3x3 generating matrix, separated by semicolons",
+    )
+    generate_parser.add_argument(
+        "--points",
+        metavar="FILE",
+        help="explicit point file (kx ky kz weight per line)",
+    )
+    generate_parser.add_argument(
+        "--shift",
+        type=float,
+        nargs=3,
+        metavar=("SX", "SY", "SZ"),
+        help="k-point shift (0/1 for automatic/spacing, finite values for reduced)",
+    )
+    generate_parser.add_argument(
+        "--path",
+        metavar="TEXT",
+        help="manual line path: label:x,y,z;x,y,z",
+    )
+    generate_parser.add_argument(
+        "--path-file",
+        metavar="FILE",
+        help="manual line path file, one node per line",
+    )
+    generate_parser.add_argument(
+        "--npoints",
+        type=int,
+        metavar="N",
+        help="intervals per line segment",
+    )
+    generate_parser.add_argument(
+        "-o",
+        "--output",
+        default="-",
+        metavar="FILE",
+        help="output fragment file (default: - for stdout)",
+    )
+    generate_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    generate_parser.set_defaults(handler=_handle_kpoints_generate)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -936,6 +1027,46 @@ def _handle_config_apply(args: argparse.Namespace) -> int:
         print(f"backup: {result.backup}")
     else:
         print(f"no changes: {result.target}")
+    return 0
+
+
+def _handle_kpoints_generate(args: argparse.Namespace) -> int:
+    source_path: Path | None = None
+    options: dict[str, object] = {
+        "grid": args.grid,
+        "shift": args.shift,
+        "spacing": args.spacing,
+        "generators": args.generators,
+        "points": args.points,
+        "npoints": args.npoints,
+        "path": args.path,
+    }
+    if args.path_file is not None:
+        if args.mode != "line":
+            raise InputError("--path-file is only valid for line mode")
+        if args.path is not None:
+            raise InputError("use either --path or --path-file, not both")
+        options["path"] = read_manual_path(args.path_file)
+        source_path = Path(args.path_file).resolve()
+    elif args.mode == "line" and args.path is not None:
+        options["path"] = parse_manual_path(args.path)
+    if args.mode == "explicit" and args.points is not None:
+        options["points"] = read_explicit_points(args.points)
+        source_path = Path(args.points).resolve()
+    if args.mode == "reduced" and args.generators is not None:
+        options["generators"] = parse_generators(args.generators)
+    fragment = build_fragment(args.mode, **options)
+    text = render_fragment(fragment)
+    if args.output == "-":
+        sys.stdout.write(text)
+        return 0
+    output_path = Path(args.output).resolve()
+    if source_path is not None and output_path == source_path:
+        raise FileIOError(
+            "output path must not overwrite the k-point input file",
+            hint="choose a different --output path",
+        )
+    write_text(output_path, text, force=args.force)
     return 0
 
 
