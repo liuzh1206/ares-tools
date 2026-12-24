@@ -131,8 +131,13 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
 
     captured = capsys.readouterr()
     assert "Input file generation" in captured.out
+    assert "Structure = ares.cell (default)" in captured.out
+    assert "Outdir    = out (default)" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
     assert "(required)" in captured.out
+    lines = [line.strip() for line in captured.out.splitlines()]
+    assert "3. K-points (required)" in lines
+    assert "3. K-points (automatic)" in lines
     assert calls == [
         (
             "config",

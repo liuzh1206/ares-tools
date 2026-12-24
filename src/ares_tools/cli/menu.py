@@ -649,19 +649,27 @@ def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
 
 
 def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
+    structure_display = draft.structure or (
+        "final cell in outdir (default)" if draft.outdir else "ares.cell (default)"
+    )
+    outdir_display = draft.outdir or "out (default)"
+    kpoints_display = draft.kpoints.summary()
+    if draft.kpoints.mode is None:
+        kpoints_display = "not set (required)"
     return [
         "Input file generation",
         "Current settings:",
         f"  Task      = {draft.task}",
-        f"  Structure = {draft.structure or '<default>'}",
-        f"  Outdir    = {draft.outdir or '<default>'}",
-        f"  K-points  = {draft.kpoints.summary()}",
+        f"  Structure = {structure_display}",
+        f"  Outdir    = {outdir_display}",
+        f"  K-points  = {kpoints_display}",
         f"  Advanced  = {draft.advanced_summary()}",
         f"  Output    = {draft.output}",
         "",
         "1. Task",
         "2. Structure / outdir",
-        "3. K-points (required)",
+        "3. K-points"
+        + (f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"),
         "4. Advanced",
         "5. Output",
         "6. Write configuration",

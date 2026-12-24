@@ -72,7 +72,9 @@ arestools
 Help 和 Version。`Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced
 和 Output，最后用 `Write configuration` 统一生成；不需要先运行 `kpoints generate`。
 
-菜单选项可输入数字，也可输入唯一前缀；必填项会标注 `(required)`，例如 `K-point mode`。
+菜单选项可输入数字，也可输入唯一前缀；必填项设置前标注 `(required)`，设置后菜单项显示当前
+模式，例如 `3. K-points (automatic)`。摘要中的默认值会显示实际内容并标注 `(default)`，
+例如 `Structure = ares.cell (default)`、`Outdir = out (default)`。
 
 ### 配置
 

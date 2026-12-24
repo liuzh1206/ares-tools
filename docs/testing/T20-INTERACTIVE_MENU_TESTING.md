@@ -10,7 +10,7 @@
 | MENU-A3 | 等价命令 | 菜单执行 Help/Version/命令前打印等价命令行 | `test_menu_version_entry`、`test_tty_menu_runs_equivalent_cli` | Passed |
 | MENU-A4 | 状态化 Input file generation | K-points、Task 设置后返回菜单仍保留；摘要更新；最终 argv 正确包含直接 k 点参数 | `test_menu_config_init_remembers_settings` | Passed |
 | MENU-A5 | 错误边界 | 命令失败不退出菜单；无 k 点时写配置被菜单阻止 | 菜单流程的 `ctx.execute` 返回码处理与 `_action_config_init` 分支 | Passed |
-| MENU-A6 | 输入简写 | 选择项支持数字、唯一前缀；必填项显示 `(required)` | `test_menu_config_init_remembers_settings` 使用数字/前缀并检查标记 | Passed |
+| MENU-A6 | 输入简写 | 选择项支持数字、唯一前缀；必填项设置前显示 `(required)`，设置后显示当前模式 | `test_menu_config_init_remembers_settings` 使用数字/前缀并检查标记 | Passed |
 | MENU-A7 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
