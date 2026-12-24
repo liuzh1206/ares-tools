@@ -24,8 +24,8 @@
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前无进行中任务；`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE` 已完成，下一任务为
-`T11-CONFIG_CHECK`。
+当前进行中任务为 `T11-CONFIG_CHECK`（R0 完成，R1 待开始）；`T09-CONFIG_INIT`、
+`T10-CONFIG_DERIVE` 已完成。
 
 ## 里程碑
 
