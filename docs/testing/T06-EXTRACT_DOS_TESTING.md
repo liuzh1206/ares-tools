@@ -1,6 +1,6 @@
 # T06-EXTRACT_DOS 测试矩阵
 
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 设计：[T06-EXTRACT_DOS 设计](../architecture/T06_EXTRACT_DOS.md)
 - 状态：[T06-EXTRACT_DOS 状态](../implementation-notes/T06-EXTRACT_DOS_STATUS.md)
 

@@ -3,8 +3,8 @@
 - 任务：`T06-EXTRACT_DOS`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`bff3ed3`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T06-EXTRACT_DOS 设计](../architecture/T06_EXTRACT_DOS.md)
 - 测试矩阵：[T06-EXTRACT_DOS 测试](../testing/T06-EXTRACT_DOS_TESTING.md)
 - 开放问题：[T06-EXTRACT_DOS 开放问题](../open-questions/T06-EXTRACT_DOS_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、模型、解析/筛选/导出契约、CLI 和夹具计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 读取、Dataset 转换、CLI、真实夹具和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -47,7 +47,8 @@
 - 真实夹具 `pdos_si_gamma/` 和 `pdos_o2_spin/` 提交输入、报告、总 DOS 和 PDOS 数据。
 - T06 目标测试：`60 passed`；全量：`289 passed`。
 - R0 提交：`685af72 docs(dos): record T06 design and extraction contract`。
+- R1 提交：`b2b6f33 feat(dos): extract total and projected density of states`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T07-EXTRACT_OPTICS`。
