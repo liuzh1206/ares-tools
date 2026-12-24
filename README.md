@@ -3,10 +3,10 @@
 ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和可选的
 matplotlib 绘图。
 
-当前状态：**M2 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
-（`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）以及
-能带/DOS 绘图（`bands plot`/`dos plot`）已实现；光学提取和光学绘图按用户要求暂缓，
-配置生成/检查尚未实现。总体设计已确认，
+当前状态：**M3 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
+（`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）、
+能带/DOS 绘图（`bands plot`/`dos plot`）和初始配置生成（`config init`）已实现；
+光学提取和光学绘图按用户要求暂缓，配置派生/检查、k 点生成尚未实现。总体设计已确认，
 软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
@@ -38,8 +38,8 @@ python -m pip install -e ".[dev,kpath]"
 
 ## 命令
 
-当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract` 和 `dos plot`；
-光学命令按用户要求暂缓，其余命令为后续计划。
+当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract`、`dos plot` 和
+`config init`；光学命令按用户要求暂缓，其余命令为后续计划。
 
 ```text
 arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
@@ -63,7 +63,19 @@ arestools optics plot    --dir RUN ... [-o IMAGE] [--show]
 
 arestools kpoints generate --mode gamma|automatic|spacing|explicit|line ...
 
-arestools config init   --task scf|relax|vc-relax|md [--prefix P] [--outdir out] ...
+arestools config init   --task scf|relax|vc-relax|md
+                        --structure FILE --species LABEL:PSEUDO ... --pseudo-dir DIR
+                        [--nspin 1|2|4] [--lspinorb]
+                        [--starting-magnetization LABEL:VALUE ...]
+                        [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
+                        [--input-dft VALUE] [--xc-backend builtin|libxc]
+                        [--vdw-correction RECIPE]
+                        [--hubbard SPECIES:ORBITAL:U[:J] ...]
+                        [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
+                        [--dftu-formulation FORM] [--dftu-projector PROJECTOR]
+                        [--v-pairs FILE] [--ecut VALUE] [--erho VALUE]
+                        [--fft-grid N1 N2 N3] [--prefix P] [--outdir DIR]
+                        [-o FILE] [--force]
 arestools config derive --from SOURCE_TOML --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics ...
 arestools config apply  --target ares.toml --fragment FILE [--replace] [--dry-run]
 arestools config check  ares.toml [--json]

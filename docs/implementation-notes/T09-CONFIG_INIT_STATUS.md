@@ -3,8 +3,8 @@
 - 任务：`T09-CONFIG_INIT`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`27a6a75`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T09-CONFIG_INIT 设计](../architecture/T09_CONFIG_INIT.md)
 - 测试矩阵：[T09-CONFIG_INIT 测试](../testing/T09-CONFIG_INIT_TESTING.md)
 - 开放问题：[T09-CONFIG_INIT 开放问题](../open-questions/T09-CONFIG_INIT_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、CLI、生成/路径/安全契约和测试计划 | `main` 基线 | 设计冻结 | 已完成（用户已确认设置范围） |
 | R1 | `config init`、配置生成、校验、测试和真实使用验证 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -53,7 +53,8 @@
 - T09 目标测试：`81 passed`；全量：`413 passed`。
 - R0 提交：`ef326c3 docs(config): record T09 config init design and settings`。
 - 默认 vdW 设计修订：`97a192a docs(config): default vdW correction to none`。
+- R1 提交：`ed3f017 feat(config): initialize self-contained ARES configurations`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T10-CONFIG_DERIVE`。

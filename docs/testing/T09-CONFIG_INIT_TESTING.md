@@ -1,6 +1,6 @@
 # T09-CONFIG_INIT 测试矩阵
 
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 设计：[T09-CONFIG_INIT 设计](../architecture/T09_CONFIG_INIT.md)
 - 状态：[T09-CONFIG_INIT 状态](../implementation-notes/T09-CONFIG_INIT_STATUS.md)
 

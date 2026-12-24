@@ -37,12 +37,11 @@
 
 ## 当前状态
 
-项目处于 **M2 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
-`T04-INSPECT`、`T05-EXTRACT_BANDS` 和 `T06-EXTRACT_DOS` 已完成；CLI 入口、ARES 输入词表、
-`ares.cell` 结构读取、运行报告/产物检查、能带/本征值提取和 DOS/PDOS 提取能力可用；
-`T07-EXTRACT_OPTICS` 按用户要求跳过；`T08-PLOTTING`（能带/DOS，光学暂缓）已完成；
-`T09-CONFIG_INIT` R1 已实现、R2 验收中；配置生成/检查正在补齐。总体设计已于
-2026-12-24 确认，OQ-01～OQ-06 已解决
+项目处于 **M3 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
+`T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）和
+`T09-CONFIG_INIT` 已完成；CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物
+检查、结果提取、能带/DOS 绘图和初始配置生成能力可用；`T07-EXTRACT_OPTICS` 按用户要求
+跳过；配置派生/检查、k 点生成尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 
@@ -57,7 +56,8 @@
 [T04-INSPECT 设计](architecture/T04_INSPECT.md)、
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)、
 [T06-EXTRACT_DOS 设计](architecture/T06_EXTRACT_DOS.md) 以及
-[T08-PLOTTING 设计](architecture/T08_PLOTTING.md)，状态、测试矩阵和开放问题见
+[T08-PLOTTING 设计](architecture/T08_PLOTTING.md) 以及
+[T09-CONFIG_INIT 设计](architecture/T09_CONFIG_INIT.md)，状态、测试矩阵和开放问题见
 [implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
 [testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
 [open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)，
@@ -84,13 +84,12 @@
 以及
 [implementation-notes/T08-PLOTTING_STATUS.md](implementation-notes/T08-PLOTTING_STATUS.md)、
 [testing/T08-PLOTTING_TESTING.md](testing/T08-PLOTTING_TESTING.md) 和
-[open-questions/T08-PLOTTING_OPEN_QUESTIONS.md](open-questions/T08-PLOTTING_OPEN_QUESTIONS.md)。
-当前任务 `T09-CONFIG_INIT` 的设计、状态、测试矩阵和开放问题见
-[architecture/T09_CONFIG_INIT.md](architecture/T09_CONFIG_INIT.md)、
+[open-questions/T08-PLOTTING_OPEN_QUESTIONS.md](open-questions/T08-PLOTTING_OPEN_QUESTIONS.md)，
+以及
 [implementation-notes/T09-CONFIG_INIT_STATUS.md](implementation-notes/T09-CONFIG_INIT_STATUS.md)、
 [testing/T09-CONFIG_INIT_TESTING.md](testing/T09-CONFIG_INIT_TESTING.md) 和
 [open-questions/T09-CONFIG_INIT_OPEN_QUESTIONS.md](open-questions/T09-CONFIG_INIT_OPEN_QUESTIONS.md)。
-详细顺序见[路线图](architecture/ROADMAP.md)。
+下一任务为 `T10-CONFIG_DERIVE`，详细顺序见[路线图](architecture/ROADMAP.md)。
 
 ## 语言约定
 
