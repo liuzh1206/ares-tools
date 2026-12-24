@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-24
-- 当前发布版本：`0.1.1`（PyPI）
+- 当前发布版本：`0.2.0`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -23,7 +23,7 @@
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
 | 交互菜单 | `T20-INTERACTIVE_MENU` 已完成 |
 | 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION` 已完成；`T24-PAO_PROPERTIES` 暂缓 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架和 `0.1.1` 已发布 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1` 和 `0.2.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE`

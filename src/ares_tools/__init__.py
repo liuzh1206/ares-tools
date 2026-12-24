@@ -9,7 +9,7 @@ from ares_tools.ares.config import build_derived_config, build_init_config, chec
 from ares_tools.ares.structure_edit import align_z, fix_atoms, supercell, vacuum
 from ares_tools.ares.structures import read_structure, render_structure, write_structure
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
