@@ -88,7 +88,7 @@
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；数字枚举转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_fixed_potential`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
-| `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path) -> Structure`；只读、不修改结构，保留运动标志 |
+| `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path)`、`parse_structure(text) -> Structure`；只读、不修改结构，保留运动标志 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
@@ -97,8 +97,8 @@
 
 ### 数据模型
 
-- `Structure`：晶格、原子位置、原子序号/元素编号、可选的逐原子逐轴运动标志，必要时带原始
-  文件名；读取后不写回。
+- `Structure`：标题、Bohr 晶格、物种标签/物种下标、分数坐标、逐原子逐轴运动标志（缺省全部
+  自由）和可选来源路径；提供 Å/Cartesian 只读派生属性，读取后不写回。
 - `RunContext`：运行目录、输入配置路径、报告路径、`prefix`、`outdir`、`calculation`、`status`、
   是否存在报告和产物清单。
 - `Artifact`：`kind`、路径、是否存在、所属报告/显式来源；`kind` 使用稳定的内部标识，不把
