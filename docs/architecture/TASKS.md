@@ -27,7 +27,7 @@
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 未开始 |
-| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT` | 基于现有 SCF 输入派生固定势任务配置 | 未开始 |
+| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 未开始 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 未开始 |
 | `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |
@@ -215,44 +215,54 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 ### `T09-CONFIG_INIT`
 
 - 范围：`ares/config.py` 的自包含任务（scf/relax/vc-relax/md）初始配置生成和 `config init`；
-  固定势任务仍由 `T10-CONFIG_DERIVE` 从现有 SCF 输入派生。
+  固定势任务仍由 `T10-CONFIG_DERIVE` 基于现有 SCF 输入生成；T10 也支持其他目标任务。
 - 依赖：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`。
 - 子任务：
   - `CFI-01` CLI/参数：`--task scf|relax|vc-relax|md`、`--structure`、重复
-    `--species LABEL:PSEUDO`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、`-o`。
+    `--species LABEL:PSEUDO`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、
+    `--ecut`、`--erho`、`--fft-grid`、`--prefix`、`--outdir`、`-o`。
   - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势。
   - `CFI-03` 任务配置：写入任务对应的 `CALC`（scf=0、relax=5、vc-relax=6、md=7）；
     最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`（默认 `KMODE=0`）、空 `[OUT]`，全部使用
-    大写名称和数字枚举；relax/vc-relax 使用 ARES 默认优化器，不猜收敛阈值；md 给出当前
-    ARES 不支持的可见警告；wannier/pao 与固定势任务不在本任务生成。
+    大写名称和数字枚举；显式 `--ecut`/`--erho`/`--fft-grid` 写入对应 `[SYS]` 字段；relax/vc-relax
+    使用 ARES 默认优化器，不猜收敛阈值；md 给出当前 ARES 不支持的可见警告；默认 `PREFIX`
+    由 cell 的物种标签与原子数按顺序拼接（如 `Si2O2`），默认 `OUTDIR = "out"`，两者显式写入
+    且可覆盖；wannier/pao 与固定势任务不在本任务生成。
   - `CFI-04` 写出安全：原子写入、默认不覆盖已有输出、失败不留下半成品。
-  - `CFI-05` 测试：四个自包含任务的配置生成、`CALC` 映射、md 警告、生成配置可被 ARES
-    解析/准备流程检查（能提供时）；`DFT`/`XCBACK`/`NSPIN` 数字映射；不猜泛函；错误退出码。
+  - `CFI-05` 测试：四个自包含任务的配置生成、`CALC` 映射、md 警告、默认/覆盖
+    `PREFIX`/`OUTDIR`、显式 cutoff/FFT grid、生成配置可被 ARES 解析/准备流程检查
+    （能提供时）；`DFT`/`XCBACK`/`NSPIN` 数字映射；不猜泛函；错误退出码。
 - 验收：从 `ares.cell` 生成 scf/relax/vc-relax/md 最小配置；与 `T10-CONFIG_DERIVE` 合起来
-  覆盖除 Wannier/PAO 外的全部 ARES 计算任务；无明确科学输入时不生成赝势/泛函选择；输出
-  大写名称+数字枚举；源结构不被修改。
+  覆盖除 Wannier/PAO 外的全部 ARES 计算任务；默认 `PREFIX`/`OUTDIR` 正确且可覆盖；无明确
+  科学输入时不生成赝势/泛函选择；输出大写名称+数字枚举；源结构不被修改。
 - 主要文件：`src/ares_tools/ares/config.py`、`ares/structures.py`、`ares/vocabulary.py`、
   `core/fs.py`、`cli/main.py`。
 - 后续文档：`T09-CONFIG_INIT_STATUS.md`、`T09-CONFIG_INIT_TESTING.md`、`T09-CONFIG_INIT_OPEN_QUESTIONS.md`。
 
 ### `T10-CONFIG_DERIVE`
 
-- 范围：`ares/config.py` 的固定势任务派生和 `config derive`；任务基于现有 SCF 输入生成，
-  不从结构直接生成。
-- 依赖：`T02-VOCABULARY`、`T09-CONFIG_INIT`（配置模型/写出）。
+- 范围：`ares/config.py` 的 `config derive`：从现有 ARES 输入生成任意目标任务（Wannier/PAO
+  除外）；固定势目标保留既有 SCF 源与源态匹配规则。
+- 依赖：`T02-VOCABULARY`、`T09-CONFIG_INIT`（配置模型/写出）、`T03-STRUCTURES`（覆盖结构时
+  校验）。
 - 子任务：
-  - `CFD-01` 源回读：要求 `CALC=0`；读取大写或规范小写名称和数字枚举并转为内部模型。
-  - `CFD-02` 科学参数复制：逐项保持结构、赝势、XC、自旋、截断、网格、电子参数；
-    建立字段级不变测试。
-  - `CFD-03` 任务变换：`nscf`/`bands`/`dos`/`pdos`/`optics` 的 `CALC`、`POTSRC=2` 和
-    `NBND` 规则；不自动增大 `NBND` 并打印空带警告。
-  - `CFD-04` k 点/光学片段：`--kpoints` 规范化；`bands`/`nscf` 缺片段直接报错；
+  - `CFD-01` 源回读：读取任意 `CALC` 的源配置，大写或规范小写名称转换成内部模型；未知字段
+    按 T02 规则保留。
+  - `CFD-02` 目标任务：支持除 Wannier/PAO 外的全部目标任务；自包含任务允许覆盖源参数，
+    固定势任务保留既有规则（必须基于 SCF 源、源态参数不可覆盖）。
+  - `CFD-03` 科学参数覆盖：自包含目标支持 `--structure`、`--species`、`--pseudo-dir`、
+    `--input-dft`、`--xc-backend`、`--nspin`、`--ecut`、`--erho`、`--fft-grid`；覆盖结构时
+    重新校验物种映射；固定势目标对源态参数覆盖直接报错并提示重新生成 SCF。
+  - `CFD-04` 任务变换：目标 `CALC`；固定势目标的 `POTSRC=2`、`NBND` 规则；固定势任务不自动
+    增大 `NBND`；自包含目标不强制 `POTSRC`。
+  - `CFD-05` k 点/光学片段：`--kpoints` 规范化；`bands`/`nscf` 缺片段直接报错；
     `dos`/`pdos`/`optics` 默认复用源网格；`[OPT]` 覆盖。
-  - `CFD-05` 输出策略：不继承源 `[OUT]`；绝不写 `SAVEEIG=true` 到 optics；原子写入、不覆盖源。
-  - `CFD-06` 测试：五个目标任务、科学字段不变、缺少 k 点、源 `[OUT]` 不继承、大小写名称/
-    数字枚举输入。
-- 验收：派生文件一律使用大写名称/数字枚举；源科学参数逐项不变；目标任务约束全部可测；
-  与 `T09-CONFIG_INIT` 合起来覆盖除 Wannier/PAO 外的全部 ARES 计算任务。
+  - `CFD-06` 输出策略：不继承源 `[OUT]`；绝不写 `SAVEEIG=true` 到 optics；原子写入、不覆盖源。
+  - `CFD-07` 测试：任意源/任意非 Wannier/PAO 目标、源计算类型变化、显式参数覆盖、固定势
+    SCF 源约束、缺少 k 点、源 `[OUT]` 不继承、大小写名称/数字枚举输入、错误退出码。
+- 验收：派生文件一律使用大写名称/数字枚举；自包含目标可显式覆盖源参数并重新校验；
+  固定势目标保持既有 SCF 源与源态参数约束；目标任务约束全部可测；与 `T09-CONFIG_INIT`
+  合起来覆盖除 Wannier/PAO 外的全部 ARES 计算任务。
 - 主要文件：`src/ares_tools/ares/config.py`、`core/fs.py`、`ares/vocabulary.py`、`cli/main.py`。
 - 后续文档：`T10-CONFIG_DERIVE_STATUS.md`、`T10-CONFIG_DERIVE_TESTING.md`、
   `T10-CONFIG_DERIVE_OPEN_QUESTIONS.md`。

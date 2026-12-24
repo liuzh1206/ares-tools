@@ -35,9 +35,10 @@ pip install "ares-tools[kpath]"
 ### 2.1 目标
 
 1. 读取 ARES 输入配置，识别任务、结构、赝势、prefix、outdir、k 点和已启用的输出。
-2. 从结构生成 ARES 输入配置和 TOML 片段：
+2. 生成 ARES 输入配置和 TOML 片段：
    - 从 `ares.cell` 直接生成自包含任务：SCF、relax、vc-relax、md；
-   - 由 SCF 配置派生固定势任务（NSCF、bands、DOS/PDOS、optics）；
+   - 基于现有 ARES 输入生成目标任务；固定势任务（NSCF、bands、DOS/PDOS、optics）继续
+     基于现有 SCF 输入生成；
    - `[kpoints]`、`[optics]`、`[output]` 等局部片段；
    - 输入生成覆盖除 Wannier 和 PAO 外的全部 ARES 计算任务。
 3. 生成 k 点配置：
@@ -141,8 +142,8 @@ ares-tools/
 ### 4.1 入口行为
 
 - 有子命令：严格非交互，不等待任何标准输入。
-- 无参数且 stdin/stdout 是 TTY：进入菜单；第一版最小菜单提供帮助、版本和退出，后续任务
-  增加业务菜单项。
+- 无参数且 stdin/stdout 是 TTY：默认进入菜单，无需 `--menu`；第一版最小菜单提供帮助、版本和
+  退出，后续任务增加业务菜单项。
 - 无参数且非 TTY：打印帮助并以参数错误退出，不能卡住脚本。
 - `--menu`：显式进入菜单。
 - `--version`：打印 `arestools <version> (ARES report schema <schema>)`。
@@ -182,10 +183,17 @@ arestools config init   --task scf|relax|vc-relax|md
                         --species LABEL:PSEUDO [--species ...]
                         --pseudo-dir DIR
                         [--input-dft VALUE] [--xc-backend backend]
-                        [--nspin N] [-o FILE]
+                        [--nspin N] [--ecut VALUE] [--erho VALUE]
+                        [--fft-grid N1 N2 N3]
+                        [--prefix P] [--outdir DIR] [-o FILE]
 
-arestools config derive --from SCF_TOML
-                        --task nscf|bands|dos|pdos|optics
+arestools config derive --from SOURCE_TOML
+                        --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
+                        [--structure FILE]
+                        [--species LABEL:PSEUDO ...] [--pseudo-dir DIR]
+                        [--input-dft VALUE] [--xc-backend backend]
+                        [--nspin N] [--ecut VALUE] [--erho VALUE]
+                        [--fft-grid N1 N2 N3]
                         [--kpoints FRAGMENT] [--nbnd N]
                         [--optics-file FILE] [-o FILE]
 
@@ -290,35 +298,61 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 
 - 结构格式第一版使用 ARES 原生 `ares.cell` 格式；
 - `--task` 选择上述自包含任务；按任务写入对应的 `CALC` 编号；
+- 默认 `PREFIX` 由结构物种在 cell 中的顺序和原子数拼成 `<标签><个数>` 的连续字符串
+  （如 Si 2、O 2 → `Si2O2`）；原子数为 0 的物种跳过；结果为空时必须显式 `--prefix`；
+  `--prefix` 可覆盖；
+- 默认 `OUTDIR = "out"`（相对输入 TOML 所在目录）；`--outdir` 可覆盖；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
+- 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
+  和结构/赝势决定，不做“科学最优”猜测；
 - 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
   ARES 默认值决定；块名/键名一律使用大写名称，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
   空 `[OUT]` 采用 ARES 的任务输出默认值；
+- 生成文件必须显式写入 `PREFIX` 和 `OUTDIR`，不依赖 ARES 的缺省值；固定势派生配置继续沿用
+  源 SCF 配置中的值；
 - `relax`/`vc-relax` 的任务优化器、力/应力开关和收敛阈值由 ARES 的任务默认值处理；
   本工具不凭空写入科学参数；`md` 必须给出当前 ARES 不支持的可见警告；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
-### 5.4 派生固定势配置：`config derive`
+### 5.4 基于现有配置生成：`config derive`
 
-这是第一版的核心功能。
+`config derive` 从现有 ARES 输入生成目标任务配置，目标覆盖 `scf`、`relax`、`vc-relax`、
+`md`、`nscf`、`bands`、`dos`、`pdos`、`optics`（Wannier/PAO 除外）。默认逐项复制源配置，
+只改任务字段和显式覆盖项。源配置的 `calculation` 不再全局限定为 `scf`。
 
-ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源态匹配的结构、赝势、XC、电子数、截断和 FFT 网格。因此不应从零生成这些配置，也不由 `config init` 直接生成；继续基于现有 SCF 输入生成：
+任务分两类：
 
-1. 读取 `--from` 指定的 SCF 配置；
-2. 复制所有科学参数；
-3. 只修改任务相关字段：
+| 类别 | 目标任务 | 源和参数规则 |
+| --- | --- | --- |
+| 自包含任务 | `scf`/`relax`/`vc-relax`/`md` | 源配置可以是任意 ARES 输入；允许通过显式选项覆盖结构、赝势映射、XC、nspin、cutoff、FFT 网格等源参数；`md` 目标给出当前 ARES 不支持的警告 |
+| 固定势任务 | `nscf`/`bands`/`dos`/`pdos`/`optics` | **保持既有设计**：基于现有 SCF 输入生成；源配置 `calculation` 必须为 `scf`，结构、赝势、XC、nspin、cutoff、FFT 网格等源态参数不覆盖 |
+
+执行步骤：
+
+1. 读取 `--from` 源配置；
+2. 默认复制源字段；只改任务相关字段：
    - `[CTRL]` 的 `CALC`（目标任务的枚举编号）；
-   - `[CTRL]` 的 `POTSRC = 2`（file）；
+   - 固定势目标的 `[CTRL]` `POTSRC = 2`（file）；自包含目标不强制该设置；
    - `[KPTS]`（如果提供片段）；
    - `[OPT]`（optics 任务）；
-   - `[OUT]` 不继承源 SCF 的显式输出开关，产物由 ARES 的任务输出策略默认值决定；
+   - `[OUT]` 不继承源配置的显式输出开关，产物由 ARES 的任务输出策略默认值决定；
    - `[SYS]` 的 `NBND`（如果显式 `--nbnd`）；
-4. 输出新的 TOML 文件，不覆盖源文件。
+3. 对自包含目标允许显式覆盖：
+   - 结构与赝势映射：`--structure`、`--species`、`--pseudo-dir`；
+   - XC：`--input-dft`、`--xc-backend`；
+   - 电子参数：`--nspin`、`--ecut`、`--erho`、`--fft-grid`；
+   - 重新校验结构、物种映射和基本数值范围；
+4. 对固定势目标，源态参数覆盖选项直接报错并提示先生成/运行新的 SCF；任务级
+   `--kpoints`、`--nbnd`、`--optics-file` 仍按既有规则处理；
+5. 输出新的 TOML 文件，不覆盖源文件。
 
-约束：
+固定势任务的以下约束保持既有设计，仅适用于固定势目标，不再是 `config derive` 的全局限制：
 
-- 源配置的 `calculation` 必须是 `scf`（第一版保守限制）；
-- 不改变结构文件、赝势映射、XC、nspin、cutoff、grid 等源参数；
+- 源配置的 `calculation` 必须是 `scf`；
+- 不改变结构文件、赝势映射、XC、nspin、cutoff、grid 等源态参数。
+
+其余约束：
+
 - 不自动增大 `nbnd`；当 `nbnd` 未显式给出且任务需要空带时，打印“空带请检查”的警告；
 - `bands` / `nscf` 若没有提供 line/显式 k 点片段，必须报错，不能默认沿用 SCF 自动网格；
 - `optics` 任务不能写出 `SAVEEIG = true`；源配置中的显式输出开关不继承到派生配置；
@@ -363,10 +397,10 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 
 | 任务 | 生成入口 | 输入来源 | 约束 |
 | --- | --- | --- | --- |
-| `scf` | `config init --task scf` | `ares.cell` + 物种映射 | 最小自洽配置 |
-| `relax` | `config init --task relax` | `ares.cell` + 物种映射 | ARES 默认离子优化器；不猜收敛阈值 |
-| `vc-relax` | `config init --task vc-relax` | `ares.cell` + 物种映射 | ARES 默认离子/晶胞优化器；不猜应力参数 |
-| `md` | `config init --task md` | `ares.cell` + 物种映射 | ARES 当前不支持；生成时给出可见警告 |
+| `scf` | `config init --task scf`；也可 `config derive --from SOURCE --task scf` | `ares.cell` + 物种映射；或现有 ARES 输入 | 自包含目标允许覆盖源参数 |
+| `relax` | `config init --task relax`；也可 `config derive --from SOURCE --task relax` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 默认离子优化器；自包含目标允许覆盖源参数 |
+| `vc-relax` | `config init --task vc-relax`；也可 `config derive --from SOURCE --task vc-relax` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 默认离子/晶胞优化器；自包含目标允许覆盖源参数 |
+| `md` | `config init --task md`；也可 `config derive --from SOURCE --task md` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 当前不支持；生成时给出可见警告 |
 | `nscf` | `config derive --from SCF --task nscf` | 匹配 SCF 配置 + k 点片段 | 必须先有 SCF 源态；不能从结构直接生成 |
 | `bands` | `config derive --from SCF --task bands` | 匹配 SCF 配置 + line/显式 k 点 | 必须先有 SCF 源态；不能从结构直接生成 |
 | `dos` | `config derive --from SCF --task dos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
@@ -375,9 +409,10 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
 | PAO | 暂不生成 | — | 第一版明确不支持 |
 
-固定势任务继续基于现有 SCF 输入生成，不改变既有设计；自包含任务从 `ares.cell` 直接生成。
-因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `config derive`
-基于现有 SCF 输入生成匹配的固定势任务。固定势任务不能绕过匹配的 SCF 电子态。
+自包含任务可从 `ares.cell` 直接生成，也可从任意现有输入生成；固定势任务继续基于现有
+SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行
+源 SCF，再用 `config derive` 基于现有 SCF 输入生成匹配的固定势任务。固定势任务不能绕过
+匹配的 SCF 电子态。
 
 ## 6. 结构与 k 点
 
@@ -692,9 +727,11 @@ arestools = "ares_tools.cli:main"
   - `vocabulary` 的名称作用域、大小写映射、枚举编号和布尔/XC 规则与 ARES 输入规范一致；
   - 生成文件一律使用 ARES 大写名称和数字枚举；解析接受大写和规范小写名称，但拒绝枚举
     文字写法、同表大小写冲突和其他不支持写法；
-  - `config init` 生成 scf/relax/vc-relax/md 最小配置，任务编号映射和 md 警告正确；
+  - `config init` 生成 scf/relax/vc-relax/md 最小配置，任务编号映射、cutoff/FFT grid 覆盖
+    和 md 警告正确；
   - `config init` 与 `config derive` 合起来覆盖除 Wannier/PAO 外的全部任务；
-  - `config derive` 保持源科学参数不变；
+  - `config derive` 可从任意源生成自包含目标并显式覆盖源参数；固定势目标仍要求 SCF 源且
+    源态参数匹配；
   - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`
     大写同名节的处理；
   - 注释/未知 section 处理符合限定范围；
@@ -720,14 +757,15 @@ arestools = "ares_tools.cli:main"
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
 5. 可选 `[plot]`：matplotlib 基础绘图；
-6. `config init`（SCF/relax/vc-relax/md）与 `config derive`（固定势任务）；
+6. `config init`（SCF/relax/vc-relax/md）与 `config derive`（任意目标任务，固定势任务保留
+   SCF 源约束）；
 7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
 8. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；
 9. 配置安全写入与测试。
 
 ### 阶段 2：完善
 
-- 任务特定参数选项（k 点、优化器、MD 参数等）和配置校验；
+- 更完整的任务特定参数选项和配置校验；
 - 更完整的数据筛选和绘图参数；
 - 更详细的 `inspect`/schema 兼容；
 - 文档和发布流程；

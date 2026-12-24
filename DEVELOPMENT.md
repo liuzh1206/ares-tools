@@ -101,8 +101,10 @@ Keep these boundaries:
 - Data exports carry schema, kind, units, columns and spin metadata. CSV/TSV headers and JSON
   top-level fields follow design section 7.6. Floating-point precision is preserved. A
   malformed row or unsupported version fails; it is not skipped.
-- `config derive` copies source scientific parameters unchanged and changes only the documented
-  task fields. `bands`/`nscf` require a k-point fragment instead of silently reusing the SCF grid.
+- `config derive` defaults to copying source fields. For self-contained target tasks it accepts
+  explicit overrides for structure, pseudopotential mapping, XC, spin, cutoffs and FFT grid;
+  for fixed-potential targets it requires an existing SCF source and preserves source-state
+  fields. `bands`/`nscf` require a k-point fragment instead of silently reusing the SCF grid.
 - Use `Agg` for matplotlib by default and save files. `--show` is explicit. Plotting never
   rewrites units or data.
 - Do not parse `.log` files for scientific data. Do not read `aresbin`, PAO, WFC or PAW

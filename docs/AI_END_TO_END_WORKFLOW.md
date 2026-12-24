@@ -134,10 +134,11 @@ worktree is clean.
    outside a TTY, data on stdout, diagnostics on stderr, clean `--output -`, stable `--json`, and
    exit codes `0`, `2`–`6` as defined by the design. Test argument errors and missing artifacts,
    not only the success path.
-4. `config derive` must preserve structure, pseudopotential mapping, XC, spin, cutoffs, grid and
-   other source scientific parameters. Test the source and derived documents field by field.
-   Test `config apply` backups, atomic replacement, refusal without `--replace`, `--dry-run` and
-   the declared comment/section scope.
+4. `config derive` defaults to copying the source document. Test explicit overrides for
+   self-contained target tasks (structure, pseudopotential mapping, XC, spin, cutoffs and FFT
+   grid) and field-by-field source-state preservation plus SCF-source checks for fixed-potential
+   targets. Test `config apply` backups, atomic replacement, refusal without `--replace`,
+   `--dry-run` and the declared comment/section scope.
 5. Test k-point modes for valid TOML, weights, shifts and path segmentation. Missing `seekpath`
    must exit `6` with an install hint. One- and two-dimensional structures must not get an
    automatic 3D path. Supercell or discontinuous-path warnings must be visible and must not be

@@ -27,6 +27,8 @@
   - 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；`prefix` 默认 `ares`，
     `outdir` 默认 `./` 且相对输入 TOML 所在目录。报告路径由配置的 `prefix`/`outdir` 解析；
     `--prefix`/`--outdir` 可覆盖。
+  - 本工具 `config init` 生成的配置始终显式写入由 cell 派生的 `PREFIX` 和 `OUTDIR = "out"`；
+    读取既有 ARES 配置且字段缺失时，仍按 ARES 的 `ares`/`./` 默认解析，避免误读已有运行目录。
   - `artifacts` 列表和显式 `--file` 是产物路径依据；不扫描目录、不根据可能存在的文件名补齐。
     报告缺失、必需字段缺失或 `schema` 不支持时失败，不解析 `.log`。
   - 支持 `status` 不等于收敛：报告状态和 `summary.converged` 分开输出。
@@ -52,7 +54,7 @@
 - 问题：`save_eigen`、`save_bands`、`save_dos` 在 `nscf`/`bands`/`dos`/`pdos`/`optics`
   派生配置中的默认值未定义。
 - 决定：
-  - 派生配置不继承源 SCF 的 `[OUT]`；只依赖 ARES 的任务输出策略默认值（`bands` 默认写
+  - 派生配置不继承源配置的 `[OUT]`；只依赖 ARES 的任务输出策略默认值（`bands` 默认写
     `.bands.dat`/投影，`dos`/`pdos` 默认写 DOS/投影，`optics` 默认写 `.optics.dat` 且
     `save_eigen` 为 false，`nscf` 默认只写本征值等）。需要其他输出时由用户显式配置。
   - 不写 `SAVEEIG = true` 到 `optics` 派生配置；源中的冲突输出开关不会被继承。

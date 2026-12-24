@@ -24,13 +24,14 @@
 | A-02 | ARES TOML 的读写规则由单一词表模块 `ares/vocabulary.py` 承担；词表按 ARES 输入规范独立维护，不散落在各模块。 |
 | A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，但枚举值只接受永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
-| A-05 | 科学参数在 `config derive` 中逐项复制；派生配置不继承源 SCF 的 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
+| A-05 | `config derive` 默认逐项复制源配置字段；自包含目标任务允许显式覆盖结构、赝势映射、XC、nspin、cutoff 和 FFT grid，固定势目标保持既有 SCF 来源与源态参数匹配。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
 | A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1），产物路径以报告 `artifacts` 列表和配置解析结果为准。 |
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
 | A-10 | `matplotlib` 是可选依赖，只通过 `plot` extra 安装；绘图入口按需导入，缺失时映射退出码 6，并提示安装命令 `python -m pip install "ares-tools[plot]"`。基础安装、解析、导出、配置和 k 点功能不依赖它。 |
-| A-11 | 输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 从 `ares.cell` 直接初始化；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生，不改为从结构直接生成。`md` 当前被 ARES 拒绝，生成时给出可见警告。 |
+| A-11 | 输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告。 |
+| A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
 
 ## 3. 分层与模块依赖
 
@@ -86,7 +87,7 @@
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
 | `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；数字枚举转内部值；输出大写名称和数字 |
-| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_fixed_potential`、`apply_fragment`、`check` |
+| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_config`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path)`、`parse_structure(text) -> Structure`；只读、不修改结构，保留运动标志 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
@@ -201,13 +202,15 @@ KSHIFT = [0, 0, 0]
 ### 6.1 `config init`（自包含任务）
 
 输入为结构、物种到赝势的映射、赝势目录、显式 `--task scf|relax|vc-relax|md`，以及可选的
-`--input-dft`/`--xc-backend`/`--nspin`。不自动猜赝势、泛函或物理参数。输出是完整的最小
-配置，使用大写名称和数字枚举：
+`--input-dft`/`--xc-backend`/`--nspin`/`--ecut`/`--erho`/`--fft-grid`。不自动猜赝势、泛函或
+物理参数。输出是完整的最小配置，使用大写名称和数字枚举：
 
 - `[CTRL]`：按任务写入 `CALC`（scf=0、relax=5、vc-relax=6、md=7）、`STRUCT`、`PPDIR`；
-  `OUTDIR`/`PREFIX` 省略时由 ARES 默认。
+  默认 `PREFIX` 由 cell 物种标签和原子数按顺序拼成（如 `Si2O2`），默认 `OUTDIR = "out"`；
+  两者可分别用 `--prefix`/`--outdir` 覆盖，并始终显式写出。
 - `[[SPEC]]`：每个 `--species LABEL:PSEUDO` 一项，`LABEL`/`PSEUDO`。
-- `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN` 等，其余由 ARES 默认。
+- `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN`、`ECUT`、`ERHO`、`NR1`/`NR2`/`NR3` 等，
+  其余由 ARES 默认。
 - `[KPTS]`：默认 `KMODE = 0`（Gamma；ARES 的最小 k 点语义）。
 - `[OUT]`：为空节，由 ARES 的任务输出策略决定默认产物；只有显式未来选项才增加开关。
 - `relax`/`vc-relax` 不凭空写入优化器或收敛阈值，使用 ARES 的任务默认值。
@@ -219,11 +222,21 @@ KSHIFT = [0, 0, 0]
 
 ### 6.2 `config derive`
 
-继续只允许从 `CALC = 0`（SCF）源配置派生固定势任务；这是基于现有 SCF 输入的既定设计，
-不改为从结构直接生成。读取源配置时接受 5.1 的大写或规范小写
-名称和数字枚举，内部保存规范名；写出时统一转换为大写名称/数字枚举。
+`config derive` 从现有 ARES 输入生成目标任务，目标覆盖 `scf`/`relax`/`vc-relax`/`md` 和
+`nscf`/`bands`/`dos`/`pdos`/`optics`（Wannier/PAO 除外）。读取源配置时接受 5.1 的大写或
+规范小写名称和数字枚举，内部保存规范名；写出时统一转换为大写名称/数字枚举。默认逐项复制
+源配置，只改任务字段和显式覆盖项。
 
-| 目标任务 | `CALC` | `POTSRC` | k 点 | 其他 |
+自包含目标任务（`scf`/`relax`/`vc-relax`/`md`）的源配置可以为任意 ARES 输入；允许通过
+`--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、
+`--ecut`、`--erho`、`--fft-grid` 显式覆盖源参数，覆盖后重新校验结构、物种映射和基本范围。
+`md` 目标必须给出 ARES 当前不支持的可见警告。
+
+固定势目标任务继续基于现有 SCF 输入生成（保持既有设计）：源配置的 `calculation` 必须为
+`scf`，不得覆盖结构、赝势映射、XC、nspin、cutoff、FFT grid 等源态参数；尝试覆盖时直接报错，
+提示先生成并运行新的 SCF。任务级 `--kpoints`、`--nbnd`、`--optics-file` 仍可用。
+
+| 固定势目标任务 | `CALC` | `POTSRC` | k 点 | 其他 |
 | --- | --- | --- | --- | --- |
 | `nscf` | `1` | `2` | 必须提供 `--kpoints` 片段 | 不写 `[OUT]`；不自动增大 `NBND` |
 | `bands` | `2` | `2` | 必须提供 `--kpoints` 片段（line 或显式） | 不写 `[OUT]`；不自动增大 `NBND` |
@@ -233,8 +246,8 @@ KSHIFT = [0, 0, 0]
 
 派生规则：
 
-- 逐项复制源中的结构、赝势、XC、自旋、截断、网格、电子收敛等科学字段；不修改结构文件、
-  赝势映射、`NSPIN`、`ECUT`、`ERHO`、FFT 网格等源参数。
+- 默认逐项复制源配置；自包含目标按上面的显式覆盖项修改，固定势目标保持源 SCF 的结构、
+  赝势映射、`NSPIN`、`ECUT`、`ERHO`、FFT 网格等源态参数。
 - 丢弃源 `[OUT]`，由 ARES 的 `output_policy` 默认值决定目标任务的输出（见 A-05）；如果源
   配置有显式输出开关，记录“未继承”并在输出诊断中说明。这样不会把 SCF 的保存开关带入
   固定势任务，也不会产生 `optics` 的非法 `save_eigen=true`。
@@ -260,8 +273,10 @@ KSHIFT = [0, 0, 0]
 
 1. `--dir` 取计算目录，默认当前目录；`--config FILE` 取输入 TOML，默认 `<dir>/ares.toml`
    （可由命令实现提供同一默认）。
-2. 用 `vocabulary` 读取输入配置，得到规范化的 `calculation`、`prefix`（默认 `ares`）、
-   `outdir`（默认 `./`，相对输入 TOML 所在目录）等；`--prefix`/`--outdir` 显式覆盖。
+2. 用 `vocabulary` 读取输入配置，得到规范化的 `calculation`、`prefix`（本工具生成时默认由
+   cell 派生，读取既有配置且字段缺失时沿用 ARES 的 `ares` 默认）、`outdir`（本工具生成时
+   默认 `out`，读取既有配置且字段缺失时沿用 ARES 的 `./` 默认，均相对输入 TOML 所在目录）
+   等；`--prefix`/`--outdir` 显式覆盖。
 3. 报告路径为 `<outdir>/<prefix>.json`，读取 `schema`、`calculation`、`status`、`summary`、
    `artifacts`、`input`、`initial_sampling`/`final_sampling` 等公开字段。报告缺失、缺少必需
    字段或 `schema` 不支持时报错，不退回 `.log` 猜测。
