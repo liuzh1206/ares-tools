@@ -121,7 +121,7 @@ arestools kpoints generate --mode line --npoints 20 \
 
 - 光学提取和光学绘图按用户要求暂缓；Wannier/PAO 输入生成不在范围。
 - 不运行 ARES、不做作业提交、不解析 `.log`、不重构 PAW/WFC/PAW 数据。
-- 当前版本为 `0.1.1`；后续版本提升和发布决策由发布任务决定。
+- 当前已发布版本为 `0.1.1`；后续版本提升和发布决策由发布任务决定。
 - 支持的 Python 为 3.11、3.12、3.13；CI 在 Ubuntu 上验证。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。

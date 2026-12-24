@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-24
-- 当前包版本：`0.1.1`（待发布；本地构建已完成）
+- 当前发布版本：`0.1.1`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -21,7 +21,7 @@
 | 运行上下文、报告和产物检查 `ares/artifacts.py` | `T04-INSPECT` 已完成 |
 | 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过 |
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布，`0.1.1` 待上传 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架和 `0.1.1` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
 当前无进行中任务；M3、T16 和 T17 已完成，下一任务为 `T18-RELEASE_AUTOMATION`。
