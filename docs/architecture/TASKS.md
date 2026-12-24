@@ -28,7 +28,7 @@
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT`、`T05-EXTRACT_BANDS` | `.dos.dat`/`.pdos.dat` 提取与导出 | 已完成 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 跳过（用户要求） |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | 可选 `plot` extra 的能带/DOS 绘图（光学暂缓） | 已完成（能带/DOS） |
-| `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 进行中（R0 完成） |
+| `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 进行中（R1 完成） |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 未开始 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 未开始 |
@@ -236,7 +236,8 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势；磁化/自旋角与
     `NSPIN` 条件匹配；Hubbard 物种/原子/U/J 输入校验；`STRUCT`/`PPDIR` 路径相对输出 TOML。
   - `CFI-03` 任务配置：写入任务对应的 `CALC`（scf=0、relax=5、vc-relax=6、md=7）；
-    最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV.DFTU]`、`[KPTS]`（默认 `KMODE=0`）、
+    最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV.DFTU]`、可选 `[SYMMET]`、
+    `[KPTS]`（默认 `KMODE=0`）、
     空 `[OUT]`，全部使用大写名称和数字枚举；显式 cutoff/FFT/XC/vdW/自旋/U/V 写入对应字段；
     relax/vc-relax 使用 ARES 默认优化器，不猜收敛阈值；md 给出当前 ARES 不支持的可见警告；
     默认 `PREFIX` 由 cell 物种标签与原子数按顺序拼接（如 `Si2O2`），默认 `OUTDIR = "out"`，

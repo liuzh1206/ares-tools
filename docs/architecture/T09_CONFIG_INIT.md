@@ -1,6 +1,6 @@
 # T09-CONFIG_INIT 设计
 
-- 状态：R0 设计已确认；尚未实现
+- 状态：进行中（R2）
 - 任务：`T09-CONFIG_INIT`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.1～5.3 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 5～6 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -25,8 +25,10 @@
   写为相对输出 TOML 所在目录的路径（跨卷/无法相对表示时写绝对路径）。`--species` 中的
   `PSEUDO` 保持相对 `PPDIR` 的字符串，不自动加路径。
 - 默认输出文件为当前目录 `ares.toml`；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
-  `--force` 才替换；原子写入；输出路径解析为源结构文件时拒绝。
-- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、`[KPTS]`、`[OUT]`。
+  `--force` 才替换；原子写入；输出路径解析为源结构文件或 `VPAIRS` 输入文件时拒绝；
+  `-o -` 不支持。
+- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、
+  `[SYMMET]`（hybrid 时需要）、`[KPTS]`、`[OUT]`。
 - 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`；`[OUT]` 为空节。
 - `md` 生成模板但打印可见警告：当前 ARES 不能运行 md；不修改退出码。
 - 生成只写用户显式给出的物理参数；未给出的字段由 ARES 默认值决定。
@@ -98,6 +100,8 @@ arestools config init --task scf|relax|vc-relax|md
 - 数字输入必须与 backend 所属编号空间一致；不一致时词表报错，不猜测。
 - `scan`/`r2scan` 显式要求 `--xc-backend libxc`（若未要求，仍由 ARES 检查）。
 - hybrid 通过 `--input-dft pbe0|hse06|b3lyp`（或对应数字）选择；不另设功能名。
+- 显式选择 hybrid 时写 `[SYMMET] SYMM = false`：默认 `[KPTS] KMODE = 0` 是 Gamma，
+  ARES 的 hybrid 约化要求完整网格；该字段是输入兼容性设置，不改变其他任务的 symmetry 默认。
 - 不生成 `[ADV.EXX]` 的 `q_grid`、`alpha`、`screening_bohr_inv`、收敛/ACE 参数；
   这些由 ARES 默认值决定，需要高级控制时后续显式扩展或手工配置。
 
@@ -172,7 +176,7 @@ MAG = 0.4
 
 [SYS]
 NSPIN = 2
-DFT = "pbe0"
+DFT = 2
 VDWCORR = 4
 
 [ADV.DFTU]
@@ -183,6 +187,9 @@ SPECTYPE = "Si"
 ORBITAL = "3d"
 U = 0.35
 J = 0.05
+
+[SYMMET]
+SYMM = false
 
 [KPTS]
 KMODE = 0
@@ -198,3 +205,11 @@ KMODE = 0
 3. vdW：默认写 `VDWCORR = 0`（none）；可选 D3/D3M recipe；不支持 D2 C6/半径参数。
 4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
 5. 输出：默认 `ares.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
+
+## 9. R 阶段
+
+| 阶段 | 交付 | 退出条件 |
+| --- | --- | --- |
+| R0 | 本设计、CLI、生成/路径/安全契约和测试计划 | 已完成（用户已确认设置范围） |
+| R1 | `config init`、配置生成、校验、测试和真实使用验证 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |

@@ -24,7 +24,7 @@
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前进行中任务为 `T09-CONFIG_INIT`（R0 设计已确认，R1 待开始）；`T08-PLOTTING`（能带/DOS；
+当前进行中任务为 `T09-CONFIG_INIT`（R1 已实现，R2 验收中）；`T08-PLOTTING`（能带/DOS；
 光学按用户要求暂缓）已完成。
 
 ## 里程碑

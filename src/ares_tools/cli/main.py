@@ -14,6 +14,15 @@ from pathlib import Path
 
 from ares_tools import __version__
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
+from ares_tools.ares.config import (
+    INIT_DFTU_FORMULATIONS,
+    INIT_DFTU_PROJECTORS,
+    INIT_NSPIN,
+    INIT_TASKS,
+    INIT_VDW_RECIPES,
+    INIT_XC_BACKENDS,
+    write_init_config,
+)
 from ares_tools.core.errors import (
     EXIT_USAGE,
     AresToolsError,
@@ -273,6 +282,169 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     dos_plot_parser.set_defaults(handler=_handle_dos_plot)
 
+    config_parser = subparsers.add_parser(
+        "config",
+        help="generate and manage ARES input configurations",
+        description="ARES configuration generation and maintenance commands.",
+    )
+    config_subparsers = config_parser.add_subparsers(
+        dest="config_command",
+        metavar="ACTION",
+        required=True,
+    )
+    init_parser = config_subparsers.add_parser(
+        "init",
+        help="write a minimal self-contained task configuration",
+        description="Generate a minimal scf/relax/vc-relax/md configuration from ares.cell.",
+    )
+    init_parser.add_argument(
+        "--task",
+        required=True,
+        choices=INIT_TASKS,
+        help="self-contained task to generate",
+    )
+    init_parser.add_argument(
+        "--structure",
+        required=True,
+        metavar="FILE",
+        help="input ares.cell structure",
+    )
+    init_parser.add_argument(
+        "--species",
+        action="append",
+        required=True,
+        metavar="LABEL:PSEUDO",
+        help="species label to pseudopotential mapping (repeatable)",
+    )
+    init_parser.add_argument(
+        "--pseudo-dir",
+        required=True,
+        metavar="DIR",
+        help="pseudopotential directory recorded in PPDIR",
+    )
+    init_parser.add_argument(
+        "--nspin",
+        type=int,
+        choices=INIT_NSPIN,
+        default=None,
+        help="NSPIN value (1, 2, or 4)",
+    )
+    init_parser.add_argument(
+        "--lspinorb",
+        action="store_true",
+        help="enable spin-orbit coupling (requires --nspin 4)",
+    )
+    init_parser.add_argument(
+        "--starting-magnetization",
+        action="append",
+        default=[],
+        metavar="LABEL:VALUE",
+        help="initial species magnetization (repeatable)",
+    )
+    init_parser.add_argument(
+        "--spin-angle",
+        action="append",
+        default=[],
+        metavar="LABEL:ANGLE1:ANGLE2",
+        help="initial species spin direction in degrees (repeatable; requires --nspin 4)",
+    )
+    init_parser.add_argument(
+        "--input-dft",
+        default=None,
+        metavar="VALUE",
+        help="functional name, numeric code, or exchange,correlation numeric pair",
+    )
+    init_parser.add_argument(
+        "--xc-backend",
+        choices=INIT_XC_BACKENDS,
+        default=None,
+        help="XC backend selector",
+    )
+    init_parser.add_argument(
+        "--vdw-correction",
+        choices=INIT_VDW_RECIPES,
+        default="none",
+        help="vdW correction recipe (default: none)",
+    )
+    init_parser.add_argument(
+        "--hubbard",
+        action="append",
+        default=[],
+        metavar="SPECIES:ORBITAL:U[:J]",
+        help="species-selected Hubbard entry (repeatable)",
+    )
+    init_parser.add_argument(
+        "--hubbard-atom",
+        action="append",
+        default=[],
+        metavar="ATOM:ORBITAL:U[:J]",
+        help="atom-selected Hubbard entry (repeatable, 1-based atom)",
+    )
+    init_parser.add_argument(
+        "--dftu-formulation",
+        choices=INIT_DFTU_FORMULATIONS,
+        default=None,
+        help="DFT+U formulation",
+    )
+    init_parser.add_argument(
+        "--dftu-projector",
+        choices=INIT_DFTU_PROJECTORS,
+        default=None,
+        help="DFT+U projector",
+    )
+    init_parser.add_argument(
+        "--v-pairs",
+        default=None,
+        metavar="FILE",
+        help="VPAIRS file; requires at least one Hubbard entry",
+    )
+    init_parser.add_argument(
+        "--ecut",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="explicit ECUT in Hartree",
+    )
+    init_parser.add_argument(
+        "--erho",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="explicit ERHO in Hartree",
+    )
+    init_parser.add_argument(
+        "--fft-grid",
+        type=int,
+        nargs=3,
+        metavar=("N1", "N2", "N3"),
+        help="explicit FFT grid dimensions",
+    )
+    init_parser.add_argument(
+        "--prefix",
+        default=None,
+        metavar="P",
+        help="PREFIX override",
+    )
+    init_parser.add_argument(
+        "--outdir",
+        default="out",
+        metavar="DIR",
+        help="OUTDIR value (default: out)",
+    )
+    init_parser.add_argument(
+        "-o",
+        "--output",
+        default="ares.toml",
+        metavar="FILE",
+        help="output configuration file (default: ares.toml)",
+    )
+    init_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    init_parser.set_defaults(handler=_handle_config_init)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -494,6 +666,41 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
         energy_max=energy_max,
         energy_unit=energy_unit,
     )
+    return 0
+
+
+def _handle_config_init(args: argparse.Namespace) -> int:
+    write_init_config(
+        output_path=args.output,
+        force=args.force,
+        task=args.task,
+        structure_path=args.structure,
+        species=args.species,
+        pseudo_dir=args.pseudo_dir,
+        nspin=args.nspin,
+        lspinorb=args.lspinorb,
+        starting_magnetization=args.starting_magnetization,
+        spin_angle=args.spin_angle,
+        input_dft=args.input_dft,
+        xc_backend=args.xc_backend,
+        vdw_correction=args.vdw_correction,
+        hubbard=args.hubbard,
+        hubbard_atom=args.hubbard_atom,
+        dftu_formulation=args.dftu_formulation,
+        dftu_projector=args.dftu_projector,
+        v_pairs=args.v_pairs,
+        prefix=args.prefix,
+        outdir=args.outdir,
+        ecut=args.ecut,
+        erho=args.erho,
+        fft_grid=args.fft_grid,
+    )
+    if args.task == "md":
+        print(
+            "arestools: warning: current ARES rejects the md task; "
+            "the generated template is not runnable.",
+            file=sys.stderr,
+        )
     return 0
 
 

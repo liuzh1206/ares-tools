@@ -3,8 +3,8 @@
 - 任务：`T09-CONFIG_INIT`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`27a6a75`
-- 当前阶段：R1（待开始）
-- 第一个未完成阶段：R1
+- 当前阶段：R2
+- 第一个未完成阶段：R2
 - 设计：[T09-CONFIG_INIT 设计](../architecture/T09_CONFIG_INIT.md)
 - 测试矩阵：[T09-CONFIG_INIT 测试](../testing/T09-CONFIG_INIT_TESTING.md)
 - 开放问题：[T09-CONFIG_INIT 开放问题](../open-questions/T09-CONFIG_INIT_OPEN_QUESTIONS.md)
@@ -14,8 +14,8 @@
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | R0 | 设计、CLI、生成/路径/安全契约和测试计划 | `main` 基线 | 设计冻结 | 已完成（用户已确认设置范围） |
-| R1 | `config init`、配置生成、校验、测试和真实使用验证 | R0 | 目标测试通过，任务文档同步 | 待开始 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
+| R1 | `config init`、配置生成、校验、测试和真实使用验证 | R0 | 目标测试通过，任务文档同步 | 已完成 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
 
 ## 依赖
 
@@ -36,10 +36,24 @@
 
 ## 当前范围与实际缺口
 
-- `config init`、配置文档构建、词表 vdW mapping、原子写出和测试均未实现。
-- 需要明确并实现 `[[SPEC]]`/`[SYS]`/`[ADV.DFTU]` 的大写名称与数字枚举输出。
+- `config init`、配置文档构建、词表 vdW mapping、原子写出和测试已实现。
+- 已实现 `[[SPEC]]`/`[SYS]`/`[ADV.DFTU]`/`[SYMMET]` 的大写名称与数字枚举输出。
 - 不实现固定势任务、Wannier/PAO、完整科学校验或自动物理参数推断。
+
+## 实现结果（R1）
+
+- `vocabulary` 增加 `VDW_RECIPE_CODES`/`vdw_recipe_code`、D3/D3M init recipe 列表、
+  `INPUT_DFT_LIBXC_ONLY`/`INPUT_DFT_HYBRID`。
+- `config.build_init_config`/`write_init_config` 实现结构读取、物种映射、相对路径、任务
+  `CALC`、默认/覆盖 `PREFIX`/`OUTDIR`、自旋/SOC/磁化、XC/hybrid、D3/D3M vdW、DFT+U/V、
+  `VPAIRS`、cutoff/FFT、原子写和源输入保护。
+- `config init` CLI 实现全部选项、默认 `ares.toml`、`--force`、md 可见警告。
+- hybrid 自动写 `[SYMMET] SYMM = false`，使默认 Gamma 配置可被 ARES 解析检查。
+- 真实 T03 `ares.cell` 生成配置经 ARES `dump-input` 解析检查通过；未运行完整 SCF。
+- T09 目标测试：`81 passed`；全量：`413 passed`。
+- R0 提交：`ef326c3 docs(config): record T09 config init design and settings`。
+- 默认 vdW 设计修订：`97a192a docs(config): default vdW correction to none`。
 
 ## 下一步
 
-R1：实现配置生成、CLI、校验、测试，并尽可能用 ARES 准备流程验证生成配置。
+R2：复核契约/文档/测试证据并运行完整检查。

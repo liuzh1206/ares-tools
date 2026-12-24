@@ -1,0 +1,243 @@
+"""CLI tests for config init."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import toml
+
+from ares_tools.cli import main
+from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
+
+
+def _write_cell(path: Path) -> Path:
+    path.write_text(
+        "\n".join(
+            [
+                "title",
+                "1.0",
+                "5 0 0",
+                "0 5 0",
+                "0 0 5",
+                "Si O",
+                "2 2",
+                "Direct",
+                "0 0 0",
+                "0.25 0.25 0.25",
+                "0.5 0.5 0.5",
+                "0.75 0.75 0.75",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _base_args(structure: Path) -> list[str]:
+    return [
+        "config",
+        "init",
+        "--task",
+        "scf",
+        "--structure",
+        str(structure),
+        "--species",
+        "Si:Si.UPF",
+        "--species",
+        "O:O.UPF",
+        "--pseudo-dir",
+        "pot",
+    ]
+
+
+def test_init_writes_default_ares_toml(tmp_path, monkeypatch, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert main(_base_args(structure)) == 0
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert captured.err == ""
+    path = tmp_path / "ares.toml"
+    assert path.is_file()
+    parsed = toml.loads(path.read_text(encoding="utf-8"))
+    assert parsed["CTRL"]["PREFIX"] == "Si2O2"
+    assert parsed["SYS"] == {"VDWCORR": 0}
+    assert parsed["OUT"] == {}
+
+
+def test_md_prints_warning_and_writes_template(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    output = tmp_path / "md.toml"
+
+    assert (
+        main([*_base_args(structure)[:3], "md", *_base_args(structure)[4:], "-o", str(output)]) == 0
+    )
+    captured = capsys.readouterr()
+
+    assert output.is_file()
+    assert captured.out == ""
+    assert "warning" in captured.err
+    assert "md" in captured.err
+
+
+def test_existing_output_requires_force(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    output = tmp_path / "ares.toml"
+    output.write_text("old\n", encoding="utf-8")
+
+    assert main([*_base_args(structure), "-o", str(output)]) == EXIT_IO
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "already exists" in captured.err
+    assert output.read_text(encoding="utf-8") == "old\n"
+
+    assert main([*_base_args(structure), "-o", str(output), "--force"]) == 0
+    capsys.readouterr()
+    assert output.read_text(encoding="utf-8") != "old\n"
+
+
+def test_dash_output_is_usage_error(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main([*_base_args(structure), "-o", "-"]) == EXIT_USAGE
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "configuration output" in captured.err
+
+
+def test_invalid_species_mapping_is_input_error(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main([*_base_args(structure), "--species", "H:H.UPF"]) == EXIT_INPUT
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "not present in the structure" in captured.err
+    assert not (tmp_path / "ares.toml").exists()
+
+
+def test_lspinorb_without_spin_4_is_input_error(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main([*_base_args(structure), "--lspinorb"]) == EXIT_INPUT
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "--lspinorb requires --nspin 4" in captured.err
+
+
+def test_scan_without_libxc_is_input_error(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main([*_base_args(structure), "--input-dft", "scan"]) == EXIT_INPUT
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "--xc-backend libxc" in captured.err
+
+
+def test_d2_vdw_is_rejected_by_cli(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main([*_base_args(structure), "--vdw-correction", "d2"]) == EXIT_USAGE
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "invalid choice" in captured.err
+
+
+def test_advanced_init_options(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    v_pairs = tmp_path / "v.pairs"
+    v_pairs.write_text("Si-3d Si-3d 1 2 0 0 0 0.1\n", encoding="utf-8")
+    output = tmp_path / "advanced.toml"
+
+    result = main(
+        [
+            *_base_args(structure),
+            "--nspin",
+            "4",
+            "--lspinorb",
+            "--starting-magnetization",
+            "Si:0.2",
+            "--spin-angle",
+            "O:45:90",
+            "--input-dft",
+            "428",
+            "--xc-backend",
+            "libxc",
+            "--vdw-correction",
+            "d3-bj",
+            "--hubbard",
+            "Si:3d:0.35:0.05",
+            "--hubbard-atom",
+            "1:p:0.1",
+            "--dftu-formulation",
+            "dudarev",
+            "--dftu-projector",
+            "ortho-atomic",
+            "--v-pairs",
+            str(v_pairs),
+            "--ecut",
+            "30",
+            "--erho",
+            "120",
+            "--fft-grid",
+            "24",
+            "24",
+            "24",
+            "--prefix",
+            "custom",
+            "--outdir",
+            "work",
+            "--force",
+            "-o",
+            str(output),
+        ]
+    )
+    captured = capsys.readouterr()
+
+    assert result == 0
+    assert captured.out == ""
+    assert captured.err == ""
+    parsed = toml.loads(output.read_text(encoding="utf-8"))
+    assert parsed["CTRL"]["PREFIX"] == "custom"
+    assert parsed["CTRL"]["OUTDIR"] == "work"
+    assert parsed["SYS"]["NSPIN"] == 4
+    assert parsed["SYS"]["LSPINORB"] is True
+    assert parsed["SYS"]["DFT"] == 428
+    assert parsed["SYS"]["XCBACK"] == 1
+    assert parsed["SYS"]["VDWCORR"] == 4
+    assert parsed["SYS"]["ECUT"] == 30.0
+    assert parsed["SYS"]["ERHO"] == 120.0
+    assert parsed["SYS"]["NR1"] == 24
+    assert parsed["SPEC"][0]["MAG"] == 0.2
+    assert parsed["SPEC"][1]["ANGLE1"] == 45.0
+    assert parsed["SPEC"][1]["ANGLE2"] == 90.0
+    assert parsed["ADV"]["DFTU"]["VPAIRS"] == "v.pairs"
+    assert parsed["ADV"]["DFTU"]["UHUBB"][1]["ATOMS"] == [1]
+
+
+def test_config_init_requires_task_and_structure(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+
+    assert main(["config", "init", "--structure", str(structure)]) == EXIT_USAGE
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "required" in captured.err
+
+
+def test_config_init_refuses_to_overwrite_structure(tmp_path, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    before = structure.read_bytes()
+
+    assert main([*_base_args(structure), "-o", str(structure), "--force"]) == EXIT_IO
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "source structure" in captured.err
+    assert structure.read_bytes() == before

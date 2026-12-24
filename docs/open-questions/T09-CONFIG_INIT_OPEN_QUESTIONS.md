@@ -1,6 +1,6 @@
 # T09-CONFIG_INIT 开放问题
 
-- 当前阶段：R1（待开始）
+- 当前阶段：R2
 - 设计：[T09-CONFIG_INIT 设计](../architecture/T09_CONFIG_INIT.md)
 
 ## 已解决

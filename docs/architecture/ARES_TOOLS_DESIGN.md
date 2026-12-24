@@ -323,14 +323,15 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 - 默认 `OUTDIR = "out"`（相对输入 TOML 所在目录）；`--outdir` 可覆盖；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
 - 可选显式设置：`NSPIN=1/2/4`、SOC、初始磁化/角度、XC/hybrid、D3/D3M vdW、DFT+U/V
-  和 Hubbard `VPAIRS`；完整字段映射、条件校验和 CLI 语法见 T09 设计；
+  和 Hubbard `VPAIRS`；hybrid 自动写 `[SYMMET] SYMM = false`；完整字段映射、条件校验和
+  CLI 语法见 T09 设计；
 - 默认输出当前目录 `ares.toml`，已有文件需 `--force`；`STRUCT`/`PPDIR` 写相对输出 TOML
   的路径；
 - 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
   和结构/赝势决定，不做“科学最优”猜测；
-- 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
-  ARES 默认值决定；块名/键名一律使用大写名称，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
-  空 `[OUT]` 采用 ARES 的任务输出默认值；
+- 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，需要时
+  包含 `[ADV]`/`[SYMMET]`，其余字段由 ARES 默认值决定；块名/键名一律使用大写名称，枚举写
+  数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），空 `[OUT]` 采用 ARES 的任务输出默认值；
 - 生成文件必须显式写入 `PREFIX` 和 `OUTDIR`，不依赖 ARES 的缺省值；固定势派生配置继续沿用
   源 SCF 配置中的值；
 - `relax`/`vc-relax` 的任务优化器、力/应力开关和收敛阈值由 ARES 的任务默认值处理；

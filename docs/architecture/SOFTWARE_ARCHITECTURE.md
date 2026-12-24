@@ -179,7 +179,8 @@ KSHIFT = [0, 0, 0]
   （`XCBACK = 0`/`1`）。
 - 布尔值写 `true`/`false`；路径、物种标签、前缀写 TOML 字符串；数组写 ARES 要求的 TOML 数组。
 - 不写出小写规范名或其他输入写法；不写 `LIBXC` 和 `XCBACK` 两套重复键。
-- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]` 等设计需要的顺序，
+- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV]`/`[SYMMET]`、`[KPTS]`、
+  `[OUT]` 等设计需要的顺序，
   其余已存在节保持原顺序，保证 diff 稳定。
 
 `config apply` 面对用户已有文件时：

@@ -17,6 +17,8 @@ __all__ = [
     "ARRAY_ENUM_PATHS",
     "BOOLEAN_PATHS",
     "ENUM_TABLES",
+    "INPUT_DFT_HYBRID",
+    "INPUT_DFT_LIBXC_ONLY",
     "NAME_TABLE",
     "canonical_name",
     "emit_document",
@@ -25,6 +27,9 @@ __all__ = [
     "normalize_document",
     "unknown_fields",
     "uppercase_name",
+    "VDW_D3_RECIPE_NAMES",
+    "VDW_RECIPE_CODES",
+    "vdw_recipe_code",
 ]
 
 NAME_TABLE: Mapping[str, tuple[tuple[str, str], ...]] = MappingProxyType(
@@ -733,6 +738,24 @@ _VDW_RECIPE_WORDS = frozenset(
     }
 )
 
+VDW_RECIPE_CODES: Mapping[str, int] = MappingProxyType(
+    {
+        "none": 0,
+        "d2": 1,
+        "d3-zero": 2,
+        "d3-zero-atm": 3,
+        "d3-bj": 4,
+        "d3-bj-atm": 5,
+        "d3m-zero": 6,
+        "d3m-zero-atm": 7,
+        "d3m-bj": 8,
+        "d3m-bj-atm": 9,
+    }
+)
+VDW_D3_RECIPE_NAMES = tuple(name for name, code in VDW_RECIPE_CODES.items() if code != 1)
+INPUT_DFT_LIBXC_ONLY = ("scan", "r2scan")
+INPUT_DFT_HYBRID = ("pbe0", "hse06", "b3lyp")
+
 _INPUT_DFT_NAMES = MappingProxyType(
     {
         "": "",
@@ -1301,6 +1324,21 @@ def uppercase_name(scope: str, canonical: str) -> str:
     if upper is None:
         raise InputError(f"unknown canonical name {canonical!r} in {_display_scope(scope)}")
     return upper
+
+
+def vdw_recipe_code(name: str) -> int:
+    """Return the permanent numeric code for a modern vdW recipe name."""
+
+    if not isinstance(name, str):
+        raise InputError("vdW recipe name must be a string")
+    key = name.strip().lower().replace("_", "-")
+    code = VDW_RECIPE_CODES.get(key)
+    if code is None:
+        raise InputError(
+            f"unknown vdW recipe {name!r}",
+            hint="supported recipes: " + ", ".join(VDW_RECIPE_CODES),
+        )
+    return code
 
 
 def _enum_key(path: str | Sequence[str]) -> str:
