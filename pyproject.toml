@@ -25,6 +25,11 @@ dev = [
     "twine",
 ]
 
+[project.urls]
+Homepage = "https://github.com/liuzh1206/ares-tools"
+Repository = "https://github.com/liuzh1206/ares-tools"
+"PyPI" = "https://pypi.org/project/ares-tools/"
+
 [project.scripts]
 arestools = "ares_tools.cli:main"
 

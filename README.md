@@ -1,5 +1,7 @@
 # ares-tools
 
+[PyPI](https://pypi.org/project/ares-tools/) · [GitHub](https://github.com/liuzh1206/ares-tools)
+
 ARES 的 Python 输入输出与配置工具，提供配置生成/修改、k 点片段、报告检查、结果提取和绘图。
 
 ## 功能
