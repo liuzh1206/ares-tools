@@ -1,0 +1,85 @@
+# T23-PAO_PROJECTION 设计
+
+- 状态：R0
+- 任务：`T23-PAO_PROJECTION`
+- 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
+  ARES `[PAO]` 输入规范
+- 范围：主 `ares` 程序的 PAO 投影/模型组装和 ACBN0/EACBN0 迭代求 U/V 的输入生成
+- 非目标：独立 `ares-pao` 文件模式（T24 暂不实现）、运行 ARES、读取/绘制 PAO 结果
+
+## 1. 目标
+
+在主程序已有的 SCF/NSCF 流程上生成 PAO 输入：
+
+1. `config derive --from SCF --task pao`：从匹配 SCF 生成主程序 PAO 模型输入，
+   `CALC = 10`，`[PAO] pao_mode = "run"`。
+2. `config derive --from SCF --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中
+   附加 `[PAO] pao_mode = "run"`，NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含
+   附加该块。
+3. 直接设置 PAO 投影输出和 ACBN0/EACBN0 U/V 参数，不必手写 TOML 片段。
+
+## 2. 输入字段与词表
+
+`ares/vocabulary.py` 增加 `[PAO]` 作用域、所需名称、枚举和布尔路径。生成 TOML 使用 ARES
+大写别名：
+
+| 项目 | ARES 大写 | 规范名 | 说明 |
+| --- | --- | --- | --- |
+| 模式 | `PAOMOD` | `pao_mode` | `off`/`run`/`files`；T23 只生成 `run` |
+| 基组 | `PAOBAS` | `pao_basis` | `auto`/`upf`/`generated` |
+| 阈值 | `PAOPTH` | `pao_threshold` | 0–1 |
+| shift | `PAOSHF` | `pao_shift` | `projector`/`overlap`/`none` |
+| spinor | `PAONSP` | `pao_nspinor` | 1/2 |
+| 插值 | `PAOINT` | `pao_interp` | 布尔 |
+| DOS/hk | `PAODOS`、`PAOHK` | `pao_dos`、`pao_hk` | 布尔；需要插值时自动置 `pao_interp=true` |
+| DOS 网格 | `PAODSG` | `pao_dos_grid` | 三个正整数 |
+| 输出 | `PAOOUT` | `pao_output` | 输出子目录 |
+| ACBN0 | `PAOACB`、`PAOABI`、`PAOABT`、`PAOABM` | `pao_acbn0`、`pao_acbn0_max_iter`、`pao_acbn0_tol`、`pao_acbn0_mixing` | U 迭代 |
+| restart | `PAORST`、`PAORDI` | `pao_acbn0_restart`、`pao_acbn0_restart_dir` | `off`/`save`/`load` |
+| eACBN0 | `PAOEAC`、`PAOEMI`、`PAOETL`、`PAOEMX`、`PAOVCT`、`PAOVIN`、`PAOVPR` | `pao_eacbn0`、`pao_eacbn0_max_iter`、`pao_eacbn0_tol`、`pao_eacbn0_mixing`、`pao_eacbn0_v_cutoff`、`pao_eacbn0_v_init`、`pao_eacbn0_pairs` | U/V 联合迭代 |
+| 卡片 | `PAOHCD` | `pao_hubbard_card` | 布尔 |
+
+- `pao_eacbn0=true` 必须同时 `pao_acbn0=true`，并给出 `pao_eacbn0_pairs` 或
+  `pao_eacbn0_v_cutoff > 0`。
+- 直接参数的 tol/mixing 与 `pao_acbn0_tol`/`pao_eacbn0_tol` 按 ARES 输入单位原样写入，
+  不做 eV/Ha 自动换算；范围按 ARES 的 (0,1] 等基本约束校验。
+- `pao_dos`/`pao_hk` 请求时自动设置 `pao_interp=true`（`run` 模式的要求）。
+
+## 3. 来源与输出约束
+
+- `--task pao` 的源必须是 SCF；PAO 目标不覆盖结构、赝势、XC、nspin、cutoff、FFT 等源态参数。
+- `--task pao` 不接受 `--kpoints` 覆盖：PAO 模型继续使用源 SCF 的 k 点。
+- `--task nscf --attach-pao` 仍使用 NSCF 的 k 点输入；源必须是 SCF。
+- 源 `control.disk_io = "none"` 时拒绝 PAO/附加 PAO 的 NSCF。
+- `--task pao` 的源 `[OUT]` 若显式 `save_wfc=false` 或 `save_eigen=false`，拒绝并提示
+  先保留 SCF 波函数和本征值。NSCF 附加路径由 ARES 自动保存本次 WFC/本征值，不继承源
+  `[OUT]` 禁用。
+- 输出不继承源 `[OUT]`，不写入 `SAVEEIG`/`SAVEWFC` 等源输出开关。
+- 直接参数中的 `pao_eacbn0_pairs` 按输出 TOML 目录重写相对路径；`pao_acbn0_restart_dir`
+  按输入/输出路径语义保留为显式路径。`pao_output` 保持 ARES 子目录字符串。
+
+## 4. CLI 与菜单
+
+- `config derive` 增加 `--task pao` 和：
+  - `--pao-basis`、`--pao-threshold`、`--pao-shift`、`--pao-nspinor`
+  - `--pao-interp`、`--pao-hk`、`--pao-dos`、`--pao-dos-grid NX NY NZ`
+  - `--pao-output`
+  - `--pao-acbn0`、`--pao-acbn0-max-iter`、`--pao-acbn0-tol`、`--pao-acbn0-mixing`
+  - `--pao-acbn0-restart`、`--pao-acbn0-restart-dir`
+  - `--pao-eacbn0`、`--pao-eacbn0-max-iter`、`--pao-eacbn0-tol`、`--pao-eacbn0-mixing`
+  - `--pao-eacbn0-v-cutoff`、`--pao-eacbn0-v-init`、`--pao-eacbn0-pairs`
+  - `--pao-hubbard-card`
+  - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
+- 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
+- 菜单 Derive configuration 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
+  常用选项；最终打印等价命令行并调用同一个 CLI。
+
+## 5. 测试与验收
+
+- 词表：`[PAO]`/`PAO` 名称、布尔和枚举规范化；未知字段告警行为保持。
+- SCF→PAO：`CALC=10`、`PAOTSRC` 来源约束、`PAOMOD=1`、源态参数保留、无 k 点覆盖。
+- NSCF→PAO：附加块、k 点要求、不产生 `pao` 计算任务、不继承输出开关。
+- U/V：ACBN0/EACBN0 参数、restart、pair/cutoff、eACBN0 前置约束和范围校验。
+- 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。
+- 菜单等价 argv 和全量质量门。
+- 本任务不实现 T24 的 `pao_mode="files"` 或独立 `ares-pao` 输入。
