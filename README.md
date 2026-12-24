@@ -1,172 +1,122 @@
 # ares-tools
 
-ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和
-matplotlib 绘图。
+ARES 的 Python 输入输出与配置工具，提供配置生成/修改、k 点片段、报告检查、结果提取和绘图。
 
-当前状态：**M4 硬化/CI/发布阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
-（`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）、
-能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）、配置派生
-（`config derive`）、本地配置检查（`config check`）、配置片段合并（`config apply`）和
-k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图按用户要求暂缓，ASE 自动
-1D/2D/3D 路径也已实现。总体设计已确认，
-软件架构见
-[docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
-源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
-路线图见 [docs/architecture/ROADMAP.md](docs/architecture/ROADMAP.md)；设计文档、代码规范、项目规范和开发流程入口见
-[docs/README.md](docs/README.md)。
+## 功能
 
-使用说明见 [docs/guides/USAGE.md](docs/guides/USAGE.md)；版本兼容、格式范围和变更规则见
-[docs/guides/RELEASE_AND_COMPATIBILITY.md](docs/guides/RELEASE_AND_COMPATIBILITY.md)。
+- `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、收敛性和 k 点/带数。
+- `bands extract` / `bands plot`：读取 `.eigen.dat`、`.bands.dat`，导出 CSV/TSV/JSON 或绘图。
+- `dos extract` / `dos plot`：读取总 DOS、PDOS 和自旋数据，导出或绘图。
+- `config init`：从 `ares.cell` 生成 `scf`、`relax`、`vc-relax`、`md` 初始配置。
+- `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束。
+- `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性；不调用 ARES。
+- `config apply`：将简单顶层 section 片段合并进已有配置，保留未触及文本；有变化时先备份。
+- `kpoints generate`：生成 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line` k 点片段。
+  - 手动 line 路径支持标签和坐标。
+  - `line --auto-path` 使用 ASE 生成非磁 1D/2D/3D 高对称路径，`--pbc` 显式指定周期方向。
+  - `reduced` 写 ARES `KGEN`/`KSHIFT`，由 ARES 运行时做对称性约化。
+- 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
-## 名称
+当前不运行 ARES/DFT，不解析 `.log` 获取科学数据。光学提取/绘图、Wannier/PAO 输入生成暂不在实现范围。
 
-| 项 | 名称 |
-| --- | --- |
-| PyPI 分发名 | `ares-tools` |
-| Python 导入名 | `ares_tools` |
-| 命令行 | `arestools` |
-| Python 最低版本 | 3.11+ |
+## 安装
 
-## 安装（开发）
+需要 Python 3.11 或更高版本。基础安装包含 `numpy`、`toml`、`ase` 和 `matplotlib`。
+
+```bash
+python -m pip install ares-tools
+```
+
+开发环境：
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-`ase` 和 `matplotlib` 是基础依赖；绘图和 ASE 自动 k 点路径直接使用它们。
+## 使用
 
-开发环境、模块边界和验证命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。
+查看帮助：
 
-## 命令
-
-当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract`、`dos plot`、
-`config init`、`config derive`、`config check`、`config apply` 和 `kpoints generate`；
-光学命令按用户要求暂缓，其余命令为后续计划。
-
-`kpoints generate --mode line --auto-path --structure FILE [--pbc PX PY PZ]` 使用 ASE
-生成自动高对称路径；`reduced` 模式写 ARES `KGEN`/`KSHIFT`。
-
-`config derive` 默认从当前目录的 `scf.toml`（否则 `ares.toml`）读取，默认输出
-`<task>.toml`；固定势任务要求源配置是 SCF。
-
-```text
-arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
-
-arestools bands extract  --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--file FILE] [--spin all|up|down]
-                         [--band-range MIN MAX]
-                         [--energy-window MIN MAX --energy-unit ha|ev]
-                         [--format csv|tsv|json] [-o FILE] [--force]
-arestools bands plot     --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [-o IMAGE] [--force] [--show]
-arestools dos extract    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--file FILE] [--kind total|pdos]
-                         [--spin all|up|down] [--format csv|tsv|json] [-o FILE] [--force]
-arestools dos plot       --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--kind total|pdos]
-                         [--energy-window MIN MAX --energy-unit ha|ev]
-                         [-o IMAGE] [--force] [--show]
-arestools optics extract --dir RUN ... [--format csv|tsv|json] [-o FILE]
-arestools optics plot    --dir RUN ... [-o IMAGE] [--show]
-
-arestools kpoints generate --mode gamma|automatic|spacing|reduced|explicit|line ...
-
-arestools config init   --task scf|relax|vc-relax|md
-                        --structure FILE --species LABEL:PSEUDO ... --pseudo-dir DIR
-                        [--nspin 1|2|4] [--lspinorb]
-                        [--starting-magnetization LABEL:VALUE ...]
-                        [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
-                        [--input-dft VALUE] [--xc-backend builtin|libxc]
-                        [--vdw-correction RECIPE]
-                        [--hubbard SPECIES:ORBITAL:U[:J] ...]
-                        [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
-                        [--dftu-formulation FORM] [--dftu-projector PROJECTOR]
-                        [--v-pairs FILE] [--ecut VALUE] [--erho VALUE]
-                        [--fft-grid N1 N2 N3] [--prefix P] [--outdir DIR]
-                        [-o FILE] [--force]
-arestools config derive [--from SOURCE_TOML]
-                        --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
-                        [--structure FILE] [--species LABEL:PSEUDO ...]
-                        [--pseudo-dir DIR] [--input-dft VALUE]
-                        [--xc-backend builtin|libxc] [--nspin 1|2|4]
-                        [--ecut VALUE] [--erho VALUE] [--fft-grid N1 N2 N3]
-                        [--kpoints FILE] [--nbnd N] [--optics-file FILE]
-                        [-o FILE] [--force]
-arestools config apply  --target ares.toml --fragment FILE [--replace] [--dry-run]
-arestools config check  ares.toml [--json]
+```bash
+arestools --help
+arestools kpoints generate --help
 ```
 
-完整参数与行为约定以设计文档为准。
+### 检查、提取和绘图
 
-## 目录结构
+```bash
+arestools inspect --dir RUN
+arestools inspect --dir RUN --json
 
-```text
-ares-tools/
-  .github/workflows/          # CI 与发布工作流（待配置）
-  docs/
-    README.md
-    AI_END_TO_END_WORKFLOW.md
-    architecture/ARES_TOOLS_DESIGN.md
-    architecture/SOFTWARE_ARCHITECTURE.md
-    architecture/SOURCE_ARCHITECTURE.md
-    architecture/ROADMAP.md
-    architecture/TASKS.md
-    guides/CODING_STANDARDS.md
-    guides/PROJECT_STANDARDS.md
-    implementation-notes/
-    open-questions/DESIGN_OPEN_QUESTIONS.md
-    testing/
-  src/ares_tools/
-    __init__.py
-    __main__.py
-    cli/
-      __init__.py
-      main.py
-      menu.py
-    core/
-      __init__.py
-      errors.py
-      fs.py
-      schemas.py
-      export.py
-    ares/
-      __init__.py
-      vocabulary.py
-      structures.py
-      config.py
-      kpoints.py
-      artifacts.py
-    results/
-      __init__.py
-      _common.py
-      bands.py
-      dos.py
-      optics.py
-    plotting/
-      __init__.py
-      _common.py
-      bands.py
-      dos.py
-      optics.py
-  tests/
-    fixtures/
-      README.md
-      ares_runs/              # 真实 ARES 小型输出
-      structures/             # ares.cell 结构
-    test_package.py
-  tools/                      # 开发/维护脚本（不打包）
-    README.md
-  AGENTS.md
-  DEVELOPMENT.md
-  LICENSE
-  pyproject.toml
-  README.md
+arestools bands extract --dir RUN --format csv -o bands.csv
+arestools bands plot --dir RUN -o bands.png
+
+arestools dos extract --dir RUN --kind pdos --format json -o dos.json
+arestools dos plot --dir RUN --kind total -o dos.png
 ```
 
-模块职责与边界见软件架构，源码分层、依赖方向和新增功能放置规则见
-[源码架构](docs/architecture/SOURCE_ARCHITECTURE.md)。任务记录命名和目录约定见
-[docs/README.md](docs/README.md)。
+结果默认写 stdout；`-o FILE` 写文件。覆盖已有文件需要 `--force`。绘图默认保存，`--show` 用于显式显示。
 
-## 许可证
+### 配置
 
-本项目使用 [MIT License](LICENSE)。
+```bash
+arestools config init --task scf \
+  --structure structure.cell \
+  --species Si:Si.UPF \
+  --pseudo-dir ./pseudo \
+  -o ares.toml
+
+arestools config derive --from scf.toml --task bands \
+  --kpoints kpoints.toml -o bands.toml
+
+arestools config check ares.toml
+arestools config apply --target ares.toml --fragment update.toml --dry-run
+arestools config apply --target ares.toml --fragment update.toml --replace
+```
+
+`config derive` 默认读取当前目录的 `scf.toml`（否则 `ares.toml`），默认输出 `<task>.toml`；固定势任务要求源配置是 SCF。
+
+### k 点
+
+```bash
+arestools kpoints generate --mode automatic --grid 4 4 4
+
+arestools kpoints generate --mode reduced \
+  --generators "0,0.125,0.125;0.125,0,0.125;0.125,0.125,0"
+
+arestools kpoints generate --mode line --npoints 20 \
+  --path "G:0,0,0;X:0.5,0,0;M:0.5,0.5,0"
+
+arestools kpoints generate --mode line --npoints 20 \
+  --auto-path --structure structure.cell --pbc 1 1 0
+```
+
+自动路径只在 `line` 模式使用。`--pbc` 默认为 `1 1 1`，2D 可用 `1 1 0`，1D 可用 `1 0 0`。ASE 默认路径包含多段时只采用第一段并输出警告，其他段用 `--path` 手动提供。
+
+### 常用约定
+
+- ARES TOML 接受大写和规范小写名称，枚举写数字；生成的片段统一使用大写名称和数字枚举。
+- 结果文件按声明的 schema 解析，缺少必需字段/列、坏行或不支持 schema 时明确报错。
+- 数据写 stdout 或文件，诊断和 warning 写 stderr。
+- 非 TTY 环境不等待输入。
+- 配置写入使用备份和原子替换；不读取全局用户配置。
+
+## 开发
+
+```bash
+cd /home/lzh/Documents/Dev/arestools
+
+python -m pip install -e ".[dev]"
+python -m pytest
+ruff check .
+ruff format --check .
+```
+
+构建和检查发行包：
+
+```bash
+python -m build --no-isolation
+python -m twine check dist/*
+```
+
+CI 在 Python 3.11、3.12、3.13 上运行测试、lint 和格式检查。
