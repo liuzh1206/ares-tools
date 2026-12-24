@@ -51,10 +51,7 @@ arestools config check  ares.toml [--json]
 
 ```text
 ares-tools/
-  AGENTS.md
-  DEVELOPMENT.md
-  pyproject.toml
-  README.md
+  .github/workflows/          # CI 与发布工作流（待配置）
   docs/
     README.md
     AI_END_TO_END_WORKFLOW.md
@@ -82,7 +79,17 @@ ares-tools/
     schemas.py
   tests/
     fixtures/
+      README.md
+      ares_runs/              # 真实 ARES 小型输出
+      structures/             # POSCAR / ARES 结构
     test_package.py
+  tools/                      # 开发/维护脚本（不打包）
+    README.md
+  AGENTS.md
+  DEVELOPMENT.md
+  LICENSE
+  pyproject.toml
+  README.md
 ```
 
 模块职责与边界见软件架构。任务记录命名和目录约定见

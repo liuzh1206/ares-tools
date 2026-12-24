@@ -100,8 +100,9 @@ Keep these boundaries:
 
 ## Testing and fixtures
 
-- Tests live under `tests/`; ARES output fixtures live under `tests/fixtures/`. Name test files
-  and tests by the behavior they check.
+- Tests live under `tests/`; real ARES output fixtures live under `tests/fixtures/ares_runs/`
+  and structure fixtures under `tests/fixtures/structures/`. Name test files and tests by the
+  behavior they check.
 - Use real, small ARES outputs as golden fixtures. Record the ARES version/commit, input,
   units, extraction command and any checksum in the task testing document. Do not commit
   restricted VASP material, wavefunctions or oversized binaries.

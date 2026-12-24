@@ -11,3 +11,5 @@ venv/
 .coverage
 htmlcov/
 arestools-local-notes/
+.pypirc
+.env
