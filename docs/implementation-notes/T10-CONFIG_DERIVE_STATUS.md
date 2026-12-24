@@ -3,8 +3,8 @@
 - 任务：`T10-CONFIG_DERIVE`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`b04f050`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T10-CONFIG_DERIVE 设计](../architecture/T10_CONFIG_DERIVE.md)
 - 测试矩阵：[T10-CONFIG_DERIVE 测试](../testing/T10-CONFIG_DERIVE_TESTING.md)
 - 开放问题：[T10-CONFIG_DERIVE 开放问题](../open-questions/T10-CONFIG_DERIVE_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、源/目标任务规则、覆盖/片段/输出契约和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | `config derive`、覆盖/片段/警告/输出和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -40,7 +40,8 @@
   `optics`；5 份配置经 ARES `dump-input` 检查均退出 0。
 - T10 目标测试：`59 passed`；全量：`472 passed`。
 - R0 提交：`a2f5555 docs(config): record T10 config derive design`。
+- R1 提交：`c4ff019 feat(config): derive target configurations from ARES inputs`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T11-CONFIG_CHECK`。

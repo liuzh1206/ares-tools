@@ -1,7 +1,7 @@
 # T10-CONFIG_DERIVE 测试
 
 - 任务：`T10-CONFIG_DERIVE`
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 设计：[T10-CONFIG_DERIVE 设计](../architecture/T10_CONFIG_DERIVE.md)
 - 测试矩阵：[T10 验收项](../architecture/T10_CONFIG_DERIVE.md#7-验收与测试矩阵)
 
