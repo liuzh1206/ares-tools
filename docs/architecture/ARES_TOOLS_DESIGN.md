@@ -4,7 +4,8 @@
 - 日期：2026-12-24
 - 定位：ARES 的 Python 输入输出与配置工具
 - 范围：输入生成、配置生成/修改、结果解析、数据导出、matplotlib 绘图
-- 不在范围：DFT 计算、作业提交、PAO、WFC/WAVECAR 分析、PAW 增广、EBS、跃迁偶极
+- 不在范围：DFT 计算、作业提交、PAO 数据解析/执行、WFC/WAVECAR 分析、PAW 增广、EBS、
+  跃迁偶极；PAO 输入生成作为后续 `T23`/`T24` 任务排期
 
 ## 1. 命名与安装
 
@@ -55,8 +56,9 @@ pip install ares-tools
 - 运行 ARES 计算、提交 Slurm 作业、管理计算队列；
 - 解析 WFC/WAVECAR、实空间波函数、EBS、跃迁偶极；
 - 读取 `aresbin`、PAW 增广、全电子重构；
-- 处理 PAO；
-- 生成 Wannier 或 PAO 的输入（第一版暂不做）；
+- 解析或执行 PAO 数据/计算；PAO 输入生成见后续 `T23-PAO_PROJECTION` 和
+  `T24-PAO_STANDALONE`；
+- 生成 Wannier 输入（第一版暂不做）；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
 - 解析 `.log` 获取科学数据；
@@ -437,7 +439,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 | `pdos` | `config derive --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
 | `optics` | `config derive --from SCF --task optics` | 匹配 SCF 配置 + `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
-| PAO | 暂不生成 | — | 第一版明确不支持 |
+| PAO | 后续 `T23`/`T24` 规划 | — | 尚未开始；拆分为投影/迭代与独立 `ares-pao` 输入 |
 
 自包含任务可从 `ares.cell` 直接生成，也可从任意现有输入生成；固定势任务继续基于现有
 SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行

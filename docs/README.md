@@ -54,6 +54,14 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
 [implementation-notes/T20-INTERACTIVE_MENU_STATUS.md](implementation-notes/T20-INTERACTIVE_MENU_STATUS.md)。
 
+后续输入扩展已列入[任务拆分](architecture/TASKS.md)，尚未开始：
+
+- `T21-LATTICE_EDIT`：`ares.cell` 写回、超胞、固定原子方向组合、真空层、二维材料 z 居中、
+  vc-relax 晶格约束；
+- `T22-OPTICS_INPUT`：optics 直接参数/菜单输入；
+- `T23-PAO_PROJECTION`：SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入；
+- `T24-PAO_STANDALONE`：独立 `ares-pao` 文件模式输入；与 T23 分开实现。
+
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
 设计见 [T06-EXTRACT_DOS 设计](architecture/T06_EXTRACT_DOS.md)。`T08-PLOTTING` 已完成，
@@ -139,7 +147,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-下一任务 `T18-RELEASE_AUTOMATION` 待开始；详细顺序见[路线图](architecture/ROADMAP.md)。
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；后续任务 T21–T24 的详细顺序见
+[任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
