@@ -2,7 +2,7 @@
 
 - 任务：`T05-EXTRACT_BANDS`
 - 设计：[T05-EXTRACT_BANDS 设计](../architecture/T05_EXTRACT_BANDS.md)
-- 当前阶段：R1
+- 当前阶段：R2
 - 阻塞项：无；以下问题在 R0 已决定。
 
 ## OQ-1 筛选 CLI

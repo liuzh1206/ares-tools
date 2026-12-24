@@ -10,6 +10,7 @@ from ares_tools.ares import config
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, FileIOError, InputError
 
 FIXTURE_INPUT = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+BANDS_INPUT = Path(__file__).parent / "fixtures" / "ares_runs" / "bands_si_gamma" / "ares.toml"
 
 
 def test_load_normalizes_real_ares_input():
@@ -30,6 +31,31 @@ def test_load_accepts_uppercase_names_and_numeric_enums(tmp_path):
     document = config.load(path)
 
     assert document == {"control": {"calculation": "scf", "prefix": "sample"}}
+
+
+def test_load_accepts_ares_mixed_type_line_path():
+    document = config.load(BANDS_INPUT)
+
+    assert document["kpoints"] == {
+        "mode": "line",
+        "npoints": 4,
+        "path": [
+            ["G", 0.0, 0.0, 0.0],
+            [0.5, 0.0, 0.5],
+            ["L", 0.5, 0.5, 0.5],
+        ],
+    }
+
+
+def test_load_still_rejects_an_invalid_array_after_mixed_type_fallback(tmp_path):
+    path = tmp_path / "ares.toml"
+    path.write_text(
+        '[kpoints]\npath = [["G", 0, 0, 0]]\nbad = [1, , 2]\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="invalid TOML"):
+        config.load(path)
 
 
 def test_load_missing_file_is_an_io_error(tmp_path):

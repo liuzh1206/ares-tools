@@ -1,6 +1,6 @@
 # T05-EXTRACT_BANDS 设计
 
-- 状态：进行中（R1）
+- 状态：进行中（R2）
 - 任务：`T05-EXTRACT_BANDS`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.3、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -241,7 +241,8 @@ Bands 额外键：`fermi_energy_ha`、`fermi_up_ha`、`fermi_down_ha`、`nodes`�
 | 报告/产物缺失、数据文件格式/schema/坏行、显式文件不存在 | `ArtifactError` | 4 |
 | 数据读取权限/IO、输出覆盖冲突、写文件 I/O | `FileIOError` | 5 |
 
-输入数据文件和运行目录只读；不修改报告、配置或输入产物。
+输入数据文件按只读解析；只写显式输出文件；所选输入产物不可被输出覆盖（即使使用
+`--force`）。
 
 ## 8. 配置读取兼容
 
@@ -269,8 +270,8 @@ Bands 额外键：`fermi_energy_ha`、`fermi_up_ha`、`fermi_down_ha`、`nodes`�
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
 | R0 | 本设计、T05 三件套、CLI/导出契约和 entry 文档 | 已完成 |
-| R1 | 读取、筛选、Dataset/export、CLI、真实夹具和测试 | 目标测试通过，任务文档同步 |
-| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净 |
+| R1 | 读取、筛选、Dataset/export、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（进行中） |
 
 ## 11. 已决定事项
 

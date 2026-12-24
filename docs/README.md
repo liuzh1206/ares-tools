@@ -43,7 +43,7 @@
 总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到
 PyPI 与 TestPyPI。
 
-`T05-EXTRACT_BANDS` 进行中，设计见
+`T05-EXTRACT_BANDS` 进行中（R1 实现和测试已完成，R2 验收中），设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T04-INSPECT` 已完成，设计见
 [T04-INSPECT 设计](architecture/T04_INSPECT.md)。已完成任务的设计见
 [T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)、

@@ -1,0 +1,38 @@
+[control]
+calculation = 2
+structure = "POSCAR"
+pseudo_dir = "pot"
+
+[[species]]
+label = "O"
+pseudo = "O.pbe-n-kjpaw_psl.1.0.0.UPF"
+starting_magnetization = 0.4
+
+[system]
+nspin = 2
+tot_magnetization = 2
+ecutwfc = 15.0
+ecutrho = 60.0
+nbnd = 12
+occupations = 1
+smearing = 0
+degauss = 0.005
+input_dft = "lda"
+xc_backend = 0
+
+[electrons]
+conv_thr = 1.0e-9
+diago_thr_init = 1.0e-11
+diago_david_ndim = 4
+mixing_beta = 0.3
+electron_maxstep = 100
+
+[symmetry]
+use_symmetry = false
+symmetrize_rho = false
+time_reversal = false
+
+[kpoints]
+mode = 4
+npoints = 4
+path = [["G", 0.0, 0.0, 0.0], [0.5, 0.0, 0.5], ["L", 0.5, 0.5, 0.5]]

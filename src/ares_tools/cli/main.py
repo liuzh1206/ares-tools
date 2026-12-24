@@ -10,15 +10,23 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from ares_tools import __version__
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
 from ares_tools.core.errors import (
     EXIT_USAGE,
     AresToolsError,
+    ArtifactError,
+    FileIOError,
     UsageError,
 )
+from ares_tools.core.export import render_dataset
+from ares_tools.core.fs import write_text
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
+from ares_tools.results.bands import filter as filter_bands
+from ares_tools.results.bands import read as read_bands
+from ares_tools.results.bands import to_dataset
 
 from . import menu
 
@@ -71,6 +79,73 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     inspect_parser.set_defaults(handler=_handle_inspect)
 
+    bands_parser = subparsers.add_parser(
+        "bands",
+        help="extract band energies and eigenvalues",
+        description="Band-structure and eigenvalue extraction commands.",
+    )
+    bands_subparsers = bands_parser.add_subparsers(
+        dest="bands_command",
+        metavar="ACTION",
+        required=True,
+    )
+    extract_parser = bands_subparsers.add_parser(
+        "extract",
+        help="extract eigenvalues/bands to CSV, TSV, or JSON",
+        description="Extract an ARES eigen or band table with optional filters.",
+    )
+    add_run_location_options(extract_parser)
+    extract_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit eigen/bands file (default: report artifact)",
+    )
+    extract_parser.add_argument(
+        "--spin",
+        choices=("all", "up", "down"),
+        default="all",
+        help="spin filter (default: all)",
+    )
+    extract_parser.add_argument(
+        "--band-range",
+        type=int,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        help="inclusive 1-based band index range",
+    )
+    extract_parser.add_argument(
+        "--energy-window",
+        type=float,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        help="inclusive energy window; requires --energy-unit",
+    )
+    extract_parser.add_argument(
+        "--energy-unit",
+        choices=("ha", "ev"),
+        help="unit for --energy-window",
+    )
+    extract_parser.add_argument(
+        "--format",
+        choices=("csv", "tsv", "json"),
+        default="csv",
+        help="output format (default: csv)",
+    )
+    extract_parser.add_argument(
+        "-o",
+        "--output",
+        default="-",
+        metavar="FILE",
+        help="output file (default: - for stdout)",
+    )
+    extract_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    extract_parser.set_defaults(handler=_handle_bands_extract)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -115,6 +190,71 @@ def _handle_inspect(args: argparse.Namespace) -> int:
     else:
         print(_inspect_text(context))
     return 0
+
+
+def _handle_bands_extract(args: argparse.Namespace) -> int:
+    if args.energy_window is not None and args.energy_unit is None:
+        raise UsageError("--energy-window requires --energy-unit ha|ev")
+    if args.energy_unit is not None and args.energy_window is None:
+        raise UsageError("--energy-unit requires --energy-window")
+
+    context = inspect_run(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    data_path = (
+        Path(args.file).resolve() if args.file is not None else _select_band_artifact(context)
+    )
+    output_path = None if args.output == "-" else Path(args.output).resolve()
+    if output_path is not None and output_path == data_path:
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+
+    data = read_bands(data_path)
+    spin = {"all": None, "up": 1, "down": 2}[args.spin]
+    band_min: int | None = None
+    band_max: int | None = None
+    if args.band_range is not None:
+        band_min, band_max = args.band_range
+    energy_min: float | None = None
+    energy_max: float | None = None
+    energy_unit: str | None = None
+    if args.energy_window is not None:
+        energy_min, energy_max = args.energy_window
+        energy_unit = args.energy_unit
+
+    data = filter_bands(
+        data,
+        spin=spin,
+        band_min=band_min,
+        band_max=band_max,
+        energy_min=energy_min,
+        energy_max=energy_max,
+        energy_unit=energy_unit,
+    )
+    text = render_dataset(to_dataset(data), args.format)
+    if args.output == "-":
+        sys.stdout.write(text)
+    else:
+        write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _select_band_artifact(context: RunContext) -> Path:
+    for artifact in context.artifacts:
+        if artifact.kind == "bands" and artifact.exists:
+            return artifact.path
+    for artifact in context.artifacts:
+        if artifact.kind == "eigen" and artifact.exists:
+            return artifact.path
+    raise ArtifactError(
+        f"no available bands or eigen artifact in report {context.report}",
+        hint="pass --file FILE or check the report artifact list",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:

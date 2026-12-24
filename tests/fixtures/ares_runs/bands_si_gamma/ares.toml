@@ -1,0 +1,32 @@
+[control]
+calculation = 2
+structure = "POSCAR"
+
+[[species]]
+label = "Si"
+pseudo = "Si.pw-mt_fhi.UPF"
+
+[system]
+ecutwfc = 10.0
+ecutrho = 40.0
+input_dft = "lda"
+nbnd = 8
+occupations = 1
+smearing = 0
+degauss = 0.005
+
+[electrons]
+electron_maxstep = 80
+conv_thr = 5.0e-11
+mixing_beta = 0.3
+diago_thr_init = 5.0e-11
+diago_david_ndim = 4
+startingwfc = 1
+
+[symmetry]
+use_symmetry = false
+
+[kpoints]
+mode = 4
+npoints = 4
+path = [["G", 0.0, 0.0, 0.0], [0.5, 0.0, 0.5], ["L", 0.5, 0.5, 0.5]]

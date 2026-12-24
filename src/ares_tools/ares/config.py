@@ -16,6 +16,63 @@ from ares_tools.core.errors import FileIOError, InputError
 __all__ = ["load"]
 
 
+class _AresTomlDecoder(toml.TomlDecoder):
+    """TOML decoder that accepts ARES mixed-type arrays such as k-point paths."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    def load_array(self, a: str) -> list[object]:
+        body = a[1:-1].strip()
+        if not body:
+            return []
+
+        items: list[str] = []
+        start = 0
+        depth = 0
+        quote: str | None = None
+        escaped = False
+        for index, char in enumerate(body):
+            if quote is not None:
+                if quote == '"' and escaped:
+                    escaped = False
+                elif quote == '"' and char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+                continue
+            if char in ('"', "'"):
+                quote = char
+                continue
+            if char in "[{":
+                depth += 1
+                continue
+            if char in "]}":
+                depth -= 1
+                if depth < 0:
+                    raise ValueError("unbalanced closing bracket in array")
+                continue
+            if char == "," and depth == 0:
+                items.append(body[start:index])
+                start = index + 1
+        if quote is not None:
+            raise ValueError("unterminated string in array")
+        if depth != 0:
+            raise ValueError("unbalanced bracket in array")
+        items.append(body[start:])
+
+        values: list[object] = []
+        for index, item in enumerate(items):
+            stripped = item.strip()
+            if not stripped:
+                if index == len(items) - 1:
+                    continue
+                raise ValueError("empty array element")
+            value, _kind = self.load_value(stripped)
+            values.append(value)
+        return values
+
+
 def load(path: str | Path) -> dict[str, Any]:
     """Read an ARES input TOML file and return the normalized vocabulary model.
 
@@ -55,10 +112,12 @@ def load(path: str | Path) -> dict[str, Any]:
     try:
         document = toml.loads(text)
     except toml.TomlDecodeError as error:
-        raise InputError(
-            f"invalid TOML in configuration file {source}: {error}",
-            hint="check the TOML syntax around the reported position",
-        ) from error
+        if "Not a homogeneous array" not in str(error):
+            raise _invalid_toml(source, error) from error
+        try:
+            document = toml.loads(text, decoder=_AresTomlDecoder())
+        except toml.TomlDecodeError as relaxed_error:
+            raise _invalid_toml(source, relaxed_error) from relaxed_error
 
     try:
         return vocabulary.normalize_document(document)
@@ -67,3 +126,10 @@ def load(path: str | Path) -> dict[str, Any]:
             f"configuration file {source}: {error.message}",
             hint=error.hint,
         ) from error
+
+
+def _invalid_toml(source: Path, error: toml.TomlDecodeError) -> InputError:
+    return InputError(
+        f"invalid TOML in configuration file {source}: {error}",
+        hint="check the TOML syntax around the reported position",
+    )
