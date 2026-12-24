@@ -124,7 +124,7 @@ def _plot_projected(pyplot: Any, data: PdosData, rows: tuple[Any, ...]) -> Any:
         figsize=(5.8 * max(1, len(groups)), 5.0),
     )
     axes_row = axes[0]
-    for axis, (spin, channels) in zip(axes_row, groups):
+    for axis, (spin, channels) in zip(axes_row, groups, strict=True):
         energies = [row.energy_ev for row in rows]
         for position, channel in channels:
             values = [row.channel_values[position] for row in rows]

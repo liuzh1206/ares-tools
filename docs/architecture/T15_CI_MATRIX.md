@@ -1,6 +1,6 @@
 # T15-CI_MATRIX 设计
 
-- 状态：进行中（R0）
+- 状态：进行中（R1）
 - 任务：`T15-CI_MATRIX`
 - 依据：[任务拆分](TASKS.md)、[开发流程](../AI_END_TO_END_WORKFLOW.md)、
   [开发约定](../../DEVELOPMENT.md)

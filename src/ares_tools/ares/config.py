@@ -2106,7 +2106,9 @@ def _default_prefix(structure: Structure) -> str:
     for index in structure.species_indices:
         counts[index] += 1
     return "".join(
-        f"{label}{count}" for label, count in zip(structure.species_labels, counts) if count > 0
+        f"{label}{count}"
+        for label, count in zip(structure.species_labels, counts, strict=True)
+        if count > 0
     )
 
 
@@ -2442,7 +2444,7 @@ def _replace_species(
 ) -> list[dict[str, Any]]:
     source_entries = _species_entries(existing)
     labels = _species_labels(source_entries, "the source")
-    by_label = {label: entry for label, entry in zip(labels, source_entries)}
+    by_label = {label: entry for label, entry in zip(labels, source_entries, strict=True)}
     mapping = _parse_species(items, structure)
     entries: list[dict[str, Any]] = []
     for label in structure.species_labels:

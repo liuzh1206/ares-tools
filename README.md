@@ -22,6 +22,7 @@ k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图
 | PyPI 分发名 | `ares-tools` |
 | Python 导入名 | `ares_tools` |
 | 命令行 | `arestools` |
+| Python 最低版本 | 3.11+ |
 
 ## 安装（开发）
 
@@ -29,7 +30,7 @@ k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图
 python -m pip install -e ".[dev]"
 ```
 
-`ase` 和 `matplotlib` 是基础依赖；绘图和后续 ASE 自动 k 点路径直接使用它们。
+`ase` 和 `matplotlib` 是基础依赖；绘图和 ASE 自动 k 点路径直接使用它们。
 
 开发环境、模块边界和验证命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 

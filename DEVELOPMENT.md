@@ -2,9 +2,9 @@
 
 ## Toolchain and source of truth
 
-- The package requires Python >= 3.9 as declared in [pyproject.toml](pyproject.toml). The
-  supported Python and CI matrix is still open in
-  [OQ-07](docs/open-questions/DESIGN_OPEN_QUESTIONS.md).
+- The package requires Python >= 3.11 as declared in [pyproject.toml](pyproject.toml).
+  The verified CI matrix is Python 3.11, 3.12 and 3.13 on Ubuntu; the decision is recorded in
+  OQ-07.
 - `pyproject.toml` owns package metadata, dependencies, the `arestools` console script, pytest
   configuration and ruff configuration. Keep the `src/` layout.
 - Use a project-local virtual environment. Do not commit `.venv/` or local notes.
@@ -15,6 +15,8 @@ python -m venv .venv
 python -m pip install -U pip
 python -m pip install -e ".[dev]"
 ```
+
+CI runs the same install, test, lint and format commands on Python 3.11, 3.12 and 3.13.
 
 - Dependencies are intentionally unpinned by the design. Record installed versions in test
   evidence when a result depends on them.

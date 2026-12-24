@@ -1,7 +1,7 @@
 # 设计阶段待确认项
 
 - 来源：[项目设计](../architecture/ARES_TOOLS_DESIGN.md)（原第 12 节及第 1 节）
-- 状态：跟踪中（OQ-01～OQ-06 已决，OQ-07 开放）
+- 状态：已关闭（OQ-01～OQ-07 均已决定）
 - 说明：已决项的结论写入设计和[软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)；剩余
   未决项在对应实现阶段前必须冻结。
 
@@ -13,7 +13,7 @@
 | OQ-04 | 是否需要显式 `--with-ares` 配置校验入口 | decided | — | `cli`、`config` |
 | OQ-05 | k 点自动路径与 reduced 模式的范围 | decided | — | `kpoints` |
 | OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | decided | — | 打包与发布 |
-| OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | open | 首次 CI 任务 | 打包、CI |
+| OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | decided | — | 打包、CI |
 
 ## OQ-01 ARES 报告与产物 schema（decided，2026-12-24）
 
@@ -100,9 +100,15 @@
 - 影响：打包元数据、安装测试、发布文档和 `--version` 输出；`0.1.0` 是骨架版本，正式功能
   版本按路线图里程碑发布。
 
-## OQ-07 Python 版本与 CI 矩阵（open）
+## OQ-07 Python 版本与 CI 矩阵（decided，2026-12-24）
 
-- 分歧：设计建议 Python 3.9+，但“实现前以 CI 环境确认”；当前没有 CI 配置。
-- 备选：维持 `>=3.9` 并在后续 CI 验证多个版本；或提高最低版本以减少兼容负担。
-- 影响：影响语法/类型注解风格、测试环境、打包依赖和验证证据。
-- 下一步：在首次 CI 任务中确定并更新 `pyproject.toml`、`DEVELOPMENT.md` 和测试记录。
+- 问题：最低 Python 版本和 CI 环境矩阵。
+- 决定：
+  - 最低版本为 Python **3.11**；`pyproject.toml` 改为 `requires-python = ">=3.11"`，
+    Ruff 目标版本改为 `py311`。
+  - GitHub Actions 在 `ubuntu-latest` 上验证 Python 3.11、3.12、3.13；安装开发依赖后运行
+    pytest、`ruff check .` 和 `ruff format --check .`。
+  - 当前 ASE 较新版本要求 Python 3.11，Python 3.9/3.10 已过支持窗口；先验证三个连续主版本，
+    跨操作系统矩阵留作后续扩展。
+- 依据：ASE/Matplotlib/NumPy 的当前版本要求、项目纯 Python 实现和 T15 CI 验证结果。
+- 影响：打包元数据、开发环境、CI、Ruff 目标和发布兼容范围；不新增运行时依赖。

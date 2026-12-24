@@ -16,7 +16,7 @@ ANGSTROM_TO_BOHR = 1.8897261246257702
 
 def _assert_vectors(actual, expected):
     assert len(actual) == len(expected)
-    for actual_row, expected_row in zip(actual, expected):
+    for actual_row, expected_row in zip(actual, expected, strict=True):
         assert tuple(actual_row) == pytest.approx(expected_row, rel=1e-12, abs=1e-12)
 
 

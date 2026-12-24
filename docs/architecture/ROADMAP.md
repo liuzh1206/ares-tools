@@ -22,9 +22,9 @@
 | 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过 |
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
-| 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
+| 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前进行中任务为 `T15-CI_MATRIX`（R0）；M3 的配置和 k 点任务已完成。
+当前进行中任务为 `T15-CI_MATRIX`（R1）；M3 的配置和 k 点任务已完成。
 
 ## 里程碑
 
@@ -118,7 +118,7 @@ T15-CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
 | --- | --- | --- |
 | ARES 词表与规范一致性 | 名称/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
 | 真实 ARES 输出夹具 | `T04-INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
-| OQ-07 Python/CI | 语法兼容和发布验证范围 | 在 M1 结束前确定 CI 矩阵并关闭 OQ-07 |
+| OQ-07 Python/CI | 语法兼容和发布验证范围 | 已确定 Python >=3.11 和 3.11/3.12/3.13 CI 矩阵 |
 | GitHub 推送/Trusted Publishing | CI 和发布自动化 | 先确认 GitHub 推送可用；本地 twine 发布不依赖 GitHub |
 | `0.1.0` 为骨架版本 | 用户可能误用 | README/发布说明保持“框架阶段”说明，首个功能版本后再提升可用性 |
 

@@ -15,7 +15,7 @@
 | PyPI 分发名 | `ares-tools` |
 | Python 导入名 | `ares_tools` |
 | 命令行 | `arestools` |
-| Python 最低版本 | 建议 3.9+（实现前以 CI 环境确认） |
+| Python 最低版本 | 3.11+（CI 验证 3.11、3.12、3.13） |
 
 安装方式：
 

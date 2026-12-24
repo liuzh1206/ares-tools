@@ -45,7 +45,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 要求跳过；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
 2026-12-24 确认，OQ-01～OQ-06 已解决
-（OQ-07 开放）；`0.1.0` 骨架已
+（OQ-07 已决定）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 
 `T05-EXTRACT_BANDS` 已完成，设计见
@@ -118,7 +118,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T14-KPOINTS_AUTO_STATUS.md](implementation-notes/T14-KPOINTS_AUTO_STATUS.md)、
 [testing/T14-KPOINTS_AUTO_TESTING.md](testing/T14-KPOINTS_AUTO_TESTING.md) 和
 [open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md](open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md)。
-当前任务 `T15-CI_MATRIX`（R0），设计、状态、测试矩阵和开放问题见
+当前任务 `T15-CI_MATRIX`（R1），设计、状态、测试矩阵和开放问题见
 [architecture/T15_CI_MATRIX.md](architecture/T15_CI_MATRIX.md)、
 [implementation-notes/T15-CI_MATRIX_STATUS.md](implementation-notes/T15-CI_MATRIX_STATUS.md)、
 [testing/T15-CI_MATRIX_TESTING.md](testing/T15-CI_MATRIX_TESTING.md) 和

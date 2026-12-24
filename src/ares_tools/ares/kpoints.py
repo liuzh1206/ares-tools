@@ -145,7 +145,7 @@ def _validate_path_nodes(path: Sequence[Sequence[Any]]) -> list[list[Any]]:
         current = normalized[index][-3:]
         if all(
             math.isclose(left, right, rel_tol=0.0, abs_tol=1e-12)
-            for left, right in zip(previous, current)
+            for left, right in zip(previous, current, strict=True)
         ):
             raise InputError(
                 f"k-point path nodes {index} and {index + 1} coincide",
