@@ -3,8 +3,8 @@
 - 任务：`T10-CONFIG_DERIVE`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`b04f050`
-- 当前阶段：R1（待开始）
-- 第一个未完成阶段：R1
+- 当前阶段：R2
+- 第一个未完成阶段：R2
 - 设计：[T10-CONFIG_DERIVE 设计](../architecture/T10_CONFIG_DERIVE.md)
 - 测试矩阵：[T10-CONFIG_DERIVE 测试](../testing/T10-CONFIG_DERIVE_TESTING.md)
 - 开放问题：[T10-CONFIG_DERIVE 开放问题](../open-questions/T10-CONFIG_DERIVE_OPEN_QUESTIONS.md)
@@ -14,8 +14,8 @@
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | R0 | 设计、源/目标任务规则、覆盖/片段/输出契约和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
-| R1 | `config derive`、覆盖/片段/警告/输出和测试 | R0 | 目标测试通过，任务文档同步 | 待开始 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
+| R1 | `config derive`、覆盖/片段/警告/输出和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
 
 ## 依赖
 
@@ -25,9 +25,22 @@
 
 ## 当前范围与实际缺口
 
-- `config derive`、任务分类、自包含覆盖、固定势约束、k 点/光学片段、警告和输出安全尚未实现。
+- `config derive`、任务分类、自包含覆盖、固定势约束、k 点/光学片段、警告和输出安全已实现。
 - 不实现 Wannier/PAO 目标、完整科学校验或自动空带数推断。
+
+## 实现结果（R1）
+
+- `config.derive_config`/`build_derived_config` 实现源回读、任务复制、`CALC`/`POTSRC`、
+  SCF 源约束、自包含覆盖、固定势约束、`NBND` 规则、k 点/光学片段、未知字段警告、
+  源 `[OUT]` 不继承、路径重写和输出保护。
+- `--from` 省略时依次查找 `scf.toml`、`ares.toml`；输出默认 `<task>.toml`。
+- `config derive` CLI 实现全部覆盖/片段选项、默认路径、`--force` 和 stderr 警告。
+- 自包含目标允许 `relax` 等非 SCF 源派生 `scf`；固定势目标仍要求 SCF 源。
+- 真实 T04 SCF 夹具派生 `bands`/`nscf`/`relax` 和 `relax→scf`，以及带源 `[OUT]` 的
+  `optics`；5 份配置经 ARES `dump-input` 检查均退出 0。
+- T10 目标测试：`59 passed`；全量：`472 passed`。
+- R0 提交：`a2f5555 docs(config): record T10 config derive design`。
 
 ## 下一步
 
-R1：实现派生核心、CLI、覆盖校验、片段规范化、警告和测试，并尽可能用 ARES 输入解析检查验证。
+R2：复核契约/文档/测试证据并运行完整检查。

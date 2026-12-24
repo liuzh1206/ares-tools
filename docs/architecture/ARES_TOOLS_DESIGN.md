@@ -204,15 +204,15 @@ arestools config init   --task scf|relax|vc-relax|md
                         [--prefix P] [--outdir DIR]
                         [-o|--output FILE] [--force]
 
-arestools config derive --from SOURCE_TOML
+arestools config derive [--from SOURCE_TOML]
                         --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
                         [--structure FILE]
                         [--species LABEL:PSEUDO ...] [--pseudo-dir DIR]
                         [--input-dft VALUE] [--xc-backend backend]
                         [--nspin N] [--ecut VALUE] [--erho VALUE]
                         [--fft-grid N1 N2 N3]
-                        [--kpoints FRAGMENT] [--nbnd N]
-                        [--optics-file FILE] [-o FILE]
+                        [--kpoints FILE] [--nbnd N]
+                        [--optics-file FILE] [-o FILE] [--force]
 
 arestools config apply  --target ares.toml --fragment FILE
                         [--replace] [--dry-run]
@@ -354,6 +354,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 执行步骤：
 
 1. 读取 `--from` 源配置；
+   - `--from` 省略时依次查找当前目录 `scf.toml`、`ares.toml`；
+   - 输出未给 `-o` 时默认 `<task>.toml`，覆盖需 `--force`；
 2. 默认复制源字段；只改任务相关字段：
    - `[CTRL]` 的 `CALC`（目标任务的枚举编号）；
    - 固定势目标的 `[CTRL]` `POTSRC = 2`（file）；自包含目标不强制该设置；

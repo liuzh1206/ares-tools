@@ -7,7 +7,7 @@
 - 状态：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T04-INSPECT`、
   `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
   `T09-CONFIG_INIT` 已完成；`T07-EXTRACT_OPTICS` 按用户要求跳过；
-  `T10-CONFIG_DERIVE` 进行中（R0 完成）；
+  `T10-CONFIG_DERIVE` 进行中（R1 完成）；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -30,7 +30,7 @@
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 跳过（用户要求） |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | 可选 `plot` extra 的能带/DOS 绘图（光学暂缓） | 已完成（能带/DOS） |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 已完成 |
-| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 进行中（R0 完成） |
+| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 进行中（R1 完成） |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 未开始 |
 | `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |

@@ -15,12 +15,14 @@ from pathlib import Path
 from ares_tools import __version__
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
 from ares_tools.ares.config import (
+    DERIVE_TASKS,
     INIT_DFTU_FORMULATIONS,
     INIT_DFTU_PROJECTORS,
     INIT_NSPIN,
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    derive_config,
     write_init_config,
 )
 from ares_tools.core.errors import (
@@ -445,6 +447,119 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.set_defaults(handler=_handle_config_init)
 
+    derive_parser = config_subparsers.add_parser(
+        "derive",
+        help="derive a target task from an existing SCF configuration",
+        description="Derive a task configuration from an SCF ares.toml/scf.toml.",
+    )
+    derive_parser.add_argument(
+        "--from",
+        dest="source",
+        default=None,
+        metavar="SOURCE_TOML",
+        help="source SCF configuration (default: scf.toml, otherwise ares.toml)",
+    )
+    derive_parser.add_argument(
+        "--task",
+        required=True,
+        choices=DERIVE_TASKS,
+        help="target task",
+    )
+    derive_parser.add_argument(
+        "--structure",
+        default=None,
+        metavar="FILE",
+        help="override the structure for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--species",
+        action="append",
+        default=[],
+        metavar="LABEL:PSEUDO",
+        help="full species mapping override for a self-contained target (repeatable)",
+    )
+    derive_parser.add_argument(
+        "--pseudo-dir",
+        default=None,
+        metavar="DIR",
+        help="override the pseudopotential directory for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--input-dft",
+        default=None,
+        metavar="VALUE",
+        help="override the functional for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--xc-backend",
+        choices=INIT_XC_BACKENDS,
+        default=None,
+        help="override the XC backend for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--nspin",
+        type=int,
+        choices=INIT_NSPIN,
+        default=None,
+        help="override NSPIN for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--ecut",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="override ECUT in Hartree for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--erho",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="override ERHO in Hartree for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--fft-grid",
+        type=int,
+        nargs=3,
+        metavar=("N1", "N2", "N3"),
+        default=None,
+        help="override FFT grid dimensions for a self-contained target",
+    )
+    derive_parser.add_argument(
+        "--kpoints",
+        dest="kpoints_path",
+        default=None,
+        metavar="FILE",
+        help="k-point fragment file containing exactly one [KPTS] section",
+    )
+    derive_parser.add_argument(
+        "--nbnd",
+        type=int,
+        default=None,
+        metavar="N",
+        help="explicit NBND; not increased automatically",
+    )
+    derive_parser.add_argument(
+        "--optics-file",
+        dest="optics_path",
+        default=None,
+        metavar="FILE",
+        help="optics fragment file containing exactly one [OPT] section",
+    )
+    derive_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output configuration file (default: <task>.toml)",
+    )
+    derive_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    derive_parser.set_defaults(handler=_handle_config_derive)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -701,6 +816,30 @@ def _handle_config_init(args: argparse.Namespace) -> int:
             "the generated template is not runnable.",
             file=sys.stderr,
         )
+    return 0
+
+
+def _handle_config_derive(args: argparse.Namespace) -> int:
+    _path, notices = derive_config(
+        source_path=args.source,
+        task=args.task,
+        output_path=args.output,
+        structure_path=args.structure,
+        species=args.species,
+        pseudo_dir=args.pseudo_dir,
+        input_dft=args.input_dft,
+        xc_backend=args.xc_backend,
+        nspin=args.nspin,
+        ecut=args.ecut,
+        erho=args.erho,
+        fft_grid=args.fft_grid,
+        kpoints_path=args.kpoints_path,
+        nbnd=args.nbnd,
+        optics_path=args.optics_path,
+        force=args.force,
+    )
+    for notice in notices:
+        print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
 
 

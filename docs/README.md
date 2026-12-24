@@ -41,7 +41,7 @@
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）和
 `T09-CONFIG_INIT` 已完成；CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物
 检查、结果提取、能带/DOS 绘图和初始配置生成能力可用；`T07-EXTRACT_OPTICS` 按用户要求
-跳过；`T10-CONFIG_DERIVE` R0 完成、R1 待开始；配置派生/检查、k 点生成尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
+跳过；`T10-CONFIG_DERIVE` R1 完成、R2 验收中；配置派生/检查、k 点生成正在补齐。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 

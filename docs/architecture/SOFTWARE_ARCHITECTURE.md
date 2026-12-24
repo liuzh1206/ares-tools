@@ -228,6 +228,9 @@ KSHIFT = [0, 0, 0]
 规范小写名称和数字枚举，内部保存规范名；写出时统一转换为大写名称/数字枚举。默认逐项复制
 源配置，只改任务字段和显式覆盖项。
 
+`--from` 省略时依次查找当前目录 `scf.toml`、`ares.toml`；输出默认 `<task>.toml`，覆盖需
+`--force`。
+
 自包含目标任务（`scf`/`relax`/`vc-relax`/`md`）的源配置可以为任意 ARES 输入；允许通过
 `--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、
 `--ecut`、`--erho`、`--fft-grid` 显式覆盖源参数，覆盖后重新校验结构、物种映射和基本范围。

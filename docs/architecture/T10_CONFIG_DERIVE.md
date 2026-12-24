@@ -1,6 +1,6 @@
 # T10-CONFIG_DERIVE 设计
 
-- 状态：进行中（R1）
+- 状态：进行中（R2）
 - 任务：`T10-CONFIG_DERIVE`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.4/6.2 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 6.2 节、
   [任务拆分](TASKS.md)
@@ -13,7 +13,7 @@
 
 | 类别 | 目标任务 | 源配置与参数规则 |
 | --- | --- | --- |
-| 自包含 | `scf`/`relax`/`vc-relax`/`md` | 源可为任意 ARES 输入；允许显式覆盖结构、物种映射、赝势目录、XC、nspin、cutoff、FFT grid |
+| 自包含 | `scf`/`relax`/`vc-relax`/`md` | 源可为任意 ARES 输入（如 `relax` 源派生 `scf` 目标）；允许显式覆盖结构、物种映射、赝势目录、XC、nspin、cutoff、FFT grid |
 | 固定势 | `nscf`/`bands`/`dos`/`pdos`/`optics` | 源必须为 SCF（缺少 `CALC` 视为 ARES 默认 `scf`）；不得覆盖结构/赝势/XC/nspin/cutoff/FFT grid |
 
 固定势目标继续遵守既有匹配 SCF 源规则；不自动增大 `NBND`，不自动写 `POTSRC` 之外的
@@ -22,7 +22,7 @@
 ## 2. CLI
 
 ```text
-arestools config derive --from SOURCE_TOML
+arestools config derive [--from SOURCE_TOML]
                         --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
                         [--structure FILE]
                         [--species LABEL:PSEUDO ...]
@@ -36,7 +36,9 @@ arestools config derive --from SOURCE_TOML
                         [-o|--output FILE] [--force]
 ```
 
-- 默认输出当前目录 `ares.toml`；`--force` 才允许覆盖已有输出；`-o -` 不支持。
+- 输入默认顺序：当前目录 `scf.toml`，否则 `ares.toml`；默认输入和显式 `--from` 都按
+  目标类别校验：固定势目标必须为 SCF，自包含目标可为任意计算类型。
+- 输出默认当前目录 `<task>.toml`；`--force` 才允许覆盖已有输出；`-o -` 不支持。
 - `--kpoints FILE` 是只含一个 `[KPTS]`（或规范小写 `[kpoints]`）节的 TOML 片段文件。
 - `--optics-file FILE` 是只含一个 `[OPT]`（或规范小写 `[optics]`）节的 TOML 片段文件。
 - `--optics-file` 仅适用于 `--task optics`。
@@ -56,8 +58,8 @@ arestools config derive --from SOURCE_TOML
    - `STRUCT`、`PPDIR`、`VPAIRS`；源相对路径按源 TOML 所在目录解析；
    - 显式 `--structure`/`--pseudo-dir` 路径按当前目录解析；
    - `PREFIX`、`OUTDIR` 是字符串值，按源值复制（不解释为输入文件路径）。
-7. 自包含目标的源配置可以是任意 `CALC`；固定势目标的源 `CALC` 不是 `scf` 时报错，
-   提示重新生成并运行 SCF。
+7. 固定势目标的源 `CALC` 不是 `scf` 时报错，提示重新生成并运行 SCF；缺少 `CALC` 按 ARES
+   默认 `scf` 处理。自包含目标允许任意 `CALC`，例如 `relax` 源改派为 `scf` 目标。
 
 源中的 `[OPT]` 默认复制；目标 `optics` 用 `--optics-file` 片段整体替换，其他目标保留源
 `[OPT]`（如果源存在）。本命令不自动增删 `[SYMMET]`；hybrid 兼容性由源配置或 ARES 准备流程
@@ -101,7 +103,7 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可�
 ## 6. 输出、警告和安全
 
 - 目标文件使用大写名称、数字枚举和 `true`/`false`；已知节和源未知字段都保留。
-- 默认 `ares.toml`；已有输出需 `--force`；原子写入；失败不留下半成品。
+- 默认 `<task>.toml`；已有输出需 `--force`；原子写入；失败不留下半成品。
 - 拒绝将输出写到源配置、目标结构、`VPAIRS`、k 点片段或 optics 片段文件上。
 - 源配置不被修改；派生文件的所有输入路径从源目录按输出目录重写。
 - 警告走 stderr，不改变成功退出码。稳定警告类别：
@@ -115,7 +117,7 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可�
 | 编号 | 验收项 | 证据要求 |
 | --- | --- | --- |
 | CFD-A1 | 源回读与基础复制 | 大写/小写名称、数字枚举、混合类型 k 点路径、未知字段保留 |
-| CFD-A2 | 目标任务变换 | 全部非 Wannier/PAO 目标；自包含任意源；固定势源必须 SCF；`CALC`/`POTSRC` 正确 |
+| CFD-A2 | 目标任务变换 | 全部非 Wannier/PAO 目标；自包含任意源（如 relax→scf）；固定势源必须 SCF；`CALC`/`POTSRC` 正确 |
 | CFD-A3 | 自包含覆盖 | 结构、物种、伪势目录、XC、nspin、cutoff、FFT grid、k 点覆盖及重新校验 |
 | CFD-A4 | 固定势约束 | 源态覆盖报错；源非 SCF 报错；任务级 kpoints/nbnd/optics 仍可用 |
 | CFD-A5 | 固定势任务细节 | `bands`/`nscf` 缺 k 点报错且只接受 line/explicit；DOS/PDOS/optics 默认复用；`NBND` 不自动增大 |
@@ -124,7 +126,8 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可�
 
 ## 8. 决定
 
-1. `--from` 必须显式给出；输出默认 `ares.toml`。
+1. 输入默认查找 `scf.toml`、`ares.toml`；固定势目标要求源为 SCF，自包含目标允许任意源；
+   输出默认 `<task>.toml`。
 2. `--kpoints`/`--optics-file` 是片段文件路径，不是内联 TOML。
 3. 自包含目标的 `--species` 是完整映射；匹配标签保留原有逐物种字段。
 4. 派生不自动修改 `[SYMMET]`，不自动选择 `PREFIX`/`OUTDIR`/空带数。
@@ -134,6 +137,6 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可�
 
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
-| R0 | 本设计、状态、测试矩阵、开放问题 | 设计冻结 |
-| R1 | `config derive`、覆盖/片段/警告/输出和测试 | 目标测试通过，任务文档同步 |
-| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净 |
+| R0 | 本设计、状态、测试矩阵、开放问题 | 设计冻结（已完成） |
+| R1 | `config derive`、覆盖/片段/警告/输出和测试 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |
