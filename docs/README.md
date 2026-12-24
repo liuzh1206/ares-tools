@@ -43,7 +43,7 @@
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
 初始配置生成、配置派生、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
 要求跳过；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
-已实现；ASE 自动 1D/2D/3D 路径留待 T14。ASE 与 matplotlib 是基础依赖。总体设计已于
+已实现；T14 的 ASE 自动 1D/2D/3D 路径进行中。ASE 与 matplotlib 是基础依赖。总体设计已于
 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
@@ -113,7 +113,12 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T13-KPOINTS_GENERATE_STATUS.md](implementation-notes/T13-KPOINTS_GENERATE_STATUS.md)、
 [testing/T13-KPOINTS_GENERATE_TESTING.md](testing/T13-KPOINTS_GENERATE_TESTING.md) 和
 [open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md](open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md)。
-下一任务 `T14-KPOINTS_AUTO` 待开始；详细顺序见[路线图](architecture/ROADMAP.md)。
+当前任务 `T14-KPOINTS_AUTO`（R0），设计、状态、测试矩阵和开放问题见
+[architecture/T14_KPOINTS_AUTO.md](architecture/T14_KPOINTS_AUTO.md)、
+[implementation-notes/T14-KPOINTS_AUTO_STATUS.md](implementation-notes/T14-KPOINTS_AUTO_STATUS.md)、
+[testing/T14-KPOINTS_AUTO_TESTING.md](testing/T14-KPOINTS_AUTO_TESTING.md) 和
+[open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md](open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md)。
+详细顺序见[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。

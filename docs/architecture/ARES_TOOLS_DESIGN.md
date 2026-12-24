@@ -172,7 +172,7 @@ arestools optics extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
 arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--component all|xx|yy|zz|xy|xz|yz]
                           [--part real|imag|both] [-o IMAGE] [--show]
 
-arestools kpoints generate [--dir RUN] [--structure FILE]
+arestools kpoints generate [--structure FILE]
                             --mode gamma|automatic|spacing|reduced|explicit|line
                             [--grid Nx Ny Nz | --spacing VAL | --generators TEXT | --points FILE]
                             [--shift SX SY SZ]
