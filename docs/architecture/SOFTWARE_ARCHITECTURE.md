@@ -52,7 +52,7 @@
           │             │          │           │            │
       ┌───▼─────────────▼──────────▼───────────▼────────────▼─────┐
       │ vocabulary (ARES 大写名称/编号) schemas (数据版本/列/单位) │
-      │ structures (结构读取)         errors (错误/退出码)          │
+      │ structures/结构编辑            errors (错误/退出码)          │
       └────────────────────────────────────────────────────────────┘
 ```
 
@@ -66,7 +66,8 @@
 - `results.bands`、`results.dos`、`results.optics` 依赖 `core.schemas` 和 `core.errors`，
   只接收已解析的路径，不自行找文件。
 - `plotting` 依赖解析器的数据模型和 `core.errors`，不读取原始 ARES 文件。
-- `ares.structures` 只负责读取结构；`ase` 只在 `ares.kpoints` 的自动路径分支按需导入。
+- `ares.structures` 负责 ares.cell 读写和结构模型；`ares.structure_edit` 负责结构几何编辑；
+  `ase` 只在 `ares.kpoints` 的自动路径分支和结构真空/居中操作中按需导入。
 
 `core.schemas` 与 `ares.vocabulary` 的边界：
 
@@ -89,7 +90,8 @@
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_config`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
-| `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path)`、`parse_structure(text) -> Structure`；只读、不修改结构，保留运动标志 |
+| `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
+| `ares/structure_edit.py` | 结构几何编辑 | `supercell`、`fix_atoms`、`vacuum`、`align_z`；不改变 `Structure` 模型语义 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |

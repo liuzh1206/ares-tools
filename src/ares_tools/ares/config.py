@@ -31,6 +31,7 @@ __all__ = [
     "ApplyResult",
     "ConfigCheckReport",
     "ConfigIssue",
+    "INIT_CELL_DOFREE",
     "INIT_DFTU_FORMULATIONS",
     "INIT_DFTU_PROJECTORS",
     "INIT_NSPIN",
@@ -62,6 +63,7 @@ DERIVE_SELF_CONTAINED = ("scf", "relax", "vc-relax", "md")
 DERIVE_FIXED_POTENTIAL = ("nscf", "bands", "dos", "pdos", "optics")
 INIT_TASKS = ("scf", "relax", "vc-relax", "md")
 INIT_NSPIN = (1, 2, 4)
+INIT_CELL_DOFREE = tuple(word for _code, word in vocabulary.ENUM_TABLES["cell.cell_dofree"])
 INIT_XC_BACKENDS = tuple(word for _code, word in vocabulary.ENUM_TABLES["system.xc_backend"])
 INIT_DFTU_FORMULATIONS = tuple(
     word for _code, word in vocabulary.ENUM_TABLES["advanced.dftu.formulation"]
@@ -403,6 +405,7 @@ def build_init_config(
     ecut: float | None = None,
     erho: float | None = None,
     fft_grid: Sequence[int] | None = None,
+    cell_dofree: str | None = None,
 ) -> dict[str, Any]:
     """Build an emitted ARES TOML document for a self-contained task."""
 
@@ -411,6 +414,17 @@ def build_init_config(
             f"unsupported config-init task {task!r}",
             hint="supported tasks: " + ", ".join(INIT_TASKS),
         )
+    if cell_dofree is not None:
+        if task != "vc-relax":
+            raise InputError(
+                f"--cell-dofree is only valid with --task vc-relax, got {task!r}",
+                hint="generate a vc-relax configuration to set lattice degrees of freedom",
+            )
+        if cell_dofree not in INIT_CELL_DOFREE:
+            raise InputError(
+                f"unsupported cell_dofree {cell_dofree!r}",
+                hint="supported values: " + ", ".join(INIT_CELL_DOFREE),
+            )
     if (kpoints_path is None) == (kpoints_fragment is None):
         raise InputError(
             "config init requires exactly one k-point source",
@@ -551,7 +565,7 @@ def build_init_config(
             "cell_dynamics": "bfgs",
             "press": 0.0,
             "cell_conv_thr": 0.5,
-            "cell_dofree": "all",
+            "cell_dofree": cell_dofree or "all",
         }
 
     document: dict[str, Any] = {
@@ -641,6 +655,7 @@ def build_derived_config(
     kpoints_path: str | Path | None = None,
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
+    cell_dofree: str | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a target-task ARES document from an existing input."""
 
@@ -705,6 +720,17 @@ def build_derived_config(
             "--optics-file is only valid with --task optics",
             hint="use --kpoints for the target k-point sampling",
         )
+    if cell_dofree is not None:
+        if task != "vc-relax":
+            raise InputError(
+                f"--cell-dofree is only valid with --task vc-relax, got {task!r}",
+                hint="use a vc-relax target to change lattice degrees of freedom",
+            )
+        if cell_dofree not in INIT_CELL_DOFREE:
+            raise InputError(
+                f"unsupported cell_dofree {cell_dofree!r}",
+                hint="supported values: " + ", ".join(INIT_CELL_DOFREE),
+            )
 
     control = _ensure_table(document, "control")
     control["calculation"] = task
@@ -792,6 +818,8 @@ def build_derived_config(
 
     if optics_path is not None:
         document["optics"] = _load_fragment(optics_path, "optics", "--optics-file")
+    if cell_dofree is not None:
+        _ensure_table(document, "cell")["cell_dofree"] = cell_dofree
 
     if task == "md":
         notices.append("current ARES rejects the md task; the generated template is not runnable")
@@ -833,6 +861,7 @@ def derive_config(
     kpoints_path: str | Path | None = None,
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
+    cell_dofree: str | None = None,
     force: bool = False,
 ) -> tuple[Path, list[str]]:
     """Write a derived ARES configuration atomically and return its notices."""
@@ -871,6 +900,7 @@ def derive_config(
         kpoints_path=kpoints_path,
         nbnd=nbnd,
         optics_path=optics_path,
+        cell_dofree=cell_dofree,
     )
     write_text(output, _render_toml(document), force=force)
     return output, notices

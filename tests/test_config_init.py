@@ -661,3 +661,13 @@ def test_vocabulary_vdw_recipe_names():
     assert vocabulary.vdw_recipe_code("D3-BJ") == 4
     assert "d2" not in vocabulary.VDW_D3_RECIPE_NAMES
     assert "none" in vocabulary.VDW_D3_RECIPE_NAMES
+
+
+def test_vc_relax_cell_dofree(tmp_path):
+    document = _build(tmp_path, task="vc-relax", cell_dofree="2dxy")
+
+    assert document["LATT"]["CELLDOF"] == 10
+    with pytest.raises(InputError, match="only valid with --task vc-relax"):
+        _build(tmp_path, task="scf", cell_dofree="2dxy")
+    with pytest.raises(InputError, match="unsupported cell_dofree"):
+        _build(tmp_path, task="vc-relax", cell_dofree="invalid")

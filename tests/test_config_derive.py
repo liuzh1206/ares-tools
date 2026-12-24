@@ -596,3 +596,11 @@ def test_source_configuration_is_not_modified(tmp_path):
     )
 
     assert source.read_bytes() == before
+
+
+def test_derive_vc_relax_cell_dofree(tmp_path):
+    document, _notices = _build(tmp_path, task="vc-relax", cell_dofree="2dxy")
+
+    assert document["LATT"]["CELLDOF"] == 10
+    with pytest.raises(InputError, match="only valid with --task vc-relax"):
+        _build(tmp_path, task="scf", cell_dofree="2dxy")

@@ -17,6 +17,7 @@ from ares_tools import __version__
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
 from ares_tools.ares.config import (
     DERIVE_TASKS,
+    INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
     INIT_DFTU_PROJECTORS,
     INIT_NSPIN,
@@ -40,7 +41,15 @@ from ares_tools.ares.kpoints import (
     read_manual_path,
     render_fragment,
 )
-from ares_tools.ares.structures import read_structure
+from ares_tools.ares.structure_edit import (
+    align_z,
+    fix_atoms,
+    parse_atom_selection,
+    parse_axes,
+    supercell,
+    vacuum,
+)
+from ares_tools.ares.structures import read_structure, write_structure
 from ares_tools.core.errors import (
     EXIT_INPUT,
     EXIT_USAGE,
@@ -508,6 +517,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="explicit FFT grid dimensions",
     )
     init_parser.add_argument(
+        "--cell-dofree",
+        choices=INIT_CELL_DOFREE,
+        default=None,
+        help="vc-relax lattice degrees of freedom",
+    )
+    init_parser.add_argument(
         "--prefix",
         default=None,
         metavar="P",
@@ -622,6 +637,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="k-point fragment file containing exactly one [KPTS] section",
     )
     derive_parser.add_argument(
+        "--cell-dofree",
+        choices=INIT_CELL_DOFREE,
+        default=None,
+        help="vc-relax lattice degrees of freedom (vc-relax target only)",
+    )
+    derive_parser.add_argument(
         "--nbnd",
         type=int,
         default=None,
@@ -696,6 +717,84 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="show the unified diff without writing or backing up",
     )
     apply_parser.set_defaults(handler=_handle_config_apply)
+
+    structure_parser = subparsers.add_parser(
+        "structure",
+        help="edit ares.cell structures",
+        description="Read, transform and write ares.cell structures.",
+    )
+    structure_subparsers = structure_parser.add_subparsers(
+        dest="structure_command",
+        metavar="ACTION",
+        required=True,
+    )
+
+    def add_structure_io(parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("input", metavar="INPUT", help="input ares.cell structure")
+        parser.add_argument(
+            "-o",
+            "--output",
+            required=True,
+            metavar="FILE",
+            help="output ares.cell structure",
+        )
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="replace an existing output file",
+        )
+        parser.set_defaults(handler=_handle_structure)
+
+    supercell_parser = structure_subparsers.add_parser(
+        "supercell",
+        help="build an integer supercell",
+    )
+    add_structure_io(supercell_parser)
+    supercell_parser.add_argument(
+        "--repeat",
+        nargs=3,
+        type=int,
+        required=True,
+        metavar=("NX", "NY", "NZ"),
+        help="integer repetitions along the three cell vectors",
+    )
+
+    fix_parser = structure_subparsers.add_parser(
+        "fix",
+        help="fix selected atoms along chosen directions",
+    )
+    add_structure_io(fix_parser)
+    fix_parser.add_argument(
+        "--atoms",
+        required=True,
+        metavar="SELECTION",
+        help="1-based atom indices or ranges, for example 1-3,5",
+    )
+    fix_parser.add_argument(
+        "--axes",
+        default="xyz",
+        metavar="XYZ",
+        help="directions to fix: any combination of x, y, z (default: xyz)",
+    )
+
+    vacuum_parser = structure_subparsers.add_parser(
+        "vacuum",
+        help="add vacuum along the c axis and center the atoms",
+    )
+    add_structure_io(vacuum_parser)
+    vacuum_parser.add_argument(
+        "--thickness",
+        type=float,
+        required=True,
+        metavar="ANGSTROM",
+        help="vacuum thickness added on each side, in Angstrom",
+    )
+
+    align_parser = structure_subparsers.add_parser(
+        "align-z",
+        help="center a 2D structure along the c axis",
+    )
+    add_structure_io(align_parser)
 
     kpoints_parser = subparsers.add_parser(
         "kpoints",
@@ -1093,6 +1192,24 @@ def _build_kpoints_from_args(
     return build_fragment(mode, **options), source_paths, warnings
 
 
+def _handle_structure(args: argparse.Namespace) -> int:
+    structure = read_structure(args.input)
+    if args.structure_command == "supercell":
+        result = supercell(structure, args.repeat)
+    elif args.structure_command == "fix":
+        selection = parse_atom_selection(args.atoms, structure.natoms)
+        parse_axes(args.axes)
+        result = fix_atoms(structure, selection, args.axes)
+    elif args.structure_command == "vacuum":
+        result = vacuum(structure, args.thickness)
+    elif args.structure_command == "align-z":
+        result = align_z(structure)
+    else:  # pragma: no cover - argparse restricts the subcommand
+        raise UsageError(f"unknown structure action {args.structure_command!r}")
+    write_structure(result, args.output, force=args.force)
+    return 0
+
+
 def _handle_config_init(args: argparse.Namespace) -> int:
     structure_path = resolve_init_structure(
         structure_path=args.structure,
@@ -1145,6 +1262,7 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         ecut=args.ecut,
         erho=args.erho,
         fft_grid=args.fft_grid,
+        cell_dofree=args.cell_dofree,
     )
     for warning in warnings:
         print(f"arestools: warning: {warning}", file=sys.stderr)
@@ -1174,6 +1292,7 @@ def _handle_config_derive(args: argparse.Namespace) -> int:
         kpoints_path=args.kpoints_path,
         nbnd=args.nbnd,
         optics_path=args.optics_path,
+        cell_dofree=args.cell_dofree,
         force=args.force,
     )
     for notice in notices:

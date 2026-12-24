@@ -1,20 +1,24 @@
 # T21-LATTICE_EDIT 测试矩阵
 
-- 状态：R0
+- 状态：已完成（R2）
 - 设计：[T21-LATTICE_EDIT 设计](../architecture/T21_LATTICE_EDIT.md)
 
 | 验收项 | 内容 | 证据 | 状态 |
 | --- | --- | --- | --- |
-| LATT-A1 | `ares.cell` 写回 | 重新解析后标题、晶格、物种分组、坐标、运动标志一致；全自由省略标志 | 待实现 |
-| LATT-A2 | 写回覆盖保护 | 默认拒绝覆盖；输入结构不被写回覆盖；`--force` 可替换指定输出 | 待实现 |
-| LATT-A3 | 超胞 | 原子数、晶格、坐标和物种分组正确 | 待实现 |
-| LATT-A4 | 固定原子 | 1-based 编号/范围；`x`/`y`/`z` 组合；未选中项保持原标志 | 待实现 |
-| LATT-A5 | 真空层/居中 | 每侧厚度、居中、晶胞不变/变化和 c 轴语义正确 | 待实现 |
-| LATT-A6 | vc-relax 晶格约束 | `config init`/`derive --cell-dofree` 和菜单；非 vc-relax 拒绝；输出数字枚举 | 待实现 |
-| LATT-A7 | CLI/菜单 | 四个 `structure` 子命令、等价命令行、成功退出行为、非 TTY | 待实现 |
-| LATT-A8 | 质量门 | 全量 pytest、ruff check、ruff format --check | 待实现 |
+| LATT-A1 | `ares.cell` 写回 | `test_render_structure_round_trip`、`test_render_structure_omits_flags_when_all_atoms_are_free`、`test_render_structure_requires_species_grouping` | Passed |
+| LATT-A2 | 写回覆盖保护 | `test_write_structure_refuses_source_and_requires_force`、`test_structure_output_safety_and_input_guard` | Passed |
+| LATT-A3 | 超胞 | `test_supercell_keeps_species_grouped_and_flags`、`test_structure_supercell_cli` | Passed |
+| LATT-A4 | 固定原子 | `test_fix_atoms_supports_axis_combinations`、`test_structure_fix_axes_cli`、`test_structure_cli_rejects_invalid_atoms_and_axes` | Passed |
+| LATT-A5 | 真空层/居中 | `test_vacuum_adds_thickness_on_each_side_and_centers`、`test_align_z_centers_without_changing_cell`、`test_structure_vacuum_and_align_cli` | Passed |
+| LATT-A6 | vc-relax 晶格约束 | `test_vc_relax_cell_dofree`、`test_derive_vc_relax_cell_dofree`、`test_cli_vc_relax_cell_dofree`、`test_cli_cell_dofree_for_vc_relax`、`test_menu_derive_cell_dofree` | Passed |
+| LATT-A7 | CLI/菜单 | `test_structure_cli.py`、`test_menu_structure_supercell` | Passed |
+| LATT-A8 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
 
 ## 执行证据
 
-- 基线：`657 passed`（T20 完成时）。
-- R0 只创建文档，尚未改生产代码。
+- `tests/test_structure_edit.py`：`9 passed`。
+- `tests/test_structure_cli.py`：`5 passed`。
+- `tests/test_cli.py`：`25 passed`（含新增结构编辑和 vc-relax 菜单用例）。
+- 全量测试：`677 passed`。
+- `ruff check .`：`All checks passed!`。
+- `ruff format --check .`：`156 files already formatted`。

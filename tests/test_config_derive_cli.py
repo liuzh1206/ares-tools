@@ -326,3 +326,47 @@ def test_cli_dash_output_is_usage_error(tmp_path, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "configuration output" in captured.err
+
+
+def test_cli_cell_dofree_for_vc_relax(tmp_path):
+    source = tmp_path / "source.toml"
+    source.write_text(_scf_text(), encoding="utf-8")
+    output = tmp_path / "vc-relax.toml"
+
+    assert (
+        main(
+            [
+                "config",
+                "derive",
+                "--from",
+                str(source),
+                "--task",
+                "vc-relax",
+                "--cell-dofree",
+                "2dxy",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    parsed = toml.loads(output.read_text(encoding="utf-8"))
+    assert parsed["LATT"]["CELLDOF"] == 10
+
+    assert (
+        main(
+            [
+                "config",
+                "derive",
+                "--from",
+                str(source),
+                "--task",
+                "scf",
+                "--cell-dofree",
+                "2dxy",
+                "-o",
+                str(tmp_path / "scf.toml"),
+            ]
+        )
+        == EXIT_INPUT
+    )

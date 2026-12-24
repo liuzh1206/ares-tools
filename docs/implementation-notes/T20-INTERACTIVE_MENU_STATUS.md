@@ -32,4 +32,4 @@
   下一个提示时覆盖。
 - 选择项分行显示，用户输入从新的一行 `> ` 开始；`Input file generation` 的 `Current settings`
   块固定显示在子菜单和提示上方，其他功能显示动作上下文块。
-- 测试：`tests/test_cli.py` 为 `23 passed`；全量：`657 passed`；ruff 检查通过。
+- 测试：`tests/test_cli.py` 为 `25 passed`；全量：`677 passed`；ruff 检查通过。

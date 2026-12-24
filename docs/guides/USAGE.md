@@ -49,12 +49,13 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 ```text
 1. Input file generation
-2. Run inspection
-3. Bands extraction / plotting
-4. DOS/PDOS extraction / plotting
-5. Derive / check / apply configuration
-6. Help
-7. Version
+2. Structure editing
+3. Run inspection
+4. Bands extraction / plotting
+5. DOS/PDOS extraction / plotting
+6. Derive / check / apply configuration
+7. Help
+8. Version
 0. Exit
 ```
 
@@ -76,6 +77,21 @@ Output，返回菜单后保留这些值，最后用 `Generate input file and exi
 执行后返回菜单。
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
+
+### 结构编辑
+
+```bash
+arestools structure supercell ares.cell -o super.cell --repeat 2 2 1
+arestools structure fix ares.cell -o fixed.cell --atoms 1-3,5 --axes xz
+arestools structure vacuum ares.cell -o slab.cell --thickness 15
+arestools structure align-z ares.cell -o centered.cell
+```
+
+- `supercell`：整数倍超胞，保留物种顺序和逐轴运动标志。
+- `fix`：1-based 全局原子编号/范围，`--axes` 支持 `x`/`y`/`z` 任意组合；默认 `xyz`。
+- `vacuum`：沿 c 轴每侧增加指定 Å 厚度并居中；`--thickness` 是每侧厚度。
+- `align-z`：二维材料沿 c 轴居中，不旋转晶格、不改变晶胞。
+- 输出默认拒绝覆盖；`--force` 替换输出文件，输出不能是输入结构本身。
 
 ### 生成配置
 
@@ -107,7 +123,8 @@ arestools config derive --from scf.toml --task bands \
 
 生成的模板默认写入 SCF 收敛阈值/最大步数、relax 的基础离子/晶胞参数和 `[OUT]` 基础控制；
 未指定 `--vdw-correction` 时不写 `VDWCORR`。可选自旋、vdW、DFT+U/V 等参数打开时，会同时
-写出对应的基础配置。
+写出对应的基础配置。`vc-relax` 可用 `--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy`
+设置晶格自由度；其他任务拒绝该选项。
 
 ### 检查与合并配置
 

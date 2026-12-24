@@ -1,6 +1,6 @@
 # T21-LATTICE_EDIT 设计
 
-- 状态：R0 进行中
+- 状态：已完成（R2）
 - 任务：`T21-LATTICE_EDIT`
 - 依据：[任务拆分](TASKS.md)、[总体设计](ARES_TOOLS_DESIGN.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)、[ares.cell 结构格式](../guides/ARES_CELL.md)

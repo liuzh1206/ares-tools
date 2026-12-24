@@ -419,3 +419,54 @@ def test_config_init_refuses_to_overwrite_structure(tmp_path, capsys):
     assert captured.out == ""
     assert "source structure" in captured.err
     assert structure.read_bytes() == before
+
+
+def test_cli_vc_relax_cell_dofree(tmp_path):
+    structure = _write_cell(tmp_path / "si.cell")
+    output = tmp_path / "vc-relax.toml"
+    args = [
+        "config",
+        "init",
+        "--task",
+        "vc-relax",
+        "--structure",
+        str(structure),
+        "--kpoints",
+        str(KPOINTS),
+        "--species",
+        "Si:Si.UPF",
+        "--species",
+        "O:O.UPF",
+        "--pseudo-dir",
+        "pot",
+        "--cell-dofree",
+        "2dxy",
+        "-o",
+        str(output),
+    ]
+
+    assert main(args) == 0
+    parsed = toml.loads(output.read_text(encoding="utf-8"))
+    assert parsed["LATT"]["CELLDOF"] == 10
+
+    scf_output = tmp_path / "scf.toml"
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+                "--kpoints",
+                str(KPOINTS),
+                "--cell-dofree",
+                "2dxy",
+                "-o",
+                str(scf_output),
+            ]
+        )
+        == EXIT_INPUT
+    )
+    assert not scf_output.exists()

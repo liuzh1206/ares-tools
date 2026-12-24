@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ares_tools.core.errors import FileIOError, InputError
+from ares_tools.core.fs import write_text
 
-__all__ = ["Structure", "parse_structure", "read_structure"]
+__all__ = [
+    "ANGSTROM_TO_BOHR",
+    "Structure",
+    "parse_structure",
+    "read_structure",
+    "render_structure",
+    "write_structure",
+]
 
-_ANGSTROM_TO_BOHR = 1.8897261246257702
+ANGSTROM_TO_BOHR = 1.8897261246257702
 _DEGENERATE_DETERMINANT = 1.0e-14
 
 
@@ -33,7 +42,7 @@ class Structure:
     @property
     def lattice_angstrom(self) -> tuple[tuple[float, float, float], ...]:
         return tuple(
-            tuple(component / _ANGSTROM_TO_BOHR for component in row) for row in self.lattice_bohr
+            tuple(component / ANGSTROM_TO_BOHR for component in row) for row in self.lattice_bohr
         )
 
     @property
@@ -46,7 +55,7 @@ class Structure:
     @property
     def positions_cartesian_angstrom(self) -> tuple[tuple[float, float, float], ...]:
         return tuple(
-            tuple(component / _ANGSTROM_TO_BOHR for component in position)
+            tuple(component / ANGSTROM_TO_BOHR for component in position)
             for position in self.positions_cartesian_bohr
         )
 
@@ -68,6 +77,73 @@ def read_structure(path: str | Path) -> Structure:
             hint="check that the path exists and is readable",
         ) from error
     return replace(parse_structure(text), source_path=source)
+
+
+def render_structure(structure: Structure) -> str:
+    """Render a structure in the ARES ``.cell`` format."""
+
+    expected = tuple(
+        index
+        for index, count in enumerate(
+            _species_counts(structure.species_labels, structure.species_indices)
+        )
+        for _ in range(count)
+    )
+    if structure.species_indices != expected:
+        raise InputError(
+            "ares.cell writer requires atoms grouped by species label order",
+            hint="reorder the structure so species labels form contiguous blocks",
+        )
+
+    title = next(
+        (line for line in structure.title.splitlines() if line.strip()),
+        "ARES structure",
+    )
+    lines = [title, "1.0"]
+    for vector in structure.lattice_angstrom:
+        lines.append(" ".join(f"{component:>24.16e}" for component in vector))
+    lines.append(" ".join(structure.species_labels))
+    counts = _species_counts(structure.species_labels, structure.species_indices)
+    lines.append(" ".join(str(count) for count in counts))
+    lines.append("Direct")
+    selective = any(not all(flags) for flags in structure.movement_flags)
+    for position, flags in zip(
+        structure.positions_fractional,
+        structure.movement_flags,
+        strict=True,
+    ):
+        line = " ".join(f"{component:>24.16e}" for component in position)
+        if selective:
+            line += " " + " ".join("T" if free else "F" for free in flags)
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def write_structure(
+    structure: Structure,
+    path: str | Path,
+    *,
+    force: bool = False,
+) -> None:
+    """Write an ``ares.cell`` file atomically without silently replacing inputs."""
+
+    target = Path(path)
+    if structure.source_path is not None and target.resolve() == structure.source_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the source structure file",
+            hint="choose a different --output path",
+        )
+    write_text(target, render_structure(structure), force=force)
+
+
+def _species_counts(
+    labels: Sequence[str],
+    species_indices: Sequence[int],
+) -> tuple[int, ...]:
+    counts = [0] * len(labels)
+    for index in species_indices:
+        counts[index] += 1
+    return tuple(counts)
 
 
 def parse_structure(text: str) -> Structure:
@@ -141,7 +217,7 @@ def parse_structure(text: str) -> Structure:
             _parse_finite(line, tokens[component], "atom position") for component in range(3)
         )
         if cartesian:
-            cartesian_bohr = tuple(value * scale * _ANGSTROM_TO_BOHR for value in coordinates)
+            cartesian_bohr = tuple(value * scale * ANGSTROM_TO_BOHR for value in coordinates)
             fractional = _cartesian_to_fractional(cartesian_bohr, lattice_bohr)
             if fractional is None:
                 raise _cell_error(
@@ -316,7 +392,7 @@ def _scale_lattice(
 ) -> tuple[tuple[float, float, float], ...]:
     lattice: list[tuple[float, float, float]] = []
     for line, row in rows:
-        scaled = tuple(component * scale * _ANGSTROM_TO_BOHR for component in row)
+        scaled = tuple(component * scale * ANGSTROM_TO_BOHR for component in row)
         if not all(math.isfinite(component) for component in scaled):
             raise _cell_error(line, "lattice vector value must be finite")
         lattice.append(scaled)

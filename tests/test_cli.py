@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -83,7 +84,7 @@ def test_menu_non_tty(monkeypatch, capsys):
 @pytest.mark.parametrize("argv", [[], ["--menu"]])
 def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["6", "0"])
+    responses = iter(["7", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main(argv) == 0
@@ -96,7 +97,7 @@ def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["7", "0"])
+    responses = iter(["8", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -158,7 +159,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["2", "run", "", "", "", "y"])
+    responses = iter(["3", "run", "", "", "", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -167,6 +168,54 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert calls == [("inspect", "--dir", "run", "--json")]
     assert "arestools inspect --dir run --json" in captured.out
+
+
+def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "ares.cell"
+    source.write_bytes(
+        (
+            Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+        ).read_bytes()
+    )
+    output = tmp_path / "super.cell"
+    responses = iter(["2", "1", str(source), "2 2 1", str(output), "n"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "structure",
+            "supercell",
+            str(source),
+            "-o",
+            str(output),
+            "--repeat",
+            "2",
+            "2",
+            "1",
+        )
+    ]
+
+
+def test_menu_derive_cell_dofree(monkeypatch, capsys):
+    responses = iter(["6", "1", "", "vc-relax", "", "", "", "2dxy"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "config",
+            "derive",
+            "--task",
+            "vc-relax",
+            "--cell-dofree",
+            "2dxy",
+        )
+    ]
 
 
 def test_menu_retries_invalid_three_number_input(monkeypatch, capsys):

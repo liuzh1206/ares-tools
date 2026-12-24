@@ -31,6 +31,7 @@ arestools config derive [--from SOURCE_TOML]
                         [--nspin 1|2|4]
                         [--ecut VALUE] [--erho VALUE]
                         [--fft-grid N1 N2 N3]
+                        [--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy]
                         [--kpoints FILE] [--nbnd N]
                         [--optics-file FILE]
                         [-o|--output FILE] [--force]
@@ -43,6 +44,8 @@ arestools config derive [--from SOURCE_TOML]
 - `--optics-file FILE` 是只含一个 `[OPT]`（或规范小写 `[optics]`）节的 TOML 片段文件。
 - `--optics-file` 仅适用于 `--task optics`。
 - `--nbnd`、`--kpoints` 适用于所有目标任务；固定势目标对源态覆盖选项直接拒绝。
+- `--cell-dofree` 只适用于 `vc-relax` 目标任务，覆盖目标 `[LATT]` 的晶格自由度；
+  其他目标任务拒绝。
 
 ## 3. 源回读与基础变换
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ares_tools.ares.config import (
     DERIVE_TASKS,
+    INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
     INIT_DFTU_PROJECTORS,
     INIT_TASKS,
@@ -19,7 +20,9 @@ from ares_tools.ares.config import (
     INIT_XC_BACKENDS,
 )
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
-from ares_tools.core.errors import EXIT_OK, InputError
+from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
+from ares_tools.ares.structures import read_structure
+from ares_tools.core.errors import EXIT_OK, AresToolsError, InputError
 
 
 class _MenuQuit(Exception):
@@ -131,6 +134,7 @@ class ConfigInitDraft:
     ecut: str | None = None
     erho: str | None = None
     fft_grid: str | None = None
+    cell_dofree: str = "all"
     species: list[str] = field(default_factory=list)
     pseudo_dir: str = "."
     prefix: str | None = None
@@ -157,6 +161,8 @@ class ConfigInitDraft:
             parts.append(f"ecut={self.ecut}")
         if self.prefix:
             parts.append(f"prefix={self.prefix}")
+        if self.task == "vc-relax":
+            parts.append(f"cell={self.cell_dofree}")
         return ", ".join(parts) or "-"
 
     def to_argv(self) -> list[str]:
@@ -202,6 +208,8 @@ class ConfigInitDraft:
             argv += ["--fft-grid", *self.fft_grid.split()]
         if self.prefix:
             argv += ["--prefix", self.prefix]
+        if self.task == "vc-relax":
+            argv += ["--cell-dofree", self.cell_dofree]
         argv += ["-o", self.output]
         if self.force:
             argv.append("--force")
@@ -463,6 +471,25 @@ def _validate_atom_hubbard_entry(value: str) -> str:
     if not target.isdigit() or int(target) < 1:
         raise ValueError("Hubbard atom target must be a positive integer")
     return _validate_hubbard_entry(value)
+
+
+def _validate_axes(value: str) -> str:
+    try:
+        parse_axes(value)
+    except InputError as error:
+        raise ValueError(error.message) from error
+    return value
+
+
+def _atom_selector_validator(natoms: int) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        try:
+            parse_atom_selection(value, natoms)
+        except InputError as error:
+            raise ValueError(error.message) from error
+        return value
+
+    return validate
 
 
 def _validate_nspin(value: str) -> str:
@@ -753,6 +780,87 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
     _execute_and_exit(ctx, argv)
 
 
+def _ask_structure_input() -> str:
+    return _ask_text("Input structure", default="ares.cell", validator=_validate_file)
+
+
+def _ask_structure_output(source: str) -> str:
+    def validate(value: str) -> str:
+        if Path(value).resolve() == Path(source).resolve():
+            raise ValueError("output structure must differ from the input structure")
+        return value
+
+    return _ask_text("Output structure", default="edited.cell", validator=validate)
+
+
+def _ask_structure_force() -> bool:
+    return _ask_yes_no("Overwrite existing output?", default=False)
+
+
+def _action_structure_supercell(ctx: MenuContext) -> None:
+    source = _ask_structure_input()
+    repeat = _ask_text(
+        "Supercell repeats (NX NY NZ)",
+        default="1 1 1",
+        validator=_int_triplet("Supercell repeats", minimum=1),
+    )
+    output = _ask_structure_output(source)
+    argv = ["structure", "supercell", source, "-o", output, "--repeat", *repeat.split()]
+    if _ask_structure_force():
+        argv.append("--force")
+    _execute_and_exit(ctx, argv)
+
+
+def _action_structure_fix(ctx: MenuContext) -> None:
+    source = _ask_structure_input()
+    try:
+        structure = read_structure(source)
+    except AresToolsError as error:
+        print(error, file=sys.stderr)
+        return
+    atoms = _ask_text(
+        "Atoms (1-based indices/ranges)",
+        validator=_atom_selector_validator(structure.natoms),
+    )
+    axes = _ask_text("Axes (x/y/z combination)", default="xyz", validator=_validate_axes)
+    output = _ask_structure_output(source)
+    argv = ["structure", "fix", source, "-o", output, "--atoms", atoms, "--axes", axes]
+    if _ask_structure_force():
+        argv.append("--force")
+    _execute_and_exit(ctx, argv)
+
+
+def _action_structure_vacuum(ctx: MenuContext) -> None:
+    source = _ask_structure_input()
+    thickness = _ask_text(
+        "Vacuum thickness per side (Angstrom)",
+        default="15.0",
+        validator=_positive_float("Thickness"),
+    )
+    output = _ask_structure_output(source)
+    argv = [
+        "structure",
+        "vacuum",
+        source,
+        "-o",
+        output,
+        "--thickness",
+        thickness,
+    ]
+    if _ask_structure_force():
+        argv.append("--force")
+    _execute_and_exit(ctx, argv)
+
+
+def _action_structure_align_z(ctx: MenuContext) -> None:
+    source = _ask_structure_input()
+    output = _ask_structure_output(source)
+    argv = ["structure", "align-z", source, "-o", output]
+    if _ask_structure_force():
+        argv.append("--force")
+    _execute_and_exit(ctx, argv)
+
+
 def _action_config_derive(ctx: MenuContext) -> None:
     source = _ask_optional("Source SCF config")
     task = _ask_choice("Target task", DERIVE_TASKS)
@@ -766,10 +874,19 @@ def _action_config_derive(ctx: MenuContext) -> None:
         argv += ["--structure", structure]
     if kpoints:
         argv += ["--kpoints", kpoints]
+    cell_dofree = None
+    if task == "vc-relax":
+        cell_dofree = _ask_choice(
+            "Cell degrees of freedom",
+            INIT_CELL_DOFREE,
+            default="all",
+        )
     if output:
         argv += ["-o", output]
         if _ask_yes_no("Overwrite existing output if needed?", default=False):
             argv.append("--force")
+    if cell_dofree is not None:
+        argv += ["--cell-dofree", cell_dofree]
     _execute_and_exit(ctx, argv)
 
 
@@ -907,6 +1024,7 @@ def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
     draft.dftu_formulation = (
         _ask_choice(
             "DFT+U formulation",
+            INIT_CELL_DOFREE,
             INIT_DFTU_FORMULATIONS,
             default=draft.dftu_formulation,
             allow_empty=True,
@@ -946,6 +1064,21 @@ def _edit_config_advanced_species(ctx: MenuContext) -> None:
 def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
     draft = ctx.config_init
     draft.prefix = _ask_clearable("Prefix", draft.prefix)
+
+
+def _edit_config_cell_dofree(ctx: MenuContext) -> None:
+    draft = ctx.config_init
+    if draft.task != "vc-relax":
+        print(
+            f"Cell constraints are only used by vc-relax; current task is {draft.task!r}.",
+            file=sys.stderr,
+        )
+        return
+    draft.cell_dofree = _ask_choice(
+        "Cell degrees of freedom",
+        INIT_CELL_DOFREE,
+        default=draft.cell_dofree,
+    )
 
 
 def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
@@ -1060,6 +1193,7 @@ _ADVANCED_INIT_MENU = MenuNode(
         MenuItem("vdW", action=_edit_config_advanced_vdw),
         MenuItem("DFT+U/V", action=_edit_config_advanced_dftu),
         MenuItem("Cutoff/FFT", action=_edit_config_advanced_cutoff),
+        MenuItem("Cell constraints (vc-relax)", action=_edit_config_cell_dofree),
         MenuItem("Species / pseudo directory", action=_edit_config_advanced_species),
         MenuItem("Prefix", action=_edit_config_advanced_prefix),
     ),
@@ -1074,10 +1208,21 @@ CONFIGURATION_MENU = MenuNode(
     ),
 )
 
+STRUCTURE_MENU = MenuNode(
+    "Structure editing",
+    (
+        MenuItem("Supercell", action=_action_structure_supercell),
+        MenuItem("Fix atoms", action=_action_structure_fix),
+        MenuItem("Vacuum layer", action=_action_structure_vacuum),
+        MenuItem("Center along z", action=_action_structure_align_z),
+    ),
+)
+
 TOP_MENU = MenuNode(
     "arestools menu",
     (
         MenuItem("Input file generation", action=_action_config_init),
+        MenuItem("Structure editing", node=STRUCTURE_MENU),
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),

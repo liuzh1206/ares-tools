@@ -29,21 +29,26 @@
 ```text
 arestools menu
   1. Input file generation
-  2. Run inspection
-  3. Bands extraction / plotting
+  2. Structure editing
+       1. Supercell
+       2. Fix atoms
+       3. Vacuum layer
+       4. Center along z
+  3. Run inspection
+  4. Bands extraction / plotting
        1. Extract bands/eigenvalues
        2. Plot bands
-  4. DOS/PDOS extraction / plotting
+  5. DOS/PDOS extraction / plotting
        1. Extract total DOS
        2. Extract PDOS
        3. Plot total DOS
        4. Plot PDOS
-  5. Derive / check / apply configuration
+  6. Derive / check / apply configuration
        1. Derive target configuration
        2. Check configuration
        3. Apply section fragment
-  6. Help
-  7. Version
+  7. Help
+  8. Version
   0. Exit
 ```
 
@@ -62,8 +67,9 @@ Current settings:
 0. Back
 ```
 
-`Advanced` 子菜单包含 Spin/SOC、XC/hybrid、vdW、DFT+U/V、Cutoff/FFT、Species/pseudo
-directory 和 Prefix。只有实际选择并填写的字段才进入最终 argv。
+`Advanced` 子菜单包含 Spin/SOC、XC/hybrid、vdW、DFT+U/V、Cutoff/FFT、
+Cell constraints (vc-relax)、Species/pseudo directory 和 Prefix。只有实际选择并填写的字段才进入
+最终 argv。
 
 ## 3. 执行边界
 

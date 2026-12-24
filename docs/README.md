@@ -54,13 +54,13 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
 [implementation-notes/T20-INTERACTIVE_MENU_STATUS.md](implementation-notes/T20-INTERACTIVE_MENU_STATUS.md)。
 
-后续输入扩展已列入[任务拆分](architecture/TASKS.md)，尚未开始：
+后续输入扩展已列入[任务拆分](architecture/TASKS.md)：
 
-- `T21-LATTICE_EDIT`：`ares.cell` 写回、超胞、固定原子方向组合、真空层、二维材料 z 居中、
-  vc-relax 晶格约束；
-- `T22-OPTICS_INPUT`：optics 直接参数/菜单输入；
-- `T23-PAO_PROJECTION`：SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入；
-- `T24-PAO_STANDALONE`：独立 `ares-pao` 文件模式输入；与 T23 分开实现。
+- `T21-LATTICE_EDIT`：已完成，含 `ares.cell` 写回、超胞、固定原子方向组合、真空层、二维
+  材料 z 居中和 vc-relax 晶格约束；
+- `T22-OPTICS_INPUT`：optics 直接参数/菜单输入，未开始；
+- `T23-PAO_PROJECTION`：SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入，未开始；
+- `T24-PAO_STANDALONE`：独立 `ares-pao` 文件模式输入；按用户要求暂不实现。
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，

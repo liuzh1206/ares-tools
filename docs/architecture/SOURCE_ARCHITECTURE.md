@@ -25,7 +25,8 @@ src/ares_tools/
 ├── ares/
 │   ├── __init__.py
 │   ├── vocabulary.py        # ARES 大写/规范小写名称、表作用域和枚举永久编号
-│   ├── structures.py        # ares.cell 结构读取
+│   ├── structures.py        # ares.cell 结构读取/写回
+│   ├── structure_edit.py    # 超胞、固定原子、真空层、z 居中
 │   ├── config.py            # 配置读取、init、derive、apply、check
 │   ├── kpoints.py           # k 点片段和 line 路径
 │   └── artifacts.py         # 运行上下文、报告和产物发现
@@ -95,7 +96,8 @@ src/ares_tools/
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
 | `core/export.py` | 把 `Dataset` 渲染为 CSV/TSV/JSON，处理表头与行 | 自行解析 ARES 文件、改变物理量 |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称、作用域、枚举编号及其读写转换 | 文件格式解析、配置语法之外的业务 |
-| `ares/structures.py` | ares.cell 结构读取和结构模型（含运动标志） | 修改结构、写回文件 |
+| `ares/structures.py` | ares.cell 结构读取/写回和结构模型（含运动标志） | 超胞、固定原子、真空层等几何编辑 |
+| `ares/structure_edit.py` | 超胞、固定原子方向组合、真空层、二维材料 z 居中 | 写回格式、配置生成、运行 ARES |
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告解析运行上下文与产物路径 | 无条件扫描目录、读取 `.log` 作为科学数据 |
@@ -133,6 +135,7 @@ src/ares_tools/
 | 新配置任务/模板/派生规则 | `ares/config.py` | 不改结构、XC、截断、自旋等科学参数 |
 | 新 k 点模式或路径解析 | `ares/kpoints.py` | 输出 `[KPTS]` 片段，使用数字 `KMODE` |
 | 新结构格式 | `ares/structures.py` | 新格式若需重依赖，在该模块按需导入 |
+| 新结构几何编辑 | `ares/structure_edit.py` | 保留本包 `Structure` 模型；ASE 只做按需几何辅助 |
 | 新报告字段/产物类别 | `ares/artifacts.py` + `core/schemas.py` | 不猜文件名；报告缺字段明确失败 |
 | 新结果文件类型 | 新增 `results/<kind>.py` | 同步 `core/schemas.py` 的 schema/列、导出适配和 `plotting/<kind>.py` |
 | 新导出格式 | `core/export.py` | 保持 `Dataset` 契约；不改解析器 |

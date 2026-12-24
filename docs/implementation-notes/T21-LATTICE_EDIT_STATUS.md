@@ -2,8 +2,8 @@
 
 - 任务：`T21-LATTICE_EDIT`
 - 分支：`feat/t21-lattice-edit`
-- 当前阶段：R0
-- 第一个未完成阶段：R1
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T21-LATTICE_EDIT 设计](../architecture/T21_LATTICE_EDIT.md)
 - 测试矩阵：[T21-LATTICE_EDIT 测试](../testing/T21-LATTICE_EDIT_TESTING.md)
 - 开放问题：[T21-LATTICE_EDIT 开放问题](../open-questions/T21-LATTICE_EDIT_OPEN_QUESTIONS.md)
@@ -12,9 +12,9 @@
 
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
-| R0 | 设计、写回/操作/约束契约、测试矩阵 | `main` 基线 | 设计冻结 | 进行中 |
-| R1 | 写回、结构编辑、CLI/菜单、vc-relax 约束和测试 | R0 | 目标测试通过，任务文档同步 | 未开始 |
-| R2 | 契约文档同步、完整检查和验收记录 | R1 | 全部验收行有证据，工作树干净 | 未开始 |
+| R0 | 设计、写回/操作/约束契约、测试矩阵 | `main` 基线 | 设计冻结 | 已完成 |
+| R1 | 写回、结构编辑、CLI/菜单、vc-relax 约束和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
+| R2 | 契约文档同步、完整检查和验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -30,6 +30,18 @@
 - 真空厚度按每侧 Å 计；固定原子方向支持任意 `xyz` 组合。
 - 非 vc-relax 任务拒绝 `--cell-dofree`；生成 TOML 使用词表数字编码。
 
-## 下一步
+## 实现结果
 
-完成 R1：实现写回、四个结构操作、CLI/菜单入口和 vc-relax `cell_dofree`。
+- `src/ares_tools/ares/structures.py`：新增 `ANGSTROM_TO_BOHR`、`render_structure`、
+  `write_structure`；保留物种分组和逐轴运动标志，默认拒绝覆盖。
+- `src/ares_tools/ares/structure_edit.py`：新增 `supercell`、`fix_atoms`、`vacuum`、
+  `align_z` 和选择器/方向解析；真空层每侧增加厚度，`align-z` 只居中。
+- `src/ares_tools/cli/main.py`：新增 `structure supercell|fix|vacuum|align-z`。
+- `src/ares_tools/cli/menu.py`：新增二级 `Structure editing`，并将菜单项顺序更新为
+  Input file generation、Structure editing、Run inspection、Bands、DOS、配置工具、Help、Version。
+- `src/ares_tools/ares/config.py`、`cli/main.py`、`cli/menu.py`：新增 vc-relax
+  `--cell-dofree`，仅在 vc-relax 目标生效。
+- 测试：`tests/test_structure_edit.py` 9 passed、`tests/test_structure_cli.py` 5 passed、
+  `tests/test_cli.py` 25 passed；全量 `677 passed`；ruff 通过。
+
+任务已关闭，不再需要恢复。

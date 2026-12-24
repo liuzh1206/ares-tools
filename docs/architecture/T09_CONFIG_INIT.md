@@ -48,11 +48,12 @@
 - 所有任务写 `[ELEC]`：`CONV = 1.0e-6`、`MAXSCF = 100`、`BETA = 0.7`。
 - `relax`/`vc-relax` 写 `[ION]`：`IONDYN = bfgs`、`NSTEP = 50`、`ETOTTHR = 1.0e-4`、
   `FTHR = 1.0e-3`；`vc-relax` 另写 `[LATT]`：`CELLDYN = bfgs`、`PRESS = 0.0`、
-  `CTHR = 0.5`、`CELLDOF = all`。
+  `CTHR = 0.5`、`CELLDOF = 0`（all 默认，可用 `--cell-dofree` 覆盖）。
 - `[OUT]` 写任务相关基础控制：scf 为 `SAVEWFC`/`SAVERHO`/`SAVEEIG = true`；
   relax/vc-relax 为 `SAVEWFC`/`SAVERHO = false`、`SAVEEIG`/`TRAJ = true`；md 为上述
   四项 `false`。这些值采用 ARES 任务默认，不改写科学行为。
 - `md` 生成模板但打印可见警告：当前 ARES 不能运行 md；不修改退出码。
+- `--cell-dofree` 仅对 `vc-relax` 生效，默认 `all`；非 vc-relax 目标直接拒绝。
 - 除上述任务默认值和用户显式参数外，其余字段仍由 ARES 默认值决定；默认不写 `VDWCORR`。
 - 生成配置的字段注释集中维护在 `_INIT_FIELD_COMMENTS`，键为 `[SECTION].KEY`；只有字段实际
   生成时才输出注释。`#` 尽量对齐到固定列（第 32 列），过长行至少保留一个空格。
@@ -83,6 +84,7 @@ arestools config init --task scf|relax|vc-relax|md
                       [--v-pairs FILE]
                       [--ecut VALUE] [--erho VALUE]
                       [--fft-grid N1 N2 N3]
+                      [--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy]
                       [--prefix P] [--outdir DIR]       # 默认 out
                       [-o|--output FILE] [--force]
 ```
