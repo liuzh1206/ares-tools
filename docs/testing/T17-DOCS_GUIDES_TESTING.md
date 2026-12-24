@@ -1,7 +1,7 @@
 # T17-DOCS_GUIDES 测试
 
 - 任务：`T17-DOCS_GUIDES`
-- 当前阶段：R1（实现完成，待 R2）
+- 当前阶段：已完成（R2）
 - 设计：[T17-DOCS_GUIDES 设计](../architecture/T17_DOCS_GUIDES.md)
 
 ## 验收矩阵
@@ -28,3 +28,5 @@
 - 核对范围：Python 3.11/12/13、基础依赖、所有已实现命令、k 点六种模式、ASE 自动路径、
   配置备份/原子写、光学跳过和 `0.1.0` 版本。
 - 未运行 ARES，未发布；全量测试与 lint 在 R2 复核。
+- R2 复核：全量测试 `631 passed`；`ruff check .` 通过；`ruff format --check .` 为
+  `144 files already formatted`；文档链接无断链。

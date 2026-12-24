@@ -130,12 +130,12 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T16-SCHEMA_HARDENING_STATUS.md](implementation-notes/T16-SCHEMA_HARDENING_STATUS.md)、
 [testing/T16-SCHEMA_HARDENING_TESTING.md](testing/T16-SCHEMA_HARDENING_TESTING.md) 和
 [open-questions/T16-SCHEMA_HARDENING_OPEN_QUESTIONS.md](open-questions/T16-SCHEMA_HARDENING_OPEN_QUESTIONS.md)。
-当前任务 `T17-DOCS_GUIDES`（R1），设计、状态、测试矩阵和开放问题见
+`T17-DOCS_GUIDES` 已完成，设计、状态、测试矩阵和开放问题见
 [architecture/T17_DOCS_GUIDES.md](architecture/T17_DOCS_GUIDES.md)、
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-详细顺序见[路线图](architecture/ROADMAP.md)。
+下一任务 `T18-RELEASE_AUTOMATION` 待开始；详细顺序见[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
