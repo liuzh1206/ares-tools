@@ -1,0 +1,357 @@
+# 任务拆分（WBS）
+
+- 更新日期：2026-12-24
+- 来源：[路线图](ROADMAP.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 11 节、
+  [软件架构](SOFTWARE_ARCHITECTURE.md)、
+  [源码架构](SOURCE_ARCHITECTURE.md)
+- 状态：全部任务尚未开始；本文件是任务拆分与依赖索引，不替代任务三件套记录。
+- 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
+  在 R0 阶段提交后再修改生产代码：
+  - `docs/implementation-notes/<TASK>_STATUS.md`
+  - `docs/testing/<TASK>_TESTING.md`
+  - `docs/open-questions/<TASK>_OPEN_QUESTIONS.md`
+
+## 任务总表
+
+| 任务 | 里程碑 | 依赖 | 目标 | 状态 |
+| --- | --- | --- | --- | --- |
+| `CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 未开始 |
+| `VOCABULARY` | M1 | — | ARES 别名/作用域/枚举编号词表 | 未开始 |
+| `STRUCTURES` | M1 | — | POSCAR/ARES 结构读取 | 未开始 |
+| `INSPECT` | M1 | `CLI_BASELINE`、`VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
+| `EXTRACT_BANDS` | M2 | `INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
+| `EXTRACT_DOS` | M2 | `INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
+| `EXTRACT_OPTICS` | M2 | `INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
+| `PLOTTING` | M2 | `EXTRACT_BANDS`、`EXTRACT_DOS`、`EXTRACT_OPTICS` | 能带/DOS/光学绘图 | 未开始 |
+| `CONFIG_INIT` | M3 | `CLI_BASELINE`、`VOCABULARY`、`STRUCTURES` | 生成最小 SCF 配置 | 未开始 |
+| `CONFIG_DERIVE` | M3 | `VOCABULARY`、`CONFIG_INIT` | 派生固定势任务配置 | 未开始 |
+| `CONFIG_CHECK` | M3 | `VOCABULARY` | 配置语法/别名/枚举/必填检查 | 未开始 |
+| `CONFIG_APPLY` | M3 | `VOCABULARY`、`CONFIG_CHECK` | 顶层 section 安全合并 | 未开始 |
+| `KPOINTS_GENERATE` | M3 | `CLI_BASELINE`、`VOCABULARY`、`STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |
+| `KPOINTS_AUTO` | M3 | `KPOINTS_GENERATE`、`STRUCTURES` | 可选 `seekpath` 三维 bulk 自动路径 | 未开始 |
+| `CI_MATRIX` | M4 | M1–M3 | 解决 OQ-07，建立 CI 矩阵 | 未开始 |
+| `SCHEMA_HARDENING` | M4 | M1–M3 | 真实夹具、schema 负例和打包测试 | 未开始 |
+| `DOCS_GUIDES` | M4 | M1–M3 | 用户指南、兼容说明和文档索引 | 未开始 |
+| `RELEASE_AUTOMATION` | M4 | `CI_MATRIX`、`SCHEMA_HARDENING` | 发布检查、TestPyPI/PyPI 流程 | 未开始 |
+| `FINAL_ACCEPTANCE` | M4 | 所有 M1–M3 任务 | 阶段 1 验收和 `1.0.0` 决策 | 未开始 |
+
+依赖关系：
+
+```text
+CLI_BASELINE ───────────────┬─> INSPECT ─> EXTRACT_BANDS ─┐
+VOCABULARY ─────────────────┼─> INSPECT ─> EXTRACT_DOS ───┼─> PLOTTING
+STRUCTURES ─────────────────┤              EXTRACT_OPTICS ┘
+                            ├─> CONFIG_INIT ─> CONFIG_DERIVE
+                            ├─> CONFIG_CHECK ─> CONFIG_APPLY
+                            └─> KPOINTS_GENERATE ─> KPOINTS_AUTO
+M1–M3 完成 ─> CI_MATRIX / SCHEMA_HARDENING / DOCS_GUIDES ─> RELEASE_AUTOMATION ─> FINAL_ACCEPTANCE
+```
+
+## M1：核心基础与 `inspect`（目标版本 `0.2.0`）
+
+### `CLI_BASELINE`
+
+- 范围：`cli/main.py`、`cli/__init__.py`、`__main__.py`、`core/errors.py`；建立 CLI 骨架和错误契约。
+- 不做：具体子命令的业务实现（留给 INSPECT/EXTRACT/CONFIG/KPOINTS）、交互菜单内容（阶段 2）。
+- 依赖：无。
+- 子任务：
+  - `CLI-01` 错误层级与退出码：在 `core/errors.py` 定义项目异常基类、输入/产物/I/O/可选依赖子类；
+    定义退出码 0、2–6 的映射规则。
+  - `CLI-02` 参数框架：根 parser、`--version`、`--menu` 选项、子命令注册接口和统一分派入口；
+    为后续命令预留 `--dir`/`--config`/`--prefix`/`--outdir` 公共选项约定。
+  - `CLI-03` 入口行为：`arestools` 和 `python -m ares_tools` 都能进入 `main(argv) -> int`；
+    `--version` 输出包版本及支持的 ARES 报告 schema；有子命令时严格不等待 stdin。
+  - `CLI-04` 无参数行为：stdin/stdout 为 TTY 时只做进入菜单的边界判断（菜单内容阶段 2 实现）；
+    非 TTY 时打印帮助并以退出码 2 退出，不阻塞。
+  - `CLI-05` 错误到退出码：统一捕获项目异常，写 stderr 可操作消息；未知内部异常不被伪装为成功。
+  - `CLI-06` 测试：`--version`、无参数非 TTY、退出码、stdout/stderr 分离、`main()` 单元测试和
+    `python -m ares_tools` 集成测试。
+- 验收：`arestools --version` 可用；非 TTY 无参数不等待且退出 2；错误退出码符合设计 4.4；
+  根命令和 `python -m ares_tools` 行为一致；CLI 可在无 `seekpath` 环境导入。
+- 主要文件：`src/ares_tools/cli/*`、`src/ares_tools/__main__.py`、`src/ares_tools/core/errors.py`。
+- 后续文档：`CLI_BASELINE_STATUS.md`、`CLI_BASELINE_TESTING.md`、`CLI_BASELINE_OPEN_QUESTIONS.md`。
+
+### `VOCABULARY`
+
+- 范围：`ares/vocabulary.py`；ARES 输入文本的别名、作用域和枚举编号兼容层。
+- 前置要求：按 ARES 输入规范确定别名表和枚举编号表的覆盖范围；本项目不复制 ARES 源码。
+- 依赖：无。
+- 子任务：
+  - `VOC-01` 范围冻结：按 ARES 输入规范整理根块名、逐层表作用域、键别名、旧别名和枚举编号
+    的覆盖表；记录覆盖范围、未支持项和验证方式。
+  - `VOC-02` 别名表：根块名、逐层表作用域、键别名和旧别名；实现冲突检测和上下文别名按 scope
+    解析（如 `KMODE`/`WMODE`、`WIDTH`）。
+  - `VOC-03` 枚举编号：保存所有枚举的 `编号=词` 映射，保证编号只追加；生成可读的合法值错误提示。
+  - `VOC-04` 读取归一化：解析 TOML 表后按作用域归一化别名/规范名；处理枚举词与数字、
+    数组枚举、布尔值和 `input_dft` 的内置/libxc 编号空间。
+  - `VOC-05` 写出规则：规范名转 ARES 大写别名、枚举转数字编号；给出嵌套 section 的别名路径；
+    不输出旧别名和规范小写键名。
+  - `VOC-06` 测试：全大写/数字输入与规范输入等价；别名+规范名冲突、越界编号、作用域错误、
+    `input_dft` 特例；生成结果使用大写别名和数字枚举。
+- 验收：词表读写测试通过；不存在绕过 `vocabulary` 的硬编码别名/编号；不直接依赖或导入 `spglib`。
+- 主要文件：`src/ares_tools/ares/vocabulary.py`。
+- 后续文档：`VOCABULARY_STATUS.md`、`VOCABULARY_TESTING.md`、`VOCABULARY_OPEN_QUESTIONS.md`。
+
+### `STRUCTURES`
+
+- 范围：`ares/structures.py`；只读结构模型和解析器。
+- 不做：写回结构、CIF/XYZ 等未支持格式、超胞/表面生成。
+- 依赖：无。
+- 子任务：
+  - `STR-01` 结构模型：晶格、分数/笛卡尔坐标、物种/元素编号、单位约定；只读。
+  - `STR-02` POSCAR 读取：缩放因子、Direct/Cartesian、物种标签和计数、基本合法性校验；
+    与 ARES 兼容的异常见错误。
+  - `STR-03` ARES 结构读取：在 R0 对照 ARES 输入/结构规范确认当前直接支持的 `.cell` 格式和
+    语法，实现最小子集并记录支持边界。
+  - `STR-04` 测试与夹具：在 `tests/fixtures/structures/` 加入有效/无效结构，检查单位、坐标、
+    物种映射和错误信息；不修改源文件。
+- 验收：真实结构夹具可读；格式/坐标/离子计数错误明确退出 3；无 ARES 可执行文件依赖。
+- 主要文件：`src/ares_tools/ares/structures.py`、`tests/fixtures/structures/`。
+- 后续文档：`STRUCTURES_STATUS.md`、`STRUCTURES_TESTING.md`、`STRUCTURES_OPEN_QUESTIONS.md`。
+
+### `INSPECT`
+
+- 范围：`ares/artifacts.py` 和 `inspect` 子命令；不解析科学数据文件（留给 M2）。
+- 依赖：`CLI_BASELINE`、`VOCABULARY`。
+- 子任务：
+  - `INS-01` 运行上下文：解析 `--dir`/`--config`（默认 `ares.toml`）/`--prefix`/`--outdir`，
+    读取配置中的 `CALC`、`PREFIX`、`OUTDIR` 等并规范化。
+  - `INS-02` 报告解析：读取 `<outdir>/<prefix>.json` schema 1；校验必需字段；区分 `status`
+    与 `summary.converged`；忽略未知可选字段但拒绝不支持 schema。
+  - `INS-03` 产物发现：只从报告 `artifacts` 列表、解析后的配置和显式路径确定产物；按后缀映射
+    内部 kind，检查存在性；不扫描目录。
+  - `INS-04` 输出：文本摘要和稳定 `--json` schema 1；包含目录、配置、报告、calculation/status、
+    converged、prefix/outdir、产物列表；报告缺失/字段不全时明确报错。
+  - `INS-05` 测试：真实 ARES 小算例夹具；非 TTY、`--json`、stdout 纯净性、错误退出码、
+    `.log` 不被作为科学数据源。
+- 验收：真实夹具上 `inspect` 可定位报告和产物；缺报告/不支持 schema 退出非零；输出字段与
+  架构定义一致。
+- 主要文件：`src/ares_tools/ares/artifacts.py`、`src/ares_tools/cli/main.py`、
+  `src/ares_tools/core/schemas.py`。
+- 后续文档：`INSPECT_STATUS.md`、`INSPECT_TESTING.md`、`INSPECT_OPEN_QUESTIONS.md`。
+
+## M2：结果提取与绘图（目标版本 `0.3.0`）
+
+### `EXTRACT_BANDS`
+
+- 范围：`results/bands.py`、`results/_common.py` 和 `bands extract`；读取 `.eigen.dat` 或
+  `.bands.dat`，筛选并导出 `Dataset`。
+- 依赖：`INSPECT`、`CLI_BASELINE`。
+- 子任务：
+  - `BND-01` 文件头/schema：识别 eigen schema 1、bands schema 1/2 的头、列名、单位、节点和
+    spin 元数据；不支持版本失败。
+  - `BND-02` 数据模型：`EigenData`/`BandData`，保留自旋编号、1-based 索引、k 权重/占据和
+    `path_coordinate`。
+  - `BND-03` 筛选：`--spin`、带范围、能量窗口（按接口设计）并保留原始精度。
+  - `BND-04` 导出与 CLI：`to_dataset` → CSV/TSV/JSON；`--file` 显式覆盖；退出码 3/4。
+  - `BND-05` 测试：真实 `.eigen.dat`/`.bands.dat` 夹具、标量与共线自旋、坏行/错列/不支持 schema、
+    stdout 纯净性。
+- 验收：导出列/单位/schema 符合设计 7.6；筛选不改变其余字段；坏文件不被部分输出。
+- 主要文件：`src/ares_tools/results/bands.py`、`results/_common.py`、`core/schemas.py`、
+  `cli/main.py`。
+- 后续文档：`EXTRACT_BANDS_STATUS.md`、`EXTRACT_BANDS_TESTING.md`、
+  `EXTRACT_BANDS_OPEN_QUESTIONS.md`。
+
+### `EXTRACT_DOS`
+
+- 范围：`results/dos.py`、`dos extract`；总 DOS 与 PDOS。
+- 依赖：`INSPECT`、`CLI_BASELINE`。
+- 子任务：
+  - `DOS-01` DOS 解析：`.dos.dat` schema 1、标量 4 列/自旋 6 列、单位 states/eV 和 Fermi 头。
+  - `DOS-02` PDOS 解析：`.pdos.dat` schema 1、`# channel=...`、通道标签、自旋附加列。
+  - `DOS-03` 筛选/导出：`--kind total|pdos`、`--spin`、Dataset 转换和 CSV/TSV/JSON。
+  - `DOS-04` CLI 与测试：真实夹具、坏行/列数错误、通道标签和单位、退出码。
+- 验收：不重算 DOS；通道标签和自旋列保留；缺失/坏格式明确失败。
+- 主要文件：`src/ares_tools/results/dos.py`、`results/_common.py`、`cli/main.py`。
+- 后续文档：`EXTRACT_DOS_STATUS.md`、`EXTRACT_DOS_TESTING.md`、`EXTRACT_DOS_OPEN_QUESTIONS.md`。
+
+### `EXTRACT_OPTICS`
+
+- 范围：`results/optics.py`、`optics extract`；`.optics.dat` 的 13 列表和静态零频值。
+- 依赖：`INSPECT`、`CLI_BASELINE`。
+- 子任务：
+  - `OPT-01` 表头/schema：校验 schema 1、`energy_unit=eV`、`tensor_order`、`momentum_unit`、
+    `normalization`、`static_epsilon_*`。
+  - `OPT-02` 数据模型：六个复分量（`xx,yy,zz,xy,xz,yz`）和静态值、能量网格。
+  - `OPT-03` 导出与 CLI：六个分量的实/虚列、能量电子伏特、CSV/TSV/JSON。
+  - `OPT-04` 测试：真实 `.optics.dat` 夹具、表头缺失/顺序错误、坏行、legacy 明确失败。
+- 验收：不重算介电函数、不做 Drude/带内项；单位与张量顺序在元数据中保留。
+- 主要文件：`src/ares_tools/results/optics.py`、`results/_common.py`、`cli/main.py`。
+- 后续文档：`EXTRACT_OPTICS_STATUS.md`、`EXTRACT_OPTICS_TESTING.md`、
+  `EXTRACT_OPTICS_OPEN_QUESTIONS.md`。
+
+### `PLOTTING`
+
+- 范围：`plotting/*`、`bands plot`/`dos plot`/`optics plot`；只消费 M2 数据模型。
+- 依赖：`EXTRACT_BANDS`、`EXTRACT_DOS`、`EXTRACT_OPTICS`。
+- 子任务：
+  - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
+    单位改写。
+  - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称标签、Fermi 线、自旋分图。
+  - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
+  - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴。
+  - `PLT-05` 测试：Agg 绘图 smoke test、显式输出路径、无显示环境不弹窗、数据/单位不被改写。
+- 验收：三套 plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发。
+- 主要文件：`src/ares_tools/plotting/*`、`cli/main.py`、`core/fs.py`。
+- 后续文档：`PLOTTING_STATUS.md`、`PLOTTING_TESTING.md`、`PLOTTING_OPEN_QUESTIONS.md`。
+
+## M3：配置生成与 k 点（目标版本 `0.4.0`）
+
+### `CONFIG_INIT`
+
+- 范围：`ares/config.py` 的 SCF 初始配置生成和 `config init`。
+- 依赖：`CLI_BASELINE`、`VOCABULARY`、`STRUCTURES`。
+- 子任务：
+  - `CFI-01` CLI/参数：`--task scf`、`--structure`、重复 `--species LABEL:PSEUDO`、
+    `--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、`-o`。
+  - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势。
+  - `CFI-03` 最小配置：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`（默认 `KMODE=0`）、
+    空 `[OUT]`；全部使用大写别名和数字枚举。
+  - `CFI-04` 写出安全：原子写入、默认不覆盖已有输出、失败不留下半成品。
+  - `CFI-05` 测试：生成配置可被 ARES 解析/准备流程检查（能提供时）；`DFT`/`XCBACK`/`NSPIN`
+    数字映射；不猜泛函；错误退出码。
+- 验收：无明确科学输入时不生成赝势/泛函选择；输出大写别名+数字枚举；源结构不被修改。
+- 主要文件：`src/ares_tools/ares/config.py`、`ares/structures.py`、`ares/vocabulary.py`、
+  `core/fs.py`、`cli/main.py`。
+- 后续文档：`CONFIG_INIT_STATUS.md`、`CONFIG_INIT_TESTING.md`、`CONFIG_INIT_OPEN_QUESTIONS.md`。
+
+### `CONFIG_DERIVE`
+
+- 范围：`ares/config.py` 的固定势任务派生和 `config derive`。
+- 依赖：`VOCABULARY`、`CONFIG_INIT`（配置模型/写出）。
+- 子任务：
+  - `CFD-01` 源回读：只接受 `CALC=0`；接受 ARES 合法别名/枚举并规范化为内部模型。
+  - `CFD-02` 科学参数复制：逐项保持结构、赝势、XC、自旋、截断、网格、电子参数；
+    建立字段级不变测试。
+  - `CFD-03` 任务变换：`nscf`/`bands`/`dos`/`pdos`/`optics` 的 `CALC`、`POTSRC=2` 和
+    `NBND` 规则；不自动增大 `NBND` 并打印空带警告。
+  - `CFD-04` k 点/光学片段：`--kpoints` 规范化；`bands`/`nscf` 缺片段直接报错；
+    `dos`/`pdos`/`optics` 默认复用源网格；`[OPT]` 覆盖。
+  - `CFD-05` 输出策略：不继承源 `[OUT]`；绝不写 `SAVEEIG=true` 到 optics；原子写入、不覆盖源。
+  - `CFD-06` 测试：五个目标任务、科学字段不变、缺少 k 点、源 `[OUT]` 不继承、别名/数字输入。
+- 验收：派生文件使用大写别名/数字枚举；源科学参数逐项不变；目标任务约束全部可测。
+- 主要文件：`src/ares_tools/ares/config.py`、`core/fs.py`、`ares/vocabulary.py`、`cli/main.py`。
+- 后续文档：`CONFIG_DERIVE_STATUS.md`、`CONFIG_DERIVE_TESTING.md`、
+  `CONFIG_DERIVE_OPEN_QUESTIONS.md`。
+
+### `CONFIG_CHECK`
+
+- 范围：`config check` 和配置一致性检查。
+- 依赖：`VOCABULARY`。
+- 子任务：
+  - `CFC-01` 词表检查：别名作用域、别名/规范名冲突、枚举编号、未知/不支持字段的边界。
+  - `CFC-02` 结构与类型：必需 section/key、类型、基本范围、生成器内部一致性；不做完整 ARES
+    科学校验。
+  - `CFC-03` CLI/测试：文本与 `--json` 输出、退出码 3、只读不改文件、错误可定位。
+- 验收：只报告工具层能判定的问题；不运行 ARES、不复制求解器校验；JSON 输出稳定。
+- 主要文件：`src/ares_tools/ares/config.py`、`cli/main.py`、`core/schemas.py`。
+- 后续文档：`CONFIG_CHECK_STATUS.md`、`CONFIG_CHECK_TESTING.md`、`CONFIG_CHECK_OPEN_QUESTIONS.md`。
+
+### `CONFIG_APPLY`
+
+- 范围：`config apply` 顶层 section 合并。
+- 依赖：`VOCABULARY`、`CONFIG_CHECK`。
+- 子任务：
+  - `CFA-01` 片段读取/规范化：输入可为规范名/别名、枚举词/数字；写出规范化为大写别名和数字。
+  - `CFA-02` section 身份与合并：别名等价（`[KPTS]`/`[kpoints]`）；默认只追加不存在的顶层
+    section；嵌套/数组/inline 表明确报错并保留原文件。
+  - `CFA-03` 安全写入：`ares.toml.bak` 或编号备份、临时文件原子替换、默认拒绝覆盖、
+    `--replace` 替换、`--dry-run` 不写入。
+  - `CFA-04` CLI/测试：注释、未知 section、原始顺序保留；别名同名替换；备份编号不覆盖；
+    I/O 错误退出 5。
+- 验收：未触及文本保持原样；新写入内容为大写别名/数字枚举；任何失败不破坏目标文件。
+- 主要文件：`src/ares_tools/ares/config.py`、`core/fs.py`、`cli/main.py`。
+- 后续文档：`CONFIG_APPLY_STATUS.md`、`CONFIG_APPLY_TESTING.md`、
+  `CONFIG_APPLY_OPEN_QUESTIONS.md`。
+
+### `KPOINTS_GENERATE`
+
+- 范围：`ares/kpoints.py` 和 `kpoints generate` 的明确模式。
+- 依赖：`CLI_BASELINE`、`VOCABULARY`、`STRUCTURES`。
+- 子任务：
+  - `KPG-01` 手动路径解析：`--path`/`--path-file` 节点、标签可省略、连续性和相邻节点不重合；
+    断开路径报错。
+  - `KPG-02` 模式片段：`gamma`/`automatic`/`spacing`/`explicit` 的 `KMODE` 数字和字段：
+    `KGRID`、`KSHIFT`、`KSPACING`、`KPOINTS`。
+  - `KPG-03` line 片段：`KMODE=4`、`NKPTS`（每段区间数）、`KWKPATH` 节点数组；不生成中间点。
+  - `KPG-04` 校验：显式权重严格为正且总和 1、不自动归一化；shift、grid、npoints 基本范围。
+  - `KPG-05` CLI/写出/测试：stdout/文件/原子写、无覆盖、模板与错误退出码。
+- 验收：所有模式输出合法 `[KPTS]` 大写别名/数字枚举片段；路径和权重约束拒绝违规输入。
+- 主要文件：`src/ares_tools/ares/kpoints.py`、`ares/structures.py`、`core/fs.py`、`cli/main.py`。
+- 后续文档：`KPOINTS_GENERATE_STATUS.md`、`KPOINTS_GENERATE_TESTING.md`、
+  `KPOINTS_GENERATE_OPEN_QUESTIONS.md`。
+
+### `KPOINTS_AUTO`
+
+- 范围：`kpoints generate --auto-path` 的 `kpath` extra 三维自动路径。
+- 依赖：`KPOINTS_GENERATE`、`STRUCTURES`、`seekpath`（可选安装）。
+- 子任务：
+  - `KPA-01` 依赖边界：只在自动路径分支导入 `seekpath`；缺失时退出 6 并给出安装命令；
+    不直接导入 `spglib`。
+  - `KPA-02` 结构转换：`(cell, positions, numbers)` 与 `get_path_orig_cell` 等接口选择；
+    记录 `symprec`（默认 `1e-5`）和标准化/原胞信息。
+  - `KPA-03` 三维限制：1D/2D 不自动生成；磁空间群不处理；超胞/标准化警告必须可见。
+  - `KPA-04` 路径输出：`KMODE=4`、`NKPTS`、`KWKPATH`；`seekpath` 返回不连续段时报错并要求
+    手动路径或拆分任务。
+  - `KPA-05` 测试：安装/未安装 `seekpath` 两种路径、超胞/断段警告、无 `spglib` 直接导入。
+- 验收：核心包不因未装 `seekpath` 失败；自动路径输出合法片段；所有警告可见。
+- 主要文件：`src/ares_tools/ares/kpoints.py`、`core/errors.py`、`cli/main.py`。
+- 后续文档：`KPOINTS_AUTO_STATUS.md`、`KPOINTS_AUTO_TESTING.md`、
+  `KPOINTS_AUTO_OPEN_QUESTIONS.md`。
+
+## M4：硬化、CI 与发布
+
+### `CI_MATRIX`
+
+- 依赖：M1–M3 的主要功能已完成。
+- 子任务：
+  - `CI-01` 决定 OQ-07：确认最低 Python 版本和支持矩阵，更新 `pyproject.toml`、`DEVELOPMENT.md`。
+  - `CI-02` GitHub Actions：在 `.github/workflows/` 添加测试和 lint 工作流（多 Python 版本）。
+  - `CI-03` 覆盖：`pytest`、`ruff check`、`ruff format --check`、基础安装和 `kpath` extra 安装。
+  - `CI-04` 记录：CI 配置、命令和失败排查；OQ-07 关闭。
+- 验收：目标矩阵全部通过；基础安装无 `seekpath` 时核心测试仍通过。
+
+### `SCHEMA_HARDENING`
+
+- 子任务：
+  - `SCH-01` 夹具补齐：为报告、eigen/bands、DOS/PDOS、optics 收集小型真实 ARES 输出并记录来源。
+  - `SCH-02` 负例：缺字段、坏行、错误列数、不支持 schema、legacy/未知字段的处理。
+  - `SCH-03` 打包/安装：基础包与 `kpath` extra 的 wheel/sdist 安装测试，CLI 入口点检查。
+  - `SCH-04` 文稿同步：测试矩阵、来源、覆盖缺口和设计/架构一致性复核。
+- 验收：所有解析器契约有正/负例证据；不存在未记录的成功路径。
+
+### `DOCS_GUIDES`
+
+- 子任务：
+  - `DOC-01` 更新用户 README/使用指南：安装、命令示例、输入/输出示例和限制。
+  - `DOC-02` 发布说明与兼容范围：版本号、ARES 格式兼容、变更/弃用规则。
+  - `DOC-03` 文档索引：`docs/README.md`、本文件、路线图与链接检查。
+- 验收：PyPI README 可读；用户能按指南完成常见输入生成、检查和提取。
+
+### `RELEASE_AUTOMATION`
+
+- 子任务：
+  - `REL-01` 发布检查清单：版本、测试、lint、build、twine check、工作树状态。
+  - `REL-02` 构建验证：`python -m build`、sdist/wheel 内容、许可证和元数据。
+  - `REL-03` 发布流程：先 TestPyPI 和干净环境安装验证，再正式 PyPI；版本不覆盖。
+  - `REL-04`（可选）Trusted Publishing/GitHub Actions；不把 token 提交进仓库。
+- 验收：干净环境可从发布索引安装并导入；发布步骤可复现。
+
+### `FINAL_ACCEPTANCE`
+
+- 子任务：
+  - `ACC-01` 按设计第 11 节阶段 1 和本文件逐项审计 M1–M3 的验收。
+  - `ACC-02` 全量测试、lint、打包、CLI 非 TTY/stdout/退出码和可选依赖行为。
+  - `ACC-03` 检查设计/架构/指南/任务记录与代码一致，清理未决问题。
+  - `ACC-04` 决定是否发布 `1.0.0`；阶段 2 工作另行排期。
+- 验收：每个验收行有证据；无阻塞 OQ；工作树干净；发布决策有记录。
+
+## 当前下一步
+
+从 `CLI_BASELINE` 开始：创建它的三件套 R0 文档，确认 R0 范围和验收后实现 CLI 骨架；
+随后按依赖推进 `VOCABULARY`、`STRUCTURES`、`INSPECT`。
+
+## 不在本拆分内
+
+阶段 2 的更多任务模板、完整数据筛选/绘图参数、1D/2D 扩展、磁空间群路径、WFC/aresbin/PAO/
+PAW/EBS/TDM 等，按设计第 2.2 节和第 11 节另行评估，不进入当前 M1–M4 子任务。

@@ -141,7 +141,7 @@ src/ares_tools/
 | 新的可选外部依赖 | 使用它的域模块内惰性导入 | 未安装时返回退出码 6 并给出安装提示 |
 | 共享文件/安全操作 | `core/fs.py` | 配置、k 点、导出和绘图共用；不复制逻辑 |
 | 维护/同步脚本 | `tools/` | 不进入 wheel，不成为运行时依赖 |
-| 测试夹具 | `tests/fixtures/ares_runs/`、`tests/fixtures/structures/` | 记录 ARES 版本、输入、单位和校验和 |
+| 测试夹具 | `tests/fixtures/ares_runs/`、`tests/fixtures/structures/` | 记录夹具来源、输入、单位和校验和 |
 
 没有跨越两层的新职责时，不新建顶层模块；不要为了一个函数新建一个仅再导出的文件。
 
@@ -230,4 +230,4 @@ src/ares_tools/
 | 本文 | `src/ares_tools` 的精确布局、层间依赖和新增功能的放置规则 |
 | [代码规范](../guides/CODING_STANDARDS.md) | Python 风格、类型、错误、I/O 和测试写法 |
 | [项目规范](../guides/PROJECT_STANDARDS.md) | 仓库结构、依赖、兼容性、Git 和发布 |
-| [路线图](../ROADMAP.md) | 里程碑和任务顺序 |
+| [路线图](ROADMAP.md) | 里程碑和任务顺序 |

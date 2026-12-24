@@ -2,11 +2,12 @@
 
 - 更新日期：2026-12-24
 - 当前发布版本：`0.1.0`（PyPI 与 TestPyPI，**项目骨架，功能未实现**）
-- 依据：[设计方案](architecture/ARES_TOOLS_DESIGN.md)第 11 节、
-  [软件架构](architecture/SOFTWARE_ARCHITECTURE.md)、
-  [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md)
+- 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
+  [软件架构](SOFTWARE_ARCHITECTURE.md)、
+  [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
+- 具体子任务和依赖拆解见[任务拆分（WBS）](TASKS.md)。
 - 说明：版本号是建议的发布节奏，可按实际完成情况调整；每个开发任务按
-  [AI 开发流程](AI_END_TO_END_WORKFLOW.md)建立三件套记录。
+  [AI 开发流程](../AI_END_TO_END_WORKFLOW.md)建立三件套记录。
 
 ## 当前状态
 
@@ -44,8 +45,7 @@
 | `STRUCTURES` | POSCAR 与 ARES 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
 | `INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |
 
-前置风险：`VOCABULARY` 从 ARES 复制别名/编号表前，需要先确认 ARES 仓库的许可证或表数据的使用授权
-（当前 ARES2026 的 `LICENSE` 为空）。
+前置要求：`VOCABULARY` 维护与 ARES 输入规范等价的 Python 词表；本项目不包含 ARES 源码。
 
 ### M2：结果提取与绘图（建议 `0.3.0`）
 
@@ -78,7 +78,7 @@
 
 - `CI_MATRIX`：解决 OQ-07，确定支持的 Python 版本，建立最小 CI 矩阵；覆盖基础安装和
   `kpath` extra。
-- 兼容性工作：补齐 ARES 报告/数据 schema 版本处理和真实夹具；错误路径、非 TTY、stdout
+- 兼容性工作：补齐 ARES 报告/数据 schema 兼容处理和真实夹具；错误路径、非 TTY、stdout
   纯净性和打包安装测试。
 - 文档与维护：用户指南、发布说明、版本兼容范围和可选的 Trusted Publishing 流程。
 - 完成设计第 11 节阶段 1 的验收后，再评估是否发布 `1.0.0`；阶段 2 的更多模板、筛选参数、
@@ -113,8 +113,8 @@ CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
 
 | 项 | 影响 | 处理 |
 | --- | --- | --- |
-| ARES 别名/编号表的使用授权 | `VOCABULARY` 是否能直接复制表 | 在开始 `VOCABULARY` 前确认 ARES 许可证/授权，或改为可独立验证的公开事实表 |
-| 真实 ARES 输出夹具 | `INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录版本、输入、单位和校验和 |
+| ARES 词表与规范一致性 | 别名/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
+| 真实 ARES 输出夹具 | `INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
 | OQ-07 Python/CI | 语法兼容和发布验证范围 | 在 M1 结束前确定 CI 矩阵并关闭 OQ-07 |
 | GitHub 推送/Trusted Publishing | CI 和发布自动化 | 先确认 GitHub 推送可用；本地 twine 发布不依赖 GitHub |
 | `0.1.0` 为骨架版本 | 用户可能误用 | README/发布说明保持“框架阶段”说明，首个功能版本后再提升可用性 |

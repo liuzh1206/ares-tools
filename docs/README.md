@@ -10,7 +10,8 @@
 | [AGENTS.md](../AGENTS.md) | AI 协作短契约、规则和命令入口 |
 | [DEVELOPMENT.md](../DEVELOPMENT.md) | 工具链、模块边界、依赖、测试与验证命令 |
 | [AI 开发流程](AI_END_TO_END_WORKFLOW.md) | 分支隔离、R0、阶段交付、验收、证据和本地上下文 |
-| [路线图](ROADMAP.md) | 当前状态、里程碑、任务依赖、风险和发布节奏 |
+| [路线图](architecture/ROADMAP.md) | 当前状态、里程碑、任务依赖、风险和发布节奏 |
+| [任务拆分](architecture/TASKS.md) | 主任务的具体子任务、目标、依赖、验收和文档位置 |
 | [项目设计](architecture/ARES_TOOLS_DESIGN.md) | 输入生成、配置、k 点、结果解析、导出和绘图设计 |
 | [软件架构](architecture/SOFTWARE_ARCHITECTURE.md) | 分层、模块接口、ARES 别名/数字枚举、报告与数据流 |
 | [源码架构](architecture/SOURCE_ARCHITECTURE.md) | `src/ares_tools` 包布局、层间依赖和新增功能的放置规则 |
@@ -38,7 +39,7 @@
 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到 PyPI 与
 TestPyPI。首个开发任务应从
 [设计文档](architecture/ARES_TOOLS_DESIGN.md)第 11 节阶段 1 第 1 项（包骨架、CLI、版本与
-错误码）开始，随后实现 ARES 词表；详细顺序见[路线图](ROADMAP.md)。
+错误码）开始，随后实现 ARES 词表；详细顺序见[路线图](architecture/ROADMAP.md)。
 
 当前没有进行中的任务，也没有 `implementation-notes` 或 `testing` 任务记录。
 

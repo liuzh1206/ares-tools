@@ -20,7 +20,7 @@
 | ID | 决策 |
 | --- | --- |
 | A-01 | 包是纯 Python 库加 `arestools` 命令行；CLI 只做参数解析、交互和退出码映射，不承载业务逻辑。 |
-| A-02 | ARES TOML 的读写规则由单一词表模块 `vocabulary` 承担；它镜像 ARES 的 `aliases/table.rs` 和 `config/codes.rs`，不散落在各模块。 |
+| A-02 | ARES TOML 的读写规则由单一词表模块 `ares/vocabulary.py` 承担；词表按 ARES 输入规范独立维护，不散落在各模块。 |
 | A-03 | ARES TOML 读取接受规范名和大写别名、枚举词和永久编号；写入固定使用大写别名和数字枚举。布尔值写 `true`/`false`；路径、物种标签等真正的字符串保留 TOML 字符串。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
 | A-05 | 科学参数在 `config derive` 中逐项复制；派生配置不继承源 SCF 的 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
@@ -107,15 +107,15 @@
 
 ### 5.1 上游和快照
 
-`ares/vocabulary.py` 的数据只从 ARES 的实现复制，不凭文档记忆拼写：
+`ares/vocabulary.py` 的词表按 ARES 输入规范独立维护，不包含 ARES 源码：
 
-- 块名/键名及作用域：ARES `crates/ares-io/src/aliases/table.rs` 的 `SCOPES`、`LEGACY`。
-- 枚举永久编号：ARES `crates/ares-io/src/config/codes.rs` 的 `ENUM_CODES`。
-- 参数语义与允许组合：ARES `docs/guides/INPUT_REFERENCE.md` 及对应解析代码。
+- 块名/键名及作用域、旧别名。
+- 枚举永久编号及每个枚举键的允许值。
+- 参数语义与允许组合以 ARES 输入/输出规范为准，并以真实 ARES 输出/输入验证。
 
-仓库内保存冻结的 Python 词表（别名映射和编号表），在模块头部记录 ARES 来源版本/提交。ARES
-新增键或枚举变体时只能追加编号，不能重排既有编号；同步词表时更新来源记录和对应测试，不修改
-已发布编号的含义。
+仓库内保存独立的 Python 词表（别名映射和编号表），记录覆盖范围和未支持项。ARES 新增键或
+枚举变体时只能追加编号，不能重排既有编号；同步词表时更新覆盖记录和对应测试，不修改已发布
+编号的含义。
 
 ### 5.2 读取规则
 
@@ -123,7 +123,7 @@
 
 1. 先用 TOML 解析器解析，再做**表作用域**的别名规范化；路径、标签、前缀等字符串值保持原样。
 2. 每个表内的别名和规范名不能同时出现；`KMODE`/`WMODE` 这类上下文别名只在所属表有效；
-   `WIDTH`、`VDW` 等按作用域解析；`LEGACY` 别名（如 `SMEARW`、`WIDTH`、`FILL`、`KERNEL`、
+   `WIDTH`、`VDW` 等按作用域解析；旧别名（如 `SMEARW`、`WIDTH`、`FILL`、`KERNEL`、
    `MPORDER`、`KPATH`）只接受读取，不再生成。
 3. 嵌套表逐层规范化，不能把 `[STATS]` 当作 `[CTRL.STATS]` 接受。
 4. 枚举值接受 ARES 的词和永久编号；数组枚举（如 `output.rho_formats`）逐元素处理。越界或
@@ -353,15 +353,15 @@ KSHIFT = [0, 0, 0]
 
 ## 11. 维护、兼容与演进
 
-- `vocabulary` 是 ARES 输入规则的兼容层；ARES 新版本改变别名或编号时只追加登记并更新
-  来源版本，不静默改已发布编号。
+- `ares/vocabulary.py` 是 ARES 输入规则的兼容层；ARES 输入规范增加或调整别名、编号时只追加
+  登记，不重排或静默改已发布编号。
 - 解析器按 ARES 数据的 schema 版本和文件头判断兼容性；新 schema 明确失败或新增专用 parser，
   不猜测列含义。
 - 导出 `schema`、`kind`、列名和单位是用户契约；变更按项目规范的兼容性/弃用流程处理。
 - 新增模块必须说明分层位置和依赖方向，并遵守
   [源码架构](SOURCE_ARCHITECTURE.md)；禁止让 `plotting` 依赖原始文件解析，禁止让业务模块
   反向依赖 `cli`，禁止在 `ares/config`/`ares/kpoints` 之外硬编码 ARES 别名或编号。
-- 真实 ARES 输出 fixture、来源版本和字段证据保存在 `tests/fixtures/` 和 `docs/testing/`；
+- 真实 ARES 输出 fixture、来源和字段证据保存在 `tests/fixtures/` 和 `docs/testing/`；
   不使用受限 VASP 数据。
 
 ## 12. 与设计文档的对应关系

@@ -44,7 +44,7 @@ the task trio. Confirmed behavior belongs in the design; chat approval alone doe
 
    Use `fix/<task>` or `docs/<task>` when that matches the work. Keep development off `main`.
 4. Read the relevant design, production code and tests. Before implementing an ARES format or
-   file-name assumption, verify it against a real ARES run or the ARES checkout. For k-point
+   file-name assumption, verify it against a real ARES run or the ARES input/output format. For k-point
    auto paths, verify the `seekpath` API actually used.
 5. Create the three R0 task documents in step B and commit them before production changes.
 
@@ -124,7 +124,7 @@ worktree is clean.
 ## Evidence and testing rules
 
 1. Derive ARES report fields, artifact names, units and format versions from a real ARES output
-   or the ARES checkout. Record the source, ARES version/commit and fixture provenance. Ignore
+   or the ARES input/output format. Record the source and fixture provenance. Ignore
    unknown optional report fields, but fail on missing required fields or unsupported format
    versions. Never parse `.log` for scientific data.
 2. Keep golden fixtures small and real under `tests/fixtures/`. Do not commit restricted VASP

@@ -30,10 +30,9 @@
   - `artifacts` 列表和显式 `--file` 是产物路径依据；不扫描目录、不根据可能存在的文件名补齐。
     报告缺失、必需字段缺失或 `schema` 不支持时失败，不解析 `.log`。
   - 支持 `status` 不等于收敛：报告状态和 `summary.converged` 分开输出。
-- 依据：ARES2026 的 `crates/ares-io/src/run_record.rs`（`Snapshot`、`status`、`artifacts`）、
-  `crates/ares-io/src/config.rs`（`outdir`/`prefix` 默认值）和
-  `docs/guides/INPUT_REFERENCE.md`（单位、输出设置）。
-- 仍需在实现阶段完成：从真实小型 ARES 输出提取 fixture，记录 ARES 版本/提交、输入、单位、
+- 依据：ARES 当前运行报告的公开 schema（`<prefix>.json` 及 `status`/`summary.converged`/
+  `artifacts` 等字段）和输入规范（`outdir`/`prefix` 默认值、单位、输出设置）。
+- 仍需在实现阶段完成：从真实小型 ARES 输出提取 fixture，记录夹具来源、输入、单位、
   提取命令和校验和，写入 `INSPECT` 测试记录并按实际字段修正测试期望。这不阻塞对整体设计的
   确认，但也是 `INSPECT` R0 的验收内容。
 - 影响：`inspect`、报告读取和所有数据产物解析的字段/退出码约定。
@@ -58,8 +57,7 @@
     `save_eigen` 为 false，`nscf` 默认只写本征值等）。需要其他输出时由用户显式配置。
   - 不写 `SAVEEIG = true` 到 `optics` 派生配置；源中的冲突输出开关不会被继承。
   - 不自动增大 `nbnd`；未显式给出时沿用源值或 ARES 默认，并打印“空带请检查”警告。
-- 依据：ARES2026 `crates/ares-io/src/output_policy.rs` 的 `ResolvedOutput::defaults` 和
-  `docs/guides/INPUT_REFERENCE.md` 的输出表；架构 A-05、6.2 节。
+- 依据：ARES 当前任务输出策略的默认行为；架构 A-05、6.2 节。
 - 影响：`config derive` 的变换规则、派生配置的产物期望和测试。
 
 ## OQ-04 显式 ARES 校验入口（decided，2026-12-24）
@@ -69,7 +67,7 @@
   生成器一致性检查，不把 ARES 变成测试或默认运行的依赖。
 - 依据：设计 5.6 节和架构 A-08、10 节。
 - 影响：CLI 表面、可选可执行文件发现、错误转义和测试方式；若未来加入，必须作为显式开关
-  并记录 ARES 版本和输出。
+  并记录调用结果和输出。
 
 ## OQ-05 一维/二维手动路径辅助（decided，2026-12-24）
 

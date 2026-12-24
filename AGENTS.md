@@ -19,7 +19,7 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
 4. Test-first work is welcome. Never add a public API or compromise module boundaries solely
    for test convenience.
 5. Derive ARES filenames, report fields, units and format versions from real ARES output and
-   the ARES checkout. Never guess them or parse `.log` for scientific data.
+   the ARES input/output specification. Never guess them or parse `.log` for scientific data.
 6. Generated ARES TOML uses the ARES uppercase block/key aliases and numeric enum codes;
    reading accepts the canonical names, aliases, words and numeric codes that ARES accepts.
 

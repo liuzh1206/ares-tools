@@ -73,9 +73,9 @@ Keep these boundaries:
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase aliases, table scopes and
-  enum codes copied from the ARES checkout. Reading accepts ARES-accepted canonical names,
-  aliases, words and numeric codes; generated TOML writes uppercase aliases and numeric enum
-  codes. Business modules never hardcode aliases or codes.
+  enum codes maintained from the ARES input specification. Reading accepts ARES-accepted canonical
+  names, aliases, words and numeric codes; generated TOML writes uppercase aliases and numeric
+  enum codes. Business modules never hardcode aliases or codes.
 - `ares/kpoints.py` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
 - `results/bands.py`, `results/dos.py` and `results/optics.py` read, filter and export data
   without physical correction.
@@ -108,8 +108,8 @@ Keep these boundaries:
 - Tests live under `tests/`; real ARES output fixtures live under `tests/fixtures/ares_runs/`
   and structure fixtures under `tests/fixtures/structures/`. Name test files and tests by the
   behavior they check.
-- Use real, small ARES outputs as golden fixtures. Record the ARES version/commit, input,
-  units, extraction command and any checksum in the task testing document. Do not commit
+- Use real, small ARES outputs as golden fixtures. Record the input, units, extraction command
+  and any checksum in the task testing document. Do not commit
   restricted VASP material, wavefunctions or oversized binaries.
 - Cover parser units, CLI integration, config safety, k-point generation, plotting smoke tests
   and packaging when the affected scope requires them. The required CLI properties are

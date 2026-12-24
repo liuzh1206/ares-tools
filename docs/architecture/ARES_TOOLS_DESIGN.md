@@ -25,7 +25,8 @@ pip install ares-tools
 pip install "ares-tools[kpath]"
 ```
 
-发布为纯 Python 包，不提供独立二进制，不做 Rust/PyO3 扩展，不引入 PAO 或 ARES 求解器 crate。
+发布为纯 Python 包，不提供独立二进制，不做 Rust/PyO3 扩展，不包含或复制 ARES 源码，
+不引入 PAO 或 ARES 求解器 crate。
 
 ## 2. 目标与非目标
 
@@ -139,7 +140,7 @@ ares-tools/
 - 无参数且 stdin/stdout 是 TTY：进入菜单。
 - 无参数且非 TTY：打印帮助并以参数错误退出，不能卡住脚本。
 - `--menu`：显式进入菜单。
-- `--version`：打印 `arestools` 版本及支持的 ARES 报告格式版本。
+- `--version`：打印 `arestools` 包版本及支持的 ARES 报告 schema。
 
 ### 4.2 子命令总览
 
@@ -229,9 +230,8 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
 - 工具生成或重写的 ARES TOML 固定使用大写别名（如 `[CTRL]`、`[[SPEC]]`、`[KPTS]`、`CALC`、
   `POTSRC`、`KMODE`）和枚举永久编号（如 `CALC = 2`、`POTSRC = 2`、`KMODE = 4`）；布尔值写
   `true`/`false`，路径、标签和前缀保持 TOML 字符串。
-- 别名和编号表以 ARES 源码 `crates/ares-io/src/aliases/table.rs` 和
-  `crates/ares-io/src/config/codes.rs` 为上游，在 `ares/vocabulary.py` 保存冻结快照及 ARES 版本/
-  提交；旧别名（如 `SMEARW`、`FILL`）只读取，不再写出。
+- 别名和编号表以 ARES 输入规范为上游，在 `ares/vocabulary.py` 维护独立的 Python 表；本项目
+  不复制 ARES 源码。旧别名（如 `SMEARW`、`FILL`）只读取，不再写出。
 - `input_dft` 不是普通枚举：按 ARES 规则使用内置编号、libxc 编号或 `[exchange, correlation]`
   数字对；没有数字编码的值（如 `lda`）保留 ARES 词形，不混用两套编号空间。
 - 规范名用于内部模型、诊断和错误消息。`config apply` 按规范化后的 section 身份判断同名节
@@ -519,7 +519,7 @@ arestools kpoints generate \
   数字自旋编号）；
 - JSON 顶层至少包含：`schema`、`kind`、`metadata`、`columns`、`rows`；
 - 保留原始浮点精度，不因绘图或格式化而截断；
-- 默认能量单位按 ARES 源文件保留，同时可在导出参数中要求额外提供 eV/Ha 列；
+- 默认能量单位按 ARES 输出文件保留，同时可在导出参数中要求额外提供 eV/Ha 列；
 - 缺失值、无法识别的格式或行内字段数不一致时报错，不跳过坏行后继续静默输出。
 
 ## 8. 绘图
@@ -600,7 +600,7 @@ arestools = "ares_tools.cli:main"
   - `arestools --version` 输出包版本；
   - 解析 ARES 报告时检查 `<prefix>.json` 的 `schema`（当前为 1）和关键字段；
   - 不支持的格式版本明确报错，不猜测；
-  - 包版本与 ARES 版本的兼容范围写入版本说明。
+  - 版本说明记录支持的 ARES 输入/输出格式范围。
 
 ## 10. 错误处理、可靠性与测试
 
