@@ -39,10 +39,12 @@
 
 项目处于 **M1 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY` 和 `T03-STRUCTURES` 已
 完成（CLI 入口、`--version`、最小菜单、退出码、非 TTY 行为、ARES 输入词表和 `ares.cell`
-结构读取）；ARES 配置、解析和生成功能尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06
-已解决（OQ-07 开放）；`0.1.0` 骨架已发布到 PyPI 与 TestPyPI。
+结构读取）；`T04-INSPECT` 正在进行。ARES 结果解析和生成功能尚未实现。总体设计已于
+2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到 PyPI 与
+TestPyPI。
 
-当前无进行中任务；下一任务为 `T04-INSPECT`。已完成任务的设计见
+当前进行中任务为 `T04-INSPECT`，设计见
+[T04-INSPECT 设计](architecture/T04_INSPECT.md)。已完成任务的设计见
 [T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)、
 [T02-VOCABULARY 设计](architecture/T02_VOCABULARY.md) 和
 [T03-STRUCTURES 设计](architecture/T03_STRUCTURES.md)，状态、测试矩阵和开放问题见

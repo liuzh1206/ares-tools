@@ -153,7 +153,7 @@ ares-tools/
 ```text
 arestools [--menu] [--version]
 
-arestools inspect --dir RUN [--config FILE] [--prefix P] [--json]
+arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 
 arestools bands extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
                          [--spin all|up|down]
@@ -521,6 +521,7 @@ arestools kpoints generate \
 - 从报告读取 `calculation`、`status`（`running`/`completed`/`failed`/`stopped`）、
   `summary`（收敛性看 `summary.converged`）、`artifacts`、`initial_sampling`/`final_sampling`；
 - 产物路径以报告的 `artifacts` 列表和解析后的配置为准，不靠猜文件名或扫描目录；
+- 报告中的相对产物路径按输入配置所在目录解析；绝对路径保持原样；
 - 如果报告没有列出某个产物而用户显式提供 `--file`，可使用显式文件，但仍按该产物 schema 校验；
 - 报告缺失、必需字段不完整或 `schema` 不支持时明确报错，不用 `.log` 猜测；
 - 读取报告时忽略未知的可选字段，但缺少必需字段或遇到不支持的格式版本时失败，不静默给出不完整结果。
@@ -536,21 +537,27 @@ arestools kpoints generate \
 - k 点数、带数、自旋数（如果报告或输入中有）；
 - 可选的固定势/收敛告警摘要。
 
-`--json` 输出稳定结构，例如：
+`--json` 输出稳定结构。路径字段均为解析后的绝对路径；`nkpoints`/`nbands`/`nspin` 从报告
+`system` 读取，报告没有该信息时为 `null`；报告列出的产物若不存在，仍保留在列表中并写
+`exists: false`，`inspect` 本身不因此失败（读取该产物的 `extract` 命令才使用退出码 4）。
+例如：
 
 ```json
 {
   "schema": 1,
-  "directory": "./run",
-  "config": "ares.toml",
-  "report": "work/ares.json",
+  "directory": "/abs/run",
+  "config": "/abs/run/ares.toml",
+  "report": "/abs/run/work/ares.json",
   "calculation": "bands",
   "status": "completed",
   "converged": true,
   "prefix": "ares",
-  "outdir": "./work",
+  "outdir": "/abs/run/work",
+  "nkpoints": 40,
+  "nbands": 12,
+  "nspin": 1,
   "artifacts": [
-    {"kind": "bands", "path": "work/ares.bands.dat", "exists": true}
+    {"kind": "bands", "path": "/abs/run/work/ares.bands.dat", "exists": true}
   ]
 }
 ```

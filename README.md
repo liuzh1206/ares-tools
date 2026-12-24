@@ -37,7 +37,7 @@ python -m pip install -e ".[dev,kpath]"
 ## 计划中的命令
 
 ```text
-arestools inspect --dir RUN [--json]
+arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 
 arestools bands extract  --dir RUN ... [--format csv|tsv|json] [-o FILE]
 arestools bands plot     --dir RUN ... [-o IMAGE] [--show]

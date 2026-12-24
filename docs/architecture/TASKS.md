@@ -21,7 +21,7 @@
 | `T01-CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 已完成 |
 | `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 已完成 |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 已完成 |
-| `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
+| `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 进行中 |
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
@@ -122,7 +122,8 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 ### `T04-INSPECT`
 
-- 范围：`ares/artifacts.py` 和 `inspect` 子命令；不解析科学数据文件（留给 M2）。
+- 范围：`ares/artifacts.py`、`ares/config.py` 的最小读取层和 `inspect` 子命令；不解析科学
+  数据文件（留给 M2）。
 - 依赖：`T01-CLI_BASELINE`、`T02-VOCABULARY`。
 - 子任务：
   - `INS-01` 运行上下文：解析 `--dir`/`--config`（默认 `ares.toml`）/`--prefix`/`--outdir`，
@@ -137,8 +138,8 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
     `.log` 不被作为科学数据源。
 - 验收：真实夹具上 `inspect` 可定位报告和产物；缺报告/不支持 schema 退出非零；输出字段与
   架构定义一致。
-- 主要文件：`src/ares_tools/ares/artifacts.py`、`src/ares_tools/cli/main.py`、
-  `src/ares_tools/core/schemas.py`。
+- 主要文件：`src/ares_tools/ares/artifacts.py`、`src/ares_tools/ares/config.py`、
+  `src/ares_tools/cli/main.py`、`src/ares_tools/core/schemas.py`。
 - 后续文档：`T04-INSPECT_STATUS.md`、`T04-INSPECT_TESTING.md`、`T04-INSPECT_OPEN_QUESTIONS.md`。
 
 ## M2：结果提取与绘图（目标版本 `0.3.0`）
