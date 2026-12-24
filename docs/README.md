@@ -37,19 +37,20 @@
 
 ## 当前状态
 
-项目处于 **M2 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` 和
-`T04-INSPECT` 已完成，`T05-EXTRACT_BANDS` 正在进行；CLI 入口、ARES 输入词表、`ares.cell`
-结构读取以及运行报告/产物检查能力可用，结果科学数据解析、绘图和配置生成/检查正在补齐。
-总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到
-PyPI 与 TestPyPI。
+项目处于 **M2 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
+`T04-INSPECT` 和 `T05-EXTRACT_BANDS` 已完成；CLI 入口、ARES 输入词表、`ares.cell` 结构
+读取、运行报告/产物检查和能带/本征值提取能力可用，DOS/光学解析、绘图和配置生成/检查正在
+补齐。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已
+发布到 PyPI 与 TestPyPI。
 
-`T05-EXTRACT_BANDS` 进行中（R1 实现和测试已完成，R2 验收中），设计见
+`T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T04-INSPECT` 已完成，设计见
 [T04-INSPECT 设计](architecture/T04_INSPECT.md)。已完成任务的设计见
 [T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)、
-[T02-VOCABULARY 设计](architecture/T02_VOCABULARY.md) 和
-[T03-STRUCTURES 设计](architecture/T03_STRUCTURES.md) 以及
-[T04-INSPECT 设计](architecture/T04_INSPECT.md)，状态、测试矩阵和开放问题见
+[T02-VOCABULARY 设计](architecture/T02_VOCABULARY.md)、
+[T03-STRUCTURES 设计](architecture/T03_STRUCTURES.md)、
+[T04-INSPECT 设计](architecture/T04_INSPECT.md) 以及
+[T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)，状态、测试矩阵和开放问题见
 [implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
 [testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
 [open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)，
@@ -64,8 +65,12 @@ PyPI 与 TestPyPI。
 以及
 [implementation-notes/T04-INSPECT_STATUS.md](implementation-notes/T04-INSPECT_STATUS.md)、
 [testing/T04-INSPECT_TESTING.md](testing/T04-INSPECT_TESTING.md) 和
-[open-questions/T04-INSPECT_OPEN_QUESTIONS.md](open-questions/T04-INSPECT_OPEN_QUESTIONS.md)。
-详细顺序见[路线图](architecture/ROADMAP.md)。
+[open-questions/T04-INSPECT_OPEN_QUESTIONS.md](open-questions/T04-INSPECT_OPEN_QUESTIONS.md)，
+以及
+[implementation-notes/T05-EXTRACT_BANDS_STATUS.md](implementation-notes/T05-EXTRACT_BANDS_STATUS.md)、
+[testing/T05-EXTRACT_BANDS_TESTING.md](testing/T05-EXTRACT_BANDS_TESTING.md) 和
+[open-questions/T05-EXTRACT_BANDS_OPEN_QUESTIONS.md](open-questions/T05-EXTRACT_BANDS_OPEN_QUESTIONS.md)。
+下一任务为 `T06-EXTRACT_DOS`，详细顺序见[路线图](architecture/ROADMAP.md)。
 
 ## 语言约定
 

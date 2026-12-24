@@ -3,9 +3,9 @@
 ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和可选的
 matplotlib 绘图。
 
-当前状态：**M1 核心基础已完成**，CLI 基线（`--version`、最小菜单、退出码和非 TTY 行为）、
-ARES 输入词表、`ares.cell` 结构读取和运行报告检查（`inspect`）已实现；结果科学数据解析、
-绘图和配置生成/检查尚未实现。总体设计已确认，
+当前状态：**M2 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
+（`inspect`）和能带/本征值提取（`bands extract`）已实现；DOS/光学解析、绘图和配置
+生成/检查尚未实现。总体设计已确认，
 软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
@@ -37,12 +37,16 @@ python -m pip install -e ".[dev,kpath]"
 
 ## 命令
 
-当前已实现 `inspect`；以下其余命令为后续计划。
+当前已实现 `inspect` 和 `bands extract`；以下其余命令为后续计划。
 
 ```text
 arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 
-arestools bands extract  --dir RUN ... [--format csv|tsv|json] [-o FILE]
+arestools bands extract  --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [--file FILE] [--spin all|up|down]
+                         [--band-range MIN MAX]
+                         [--energy-window MIN MAX --energy-unit ha|ev]
+                         [--format csv|tsv|json] [-o FILE] [--force]
 arestools bands plot     --dir RUN ... [-o IMAGE] [--show]
 arestools dos extract    --dir RUN ... [--format csv|tsv|json] [-o FILE]
 arestools dos plot       --dir RUN ... [-o IMAGE] [--show]

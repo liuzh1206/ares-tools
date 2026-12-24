@@ -1,6 +1,6 @@
 # T05-EXTRACT_BANDS 测试矩阵
 
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 设计：[T05-EXTRACT_BANDS 设计](../architecture/T05_EXTRACT_BANDS.md)
 - 状态：[T05-EXTRACT_BANDS 状态](../implementation-notes/T05-EXTRACT_BANDS_STATUS.md)
 

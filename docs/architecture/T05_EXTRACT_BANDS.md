@@ -1,6 +1,6 @@
 # T05-EXTRACT_BANDS 设计
 
-- 状态：进行中（R2）
+- 状态：已完成（R2）
 - 任务：`T05-EXTRACT_BANDS`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.3、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -271,7 +271,7 @@ Bands 额外键：`fermi_energy_ha`、`fermi_up_ha`、`fermi_down_ha`、`nodes`�
 | --- | --- | --- |
 | R0 | 本设计、T05 三件套、CLI/导出契约和 entry 文档 | 已完成 |
 | R1 | 读取、筛选、Dataset/export、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（已完成） |
-| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（进行中） |
+| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（已完成） |
 
 ## 11. 已决定事项
 

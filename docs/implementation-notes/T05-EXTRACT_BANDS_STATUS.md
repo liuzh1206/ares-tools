@@ -3,8 +3,8 @@
 - 任务：`T05-EXTRACT_BANDS`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`02a314f`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T05-EXTRACT_BANDS 设计](../architecture/T05_EXTRACT_BANDS.md)
 - 测试矩阵：[T05-EXTRACT_BANDS 测试](../testing/T05-EXTRACT_BANDS_TESTING.md)
 - 开放问题：[T05-EXTRACT_BANDS 开放问题](../open-questions/T05-EXTRACT_BANDS_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、模型、解析/筛选/导出契约、CLI 和夹具计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 读取、筛选、Dataset/export、CLI、真实夹具和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -46,7 +46,8 @@
 - 真实夹具 `bands_si_gamma/` 和 `bands_o2_spin/` 提交输入、报告、bands/eigen 数据。
 - T05 目标测试：`85 passed`；全量：`229 passed`。
 - R0 提交：`8acfbf2 docs(bands): record T05 R0 design and extraction contract`。
+- R1 提交：`4bd7139 feat(bands): extract eigen and band tables`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T06-EXTRACT_DOS`。

@@ -22,7 +22,7 @@
 | `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 已完成 |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 已完成 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 已完成 |
-| `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 进行中 |
+| `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 已完成 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
