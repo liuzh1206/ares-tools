@@ -1,7 +1,7 @@
 # 设计阶段待确认项
 
 - 来源：[项目设计](../architecture/ARES_TOOLS_DESIGN.md)（原第 12 节及第 1 节）
-- 状态：跟踪中（OQ-01～OQ-05 已决，OQ-06、OQ-07 开放）
+- 状态：跟踪中（OQ-01～OQ-06 已决，OQ-07 开放）
 - 说明：已决项的结论写入设计和[软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)；剩余
   未决项在对应实现阶段前必须冻结。
 
@@ -12,7 +12,7 @@
 | OQ-03 | 派生配置中 `save_eigen`/`save_bands`/`save_dos` 的默认值 | decided | — | `config` |
 | OQ-04 | 是否需要显式 `--with-ares` 配置校验入口 | decided | — | `cli`、`config` |
 | OQ-05 | 第一版是否加入一维/二维手动路径辅助 | decided | — | `kpoints` |
-| OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | open | 首次发布前 | 打包与发布 |
+| OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | decided | — | 打包与发布 |
 | OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | open | 首次 CI 任务 | 打包、CI |
 
 ## OQ-01 ARES 报告与产物 schema（decided，2026-12-24）
@@ -80,12 +80,19 @@
 - 依据：设计 6.3/6.4 节和架构 9 节。
 - 影响：`kpoints` 的 CLI 表面和测试；未来如增加辅助，需单独设计并默认不覆盖手动路径。
 
-## OQ-06 包名与发布流程（open）
+## OQ-06 包名与发布流程（decided，2026-12-24）
 
-- 分歧：`ares-tools`、`ares_tools`、`arestools` 是否已在目标 PyPI 或内部索引可用，以及发布
+- 问题：`ares-tools`、`ares_tools`、`arestools` 是否已在目标 PyPI 或内部索引可用，以及发布
   流程和版本兼容说明。
-- 影响：影响打包元数据、安装测试、发布文档和 `--version` 输出。
-- 下一步：首次发布前确认仓库/索引占用，并记录发布检查清单。
+- 决定：
+  - 分发名使用 `ares-tools`、导入名 `ares_tools`、命令 `arestools`，三者已在打包元数据中
+    固定；PyPI 和 TestPyPI 的 `ares-tools` 名称已由 `0.1.0` 占用，名称检查通过。
+  - 发布采用本地 `python -m build` + `twine check` + `twine upload`；先 TestPyPI 验证，再
+    发布正式 PyPI；版本唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`。
+  - token 只保存在仓库外的 `~/.pypirc`（权限建议 `600`），不提交到仓库；后续可改用 PyPI
+    Trusted Publishing 和 GitHub Actions。
+- 影响：打包元数据、安装测试、发布文档和 `--version` 输出；`0.1.0` 是骨架版本，正式功能
+  版本按路线图里程碑发布。
 
 ## OQ-07 Python 版本与 CI 矩阵（open）
 
