@@ -1,0 +1,82 @@
+# T20-INTERACTIVE_MENU 设计
+
+- 任务：`T20-INTERACTIVE_MENU`
+- 状态：已完成（R2）
+- 范围：`arestools` / `arestools --menu` 的 VASPKIT 风格编号菜单；菜单仅是 CLI 前端
+- 非目标：全屏 TUI、第三方 TUI 依赖、持久化用户配置、作业提交、替代命令行参数校验
+
+## 1. 用户决定
+
+- 菜单采用编号选择，`0` 返回/退出，`q` 退出。
+- 不进入全屏刷新；在 TTY 下只刷新固定摘要区域（`ESC[nA` 清区域），不清空整个终端。
+- `Configuration > Init` 采用状态化工作流：设置 Task、结构、k 点、Advanced、Output 后统一
+  `Write configuration`；返回上级或切换菜单时保留当前草稿。
+- 草稿只在当前菜单会话内存在，不写全局配置文件；退出后丢弃。
+- 配置初始化必须显式设置 k 点；菜单支持直接 k 点模式，不要求先执行 `kpoints generate`。
+- 菜单文本、提示和错误使用英文；项目文档使用中文。
+
+## 2. 菜单树
+
+```text
+arestools menu
+  1. Inspect run
+  2. Bands
+       1. Extract bands/eigenvalues
+       2. Plot bands
+  3. DOS/PDOS
+       1. Extract total DOS
+       2. Extract PDOS
+       3. Plot total DOS
+       4. Plot PDOS
+  4. Configuration
+       1. Init
+       2. Derive
+       3. Check
+       4. Apply
+  5. Help
+  6. Version
+  0. Exit
+```
+
+`Configuration > Init` 的固定状态菜单：
+
+```text
+Current settings:
+  Task / Structure / Outdir / K-points / Advanced / Output
+
+1. Task
+2. Structure / outdir
+3. K-points
+4. Advanced
+5. Output
+6. Write configuration
+0. Back
+```
+
+`Advanced` 子菜单包含 Spin/SOC、XC/hybrid、vdW、DFT+U/V、Cutoff/FFT、Species/pseudo
+directory 和 Prefix。只有实际选择并填写的字段才进入最终 argv。
+
+## 3. 执行边界
+
+- 菜单只收集参数、打印等价命令行、调用同一个 `main(argv)`。
+- 菜单不直接写文件、不复制 ARES 校验、不改变命令退出码。
+- 命令失败时打印原错误并保留草稿，菜单不退出。
+- 路径使用 `shlex.join` 显示，执行时使用 argv 列表，不拼 shell 字符串。
+- 非 TTY 下 `--menu` 仍返回用法错误；无参数非 TTY 行为不变。
+- EOF/Ctrl-C 退出菜单且不输出 traceback。
+
+## 4. 摘要刷新
+
+- 只有 `Configuration > Init` 使用固定摘要区域。
+- 区域由标题、当前设置和编号菜单组成；每次操作后在该区域重绘，不清整个终端。
+- 命令执行前清除区域，让命令输出正常打印；之后重新绘制菜单。
+- 非 TTY（例如测试捕获）退化为普通重打印，不输出 ANSI 控制符。
+- 不引入 curses、rich、textual 或 prompt_toolkit。
+
+## 5. 测试与验收
+
+- 菜单树、帮助/版本入口和返回/退出行为。
+- `Configuration > Init` 的设置保留、摘要更新和最终 argv。
+- 无效选择、EOF、非 TTY 行为。
+- 菜单动作打印等价命令并调用同一个执行函数。
+- 完整 `pytest`、`ruff check`、`ruff format --check`。

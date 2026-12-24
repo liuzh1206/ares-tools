@@ -137,8 +137,8 @@ ares-tools/
 ### 4.1 入口行为
 
 - 有子命令：严格非交互，不等待任何标准输入。
-- 无参数且 stdin/stdout 是 TTY：默认进入菜单，无需 `--menu`；第一版最小菜单提供帮助、版本和
-  退出，后续任务增加业务菜单项。
+- 无参数且 stdin/stdout 是 TTY：默认进入菜单，无需 `--menu`；菜单提供编号的业务入口、
+  配置初始化状态表单、帮助和版本；非 TTY 仍不进入菜单。
 - 无参数且非 TTY：打印帮助并以参数错误退出，不能卡住脚本。
 - `--menu`：显式进入菜单。
 - `--version`：打印 `arestools <version> (ARES report schema <schema>)`。

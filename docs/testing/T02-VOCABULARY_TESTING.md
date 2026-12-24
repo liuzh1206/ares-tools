@@ -25,9 +25,9 @@
 
 ## 执行证据
 
-- T02 目标测试：`tests/test_vocabulary.py` 为 `45 passed`；全量：`653 passed`。
+- T02 目标测试：`tests/test_vocabulary.py` 为 `45 passed`；全量：`655 passed`。
 - `ruff check .`：`All checks passed!`。
-- `ruff format --check .`：`145 files already formatted`。
+- `ruff format --check .`：`149 files already formatted`。
 - 一次性对照 ARES 输入规范核对 `NAME_TABLE` 与 `ENUM_TABLES`：`names match: True`，
   `enums match: True`。
 - `git diff --check`：通过。

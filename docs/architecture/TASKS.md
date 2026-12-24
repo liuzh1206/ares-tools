@@ -42,6 +42,7 @@
 | `T17-DOCS_GUIDES` | M4 | M1–M3 | 用户指南、兼容说明和文档索引 | 已完成 |
 | `T18-RELEASE_AUTOMATION` | M4 | `T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` | 发布检查、TestPyPI/PyPI 流程 | 未开始 |
 | `T19-FINAL_ACCEPTANCE` | M4 | 所有 M1–M3 任务 | 阶段 1 验收和 `1.0.0` 决策 | 未开始 |
+| `T20-INTERACTIVE_MENU` | 后续 | `T01-CLI_BASELINE`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE` | 编号交互菜单、状态化 `Configuration > Init`、固定摘要区域 | 已完成 |
 
 依赖关系：
 

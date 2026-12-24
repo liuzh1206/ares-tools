@@ -49,6 +49,11 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 已决定）；`0.1.1` 已发布到 PyPI。
 
+`T20-INTERACTIVE_MENU` 已完成：`arestools` / `--menu` 提供编号菜单；
+`Configuration > Init` 支持状态化设置和固定摘要区域。设计见
+[T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
+[implementation-notes/T20-INTERACTIVE_MENU_STATUS.md](implementation-notes/T20-INTERACTIVE_MENU_STATUS.md)。
+
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
 设计见 [T06-EXTRACT_DOS 设计](architecture/T06_EXTRACT_DOS.md)。`T08-PLOTTING` 已完成，

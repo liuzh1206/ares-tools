@@ -1,0 +1,17 @@
+# T20-INTERACTIVE_MENU 开放问题
+
+- 当前阶段：已完成（R2）
+- 设计：[T20-INTERACTIVE_MENU 设计](../architecture/T20_INTERACTIVE_MENU.md)
+
+## 已解决
+
+| 编号 | 问题 | 用户决定 |
+| --- | --- | --- |
+| MENU-Q1 | 刷新方式 | 不做全屏 TUI；只刷新固定摘要区域 |
+| MENU-Q2 | 设置保存 | 菜单会话内保留草稿，退出不持久化 |
+| MENU-Q3 | k 点输入 | 菜单直接收集模式与参数，不要求先生成片段 |
+| MENU-Q4 | 菜单范围 | 一级菜单覆盖 Inspect、Bands、DOS/PDOS、Configuration、Help、Version |
+
+## 开放
+
+当前无开放问题。独立 `kpoints generate` 命令保留为 CLI 高级入口，不在本次菜单一级入口中。

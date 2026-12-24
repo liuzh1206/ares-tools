@@ -42,6 +42,27 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 结果默认写 stdout；`-o FILE` 写文件。覆盖已有输出需要 `--force`。图片支持 PNG/PDF/SVG，
 无显示环境默认使用 Agg；`--show` 显式显示。
 
+### 交互菜单
+
+在交互终端直接运行 `arestools`，或显式运行 `arestools --menu`，会进入编号菜单。菜单只是
+命令行前端：每个动作先打印等价命令，再调用同一个 CLI 入口。
+
+```text
+1. Inspect run
+2. Bands
+3. DOS/PDOS
+4. Configuration
+5. Help
+6. Version
+0. Exit
+```
+
+`Configuration > Init` 是状态化表单：先设置 Task、Structure/outdir、K-points、Advanced 和
+Output，返回菜单后保留这些值，最后用 `Write configuration` 一次写出。TTY 下只刷新固定摘要
+区域，不做全屏 TUI；非 TTY 仍不会进入菜单。
+
+`kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
+
 ### 生成配置
 
 从 `ares.cell` 生成 SCF 配置（k 点必须显式指定，可直接写模式或传片段文件）：

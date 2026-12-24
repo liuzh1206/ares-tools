@@ -18,6 +18,7 @@ ARES 的 Python 输入输出与配置工具，提供配置生成/修改、k 点�
   - `line --auto-path` 使用 ASE 生成非磁 1D/2D/3D 高对称路径，`--pbc` 显式指定周期方向。
   - `reduced` 写 ARES `KGEN`/`KSHIFT`，由 ARES 运行时做对称性约化。
 - 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
+- 交互菜单：`arestools --menu` 或在 TTY 下直接运行 `arestools`，使用编号菜单执行常用操作；配置初始化会记住分项设置并在最后统一写出。
 
 当前不运行 ARES/DFT，不解析 `.log` 获取科学数据。光学提取/绘图、Wannier/PAO 输入生成暂不在实现范围。
 
@@ -58,6 +59,18 @@ arestools dos plot --dir RUN --kind total -o dos.png
 ```
 
 结果默认写 stdout；`-o FILE` 写文件。覆盖已有文件需要 `--force`。绘图默认保存，`--show` 用于显式显示。
+
+### 交互菜单
+
+```bash
+arestools --menu
+# 或在交互终端直接运行：
+arestools
+```
+
+菜单提供 Inspect、Bands、DOS/PDOS、Configuration、Help 和 Version。`Configuration > Init`
+会保留已设置的 Task、Structure、K-points、Advanced 和 Output，最后用 `Write configuration`
+统一生成；不需要先运行 `kpoints generate`。
 
 ### 配置
 

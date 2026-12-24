@@ -1,0 +1,20 @@
+# T20-INTERACTIVE_MENU 测试矩阵
+
+- 状态：已完成（R2）
+- 设计：[T20-INTERACTIVE_MENU 设计](../architecture/T20_INTERACTIVE_MENU.md)
+
+| 验收项 | 内容 | 证据 | 状态 |
+| --- | --- | --- | --- |
+| MENU-A1 | 菜单入口 | TTY 无参数和 `--menu` 进入同一菜单；非 TTY 保持用法错误 | `tests/test_cli.py` 菜单入口用例 | Passed |
+| MENU-A2 | 菜单导航 | 编号选择、`0` 返回/退出、`q`、无效选择、EOF | `tests/test_cli.py` 的菜单用例 | Passed |
+| MENU-A3 | 等价命令 | 菜单执行 Help/Version/命令前打印等价命令行 | `test_menu_version_entry`、`test_tty_menu_runs_equivalent_cli` | Passed |
+| MENU-A4 | 状态化 Config Init | K-points、Task 设置后返回菜单仍保留；摘要更新；最终 argv 正确包含直接 k 点参数 | `test_menu_config_init_remembers_settings` | Passed |
+| MENU-A5 | 错误边界 | 命令失败不退出菜单；无 k 点时写配置被菜单阻止 | 菜单流程的 `ctx.execute` 返回码处理与 `_action_config_init` 分支 | Passed |
+| MENU-A6 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+
+## 执行证据
+
+- `tests/test_cli.py`：`21 passed`。
+- 全量测试：`655 passed`。
+- `ruff check .`：`All checks passed!`。
+- `ruff format --check .`：`149 files already formatted`。
