@@ -6,8 +6,9 @@ matplotlib 绘图。
 当前状态：**M3 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
 （`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）、
 能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）、配置派生
-（`config derive`）、本地配置检查（`config check`）和配置片段合并（`config apply`）已实现；
-光学提取和光学绘图按用户要求暂缓，k 点生成尚未实现。总体设计已确认，
+（`config derive`）、本地配置检查（`config check`）、配置片段合并（`config apply`）和
+k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图按用户要求暂缓，ASE 自动
+1D/2D/3D 路径尚未实现。总体设计已确认，
 软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
@@ -35,8 +36,8 @@ python -m pip install -e ".[dev]"
 ## 命令
 
 当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract`、`dos plot`、
-`config init`、`config derive`、`config check` 和 `config apply`；光学命令按用户要求暂缓，
-其余命令为后续计划。
+`config init`、`config derive`、`config check`、`config apply` 和 `kpoints generate`；
+光学命令按用户要求暂缓，其余命令为后续计划。
 
 `config derive` 默认从当前目录的 `scf.toml`（否则 `ares.toml`）读取，默认输出
 `<task>.toml`；固定势任务要求源配置是 SCF。
@@ -61,7 +62,7 @@ arestools dos plot       --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 arestools optics extract --dir RUN ... [--format csv|tsv|json] [-o FILE]
 arestools optics plot    --dir RUN ... [-o IMAGE] [--show]
 
-arestools kpoints generate --mode gamma|automatic|spacing|explicit|line ...
+arestools kpoints generate --mode gamma|automatic|spacing|reduced|explicit|line ...
 
 arestools config init   --task scf|relax|vc-relax|md
                         --structure FILE --species LABEL:PSEUDO ... --pseudo-dir DIR

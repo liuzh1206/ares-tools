@@ -3,8 +3,8 @@
 - 任务：`T13-KPOINTS_GENERATE`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`cb088c7`
-- 当前阶段：R1（实现完成，待 R2）
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T13-KPOINTS_GENERATE 设计](../architecture/T13_KPOINTS_GENERATE.md)
 - 测试矩阵：[T13-KPOINTS_GENERATE 测试](../testing/T13-KPOINTS_GENERATE_TESTING.md)
 - 开放问题：[T13-KPOINTS_GENERATE 开放问题](../open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、CLI/文件格式、校验边界和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 六种明确模式、手动 line、reduced 校验、CLI 和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -48,7 +48,8 @@
 - T13 目标测试：`tests/test_kpoints.py`、`tests/test_kpoints_cli.py` 和
   `tests/test_config_check.py` 共 `102 passed`；全量：`615 passed`。
 - R0 提交：`357eb09 docs(kpoints): record T13 k-point generation design`。
+- R1 提交：`5951abf feat(kpoints): generate explicit k-point fragments`。
 
 ## 下一步
 
-R2 复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T14-KPOINTS_AUTO`。

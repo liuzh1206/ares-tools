@@ -1,7 +1,7 @@
 # T13-KPOINTS_GENERATE 测试
 
 - 任务：`T13-KPOINTS_GENERATE`
-- 当前阶段：R1（实现完成，待 R2）
+- 当前阶段：已完成（R2）
 - 设计：[T13-KPOINTS_GENERATE 设计](../architecture/T13_KPOINTS_GENERATE.md)
 
 ## 验收矩阵

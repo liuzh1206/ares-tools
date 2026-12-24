@@ -39,11 +39,12 @@
 
 项目处于 **M3 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
-`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK` 和 `T12-CONFIG_APPLY` 已完成；
+`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 和 `T13-KPOINTS_GENERATE` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
 初始配置生成、配置派生、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
-要求跳过；k 点生成尚未实现。ASE 与 matplotlib 已改为基础依赖；T13/T14 将使用 ASE 的
-1D/2D/3D 自动路径，并在 T13 加入 ARES `reduced` 模式。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
+要求跳过；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
+已实现；ASE 自动 1D/2D/3D 路径留待 T14。ASE 与 matplotlib 是基础依赖。总体设计已于
+2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 
@@ -107,12 +108,12 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T12-CONFIG_APPLY_STATUS.md](implementation-notes/T12-CONFIG_APPLY_STATUS.md)、
 [testing/T12-CONFIG_APPLY_TESTING.md](testing/T12-CONFIG_APPLY_TESTING.md) 和
 [open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md](open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md)。
-当前任务 `T13-KPOINTS_GENERATE`（R1），设计、状态、测试矩阵和开放问题见
+`T13-KPOINTS_GENERATE` 已完成，设计、状态、测试矩阵和开放问题见
 [architecture/T13_KPOINTS_GENERATE.md](architecture/T13_KPOINTS_GENERATE.md)、
 [implementation-notes/T13-KPOINTS_GENERATE_STATUS.md](implementation-notes/T13-KPOINTS_GENERATE_STATUS.md)、
 [testing/T13-KPOINTS_GENERATE_TESTING.md](testing/T13-KPOINTS_GENERATE_TESTING.md) 和
 [open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md](open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md)。
-详细顺序见[路线图](architecture/ROADMAP.md)。
+下一任务 `T14-KPOINTS_AUTO` 待开始；详细顺序见[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
