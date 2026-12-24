@@ -59,18 +59,19 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 0. Exit
 ```
 
-`Input file generation` 是状态化表单：先设置 Task、Structure/outdir、K-points、Advanced 和
-Output，返回菜单后保留这些值，最后用 `Generate input file and exit` 一次写出并退出。
-Output path 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号菜单和摘要
-区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
+`Input file generation`、`Structure editing`、Run inspection、Bands/DOS 的提取和绘图、
+`Create new input`、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
+值，命令失败时留在当前表单，保留设置并显示 CLI 错误。`Input file generation` 的 Output path
+与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号
+菜单和摘要区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
 选择类参数可以直接输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）；必须填写的
 参数在设置前标注 `(required)`，设置后菜单项显示当前模式（如 `3. K-points (automatic)`）。
 摘要中的默认值会直接显示并标注 `(default)`，例如 `Structure = ares.cell (default)`。
 
-选择项分行显示，用户输入从新的一行 `> ` 开始。`Input file generation` 的
-`Current settings` 块固定显示在每个子菜单和每个输入提示上方；`Structure editing` 也会持续
-显示当前结构文件。其他功能显示动作上下文块。
+选择项分行显示，用户输入从新的一行 `> ` 开始。所有多步骤表单都显示固定的
+`Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构文件，nscf/pao
+表单显示 PAO 附加状态和已设置的投影参数。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
 矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
@@ -79,7 +80,8 @@ Output path 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwr
 执行后返回菜单。
 
 `Structure editing` 先通过 `Structure file` 选择结构，摘要会一直显示该路径，再选择超胞、
-固定原子、真空层或沿 z 居中。操作失败或返回菜单时保留当前结构文件。
+固定原子、真空层或沿 z 居中。每个操作有自己的参数表单；命令失败时留在该操作表单，保留
+当前结构文件和参数。
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 

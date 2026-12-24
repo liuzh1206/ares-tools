@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from ares_tools import __version__
+from ares_tools.ares.structures import read_structure
 from ares_tools.cli import main, menu
 from ares_tools.core.errors import (
     EXIT_ARTIFACT,
@@ -176,24 +177,27 @@ def test_menu_overwrite_is_a_separate_option(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["3", "run", "", "", "", "y"])
+    responses = iter(["3", "1", "run", "5", "y", "6"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
+    assert "Current settings:" in captured.out
     assert calls == [("inspect", "--dir", "run", "--json")]
     assert "arestools inspect --dir run --json" in captured.out
 
 
 def test_menu_derive_pao_defaults(monkeypatch, capsys):
-    responses = iter(["6", "1", "", "pao", "", "", "", "", "", "", "", "", ""])
+    responses = iter(["6", "1", "2", "pao", "7", "", "", "", "", "", "", "8"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
+    captured = capsys.readouterr()
+    assert "PAO" in captured.out
     assert calls == [
         (
             "config",
@@ -213,8 +217,59 @@ def test_menu_derive_pao_defaults(monkeypatch, capsys):
     ]
 
 
+def test_menu_derive_nscf_pao_settings(monkeypatch, capsys):
+    responses = iter(
+        [
+            "6",
+            "1",
+            "2",
+            "nscf",
+            "4",
+            "kpoints.toml",
+            "7",
+            "y",
+            "8",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "9",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Attach PAO" in captured.out
+    assert "PAO" in captured.out
+    assert calls == [
+        (
+            "config",
+            "derive",
+            "--task",
+            "nscf",
+            "--kpoints",
+            "kpoints.toml",
+            "--attach-pao",
+            "--pao-basis",
+            "auto",
+            "--pao-threshold",
+            "0.95",
+            "--pao-shift",
+            "overlap",
+            "--pao-nspinor",
+            "1",
+            "--pao-interp",
+        )
+    ]
+
+
 def test_menu_derive_optics_direct(monkeypatch, capsys):
-    responses = iter(["6", "1", "", "optics", "", "", "", "direct", "1.5", "800", "0.01"])
+    responses = iter(["6", "1", "2", "optics", "7", "direct", "1.5", "800", "0.01", "8"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -244,7 +299,7 @@ def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
         ).read_bytes()
     )
     output = tmp_path / "super.cell"
-    responses = iter(["2", "1", str(source), "2", "2 2 1", str(output), "n"])
+    responses = iter(["2", "1", str(source), "2", "1", "2 2 1", "2", str(output), "3", "n", "4"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -294,7 +349,9 @@ def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
         ).read_bytes()
     )
     output = tmp_path / "slab.cell"
-    responses = iter(["2", "1", str(source), "4", "5", "a", str(output), "n"])
+    responses = iter(
+        ["2", "1", str(source), "4", "1", "5", "2", "a", "3", str(output), "4", "n", "5"]
+    )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -316,7 +373,7 @@ def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
 
 
 def test_menu_derive_cell_dofree(monkeypatch, capsys):
-    responses = iter(["6", "1", "", "vc-relax", "", "", "", "2dxy"])
+    responses = iter(["6", "1", "2", "vc-relax", "7", "2dxy", "8"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -373,6 +430,119 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
     assert captured.err
     assert calls
     assert "q" not in calls[0]
+
+
+def test_menu_config_check_form(monkeypatch, capsys):
+    responses = iter(["6", "2", "1", "custom.toml", "2", "y", "3"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Check configuration" in captured.out
+    assert calls == [("config", "check", "custom.toml", "--json")]
+
+
+def test_menu_config_apply_form(monkeypatch, capsys):
+    responses = iter(["6", "3", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Apply section fragment" in captured.out
+    assert calls == [
+        (
+            "config",
+            "apply",
+            "--target",
+            "target.toml",
+            "--fragment",
+            "fragment.toml",
+            "--replace",
+            "--dry-run",
+        )
+    ]
+
+
+def test_menu_bands_extract_form(monkeypatch, capsys):
+    responses = iter(
+        ["4", "1", "1", "run", "3", "up", "4", "json", "5", "bands.json", "6", "y", "7"]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Bands extraction" in captured.out
+    assert calls == [
+        (
+            "bands",
+            "extract",
+            "--dir",
+            "run",
+            "--spin",
+            "up",
+            "--format",
+            "json",
+            "-o",
+            "bands.json",
+            "--force",
+        )
+    ]
+
+
+def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "ares.cell"
+    source.write_bytes(
+        (
+            Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+        ).read_bytes()
+    )
+    output = tmp_path / "super.cell"
+    output.write_text("old\n", encoding="utf-8")
+    responses = iter(
+        [
+            "2",
+            "1",
+            str(source),
+            "2",
+            "1",
+            "2 2 1",
+            "2",
+            str(output),
+            "3",
+            "n",
+            "4",
+            "3",
+            "y",
+            "4",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(main) == 0
+
+    captured = capsys.readouterr()
+    assert "Command exited with code 5." in captured.err
+    assert "already exists" in captured.err
+    assert read_structure(output).natoms == 8
+
+
+def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_path):
+    run_dir = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma"
+    missing = tmp_path / "missing.toml"
+    responses = iter(["3", "1", str(run_dir), "2", str(missing), "6", "2", "-", "6"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(main) == 0
+
+    captured = capsys.readouterr()
+    assert "Command exited with code 5." in captured.err
+    assert f"Directory = {run_dir}" in captured.out
 
 
 def test_menu_invalid_selection(monkeypatch, capsys):

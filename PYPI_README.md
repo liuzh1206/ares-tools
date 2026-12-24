@@ -58,7 +58,9 @@ arestools --menu
 
 在交互终端直接运行 `arestools` 也会进入菜单。菜单第一项是 `Input file generation`，
 后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
-Version。`Structure editing` 会持续显示当前结构文件。菜单会记住已设置项；选项可以写数字或唯一前缀，业务命令执行成功后退出。
+Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
+`Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置参数。命令失败时
+保留设置并留在当前表单，业务命令执行成功后退出。
 
 ### Python 导入（import）
 

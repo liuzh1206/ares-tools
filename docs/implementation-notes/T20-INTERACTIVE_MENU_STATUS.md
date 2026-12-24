@@ -19,17 +19,16 @@
 
 - `cli/menu.py` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
 - 一级菜单第一项为 Input file generation，之后为 Run inspection、Bands、DOS/PDOS、
-  Derive/check/apply configuration、Help、Version。
+  Create from existing config / check / apply、Help、Version。
 - `Input file generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
-- 所有编号菜单和 `Input file generation` 摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；
-  非 TTY 退化为普通重打印。
-- 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在菜单并保留草稿。
+- 所有编号菜单和表单摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。
+- 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在当前表单并保留草稿。
 - Help/Version 执行后返回菜单。
 - 选择项支持数字和唯一前缀输入；必填项设置前标注 `(required)`，设置后菜单项显示当前模式；
   摘要中的默认值显示实际内容并标注 `(default)`。
 - 所有提示输入校验格式和范围；三数值字段必须恰好三个数；提示/错误使用固定提示区域并在
   下一个提示时覆盖。
-- 选择项分行显示，用户输入从新的一行 `> ` 开始；`Input file generation` 的 `Current settings`
-  块固定显示在子菜单和提示上方，其他功能显示动作上下文块。
-- 测试：`tests/test_cli.py` 为 `30 passed`；全量：`703 passed`；ruff 检查通过。
+- 选择项分行显示，用户输入从新的一行 `> ` 开始；所有多步骤表单都显示固定的
+  `Current settings` 块，命令失败时保留设置并留在当前表单。
+- 测试：`tests/test_cli.py` 为 `36 passed`；全量：`709 passed`；ruff 检查通过。

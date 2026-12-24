@@ -61,6 +61,8 @@ arestools --menu
 后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
 Version。
 
+各菜单表单都会在顶部显示 `Current settings`，命令失败时保留设置并留在当前表单；
+`Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置的参数。
 `Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced 和 Output，
 最后统一生成并退出。Output path 和 Overwrite output 是两项，摘要会显示
 `Overwrite = yes/no`。选项可以写数字或唯一前缀，必填项带 `(required)`；业务命令执行成功后

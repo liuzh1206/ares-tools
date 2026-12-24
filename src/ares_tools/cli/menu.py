@@ -223,10 +223,457 @@ class ConfigInitDraft:
 
 
 @dataclass
+class SupercellDraft:
+    """Settings for one supercell menu form."""
+
+    repeat: str = "1 1 1"
+    output: str = "edited.cell"
+    force: bool = False
+
+
+@dataclass
+class FixAtomsDraft:
+    """Settings for one fix-atoms menu form."""
+
+    atoms: str = ""
+    axes: str = "xyz"
+    output: str = "edited.cell"
+    force: bool = False
+
+
+@dataclass
+class VacuumDraft:
+    """Settings for one vacuum-layer menu form."""
+
+    thickness: str = "15.0"
+    axis: str = "c"
+    output: str = "edited.cell"
+    force: bool = False
+
+
+@dataclass
+class CenterDraft:
+    """Settings for one center-along-z menu form."""
+
+    output: str = "edited.cell"
+    force: bool = False
+
+
+@dataclass
+class PaoDraft:
+    """Persistent PAO projection and ACBN0 settings for the derive form."""
+
+    basis: str = "auto"
+    threshold: str = "0.95"
+    shift: str = "overlap"
+    nspinor: str = "1"
+    interp: bool = True
+    acbn0: bool = False
+    acbn0_max_iter: str = "1"
+    acbn0_restart: str = "off"
+    acbn0_restart_dir: str | None = None
+    eacbn0: bool = False
+    eacbn0_max_iter: str = "50"
+    eacbn0_v_cutoff: str = "2.6"
+    eacbn0_pairs: str | None = None
+    hubbard_card: bool = False
+
+    def argv(self) -> list[str]:
+        args = [
+            "--pao-basis",
+            self.basis,
+            "--pao-threshold",
+            self.threshold,
+            "--pao-shift",
+            self.shift,
+            "--pao-nspinor",
+            self.nspinor,
+        ]
+        if self.interp:
+            args.append("--pao-interp")
+        if not self.acbn0:
+            return args
+        args += ["--pao-acbn0", "--pao-acbn0-max-iter", self.acbn0_max_iter]
+        if self.acbn0_restart != "off":
+            args += [
+                "--pao-acbn0-restart",
+                self.acbn0_restart,
+                "--pao-acbn0-restart-dir",
+                self.acbn0_restart_dir or "",
+            ]
+        if self.eacbn0:
+            args += [
+                "--pao-eacbn0",
+                "--pao-eacbn0-max-iter",
+                self.eacbn0_max_iter,
+                "--pao-eacbn0-v-cutoff",
+                self.eacbn0_v_cutoff,
+            ]
+            if self.eacbn0_pairs:
+                args += ["--pao-eacbn0-pairs", self.eacbn0_pairs]
+        if self.hubbard_card:
+            args.append("--pao-hubbard-card")
+        return args
+
+    def summary(self) -> str:
+        parts = [
+            f"basis={self.basis}",
+            f"threshold={self.threshold}",
+            f"shift={self.shift}",
+            f"nspinor={self.nspinor}",
+            f"interp={'yes' if self.interp else 'no'}",
+        ]
+        if not self.acbn0:
+            parts.append("acbn0=no")
+            return ", ".join(parts)
+        parts.append(f"acbn0=yes, max_iter={self.acbn0_max_iter}")
+        parts.append(f"restart={self.acbn0_restart}")
+        if self.acbn0_restart != "off":
+            parts.append(f"restart_dir={self.acbn0_restart_dir or '-'}")
+        parts.append(f"eacbn0={'yes' if self.eacbn0 else 'no'}")
+        if self.eacbn0:
+            parts.append(f"eacbn0_max_iter={self.eacbn0_max_iter}")
+            parts.append(f"v_cutoff={self.eacbn0_v_cutoff}")
+            if self.eacbn0_pairs:
+                parts.append(f"pairs={self.eacbn0_pairs}")
+        parts.append(f"hubbard={'yes' if self.hubbard_card else 'no'}")
+        return ", ".join(parts)
+
+
+@dataclass
+class OpticsDraft:
+    """Persistent direct/fragment optics settings for the derive form."""
+
+    mode: str = "direct"
+    fragment: str | None = None
+    omega_max: str = str(OPTICS_OMEGA_MAX_DEFAULT)
+    npoints: str = str(OPTICS_NPOINTS_DEFAULT)
+    broadening: str = str(OPTICS_BROADENING_DEFAULT)
+
+    def argv(self) -> list[str]:
+        if self.mode == "fragment":
+            return ["--optics-file", self.fragment or ""]
+        return [
+            "--optics-omega-max",
+            self.omega_max,
+            "--optics-npoints",
+            self.npoints,
+            "--optics-broadening",
+            self.broadening,
+        ]
+
+    def summary(self) -> str:
+        if self.mode == "fragment":
+            return f"fragment={self.fragment or '-'}"
+        return (
+            f"direct, omega_max={self.omega_max}, npoints={self.npoints}, "
+            f"broadening={self.broadening}"
+        )
+
+
+@dataclass
+class ConfigDeriveDraft:
+    """Persistent settings for the create-new-input menu form."""
+
+    source: str | None = None
+    task: str | None = None
+    structure: str | None = None
+    kpoints: str | None = None
+    output: str | None = None
+    force: bool = False
+    attach_pao: bool = False
+    pao: PaoDraft = field(default_factory=PaoDraft)
+    optics: OpticsDraft = field(default_factory=OpticsDraft)
+    cell_dofree: str = "all"
+
+    def argv(self) -> list[str]:
+        if self.task is None:
+            raise ValueError("target task is not set")
+        argv = ["config", "derive", "--task", self.task]
+        if self.source:
+            argv += ["--from", self.source]
+        if self.structure:
+            argv += ["--structure", self.structure]
+        if self.kpoints:
+            argv += ["--kpoints", self.kpoints]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        if self.task == "vc-relax":
+            argv += ["--cell-dofree", self.cell_dofree]
+        if self.task == "optics":
+            argv += self.optics.argv()
+        if self.task == "pao":
+            argv += self.pao.argv()
+        elif self.task == "nscf" and self.attach_pao:
+            argv += ["--attach-pao", *self.pao.argv()]
+        return argv
+
+    def header_lines(self) -> list[str]:
+        task_display = self.task or "not set (required)"
+        if self.task in {"nscf", "bands"} and not self.kpoints:
+            kpoints_display = "not set (required)"
+        else:
+            kpoints_display = self.kpoints or "-"
+        if self.task is not None:
+            output_display = self.output or f"{self.task}.toml (default)"
+        else:
+            output_display = self.output or "-"
+        lines = [
+            "Create new input",
+            "Current settings:",
+            f"  Source    = {self.source or 'auto (scf.toml or ares.toml)'}",
+            f"  Task      = {task_display}",
+            f"  Structure = {self.structure or '-'}",
+            f"  K-points  = {kpoints_display}",
+            f"  Output    = {output_display}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+        ]
+        if self.task == "nscf":
+            lines.append(f"  Attach PAO = {'yes' if self.attach_pao else 'no'}")
+        if self.task == "pao":
+            lines.append(f"  PAO       = {self.pao.summary()}")
+        elif self.task == "nscf" and self.attach_pao:
+            lines.append(f"  PAO       = attached; {self.pao.summary()}")
+        if self.task == "optics":
+            lines.append(f"  Optics    = {self.optics.summary()}")
+        if self.task == "vc-relax":
+            lines.append(f"  Cell DOF  = {self.cell_dofree}")
+        return lines
+
+
+@dataclass
+class InspectDraft:
+    """Persistent settings for the run-inspection menu form."""
+
+    directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
+    json_output: bool = False
+
+    def argv(self) -> list[str]:
+        argv = ["inspect", "--dir", self.directory]
+        if self.config:
+            argv += ["--config", self.config]
+        if self.prefix:
+            argv += ["--prefix", self.prefix]
+        if self.outdir:
+            argv += ["--outdir", self.outdir]
+        if self.json_output:
+            argv.append("--json")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        return [
+            "Run inspection",
+            "Current settings:",
+            f"  Directory = {self.directory}",
+            f"  Config    = {self.config or '-'}",
+            f"  Prefix    = {self.prefix or '-'}",
+            f"  Outdir    = {self.outdir or '-'}",
+            f"  JSON      = {'yes' if self.json_output else 'no'}",
+        ]
+
+
+@dataclass
+class BandsExtractDraft:
+    """Persistent settings for the bands-extraction menu form."""
+
+    directory: str = "."
+    source_file: str | None = None
+    spin: str = "all"
+    output_format: str = "csv"
+    output: str | None = None
+    force: bool = False
+
+    def argv(self) -> list[str]:
+        argv = ["bands", "extract", "--dir", self.directory]
+        if self.source_file:
+            argv += ["--file", self.source_file]
+        argv += ["--spin", self.spin, "--format", self.output_format]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        return [
+            "Bands extraction",
+            "Current settings:",
+            f"  Directory = {self.directory}",
+            f"  File      = {self.source_file or '-'}",
+            f"  Spin      = {self.spin}",
+            f"  Format    = {self.output_format}",
+            f"  Output    = {self.output or 'stdout'}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+        ]
+
+
+@dataclass
+class BandsPlotDraft:
+    """Persistent settings for the bands-plot menu form."""
+
+    directory: str = "."
+    source_file: str | None = None
+    output: str | None = None
+    force: bool = False
+    show: bool = False
+
+    def argv(self) -> list[str]:
+        argv = ["bands", "plot", "--dir", self.directory]
+        if self.source_file:
+            argv += ["--file", self.source_file]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        if self.show:
+            argv.append("--show")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        return [
+            "Bands plot",
+            "Current settings:",
+            f"  Directory = {self.directory}",
+            f"  File      = {self.source_file or '-'}",
+            f"  Output    = {self.output or 'bands.png (default)'}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+            f"  Show      = {'yes' if self.show else 'no'}",
+        ]
+
+
+@dataclass
+class DosExtractDraft:
+    """Persistent settings for a DOS or PDOS extraction form."""
+
+    directory: str = "."
+    source_file: str | None = None
+    spin: str = "all"
+    output_format: str = "csv"
+    output: str | None = None
+    force: bool = False
+
+    def argv(self, kind: str) -> list[str]:
+        argv = ["dos", "extract", "--dir", self.directory, "--kind", kind]
+        if self.source_file:
+            argv += ["--file", self.source_file]
+        argv += ["--spin", self.spin, "--format", self.output_format]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        return argv
+
+    def header_lines(self, kind: str) -> list[str]:
+        return [
+            "DOS extraction",
+            "Current settings:",
+            f"  Kind      = {kind}",
+            f"  Directory = {self.directory}",
+            f"  File      = {self.source_file or '-'}",
+            f"  Spin      = {self.spin}",
+            f"  Format    = {self.output_format}",
+            f"  Output    = {self.output or 'stdout'}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+        ]
+
+
+@dataclass
+class DosPlotDraft:
+    """Persistent settings for a DOS or PDOS plot form."""
+
+    directory: str = "."
+    output: str | None = None
+    force: bool = False
+    show: bool = False
+
+    def argv(self, kind: str) -> list[str]:
+        argv = ["dos", "plot", "--dir", self.directory, "--kind", kind]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        if self.show:
+            argv.append("--show")
+        return argv
+
+    def header_lines(self, kind: str) -> list[str]:
+        return [
+            "DOS plot",
+            "Current settings:",
+            f"  Kind      = {kind}",
+            f"  Directory = {self.directory}",
+            f"  Output    = {self.output or 'dos.png (default)'}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+            f"  Show      = {'yes' if self.show else 'no'}",
+        ]
+
+
+@dataclass
+class ConfigCheckDraft:
+    """Persistent settings for the config-check menu form."""
+
+    config: str = "ares.toml"
+    json_output: bool = False
+
+    def argv(self) -> list[str]:
+        argv = ["config", "check", self.config]
+        if self.json_output:
+            argv.append("--json")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        return [
+            "Check configuration",
+            "Current settings:",
+            f"  Config = {self.config}",
+            f"  JSON   = {'yes' if self.json_output else 'no'}",
+        ]
+
+
+@dataclass
+class ConfigApplyDraft:
+    """Persistent settings for the config-apply menu form."""
+
+    target: str = "ares.toml"
+    fragment: str | None = None
+    replace: bool = False
+    dry_run: bool = False
+
+    def argv(self) -> list[str]:
+        if not self.fragment:
+            raise ValueError("fragment file is not set")
+        argv = ["config", "apply", "--target", self.target, "--fragment", self.fragment]
+        if self.replace:
+            argv.append("--replace")
+        if self.dry_run:
+            argv.append("--dry-run")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        return [
+            "Apply section fragment",
+            "Current settings:",
+            f"  Target   = {self.target}",
+            f"  Fragment = {self.fragment or '-'}",
+            f"  Replace  = {'yes' if self.replace else 'no'}",
+            f"  Dry run  = {'yes' if self.dry_run else 'no'}",
+        ]
+
+
+@dataclass
 class StructureDraft:
     """Currently selected structure file for the structure-editing menu."""
 
     source: str | None = None
+    supercell: SupercellDraft = field(default_factory=SupercellDraft)
+    fix: FixAtomsDraft = field(default_factory=FixAtomsDraft)
+    vacuum: VacuumDraft = field(default_factory=VacuumDraft)
+    center: CenterDraft = field(default_factory=CenterDraft)
 
     def current_source(self) -> str:
         return self.source or "ares.cell"
@@ -244,6 +691,16 @@ class MenuContext:
     execute: Callable[[Sequence[str]], int]
     config_init: ConfigInitDraft = field(default_factory=ConfigInitDraft)
     structure: StructureDraft = field(default_factory=StructureDraft)
+    inspect: InspectDraft = field(default_factory=InspectDraft)
+    bands_extract: BandsExtractDraft = field(default_factory=BandsExtractDraft)
+    bands_plot: BandsPlotDraft = field(default_factory=BandsPlotDraft)
+    dos_extract_total: DosExtractDraft = field(default_factory=DosExtractDraft)
+    dos_extract_pdos: DosExtractDraft = field(default_factory=DosExtractDraft)
+    dos_plot_total: DosPlotDraft = field(default_factory=DosPlotDraft)
+    dos_plot_pdos: DosPlotDraft = field(default_factory=DosPlotDraft)
+    config_derive: ConfigDeriveDraft = field(default_factory=ConfigDeriveDraft)
+    config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
+    config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
     screen: _Screen = field(default_factory=lambda: _Screen())
 
 
@@ -258,6 +715,12 @@ class MenuItem:
 class MenuNode:
     title: str
     items: tuple[MenuItem, ...]
+
+
+@dataclass(frozen=True)
+class _FormField:
+    label: str
+    edit: Callable[[MenuContext], None]
 
 
 class _Screen:
@@ -446,74 +909,89 @@ def _unit_interval(what: str) -> Callable[[str], str]:
     return validate
 
 
-def _ask_pao_args() -> list[str]:
-    args: list[str] = []
-    basis = _ask_choice("PAO basis", PAO_BASIS_OPTIONS, default="auto")
-    threshold = _ask_text(
+def _ask_pao_args(draft: PaoDraft) -> list[str]:
+    draft.basis = _ask_choice("PAO basis", PAO_BASIS_OPTIONS, default=draft.basis)
+    draft.threshold = _ask_text(
         "PAO threshold",
-        default="0.95",
+        default=draft.threshold,
         validator=_unit_interval("PAO threshold"),
     )
-    shift = _ask_choice("PAO shift", PAO_SHIFT_OPTIONS, default="overlap")
-    nspinor = _ask_choice("PAO nspinor", ("1", "2"), default="1")
-    interp = _ask_yes_no("Enable PAO interpolation?", default=True)
-    acbn0 = _ask_yes_no("Enable ACBN0 U iteration?", default=False)
-    args += [
-        "--pao-basis",
-        basis,
-        "--pao-threshold",
-        threshold,
-        "--pao-shift",
-        shift,
-        "--pao-nspinor",
-        nspinor,
-    ]
-    if interp:
-        args.append("--pao-interp")
-    if not acbn0:
-        return args
-    args.append("--pao-acbn0")
-    max_iter = _ask_text(
+    draft.shift = _ask_choice("PAO shift", PAO_SHIFT_OPTIONS, default=draft.shift)
+    draft.nspinor = _ask_choice("PAO nspinor", ("1", "2"), default=draft.nspinor)
+    draft.interp = _ask_yes_no("Enable PAO interpolation?", default=draft.interp)
+    draft.acbn0 = _ask_yes_no("Enable ACBN0 U iteration?", default=draft.acbn0)
+    if not draft.acbn0:
+        return draft.argv()
+    draft.acbn0_max_iter = _ask_text(
         "ACBN0 max iterations",
-        default="1",
+        default=draft.acbn0_max_iter,
         validator=_int_in_range("ACBN0 max iterations", 1, 100),
     )
-    restart = _ask_choice(
+    draft.acbn0_restart = _ask_choice(
         "PAO ACBN0 restart",
         PAO_ACBN0_RESTART_OPTIONS,
-        default="off",
+        default=draft.acbn0_restart,
     )
-    restart_dir = ""
-    if restart != "off":
-        restart_dir = _ask_text("ACBN0 restart directory")
-        if restart == "load":
-            max_iter = "1"
-    args += ["--pao-acbn0-max-iter", max_iter]
-    if restart != "off":
-        args += ["--pao-acbn0-restart", restart, "--pao-acbn0-restart-dir", restart_dir]
-    eacbn0 = _ask_yes_no("Enable eACBN0 U/V iteration?", default=False)
-    if eacbn0:
-        args.append("--pao-eacbn0")
-        eacbn0_max_iter = _ask_text(
-            "eACBN0 max iterations",
-            default="50",
-            validator=_int_in_range("eACBN0 max iterations", 1, 100),
+    if draft.acbn0_restart != "off":
+        draft.acbn0_restart_dir = _ask_text(
+            "ACBN0 restart directory",
+            default=draft.acbn0_restart_dir,
         )
-        if restart == "load":
-            eacbn0_max_iter = "1"
-        args += ["--pao-eacbn0-max-iter", eacbn0_max_iter]
-        v_cutoff = _ask_text(
-            "eACBN0 V cutoff (Angstrom)",
-            default="2.6",
-            validator=_positive_float("eACBN0 V cutoff"),
+        if draft.acbn0_restart == "load":
+            draft.acbn0_max_iter = "1"
+    draft.eacbn0 = _ask_yes_no("Enable eACBN0 U/V iteration?", default=draft.eacbn0)
+    if not draft.eacbn0:
+        draft.hubbard_card = _ask_yes_no(
+            "Write Hubbard card?",
+            default=draft.hubbard_card,
         )
-        args += ["--pao-eacbn0-v-cutoff", v_cutoff]
-        pairs = _ask_optional("eACBN0 pairs file")
-        if pairs:
-            args += ["--pao-eacbn0-pairs", pairs]
-    if _ask_yes_no("Write Hubbard card?", default=False):
-        args.append("--pao-hubbard-card")
-    return args
+        return draft.argv()
+    draft.eacbn0_max_iter = _ask_text(
+        "eACBN0 max iterations",
+        default=draft.eacbn0_max_iter,
+        validator=_int_in_range("eACBN0 max iterations", 1, 100),
+    )
+    if draft.acbn0_restart == "load":
+        draft.eacbn0_max_iter = "1"
+    draft.eacbn0_v_cutoff = _ask_text(
+        "eACBN0 V cutoff (Angstrom)",
+        default=draft.eacbn0_v_cutoff,
+        validator=_positive_float("eACBN0 V cutoff"),
+    )
+    draft.eacbn0_pairs = _ask_clearable("eACBN0 pairs file", draft.eacbn0_pairs)
+    draft.hubbard_card = _ask_yes_no("Write Hubbard card?", default=draft.hubbard_card)
+    return draft.argv()
+
+
+def _ask_optics_args(draft: OpticsDraft) -> list[str]:
+    draft.mode = _ask_choice(
+        "Optics input",
+        ("direct", "fragment"),
+        default=draft.mode,
+    )
+    if draft.mode == "fragment":
+        draft.fragment = _ask_text(
+            "Optics fragment file",
+            default=draft.fragment,
+            validator=_validate_file,
+        )
+    else:
+        draft.omega_max = _ask_text(
+            "Optics omega_max (Ha)",
+            default=draft.omega_max,
+            validator=_positive_float("omega_max"),
+        )
+        draft.npoints = _ask_text(
+            "Optics npoints",
+            default=draft.npoints,
+            validator=_int_at_least("npoints", 2),
+        )
+        draft.broadening = _ask_text(
+            "Optics broadening (Ha)",
+            default=draft.broadening,
+            validator=_positive_float("broadening"),
+        )
+    return draft.argv()
 
 
 def _positive_float(what: str) -> Callable[[str], str]:
@@ -779,6 +1257,47 @@ def _execute_and_exit(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = 
         raise _MenuQuit
 
 
+def _run_form(
+    ctx: MenuContext,
+    *,
+    header: Callable[[], Sequence[str]],
+    fields: Callable[[], Sequence[_FormField]],
+    execute: Callable[[], None],
+    run_label: str,
+) -> None:
+    """Run one persistent setting form; failures stay in the form."""
+
+    screen = ctx.screen
+    screen.set_header(header)
+    try:
+        while True:
+            current = fields()
+            lines = [f"{index}. {field.label}" for index, field in enumerate(current, start=1)]
+            lines.append(f"{len(current) + 1}. {run_label}")
+            lines.append("0. Back")
+            lines.append("q. Quit")
+            screen.draw(lines, "Select: ")
+            choice = screen.read()
+            screen.clear()
+            if choice in {"q", "quit"}:
+                raise _MenuQuit
+            if choice in {"0", "b"}:
+                return
+            if not choice.isdigit():
+                print(f"Invalid selection: {choice!r}", file=sys.stderr)
+                continue
+            index = int(choice)
+            if 1 <= index <= len(current):
+                current[index - 1].edit(ctx)
+            elif index == len(current) + 1:
+                execute()
+            else:
+                print(f"Invalid selection: {choice!r}", file=sys.stderr)
+    finally:
+        screen.clear_header()
+        screen.clear()
+
+
 def _node_lines(node: MenuNode, root: bool) -> list[str]:
     lines = [node.title]
     for index, item in enumerate(node.items, start=1):
@@ -829,99 +1348,193 @@ def _action_version(ctx: MenuContext) -> None:
 
 
 def _action_inspect(ctx: MenuContext) -> None:
-    directory = _ask_text("Run directory", default=".")
-    config = _ask_optional("Config file")
-    prefix = _ask_optional("Prefix override")
-    outdir = _ask_optional("Outdir override")
-    as_json = _ask_yes_no("JSON output?", default=False)
-    argv = ["inspect", "--dir", directory]
-    if config:
-        argv += ["--config", config]
-    if prefix:
-        argv += ["--prefix", prefix]
-    if outdir:
-        argv += ["--outdir", outdir]
-    if as_json:
-        argv.append("--json")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.inspect
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Run directory", default=draft.directory)
+
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file", draft.config)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override", draft.prefix)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override", draft.outdir)
+
+    def edit_json(_: MenuContext) -> None:
+        draft.json_output = _ask_yes_no("JSON output?", default=draft.json_output)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Run directory", edit_directory),
+            _FormField("Config file", edit_config),
+            _FormField("Prefix override", edit_prefix),
+            _FormField("Outdir override", edit_outdir),
+            _FormField("JSON output", edit_json),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv()),
+        run_label="Run inspection",
+    )
 
 
 def _action_bands_extract(ctx: MenuContext) -> None:
-    directory = _ask_text("Run directory", default=".")
-    source_file = _ask_optional("Eigen/bands file")
-    spin = _ask_choice("Spin", ("all", "up", "down"), default="all")
-    output_format = _ask_choice("Format", ("csv", "tsv", "json"), default="csv")
-    output = _ask_optional("Output file (blank for stdout)")
-    argv = ["bands", "extract", "--dir", directory]
-    if source_file:
-        argv += ["--file", source_file]
-    argv += ["--spin", spin, "--format", output_format]
-    if output:
-        argv += ["-o", output]
-        if _ask_yes_no("Overwrite existing output if needed?", default=False):
-            argv.append("--force")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.bands_extract
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Run directory", default=draft.directory)
+
+    def edit_file(_: MenuContext) -> None:
+        draft.source_file = _ask_clearable("Eigen/bands file", draft.source_file)
+
+    def edit_spin(_: MenuContext) -> None:
+        draft.spin = _ask_choice("Spin", ("all", "up", "down"), default=draft.spin)
+
+    def edit_format(_: MenuContext) -> None:
+        draft.output_format = _ask_choice(
+            "Format",
+            ("csv", "tsv", "json"),
+            default=draft.output_format,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output file (blank for stdout)", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Run directory", edit_directory),
+            _FormField("Eigen/bands file", edit_file),
+            _FormField("Spin", edit_spin),
+            _FormField("Format", edit_format),
+            _FormField("Output file", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv()),
+        run_label="Extract bands",
+    )
 
 
 def _action_bands_plot(ctx: MenuContext) -> None:
-    directory = _ask_text("Run directory", default=".")
-    source_file = _ask_optional("Eigen/bands file")
-    output = _ask_optional("Output image")
-    show = _ask_yes_no("Show figure?", default=False)
-    argv = ["bands", "plot", "--dir", directory]
-    if source_file:
-        argv += ["--file", source_file]
-    if output:
-        argv += ["-o", output]
-        if _ask_yes_no("Overwrite existing output if needed?", default=False):
-            argv.append("--force")
-    if show:
-        argv.append("--show")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.bands_plot
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Run directory", default=draft.directory)
+
+    def edit_file(_: MenuContext) -> None:
+        draft.source_file = _ask_clearable("Eigen/bands file", draft.source_file)
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output image", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    def edit_show(_: MenuContext) -> None:
+        draft.show = _ask_yes_no("Show figure?", default=draft.show)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Run directory", edit_directory),
+            _FormField("Eigen/bands file", edit_file),
+            _FormField("Output image", edit_output),
+            _FormField("Overwrite output", edit_force),
+            _FormField("Show figure", edit_show),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv()),
+        run_label="Plot bands",
+    )
 
 
 def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
-    directory = _ask_text("Run directory", default=".")
-    source_file = _ask_optional("DOS/PDOS file")
-    spin = _ask_choice("Spin", ("all", "up", "down"), default="all")
-    output_format = _ask_choice("Format", ("csv", "tsv", "json"), default="csv")
-    output = _ask_optional("Output file (blank for stdout)")
-    argv = ["dos", "extract", "--dir", directory, "--kind", kind]
-    if source_file:
-        argv += ["--file", source_file]
-    argv += ["--spin", spin, "--format", output_format]
-    if output:
-        argv += ["-o", output]
-        if _ask_yes_no("Overwrite existing output if needed?", default=False):
-            argv.append("--force")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.dos_extract_total if kind == "total" else ctx.dos_extract_pdos
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Run directory", default=draft.directory)
+
+    def edit_file(_: MenuContext) -> None:
+        draft.source_file = _ask_clearable("DOS/PDOS file", draft.source_file)
+
+    def edit_spin(_: MenuContext) -> None:
+        draft.spin = _ask_choice("Spin", ("all", "up", "down"), default=draft.spin)
+
+    def edit_format(_: MenuContext) -> None:
+        draft.output_format = _ask_choice(
+            "Format",
+            ("csv", "tsv", "json"),
+            default=draft.output_format,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output file (blank for stdout)", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    _run_form(
+        ctx,
+        header=lambda: draft.header_lines(kind),
+        fields=lambda: (
+            _FormField("Run directory", edit_directory),
+            _FormField("DOS/PDOS file", edit_file),
+            _FormField("Spin", edit_spin),
+            _FormField("Format", edit_format),
+            _FormField("Output file", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
+        run_label=f"Extract {kind} DOS",
+    )
 
 
 def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
-    directory = _ask_text("Run directory", default=".")
-    output = _ask_optional("Output image")
-    show = _ask_yes_no("Show figure?", default=False)
-    argv = ["dos", "plot", "--dir", directory, "--kind", kind]
-    if output:
-        argv += ["-o", output]
-        if _ask_yes_no("Overwrite existing output if needed?", default=False):
-            argv.append("--force")
-    if show:
-        argv.append("--show")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.dos_plot_total if kind == "total" else ctx.dos_plot_pdos
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Run directory", default=draft.directory)
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output image", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    def edit_show(_: MenuContext) -> None:
+        draft.show = _ask_yes_no("Show figure?", default=draft.show)
+
+    _run_form(
+        ctx,
+        header=lambda: draft.header_lines(kind),
+        fields=lambda: (
+            _FormField("Run directory", edit_directory),
+            _FormField("Output image", edit_output),
+            _FormField("Overwrite output", edit_force),
+            _FormField("Show figure", edit_show),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
+        run_label=f"Plot {kind} DOS",
+    )
 
 
-def _ask_structure_output(source: str) -> str:
+def _ask_structure_output(source: str, default: str = "edited.cell") -> str:
     def validate(value: str) -> str:
         if Path(value).resolve() == Path(source).resolve():
             raise ValueError("output structure must differ from the input structure")
         return value
 
-    return _ask_text("Output structure", default="edited.cell", validator=validate)
+    return _ask_text("Output structure", default=default, validator=validate)
 
 
-def _ask_structure_force() -> bool:
-    return _ask_yes_no("Overwrite existing output?", default=False)
+def _ask_structure_force(default: bool = False) -> bool:
+    return _ask_yes_no("Overwrite existing output?", default=default)
 
 
 def _structure_header_lines(draft: StructureDraft) -> list[str]:
@@ -959,6 +1572,7 @@ def _action_structure(ctx: MenuContext) -> None:
     screen.set_header(lambda: _structure_header_lines(draft))
     try:
         while True:
+            screen.set_header(lambda: _structure_header_lines(draft))
             screen.draw(_structure_menu_lines(), "Select: ")
             choice = screen.read()
             screen.clear()
@@ -984,162 +1598,368 @@ def _action_structure(ctx: MenuContext) -> None:
 
 
 def _action_structure_supercell(ctx: MenuContext) -> None:
-    source = ctx.structure.current_source()
-    repeat = _ask_text(
-        "Supercell repeats (NX NY NZ)",
-        default="1 1 1",
-        validator=_int_triplet("Supercell repeats", minimum=1),
+    outer = ctx.structure
+    draft = outer.supercell
+
+    def edit_repeat(_: MenuContext) -> None:
+        draft.repeat = _ask_text(
+            "Supercell repeats (NX NY NZ)",
+            default=draft.repeat,
+            validator=_int_triplet("Supercell repeats", minimum=1),
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_structure_output(outer.current_source(), draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_structure_force(draft.force)
+
+    def execute() -> None:
+        source = outer.current_source()
+        if Path(draft.output).resolve() == Path(source).resolve():
+            print("Output structure must differ from the input structure.", file=sys.stderr)
+            return
+        argv = [
+            "structure",
+            "supercell",
+            source,
+            "-o",
+            draft.output,
+            "--repeat",
+            *draft.repeat.split(),
+        ]
+        if draft.force:
+            argv.append("--force")
+        _execute_and_exit(ctx, argv)
+
+    _run_form(
+        ctx,
+        header=lambda: [
+            "Supercell",
+            "Current settings:",
+            f"  Structure = {outer.summary()}",
+            f"  Repeat    = {draft.repeat}",
+            f"  Output    = {draft.output}",
+            f"  Overwrite = {'yes' if draft.force else 'no'}",
+        ],
+        fields=lambda: (
+            _FormField("Supercell repeats", edit_repeat),
+            _FormField("Output structure", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label="Run supercell",
     )
-    output = _ask_structure_output(source)
-    argv = ["structure", "supercell", source, "-o", output, "--repeat", *repeat.split()]
-    if _ask_structure_force():
-        argv.append("--force")
-    _execute_and_exit(ctx, argv)
 
 
 def _action_structure_fix(ctx: MenuContext) -> None:
-    source = ctx.structure.current_source()
-    try:
-        structure = read_structure(source)
-    except AresToolsError as error:
-        print(error, file=sys.stderr)
-        return
-    atoms = _ask_text(
-        "Atoms (1-based indices/ranges)",
-        validator=_atom_selector_validator(structure.natoms),
+    outer = ctx.structure
+    draft = outer.fix
+
+    def edit_atoms(_: MenuContext) -> None:
+        try:
+            structure = read_structure(outer.current_source())
+        except AresToolsError as error:
+            print(error, file=sys.stderr)
+            return
+        draft.atoms = _ask_text(
+            "Atoms (1-based indices/ranges)",
+            default=draft.atoms or None,
+            validator=_atom_selector_validator(structure.natoms),
+        )
+
+    def edit_axes(_: MenuContext) -> None:
+        draft.axes = _ask_text(
+            "Axes (x/y/z combination)",
+            default=draft.axes,
+            validator=_validate_axes,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_structure_output(outer.current_source(), draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_structure_force(draft.force)
+
+    def execute() -> None:
+        source = outer.current_source()
+        if not draft.atoms:
+            print("Atoms are not set; choose Atoms first.", file=sys.stderr)
+            return
+        if Path(draft.output).resolve() == Path(source).resolve():
+            print("Output structure must differ from the input structure.", file=sys.stderr)
+            return
+        argv = [
+            "structure",
+            "fix",
+            source,
+            "-o",
+            draft.output,
+            "--atoms",
+            draft.atoms,
+            "--axes",
+            draft.axes,
+        ]
+        if draft.force:
+            argv.append("--force")
+        _execute_and_exit(ctx, argv)
+
+    _run_form(
+        ctx,
+        header=lambda: [
+            "Fix atoms",
+            "Current settings:",
+            f"  Structure = {outer.summary()}",
+            f"  Atoms     = {draft.atoms or 'not set (required)'}",
+            f"  Axes      = {draft.axes}",
+            f"  Output    = {draft.output}",
+            f"  Overwrite = {'yes' if draft.force else 'no'}",
+        ],
+        fields=lambda: (
+            _FormField("Atoms (1-based indices/ranges)", edit_atoms),
+            _FormField("Axes (x/y/z combination)", edit_axes),
+            _FormField("Output structure", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label="Fix atoms",
     )
-    axes = _ask_text("Axes (x/y/z combination)", default="xyz", validator=_validate_axes)
-    output = _ask_structure_output(source)
-    argv = ["structure", "fix", source, "-o", output, "--atoms", atoms, "--axes", axes]
-    if _ask_structure_force():
-        argv.append("--force")
-    _execute_and_exit(ctx, argv)
 
 
 def _action_structure_vacuum(ctx: MenuContext) -> None:
-    source = ctx.structure.current_source()
-    thickness = _ask_text(
-        "Vacuum thickness per side (Angstrom)",
-        default="15.0",
-        validator=_positive_float("Thickness"),
+    outer = ctx.structure
+    draft = outer.vacuum
+
+    def edit_thickness(_: MenuContext) -> None:
+        draft.thickness = _ask_text(
+            "Vacuum thickness per side (Angstrom)",
+            default=draft.thickness,
+            validator=_positive_float("Thickness"),
+        )
+
+    def edit_axis(_: MenuContext) -> None:
+        draft.axis = _ask_choice("Vacuum axis", ("a", "b", "c"), default=draft.axis)
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_structure_output(outer.current_source(), draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_structure_force(draft.force)
+
+    def execute() -> None:
+        source = outer.current_source()
+        if Path(draft.output).resolve() == Path(source).resolve():
+            print("Output structure must differ from the input structure.", file=sys.stderr)
+            return
+        argv = [
+            "structure",
+            "vacuum",
+            source,
+            "-o",
+            draft.output,
+            "--thickness",
+            draft.thickness,
+            "--axis",
+            draft.axis,
+        ]
+        if draft.force:
+            argv.append("--force")
+        _execute_and_exit(ctx, argv)
+
+    _run_form(
+        ctx,
+        header=lambda: [
+            "Vacuum layer",
+            "Current settings:",
+            f"  Structure = {outer.summary()}",
+            f"  Thickness = {draft.thickness}",
+            f"  Axis      = {draft.axis}",
+            f"  Output    = {draft.output}",
+            f"  Overwrite = {'yes' if draft.force else 'no'}",
+        ],
+        fields=lambda: (
+            _FormField("Vacuum thickness per side (Angstrom)", edit_thickness),
+            _FormField("Vacuum axis (a/b/c)", edit_axis),
+            _FormField("Output structure", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label="Run vacuum layer",
     )
-    axis = _ask_choice("Vacuum axis", ("a", "b", "c"), default="c")
-    output = _ask_structure_output(source)
-    argv = [
-        "structure",
-        "vacuum",
-        source,
-        "-o",
-        output,
-        "--thickness",
-        thickness,
-        "--axis",
-        axis,
-    ]
-    if _ask_structure_force():
-        argv.append("--force")
-    _execute_and_exit(ctx, argv)
 
 
 def _action_structure_align_z(ctx: MenuContext) -> None:
-    source = ctx.structure.current_source()
-    output = _ask_structure_output(source)
-    argv = ["structure", "align-z", source, "-o", output]
-    if _ask_structure_force():
-        argv.append("--force")
-    _execute_and_exit(ctx, argv)
+    outer = ctx.structure
+    draft = outer.center
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_structure_output(outer.current_source(), draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_structure_force(draft.force)
+
+    def execute() -> None:
+        source = outer.current_source()
+        if Path(draft.output).resolve() == Path(source).resolve():
+            print("Output structure must differ from the input structure.", file=sys.stderr)
+            return
+        argv = ["structure", "align-z", source, "-o", draft.output]
+        if draft.force:
+            argv.append("--force")
+        _execute_and_exit(ctx, argv)
+
+    _run_form(
+        ctx,
+        header=lambda: [
+            "Center along z",
+            "Current settings:",
+            f"  Structure = {outer.summary()}",
+            f"  Output    = {draft.output}",
+            f"  Overwrite = {'yes' if draft.force else 'no'}",
+        ],
+        fields=lambda: (
+            _FormField("Output structure", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label="Center along z",
+    )
 
 
 def _action_config_derive(ctx: MenuContext) -> None:
-    source = _ask_optional("Source config")
-    task = _ask_choice("Target task", DERIVE_TASKS)
-    structure = _ask_optional("Structure override")
-    kpoints = _ask_optional("K-point fragment file")
-    output = _ask_optional("Output config")
-    argv = ["config", "derive", "--task", task]
-    if source:
-        argv += ["--from", source]
-    if structure:
-        argv += ["--structure", structure]
-    if kpoints:
-        argv += ["--kpoints", kpoints]
-    pao_argv: list[str] = []
-    if task == "pao":
-        pao_argv = _ask_pao_args()
-    elif task == "nscf" and _ask_yes_no("Attach PAO projection block?", default=False):
-        pao_argv = ["--attach-pao", *_ask_pao_args()]
-    optics_argv: list[str] = []
-    if task == "optics":
-        optics_mode = _ask_choice(
-            "Optics input",
-            ("direct", "fragment"),
-            default="direct",
+    draft = ctx.config_derive
+
+    def edit_source(_: MenuContext) -> None:
+        draft.source = _ask_clearable("Source config", draft.source)
+
+    def edit_task(_: MenuContext) -> None:
+        draft.task = _ask_choice("Target task", DERIVE_TASKS, default=draft.task)
+
+    def edit_structure(_: MenuContext) -> None:
+        draft.structure = _ask_clearable("Structure override", draft.structure)
+
+    def edit_kpoints(_: MenuContext) -> None:
+        draft.kpoints = _ask_clearable("K-point fragment file", draft.kpoints)
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output config", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    def edit_attach_pao(_: MenuContext) -> None:
+        draft.attach_pao = _ask_yes_no(
+            "Attach PAO projection block?",
+            default=draft.attach_pao,
         )
-        if optics_mode == "fragment":
-            optics_file = _ask_text("Optics fragment file", validator=_validate_file)
-            optics_argv = ["--optics-file", optics_file]
-        else:
-            omega_max = _ask_text(
-                "Optics omega_max (Ha)",
-                default=str(OPTICS_OMEGA_MAX_DEFAULT),
-                validator=_positive_float("omega_max"),
-            )
-            npoints = _ask_text(
-                "Optics npoints",
-                default=str(OPTICS_NPOINTS_DEFAULT),
-                validator=_int_at_least("npoints", 2),
-            )
-            broadening = _ask_text(
-                "Optics broadening (Ha)",
-                default=str(OPTICS_BROADENING_DEFAULT),
-                validator=_positive_float("broadening"),
-            )
-            optics_argv = [
-                "--optics-omega-max",
-                omega_max,
-                "--optics-npoints",
-                npoints,
-                "--optics-broadening",
-                broadening,
-            ]
-    cell_dofree = None
-    if task == "vc-relax":
-        cell_dofree = _ask_choice(
+
+    def edit_pao(_: MenuContext) -> None:
+        _ask_pao_args(draft.pao)
+
+    def edit_optics(_: MenuContext) -> None:
+        _ask_optics_args(draft.optics)
+
+    def edit_cell_dofree(_: MenuContext) -> None:
+        draft.cell_dofree = _ask_choice(
             "Cell degrees of freedom",
             INIT_CELL_DOFREE,
-            default="all",
+            default=draft.cell_dofree,
         )
-    if output:
-        argv += ["-o", output]
-        if _ask_yes_no("Overwrite existing output if needed?", default=False):
-            argv.append("--force")
-    if cell_dofree is not None:
-        argv += ["--cell-dofree", cell_dofree]
-    argv += optics_argv
-    argv += pao_argv
-    _execute_and_exit(ctx, argv)
+
+    def fields() -> list[_FormField]:
+        current = [
+            _FormField("Source config", edit_source),
+            _FormField("Target task", edit_task),
+            _FormField("Structure override", edit_structure),
+            _FormField("K-point fragment file", edit_kpoints),
+            _FormField("Output config", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ]
+        if draft.task == "nscf":
+            current.append(_FormField("Attach PAO block", edit_attach_pao))
+        if draft.task == "pao" or (draft.task == "nscf" and draft.attach_pao):
+            current.append(_FormField("PAO settings", edit_pao))
+        if draft.task == "optics":
+            current.append(_FormField("Optics settings", edit_optics))
+        if draft.task == "vc-relax":
+            current.append(_FormField("Cell degrees of freedom", edit_cell_dofree))
+        return current
+
+    def execute() -> None:
+        if draft.task is None:
+            print("Target task is not set; choose Target task first.", file=sys.stderr)
+            return
+        if draft.task in {"nscf", "bands"} and not draft.kpoints:
+            print(
+                f"{draft.task} needs a k-point fragment; choose K-point fragment file first.",
+                file=sys.stderr,
+            )
+            return
+        _execute_and_exit(ctx, draft.argv())
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=fields,
+        execute=execute,
+        run_label="Create input",
+    )
 
 
 def _action_config_check(ctx: MenuContext) -> None:
-    source = _ask_text("Configuration file", default="ares.toml")
-    as_json = _ask_yes_no("JSON output?", default=False)
-    argv = ["config", "check", source]
-    if as_json:
-        argv.append("--json")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.config_check
+
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_text("Configuration file", default=draft.config)
+
+    def edit_json(_: MenuContext) -> None:
+        draft.json_output = _ask_yes_no("JSON output?", default=draft.json_output)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Configuration file", edit_config),
+            _FormField("JSON output", edit_json),
+        ),
+        execute=lambda: _execute_and_exit(ctx, draft.argv()),
+        run_label="Check configuration",
+    )
 
 
 def _action_config_apply(ctx: MenuContext) -> None:
-    target = _ask_text("Target config", default="ares.toml")
-    fragment = _ask_text("Fragment file")
-    replace = _ask_yes_no("Replace existing section?", default=False)
-    dry_run = _ask_yes_no("Dry run only?", default=False)
-    argv = ["config", "apply", "--target", target, "--fragment", fragment]
-    if replace:
-        argv.append("--replace")
-    if dry_run:
-        argv.append("--dry-run")
-    _execute_and_exit(ctx, argv)
+    draft = ctx.config_apply
+
+    def edit_target(_: MenuContext) -> None:
+        draft.target = _ask_text("Target config", default=draft.target)
+
+    def edit_fragment(_: MenuContext) -> None:
+        draft.fragment = _ask_clearable("Fragment file", draft.fragment)
+
+    def edit_replace(_: MenuContext) -> None:
+        draft.replace = _ask_yes_no("Replace existing section?", default=draft.replace)
+
+    def edit_dry_run(_: MenuContext) -> None:
+        draft.dry_run = _ask_yes_no("Dry run only?", default=draft.dry_run)
+
+    def execute() -> None:
+        if not draft.fragment:
+            print("Fragment file is not set; choose option 2 first.", file=sys.stderr)
+            return
+        _execute_and_exit(ctx, draft.argv())
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Target config", edit_target),
+            _FormField("Fragment file", edit_fragment),
+            _FormField("Replace existing section", edit_replace),
+            _FormField("Dry run", edit_dry_run),
+        ),
+        execute=execute,
+        run_label="Apply fragment",
+    )
 
 
 def _edit_config_task(ctx: MenuContext) -> None:

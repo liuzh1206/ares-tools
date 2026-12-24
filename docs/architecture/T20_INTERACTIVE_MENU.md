@@ -13,6 +13,12 @@
   Output 后统一 `Generate input file and exit`；返回上级或切换菜单时保留当前草稿。
 - `Structure editing` 也是状态化表单：先选 `Structure file`，当前结构文件持续显示；各结构
   操作不重复询问输入文件。结构选择只保留在菜单会话内。
+- 其余多步骤操作也使用状态化表单：Run inspection、Bands/DOS 提取与绘图、Create new input、
+  Check configuration、Apply section fragment，以及结构编辑的四个操作表单。每项草稿都保留在
+  菜单会话内，摘要持续显示已设置值。
+- 表单执行命令失败时留在当前表单，保留设置并显示 CLI 的诊断；用户可修改后重试。成功执行
+  后退出菜单。需要覆盖文件时由 Overwrite 开关控制。`Create new input` 的摘要还包括 nscf 的
+  PAO 附加状态，以及 pao/optics 的目标任务专属设置。
 - 草稿只在当前菜单会话内存在，不写全局配置文件；退出后丢弃。
 - Output path 与 Overwrite output 是两个独立菜单项；摘要用 `Overwrite = yes/no` 显示。
 - 配置初始化必须显式设置 k 点；菜单支持直接 k 点模式，不要求先执行 `kpoints generate`。
@@ -23,8 +29,7 @@
 - 表单提示与错误共用固定提示区域；下一个提示覆盖上一个提示/错误，重新设置时旧模式参数
   被重置。
 - 选择项分行显示，用户输入从新的一行 `> ` 开始。
-- 当前上下文块固定在子菜单和输入提示上方：`Input file generation` 和 `Structure editing`
-  显示 `Current settings`，其他功能显示动作上下文块。
+- 当前上下文块固定在表单菜单和输入提示上方；所有多步骤表单都显示 `Current settings`。
 - 菜单文本、提示和错误使用英文；项目文档使用中文。
 
 ## 2. 菜单树
@@ -91,14 +96,26 @@ Current settings:
 ```
 
 先选 `Structure file`，之后一直显示在当前结构文件摘要中；Supercell、Fix atoms、Vacuum layer
-和 Center along z 都使用该结构，操作失败返回菜单时保留选择。
+和 Center along z 都使用该结构，操作表单失败时保留当前结构文件和参数。
 
 
-## 3. 执行边界
+## 3. 表单行为
+
+所有表单的共同行为：
+
+- 摘要固定显示在表单菜单和输入提示上方。
+- 每个设置项可反复选择并修改，菜单项编号会随当前任务变化（例如 nscf 增加 PAO 附加项，
+  pao 增加 PAO 设置，optics 增加光学设置，vc-relax 增加晶格自由度）。
+- 执行失败时不退出表单、不丢草稿；CLI 的文件不存在、输入范围或强制覆盖提示会留在终端。
+- 执行成功（返回码 0）后退出菜单。
+- 结构操作表单额外显示外层当前结构文件，并为每个操作保留 repeat/atoms/thickness/axes、
+  output 和 overwrite 设置。
+
+## 4. 执行边界
 
 - 菜单只收集参数、打印等价命令行、调用同一个 `main(argv)`。
 - 菜单不直接写文件、不复制 ARES 校验、不改变命令退出码。
-- 业务命令成功（返回码 0）后退出菜单；失败或取消时留在菜单。
+- 业务命令成功（返回码 0）后退出菜单；失败或取消时留在当前表单。
 - Help/Version 执行后仍返回菜单。
 - 路径使用 `shlex.join` 显示，执行时使用 argv 列表，不拼 shell 字符串。
 - 非 TTY 下 `--menu` 仍返回用法错误；无参数非 TTY 行为不变。
