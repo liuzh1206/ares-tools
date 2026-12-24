@@ -428,8 +428,9 @@ def build_init_config(
             "outdir": outdir,
         },
         "species": species_entries,
-        "system": system,
     }
+    if system:
+        document["system"] = system
     if advanced is not None:
         document["advanced"] = advanced
     if uses_hybrid:

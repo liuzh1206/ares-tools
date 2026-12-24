@@ -75,7 +75,7 @@ def test_build_task_codes(tmp_path, task, code):
         {"LABEL": "Si", "PSEUDO": "Si.UPF"},
         {"LABEL": "O", "PSEUDO": "O.UPF"},
     ]
-    assert document["SYS"] == {}
+    assert "SYS" not in document
     assert document["ELEC"] == {"CONV": 1.0e-6, "MAXSCF": 100, "BETA": 0.7}
     assert document["KPTS"] == {"KMODE": 0}
     if task in ("relax", "vc-relax"):
@@ -294,7 +294,7 @@ def test_semilocal_xc_does_not_add_symmetry(tmp_path):
     ],
 )
 def test_vdw_mapping(tmp_path, recipe, code):
-    system = _build(tmp_path, vdw_correction=recipe)["SYS"]
+    system = _build(tmp_path, vdw_correction=recipe).get("SYS", {})
     if recipe == "none":
         assert "VDWCORR" not in system
     else:
@@ -302,8 +302,8 @@ def test_vdw_mapping(tmp_path, recipe, code):
 
 
 def test_vdw_defaults_to_none_and_rejects_d2(tmp_path):
-    assert "VDWCORR" not in _build(tmp_path)["SYS"]
-    assert "VDWCORR" not in _build(tmp_path, vdw_correction=None)["SYS"]
+    assert "SYS" not in _build(tmp_path)
+    assert "SYS" not in _build(tmp_path, vdw_correction=None)
 
     with pytest.raises(InputError, match="unsupported vdW correction"):
         _build(tmp_path, vdw_correction="d2")

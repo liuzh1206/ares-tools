@@ -324,7 +324,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   的路径；
 - 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
   和结构/赝势决定，不做“科学最优”猜测；
-- 生成的文件包含 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ELEC]`、`[KPTS]`、`[OUT]`，需要时
+- 生成的文件包含 `[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ELEC]`、`[KPTS]`、`[OUT]`，需要时
   包含 `[ADV]`/`[SYMMET]`；`relax`/`vc-relax` 增加 `[ION]`，`vc-relax` 增加 `[LATT]`。
   写任务基础收敛/优化/输出参数（见 T09），其余字段由 ARES 默认值决定；块名/键名一律使用
   大写名称，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma）；

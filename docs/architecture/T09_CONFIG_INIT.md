@@ -28,7 +28,7 @@
 - 默认输出文件为当前目录 `ares.toml`；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
   `--force` 才替换；原子写入；输出路径解析为源结构文件或 `VPAIRS` 输入文件时拒绝；
   `-o -` 不支持。
-- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、
+- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ADV]`（如需要）、
   `[SYMMET]`（hybrid 时需要）、`[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`
   （vc-relax）、`[KPTS]`、`[OUT]`。
 - 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`。

@@ -63,7 +63,7 @@ def test_init_writes_default_ares_toml(tmp_path, monkeypatch, capsys):
     assert path.is_file()
     parsed = toml.loads(path.read_text(encoding="utf-8"))
     assert parsed["CTRL"]["PREFIX"] == "Si2O2"
-    assert parsed["SYS"] == {}
+    assert "SYS" not in parsed
     assert parsed["ELEC"] == {"CONV": 1.0e-6, "MAXSCF": 100, "BETA": 0.7}
     assert parsed["OUT"] == {
         "SAVEWFC": True,

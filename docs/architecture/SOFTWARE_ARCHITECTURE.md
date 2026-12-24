@@ -179,7 +179,7 @@ KSHIFT = [0, 0, 0]
   （`XCBACK = 0`/`1`）。
 - 布尔值写 `true`/`false`；路径、物种标签、前缀写 TOML 字符串；数组写 ARES 要求的 TOML 数组。
 - 不写出小写规范名或其他输入写法；不写 `LIBXC` 和 `XCBACK` 两套重复键。
-- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV]`/`[SYMMET]`、`[ELEC]`、
+- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、可选 `[SYS]`、`[ADV]`/`[SYMMET]`、`[ELEC]`、
   可选 `[ION]`/`[LATT]`、`[KPTS]`、`[OUT]` 等设计需要的顺序，
   其余已存在节保持原顺序，保证 diff 稳定。
 
@@ -211,7 +211,7 @@ KSHIFT = [0, 0, 0]
   两者可分别用 `--prefix`/`--outdir` 覆盖，并始终显式写出。
 - `[[SPEC]]`：每个 `--species LABEL:PSEUDO` 一项，`LABEL`/`PSEUDO`。
 - `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN`、`ECUT`、`ERHO`、`NR1`/`NR2`/`NR3` 等，
-  其余由 ARES 默认。
+  其余由 ARES 默认；没有任何字段时省略该节。
 - `[ELEC]`：写基础 `CONV`、`MAXSCF`、`BETA`。
 - `[ION]`/`[LATT]`：`relax`/`vc-relax` 写基础优化器、步数和收敛阈值；`vc-relax` 写晶胞参数。
 - `[KPTS]`：默认 `KMODE = 0`（Gamma；ARES 的最小 k 点语义）。
