@@ -118,7 +118,12 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T14-KPOINTS_AUTO_STATUS.md](implementation-notes/T14-KPOINTS_AUTO_STATUS.md)、
 [testing/T14-KPOINTS_AUTO_TESTING.md](testing/T14-KPOINTS_AUTO_TESTING.md) 和
 [open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md](open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md)。
-下一任务 `T15-CI_MATRIX` 待开始；详细顺序见[路线图](architecture/ROADMAP.md)。
+当前任务 `T15-CI_MATRIX`（R0），设计、状态、测试矩阵和开放问题见
+[architecture/T15_CI_MATRIX.md](architecture/T15_CI_MATRIX.md)、
+[implementation-notes/T15-CI_MATRIX_STATUS.md](implementation-notes/T15-CI_MATRIX_STATUS.md)、
+[testing/T15-CI_MATRIX_TESTING.md](testing/T15-CI_MATRIX_TESTING.md) 和
+[open-questions/T15-CI_MATRIX_OPEN_QUESTIONS.md](open-questions/T15-CI_MATRIX_OPEN_QUESTIONS.md)。
+详细顺序见[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
