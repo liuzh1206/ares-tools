@@ -4,7 +4,8 @@ ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改
 
 当前状态：**项目框架阶段**，各模块只有占位，尚未实现功能。总体设计已确认，软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
-设计文档、代码规范、项目规范和开发流程入口见 [docs/README.md](docs/README.md)。
+路线图见 [docs/ROADMAP.md](docs/ROADMAP.md)；设计文档、代码规范、项目规范和开发流程入口见
+[docs/README.md](docs/README.md)。
 
 ## 名称
 
@@ -57,6 +58,7 @@ ares-tools/
   docs/
     README.md
     AI_END_TO_END_WORKFLOW.md
+    ROADMAP.md
     architecture/ARES_TOOLS_DESIGN.md
     architecture/SOFTWARE_ARCHITECTURE.md
     guides/CODING_STANDARDS.md
