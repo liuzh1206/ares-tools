@@ -85,3 +85,7 @@ ares-tools/
 
 模块职责与边界见软件架构。任务记录命名和目录约定见
 [docs/README.md](docs/README.md)。
+
+## 许可证
+
+本项目使用 [MIT License](LICENSE)。
