@@ -119,7 +119,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
             "",
             "1",
             "r",
-            "6",
+            "7",
             "y",
         ]
     )
@@ -137,7 +137,10 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert "K-point mode (required):" in captured.out
     assert "1=gamma 2=automatic" in captured.out
     assert "Grid (NX NY NZ) [4 4 4]:" in captured.out
+    assert "Overwrite = no" in captured.out
     lines = [line.strip() for line in captured.out.splitlines()]
+    assert "5. Output path" in lines
+    assert "6. Overwrite output (no)" in lines
     assert "3. K-points (required)" in lines
     assert "3. K-points (automatic)" in lines
     assert calls == [
@@ -156,6 +159,18 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
             "ares.toml",
         )
     ]
+
+
+def test_menu_overwrite_is_a_separate_option(monkeypatch, capsys):
+    responses = iter(["1", "3", "2", "2 2 2", "", "6", "y", "7", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Overwrite = yes" in captured.out
+    assert calls[0][-1] == "--force"
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
@@ -268,7 +283,7 @@ def test_menu_derive_cell_dofree(monkeypatch, capsys):
 
 
 def test_menu_retries_invalid_three_number_input(monkeypatch, capsys):
-    responses = iter(["1", "3", "2", "2", "2 2 2", "", "6", "y"])
+    responses = iter(["1", "3", "2", "2", "2 2 2", "", "7", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -293,7 +308,7 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
             "q",
             "0,0.125,0.125;0.125,0,0.125;0.125,0.125,0",
             "",
-            "6",
+            "7",
             "y",
         ]
     )

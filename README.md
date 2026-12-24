@@ -103,6 +103,7 @@ arestools
 菜单第一项是 `Input file generation`，其后是 `Structure editing`、运行检查、Bands、DOS/PDOS、
 配置派生/检查/合并、Help 和 Version。`Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced
 和 Output，最后用 `Generate input file and exit` 统一生成并退出；不需要先运行 `kpoints generate`。
+Output path 和 Overwrite output 分开设置，摘要中的 `Overwrite = yes/no` 会显示当前覆盖状态。
 
 菜单选项可输入数字，也可输入唯一前缀；必填项设置前标注 `(required)`，设置后菜单项显示当前
 模式，例如 `3. K-points (automatic)`。摘要中的默认值会显示实际内容并标注 `(default)`，

@@ -14,11 +14,12 @@
 | MENU-A7 | 执行后退出 | 业务命令成功后退出菜单；失败/取消留在菜单；Help/Version 返回 | `test_menu_config_init_remembers_settings`、`test_menu_inspect_builds_cli_argv` | Passed |
 | MENU-A8 | 输入校验与重试 | 三数值字段拒绝缺失项；生成矩阵等非法格式拒绝并重试；提示区覆盖旧提示 | `test_menu_retries_invalid_three_number_input`、`test_menu_retries_invalid_generators` | Passed |
 | MENU-A9 | 提示布局 | 选择项分行显示；当前上下文块持续显示；输入从新行 `> ` 开始 | `test_menu_config_init_remembers_settings` 的提示输出断言 | Passed |
-| MENU-A10 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+| MENU-A10 | 覆盖输出开关 | 独立 Overwrite 菜单项；摘要显示 yes/no；开启后 argv 含 --force | `test_menu_overwrite_is_a_separate_option` | Passed |
+| MENU-A11 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`27 passed`。
-- 全量测试：`696 passed`。
+- `tests/test_cli.py`：`28 passed`。
+- 全量测试：`697 passed`。
 - `ruff check .`：`All checks passed!`。
-- `ruff format --check .`：`149 files already formatted`。
+- `ruff format --check .`：`165 files already formatted`。

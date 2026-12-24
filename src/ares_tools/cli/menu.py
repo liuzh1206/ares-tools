@@ -1254,6 +1254,7 @@ def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
         f"  K-points  = {kpoints_display}",
         f"  Advanced  = {draft.advanced_summary()}",
         f"  Output    = {draft.output}",
+        f"  Overwrite = {'yes' if draft.force else 'no'}",
     ]
 
 
@@ -1264,8 +1265,9 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
         "3. K-points"
         + (f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"),
         "4. Advanced",
-        "5. Output",
-        "6. Generate input file and exit",
+        "5. Output path",
+        f"6. Overwrite output ({'yes' if draft.force else 'no'})",
+        "7. Generate input file and exit",
         "0. Back",
         "q. Quit",
     ]
@@ -1294,8 +1296,9 @@ def _action_config_init(ctx: MenuContext) -> None:
                 _run_node(_ADVANCED_INIT_MENU, ctx)
             elif choice == "5":
                 draft.output = _ask_text("Output config", default=draft.output)
-                draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
             elif choice == "6":
+                draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+            elif choice == "7":
                 if draft.kpoints.mode is None:
                     print("K-points are not set; choose option 3 first.", file=sys.stderr)
                     continue

@@ -12,6 +12,7 @@
 - `Input file generation` 作为第一项，采用状态化工作流：设置 Task、结构、k 点、Advanced、
   Output 后统一 `Generate input file and exit`；返回上级或切换菜单时保留当前草稿。
 - 草稿只在当前菜单会话内存在，不写全局配置文件；退出后丢弃。
+- Output path 与 Overwrite output 是两个独立菜单项；摘要用 `Overwrite = yes/no` 显示。
 - 配置初始化必须显式设置 k 点；菜单支持直接 k 点模式，不要求先执行 `kpoints generate`。
 - 选择类输入显示编号，可输入数字或唯一前缀；必填项设置前标注 `(required)`，设置后菜单项
   显示当前模式；摘要中的默认值直接显示实际内容并标注 `(default)`。
@@ -57,13 +58,15 @@ arestools menu
 ```text
 Current settings:
   Task / Structure / Outdir / K-points / Advanced / Output
+  Overwrite = no
 
 1. Task
 2. Structure / outdir
 3. K-points
 4. Advanced
-5. Output
-6. Generate input file and exit
+5. Output path
+6. Overwrite output (no)
+7. Generate input file and exit
 0. Back
 ```
 

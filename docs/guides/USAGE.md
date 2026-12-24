@@ -60,7 +60,8 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 ```
 
 `Input file generation` 是状态化表单：先设置 Task、Structure/outdir、K-points、Advanced 和
-Output，返回菜单后保留这些值，最后用 `Generate input file and exit` 一次写出并退出。所有编号菜单和摘要
+Output，返回菜单后保留这些值，最后用 `Generate input file and exit` 一次写出并退出。
+Output path 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号菜单和摘要
 区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
 选择类参数可以直接输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）；必须填写的
