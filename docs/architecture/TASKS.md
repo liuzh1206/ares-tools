@@ -4,7 +4,7 @@
 - 来源：[路线图](ROADMAP.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)
-- 状态：`T01-CLI_BASELINE` 已进入 R0 设计，其余任务尚未开始；本文件是任务拆分与依赖索引，
+- 状态：`T01-CLI_BASELINE` 已进入 R1 实现，其余任务尚未开始；本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
   在 R0 阶段提交后再修改生产代码：
@@ -17,7 +17,7 @@
 
 | 任务 | 里程碑 | 依赖 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| `T01-CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 进行中（R0 设计待确认） |
+| `T01-CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 进行中（R1） |
 | `T02-VOCABULARY` | M1 | — | ARES 别名/作用域/枚举编号词表 | 未开始 |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 未开始 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
@@ -56,19 +56,23 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 不做：具体子命令的业务实现（留给 M2/M3 的任务）、交互菜单内容（阶段 2）。
 - 依赖：无。
 - 子任务：
-  - `CLI-01` 错误层级与退出码：在 `core/errors.py` 定义项目异常基类、输入/产物/I/O/可选依赖子类；
-    定义退出码 0、2–6 的映射规则。
+  - `CLI-01` 错误层级与退出码：在 `core/errors.py` 定义 `AresToolsError` 基类（兜底退出码 1）
+    及 `UsageError`/`InputError`/`ArtifactError`/`FileIOError`/`OptionalDependencyError`；
+    定义退出码 0–6 的映射规则。
   - `CLI-02` 参数框架：根 parser、`--version`、`--menu` 选项、子命令注册接口和统一分派入口；
     为后续命令预留 `--dir`/`--config`/`--prefix`/`--outdir` 公共选项约定。
   - `CLI-03` 入口行为：`arestools` 和 `python -m ares_tools` 都能进入 `main(argv) -> int`；
     `--version` 输出包版本及支持的 ARES 报告 schema；有子命令时严格不等待 stdin。
-  - `CLI-04` 无参数行为：stdin/stdout 为 TTY 时只做进入菜单的边界判断（菜单内容阶段 2 实现）；
-    非 TTY 时打印帮助并以退出码 2 退出，不阻塞。
-  - `CLI-05` 错误到退出码：统一捕获项目异常，写 stderr 可操作消息；未知内部异常不被伪装为成功。
-  - `CLI-06` 测试：`--version`、无参数非 TTY、退出码、stdout/stderr 分离、`main()` 单元测试和
-    `python -m ares_tools` 集成测试。
-- 验收：`arestools --version` 可用；非 TTY 无参数不等待且退出 2；错误退出码符合设计 4.4；
-  根命令和 `python -m ares_tools` 行为一致；CLI 可在无 `seekpath` 环境导入。
+  - `CLI-04` 无参数与菜单：TTY 时进入最小菜单（`1 help`、`2 version`、`0 exit`，菜单调用
+    同一个 `main(argv)` 并打印等价命令行）；非 TTY 时打印帮助并以退出码 2 退出，不阻塞；
+    `--menu` 在非 TTY 返回 2。
+  - `CLI-05` 错误到退出码：统一捕获项目异常，写 stderr 可操作消息（英文）；未知内部异常
+    不被伪装为成功。
+  - `CLI-06` 测试：`--version`、最小菜单、无参数非 TTY、退出码 1–6、stdout/stderr 分离、
+    `main()` 单元测试和 `python -m ares_tools` 集成测试。
+- 验收：`arestools --version` 可用；非 TTY 无参数不等待且退出 2；最小菜单提供 help/version/
+  exit；错误退出码符合设计 4.4（0–6）；根命令和 `python -m ares_tools` 行为一致；
+  CLI 可在无 `seekpath` 环境导入。
 - 主要文件：`src/ares_tools/cli/*`、`src/ares_tools/__main__.py`、`src/ares_tools/core/errors.py`。
 - 后续文档：`T01-CLI_BASELINE_STATUS.md`、`T01-CLI_BASELINE_TESTING.md`、`T01-CLI_BASELINE_OPEN_QUESTIONS.md`。
 

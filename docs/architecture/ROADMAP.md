@@ -22,7 +22,7 @@
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前进行中：`T01-CLI_BASELINE`（R0 设计待确认）。设计确认后进入 R1 实现。
+当前进行中：`T01-CLI_BASELINE`（R1 实现）。
 
 ## 里程碑
 
@@ -40,7 +40,7 @@
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T01-CLI_BASELINE` | argparse 子命令骨架、`--version`、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；退出码 2–6 可测 |
+| `T01-CLI_BASELINE` | argparse 子命令骨架、`--version`、最小菜单、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；最小菜单 help/version/exit；退出码 0–6 可测 |
 | `T02-VOCABULARY` | ARES 大写别名、作用域和枚举永久编号的冻结词表；读取归一化和写出转换 | 全大写/数字输入与规范输入等价；别名冲突、越界编号报错；生成文本使用大写别名和数字枚举 |
 | `T03-STRUCTURES` | ares.cell 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
 | `T04-INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |

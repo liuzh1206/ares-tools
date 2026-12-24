@@ -1,11 +1,11 @@
 # T01-CLI_BASELINE 设计
 
-- 状态：R0 设计草案，待确认后进入 R1 实现
+- 状态：R1 实现中（设计决策已确认）
 - 任务：`T01-CLI_BASELINE`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 4 节、[软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)、[任务拆分](TASKS.md)
 - 范围：`cli/`、`__main__.py`、`core/errors.py`、`core/schemas.py` 和对应测试
-- 非目标：具体子命令的业务实现、完整交互菜单内容、ARES 数据解析
+- 非目标：具体子命令的业务实现、完整交互菜单内容（后续任务扩展菜单项）、ARES 数据解析
 
 ## 1. 目标
 
@@ -13,7 +13,7 @@
 
 1. 建立项目异常层级和退出码映射。
 2. 建立根 parser、子命令注册接口和统一分派入口。
-3. 实现 `--version`、`--menu`、无参数/TTY 行为和公共运行选项约定。
+3. 实现 `--version`、`--menu`、最小交互菜单、无参数/TTY 行为和公共运行选项约定。
 4. 保证 `arestools` 与 `python -m ares_tools` 行为一致。
 5. 用单元测试和子进程集成测试固定 stdout/stderr/退出码契约。
 
@@ -83,7 +83,7 @@ main(argv):
 
 | 类型 | 退出码 | 用途 |
 | --- | --- | --- |
-| `AresToolsError` | `1`（未分类内部错误，待确认） | 项目异常基类；承载 message/hint |
+| `AresToolsError` | `1`（未分类内部错误） | 项目异常基类；承载 message/hint |
 | `UsageError` | `2` | CLI 用法/交互边界错误 |
 | `InputError` | `3` | 配置、结构、输入文件或参数内容错误 |
 | `ArtifactError` | `4` | 缺失产物或产物格式/schema 不支持 |
@@ -93,18 +93,18 @@ main(argv):
 ### 3.2 消息
 
 - 构造函数接受 `message` 和可选 `hint`；`hint` 表示可执行的下一步。
-- 文本形式为 `message`；有 `hint` 时附加换行和“提示：...”。
+- 文本形式为 `message`；有 `hint` 时附加换行和 `Hint: ...`。
 - CLI 在边界输出 `arestools: <文本>` 到 stderr，并返回对应退出码；stdout 不混入诊断。
 - 错误对象不依赖 CLI；业务模块只抛出项目异常或由 CLI 明确处理的异常。
 
 ### 3.3 未预期异常
 
 只有 `AresToolsError` 被 CLI 捕获并映射；其他异常继续抛出，由 Python 以非零状态结束，不
-伪装为成功。`AresToolsError` 基类的兜底退出码方案见开放问题。
+伪装为成功。`AresToolsError` 基类的兜底退出码为 `1`；正常输入不应触发基类。
 
 ## 4. 版本输出
 
-建议格式（单行）：
+确定格式（单行）：
 
 ```text
 arestools <version> (ARES report schema <schema>)
@@ -120,8 +120,16 @@ arestools <version> (ARES report schema <schema>)
 - 无参数且非 TTY：帮助输出到 stdout，诊断（含可用子命令提示）输出到 stderr，退出码 2；
   不等待 stdin。
 - `--menu` 在非 TTY：以 `UsageError` 返回 2，提示在终端中使用子命令；不等待 stdin。
-- 无参数且 TTY，或 `--menu` 且 TTY：进入 `cli.menu.run()`。本任务只建立边界，不实现完整
-  编号菜单；占位行为见开放问题。
+- 无参数且 TTY，或 `--menu` 且 TTY：进入 `cli.menu.run(execute=main)`。
+- T01 的最小菜单：
+  - 标题 `arestools menu`；
+  - `1 help`（等价 `arestools --help`）、`2 version`（等价 `arestools --version`）、
+    `0 exit`；
+  - 执行菜单项前打印等价命令行，并通过同一个 `main(argv)` 执行；
+  - 执行 help/version 后返回菜单；
+  - `0`、`q`、`quit` 或 EOF 退出 0；
+  - 非法输入写 stderr 并继续。
+  - 菜单内容为英文；后续任务在菜单表中增加业务命令。
 
 ## 6. 测试设计
 
@@ -132,8 +140,9 @@ arestools <version> (ARES report schema <schema>)
 | 无参数非 TTY | 不读取 stdin，返回 2，帮助在 stdout，诊断在 stderr |
 | `--menu` 非 TTY | 不读取 stdin，返回 2，stderr 有修复提示 |
 | TTY 菜单边界 | 用 fake TTY + monkeypatch `menu.run` 验证无参数和 `--menu` 都走同一入口 |
+| 最小菜单交互 | 输入 1/2/0；检查等价命令行、帮助、版本、退出；非法输入和 EOF 行为 |
 | argparse 用法错误 | 未知选项/未知子命令返回 2，stderr 有 usage |
-| 错误映射 | dummy handler 抛出各项目异常，返回对应 2–6 退出码，stderr 含 hint |
+| 错误映射 | dummy handler 抛出各项目异常，返回对应 1–6 退出码，stderr 含 hint |
 | 未预期异常 | dummy handler 抛出普通异常时不被吞掉或转成成功 |
 | 公共选项 | `add_run_location_options` 的默认值和显式覆盖 |
 | 模块入口 | `python -m ares_tools --version` 与 `main` 输出一致；非 TTY 无参数返回 2 |
@@ -146,10 +155,11 @@ arestools <version> (ARES report schema <schema>)
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
 | R0 | 本设计、T01 三件套、任务状态 | 用户确认待决问题后进入实现 |
-| R1 | 错误体系、parser/分派、版本、TTY 边界、测试 | 目标测试通过，任务文档同步 |
+| R1 | 错误体系、parser/分派、版本、最小菜单、TTY 边界、测试 | 目标测试通过，任务文档同步 |
 | R2 | 契约文档同步、完整检查、打包入口验证 | 全部验收行有证据，工作树干净 |
 
-## 8. 待确认问题
+## 8. 已确认决策
 
-见 [T01-CLI_BASELINE_OPEN_QUESTIONS.md](../open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)：
-版本输出格式、菜单占位行为、基类退出码和 CLI 文本语言。设计确认前不修改生产代码。
+版本格式、最小菜单、基类退出码和 CLI 语言已确认，详见
+[T01-CLI_BASELINE_OPEN_QUESTIONS.md](../open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)。
+当前没有阻塞 R1 的开放问题。

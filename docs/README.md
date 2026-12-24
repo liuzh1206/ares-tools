@@ -41,7 +41,7 @@
 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到 PyPI 与
 TestPyPI。
 
-当前任务：`T01-CLI_BASELINE` 的 R0 设计待确认。设计见
+当前任务：`T01-CLI_BASELINE` 的 R1 实现中。设计见
 [T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)，状态、测试矩阵和开放问题见
 [implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
 [testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和

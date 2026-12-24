@@ -137,10 +137,11 @@ ares-tools/
 ### 4.1 入口行为
 
 - 有子命令：严格非交互，不等待任何标准输入。
-- 无参数且 stdin/stdout 是 TTY：进入菜单。
+- 无参数且 stdin/stdout 是 TTY：进入菜单；第一版最小菜单提供帮助、版本和退出，后续任务
+  增加业务菜单项。
 - 无参数且非 TTY：打印帮助并以参数错误退出，不能卡住脚本。
 - `--menu`：显式进入菜单。
-- `--version`：打印 `arestools` 包版本及支持的 ARES 报告 schema。
+- `--version`：打印 `arestools <version> (ARES report schema <schema>)`。
 
 ### 4.2 子命令总览
 
@@ -211,6 +212,7 @@ arestools config check  ares.toml [--json]
 | 退出码 | 含义 |
 | --- | --- |
 | 0 | 成功 |
+| 1 | 未分类内部项目错误（程序缺陷；正常输入不应触发） |
 | 2 | 参数用法错误 |
 | 3 | 配置文件/输入文件错误 |
 | 4 | 缺少所需产物，或产物类型/格式不支持 |

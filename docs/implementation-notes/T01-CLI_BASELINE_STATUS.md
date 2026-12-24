@@ -5,7 +5,7 @@
 - 需求依据：[T01 设计](../architecture/T01_CLI_BASELINE.md)、
   [总体设计](../architecture/ARES_TOOLS_DESIGN.md)第 4 节、
   [任务拆分](../architecture/TASKS.md)的 `T01-CLI_BASELINE`
-- 当前阶段：R0（设计方案待确认）
+- 当前阶段：R1（实现中）
 - 第一个未完成阶段：R1（实现）
 
 ## 范围
@@ -32,8 +32,8 @@
 
 | 阶段 | 交付 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
-| R0 | 设计文档、三件套、待确认问题 | 任务分支 | 设计问题向用户列出并记录 | 进行中（待确认） |
-| R1 | 错误体系、CLI 骨架、版本/TTY 边界、单元测试 | R0 确认 | 目标测试通过，任务文档更新 | 未开始 |
+| R0 | 设计文档、三件套、待确认问题 | 任务分支 | 设计问题向用户列出并记录 | 已完成 |
+| R1 | 错误体系、CLI 骨架、版本/最小菜单/TTY 边界、单元测试 | R0 确认 | 目标测试通过，任务文档更新 | 进行中 |
 | R2 | 设计/架构同步、完整检查、入口与打包验证 | R1 | 全部验收行有证据，工作树干净 | 未开始 |
 
 ## 已确定约定
@@ -46,14 +46,18 @@
 - 运行类公共选项由 `add_run_location_options(parser)` 提供；`--config` 默认值为 `None`，
   由后续命令解析为 `<dir>/ares.toml`。
 - 未预期异常不被吞掉；只有 `AresToolsError` 被 CLI 映射为退出码。
+- `--version` 输出 `arestools <version> (ARES report schema <schema>)`。
+- 退出码 1 作为未分类 `AresToolsError` 的兜底，2–6 为具体错误子类；设计 4.4 同步补充。
+- TTY 无参数或 `--menu` 进入最小菜单（help/version/exit），菜单调用同一个 `main(argv)`。
+- CLI 帮助/错误/菜单文本使用英文；项目文档保持中文。
 
 ## 已知限制
 
 - T01 不注册实际子命令。
-- T01 不实现完整交互菜单；菜单占位返回行为待确认。
-- 版本输出格式、基类兜底退出码和 CLI 文本语言待用户确认后冻结到设计文档。
+- 菜单只有 help/version/exit，业务菜单项由后续任务增加。
+- 版本格式、基类兜底退出码和 CLI 语言已确认并写入设计/OQ 记录。
 
 ## 下一步恢复动作
 
-读取本文件、[T01 设计](../architecture/T01_CLI_BASELINE.md)和开放问题；确认待决项后进入 R1，
-先实现错误体系和 parser/分派，再补测试和 TTY/version 行为。
+读取本文件、[T01 设计](../architecture/T01_CLI_BASELINE.md)和开放问题；实现错误体系和
+parser/分派，再补测试、最小菜单和 TTY/version 行为。
