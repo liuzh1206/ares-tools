@@ -197,14 +197,15 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   `plot` extra）。
 - 子任务：
   - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
-    单位改写；matplotlib 只在绘图入口导入，未安装时返回退出码 6 并提示安装 `plot` extra。
+    单位改写；matplotlib 只在绘图入口导入，未安装时返回退出码 6 并提示
+    `python -m pip install "ares-tools[plot]"`。
   - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称标签、Fermi 线、自旋分图。
   - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
   - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴。
   - `PLT-05` 测试：存在 `matplotlib` 时运行 Agg 绘图 smoke test；缺失时验证核心导入、提取
     和 CLI 不受影响且绘图命令退出 6；显式输出路径、无显示环境不弹窗、数据/单位不被改写。
 - 验收：三套 plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发；缺少
-  `matplotlib` 时核心测试仍通过且绘图命令退出 6。
+  `matplotlib` 时核心测试仍通过，绘图命令退出 6 并给出安装命令。
 - 主要文件：`src/ares_tools/plotting/*`、`cli/main.py`、`core/fs.py`。
 - 后续文档：`T08-PLOTTING_STATUS.md`、`T08-PLOTTING_TESTING.md`、`T08-PLOTTING_OPEN_QUESTIONS.md`。
 

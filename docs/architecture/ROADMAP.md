@@ -56,7 +56,7 @@
 | `T05-EXTRACT_BANDS` | `.eigen.dat`（schema 1）和 `.bands.dat`（schema 1/2）解析、筛选与导出 | 自旋/带/能量筛选；保留 Ha/eV 双列、1-based 索引；坏行或版本不支持失败 |
 | `T06-EXTRACT_DOS` | `.dos.dat`、`.pdos.dat`（schema 1）解析与导出 | 标量/自旋列、PDOS 通道标签、单位 states/eV；不重算 DOS |
 | `T07-EXTRACT_OPTICS` | `.optics.dat`（schema 1，13 列）解析与导出 | 六分量实部/虚部、静态零频值；检查单位/张量顺序/归一化声明 |
-| `T08-PLOTTING` | 可选 `plot` extra 的 matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；缺少 matplotlib 退出 6；smoke test |
+| `T08-PLOTTING` | 可选 `plot` extra 的 matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；缺少 matplotlib 退出 6 并提示安装命令；smoke test |
 
 前置：M1 的 `T04-INSPECT` 和真实 ARES 夹具；`EXTRACT_*` 可拆成独立任务。
 

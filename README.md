@@ -28,8 +28,8 @@ python -m pip install -e ".[dev,plot]"
 python -m pip install -e ".[dev,kpath]"
 ```
 
-`matplotlib` 是 `plot` extra 的可选依赖；未安装时绘图命令不可用，输入生成、配置、提取和
-导出功能不受影响。
+`matplotlib` 是 `plot` extra 的可选依赖；未安装时绘图命令会报错并提示
+`python -m pip install "ares-tools[plot]"`，输入生成、配置、提取和导出功能不受影响。
 
 开发环境、模块边界和验证命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 

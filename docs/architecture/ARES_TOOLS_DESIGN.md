@@ -545,8 +545,8 @@ arestools kpoints generate \
 ## 8. 绘图
 
 绘图层使用 matplotlib，默认在无显示环境下使用 `Agg` 后端并保存图片。matplotlib 是
-`plot` extra 的可选依赖；未安装时绘图命令不可用，必须报可选依赖错误并返回退出码 6；
-解析、提取、配置和 k 点功能不受影响。
+`plot` extra 的可选依赖；未安装时绘图命令必须报可选依赖错误、返回退出码 6，并在错误提示中
+给出安装命令 `python -m pip install "ares-tools[plot]"`；解析、提取、配置和 k 点功能不受影响。
 
 ### 8.1 能带图
 

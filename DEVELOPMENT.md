@@ -36,7 +36,8 @@ python -m pip install -e ".[dev,kpath]"
 `seekpath` depends on `spglib`, but `spglib` is not a direct dependency and must not be imported
 by this project. `matplotlib` is also optional; installing the base package does not enable
 plotting. Optional dependencies are imported only inside the code path that needs them; a
-plotting command without `matplotlib` must exit `6` with an install hint.
+plotting command without `matplotlib` must exit `6` and include
+`python -m pip install "ares-tools[plot]"` in its hint.
 
 ### Development dependencies
 

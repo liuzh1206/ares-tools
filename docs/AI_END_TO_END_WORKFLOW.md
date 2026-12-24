@@ -144,7 +144,8 @@ worktree is clean.
    silently joined.
 6. Core tests must run without optional extras. Run the `plot` and `kpath` tests when the
    corresponding extras are installed and record when they are skipped. Never import `spglib`
-   directly; plotting without `matplotlib` must exit `6` with an install hint.
+   directly; plotting without `matplotlib` must exit `6` with the install command
+   `python -m pip install "ares-tools[plot]"` in the hint.
 7. Verify packaging with an editable install and, for packaging or release changes, a clean
    wheel install of the base package and the `plot` and `kpath` extras.
 8. Do not weaken assertions, delete needed tests or mark a required gate passed without running

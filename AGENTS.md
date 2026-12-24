@@ -97,6 +97,8 @@ and the affected subcommands for CLI changes.
 - Reproduce ARES format behavior with real fixtures, not hand-written guesses, before closing a
   parser or schema stage. Record fixture provenance in the task testing document.
 - Run core tests without `matplotlib`/`seekpath`, and run the `plot`/`kpath` tests when their
-  extras are installed. Report skipped, ignored or blocked coverage explicitly.
+  extras are installed. A plotting command without `matplotlib` must exit `6` and include
+  `python -m pip install "ares-tools[plot]"` in its hint. Report skipped, ignored or blocked
+  coverage explicitly.
 - A stage is complete only when its acceptance rows have evidence, code and documents agree,
   and the worktree contains no unrelated changes.
