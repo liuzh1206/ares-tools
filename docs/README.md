@@ -107,6 +107,9 @@
 [open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md](open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md)。
 详细顺序见[路线图](architecture/ROADMAP.md)。
 
+交互菜单扩展的未排期设计草案见
+[MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
+
 ## 语言约定
 
 - `AGENTS.md`、`DEVELOPMENT.md` 和 `AI_END_TO_END_WORKFLOW.md` 使用英文。
