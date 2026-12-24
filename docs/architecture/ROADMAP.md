@@ -63,12 +63,14 @@
 
 ### M3：配置生成与 k 点（建议 `0.4.0`）
 
-目标：生成、派生和合并不改变源科学参数的 ARES TOML，并生成合法 k 点片段。
+目标：从 `ares.cell` 生成自包含任务配置，从现有 SCF 输入派生固定势任务，合并且不改变源
+科学参数的 ARES TOML，并生成合法 k 点片段；输入生成覆盖除 Wannier/PAO 外的全部 ARES
+计算任务。
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T09-CONFIG_INIT` | 从结构和物种映射生成最小 SCF 配置 | 使用大写名称/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函 |
-| `T10-CONFIG_DERIVE` | 从 SCF 派生 `nscf`/`bands`/`dos`/`pdos`/`optics` 固定势配置 | 逐项保持源科学参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错 |
+| `T09-CONFIG_INIT` | 从 `ares.cell` 生成 `scf`/`relax`/`vc-relax`/`md` 最小配置 | 使用大写名称/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函；md 给出当前 ARES 不支持的警告 |
+| `T10-CONFIG_DERIVE` | 基于现有 SCF 输入派生 `nscf`/`bands`/`dos`/`pdos`/`optics` 固定势配置 | 逐项保持源科学参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错；与 T09 覆盖全部非 Wannier/PAO 任务 |
 | `T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
 | `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重校验；路径节点合法性；不自动归一化或连接断点 |
 | `T14-KPOINTS_AUTO` | 可选 `kpath` extra 的三维 bulk `seekpath` 路径 | 缺少 `seekpath` 退出 6；1D/2D 不自动生成；标准化/超胞/断段警告可见 |

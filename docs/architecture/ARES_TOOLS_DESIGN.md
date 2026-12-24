@@ -35,10 +35,11 @@ pip install "ares-tools[kpath]"
 ### 2.1 目标
 
 1. 读取 ARES 输入配置，识别任务、结构、赝势、prefix、outdir、k 点和已启用的输出。
-2. 生成 ARES 配置和 TOML 片段：
-   - SCF 基础配置；
+2. 从结构生成 ARES 输入配置和 TOML 片段：
+   - 从 `ares.cell` 直接生成自包含任务：SCF、relax、vc-relax、md；
    - 由 SCF 配置派生固定势任务（NSCF、bands、DOS/PDOS、optics）；
-   - `[kpoints]`、`[optics]`、`[output]` 等局部片段。
+   - `[kpoints]`、`[optics]`、`[output]` 等局部片段；
+   - 输入生成覆盖除 Wannier 和 PAO 外的全部 ARES 计算任务。
 3. 生成 k 点配置：
    - `gamma`、`automatic`、`spacing`、`explicit`、`line`；
    - line 模式支持手动路径，以及基于结构的三维高对称路径。
@@ -58,6 +59,7 @@ pip install "ares-tools[kpath]"
 - 解析 WFC/WAVECAR、实空间波函数、EBS、跃迁偶极；
 - 读取 `aresbin`、PAW 增广、全电子重构；
 - 处理 PAO；
+- 生成 Wannier 或 PAO 的输入（第一版暂不做）；
 - 自动生成任意一维/二维结构的高对称路径；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
@@ -175,7 +177,7 @@ arestools kpoints generate [--dir RUN] [--structure FILE]
                             [--npoints N] [--symprec VAL]
                             [-o FILE]
 
-arestools config init   --task scf
+arestools config init   --task scf|relax|vc-relax|md
                         --structure FILE
                         --species LABEL:PSEUDO [--species ...]
                         --pseudo-dir DIR
@@ -264,9 +266,19 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 读取接受 5.1 的大写或规范小写名称和数字枚举，内部转为规范小写名和规范枚举值；仅用于
 分析和派生，不自动“纠正”用户未明确要求修改的字段。
 
-### 5.3 新配置：`config init`
+### 5.3 自包含任务：`config init`
 
-第一版只允许从结构生成 **SCF 基础配置**，避免在缺少收敛源态时直接生成固定势任务。
+`config init` 从 `ares.cell` 直接生成不依赖先前电子态的自包含任务配置：
+
+| 任务 | `CALC` | 最小配置的含义 |
+| --- | --- | --- |
+| `scf` | `0` | 自洽基础配置 |
+| `relax` | `5` | 固定晶胞离子优化；ARES 默认使用 BFGS |
+| `vc-relax` | `6` | 联立优化晶胞和离子；ARES 默认使用 BFGS |
+| `md` | `7` | ARES 当前明确拒绝 `md`；本工具仍生成最小输入模板，并在诊断中提示当前 ARES 不能运行 |
+
+固定势任务（NSCF/bands/DOS/PDOS/optics）不在本命令中从结构直接生成，必须通过 5.4 节的
+`config derive` 从匹配的 SCF 配置派生，以保持电子态兼容。
 
 必需信息：
 
@@ -277,17 +289,20 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 规则：
 
 - 结构格式第一版使用 ARES 原生 `ares.cell` 格式；
+- `--task` 选择上述自包含任务；按任务写入对应的 `CALC` 编号；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
 - 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
   ARES 默认值决定；块名/键名一律使用大写名称，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
   空 `[OUT]` 采用 ARES 的任务输出默认值；
+- `relax`/`vc-relax` 的任务优化器、力/应力开关和收敛阈值由 ARES 的任务默认值处理；
+  本工具不凭空写入科学参数；`md` 必须给出当前 ARES 不支持的可见警告；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
 ### 5.4 派生固定势配置：`config derive`
 
 这是第一版的核心功能。
 
-ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源态匹配的结构、赝势、XC、电子数、截断和 FFT 网格。因此不应从零生成这些配置，而应：
+ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源态匹配的结构、赝势、XC、电子数、截断和 FFT 网格。因此不应从零生成这些配置，也不由 `config init` 直接生成；继续基于现有 SCF 输入生成：
 
 1. 读取 `--from` 指定的 SCF 配置；
 2. 复制所有科学参数；
@@ -341,6 +356,28 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 - 生成器内部一致性。
 
 不做完整的 ARES 科学校验。完整的源态匹配、赝势、截断、网格、特征值等校验由 ARES 自己完成，例如由用户显式执行 ARES 的准备/检查流程。工具不得为了“检查配置”而暗中依赖求解器或复制 ARES 校验逻辑。
+
+### 5.7 输入生成覆盖矩阵
+
+ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都有输入文件生成入口：
+
+| 任务 | 生成入口 | 输入来源 | 约束 |
+| --- | --- | --- | --- |
+| `scf` | `config init --task scf` | `ares.cell` + 物种映射 | 最小自洽配置 |
+| `relax` | `config init --task relax` | `ares.cell` + 物种映射 | ARES 默认离子优化器；不猜收敛阈值 |
+| `vc-relax` | `config init --task vc-relax` | `ares.cell` + 物种映射 | ARES 默认离子/晶胞优化器；不猜应力参数 |
+| `md` | `config init --task md` | `ares.cell` + 物种映射 | ARES 当前不支持；生成时给出可见警告 |
+| `nscf` | `config derive --from SCF --task nscf` | 匹配 SCF 配置 + k 点片段 | 必须先有 SCF 源态；不能从结构直接生成 |
+| `bands` | `config derive --from SCF --task bands` | 匹配 SCF 配置 + line/显式 k 点 | 必须先有 SCF 源态；不能从结构直接生成 |
+| `dos` | `config derive --from SCF --task dos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
+| `pdos` | `config derive --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
+| `optics` | `config derive --from SCF --task optics` | 匹配 SCF 配置 + `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
+| Wannier | 暂不生成 | — | 第一版明确不支持 |
+| PAO | 暂不生成 | — | 第一版明确不支持 |
+
+固定势任务继续基于现有 SCF 输入生成，不改变既有设计；自包含任务从 `ares.cell` 直接生成。
+因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `config derive`
+基于现有 SCF 输入生成匹配的固定势任务。固定势任务不能绕过匹配的 SCF 电子态。
 
 ## 6. 结构与 k 点
 
@@ -654,7 +691,8 @@ arestools = "ares_tools.cli:main"
   - `vocabulary` 的名称作用域、大小写映射、枚举编号和布尔/XC 规则与 ARES 输入规范一致；
   - 生成文件一律使用 ARES 大写名称和数字枚举；解析接受大写和规范小写名称，但拒绝枚举
     文字写法、同表大小写冲突和其他不支持写法；
-  - `config init` 生成可被 ARES 解析的 SCF 配置；
+  - `config init` 生成 scf/relax/vc-relax/md 最小配置，任务编号映射和 md 警告正确；
+  - `config init` 与 `config derive` 合起来覆盖除 Wannier/PAO 外的全部任务；
   - `config derive` 保持源科学参数不变；
   - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`
     大写同名节的处理；
@@ -681,14 +719,14 @@ arestools = "ares_tools.cli:main"
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
 5. 可选 `[plot]`：matplotlib 基础绘图；
-6. `config init`（SCF）与 `config derive`（固定势任务）；
+6. `config init`（SCF/relax/vc-relax/md）与 `config derive`（固定势任务）；
 7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
 8. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；
 9. 配置安全写入与测试。
 
 ### 阶段 2：完善
 
-- 更多任务模板和配置校验；
+- 任务特定参数选项（k 点、优化器、MD 参数等）和配置校验；
 - 更完整的数据筛选和绘图参数；
 - 更详细的 `inspect`/schema 兼容；
 - 文档和发布流程；

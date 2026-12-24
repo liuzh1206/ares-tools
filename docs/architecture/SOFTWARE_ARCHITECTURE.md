@@ -30,6 +30,7 @@
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
 | A-10 | `matplotlib` 是可选依赖，只通过 `plot` extra 安装；绘图入口按需导入，缺失时映射退出码 6，并提示安装命令 `python -m pip install "ares-tools[plot]"`。基础安装、解析、导出、配置和 k 点功能不依赖它。 |
+| A-11 | 输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 从 `ares.cell` 直接初始化；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生，不改为从结构直接生成。`md` 当前被 ARES 拒绝，生成时给出可见警告。 |
 
 ## 3. 分层与模块依赖
 
@@ -85,7 +86,7 @@
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
 | `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；数字枚举转内部值；输出大写名称和数字 |
-| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_scf`、`derive_fixed_potential`、`apply_fragment`、`check` |
+| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_fixed_potential`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/structures.py` | 读取 ares.cell 结构 | `read_structure(path) -> Structure`；只读、不修改结构，保留运动标志 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
@@ -197,23 +198,29 @@ KSHIFT = [0, 0, 0]
 
 ## 6. 配置子系统
 
-### 6.1 `config init`
+### 6.1 `config init`（自包含任务）
 
-输入只有结构、物种到赝势的映射、赝势目录以及显式的 `--input-dft`/`--xc-backend`/`--nspin`。
-不自动猜赝势、泛函或物理参数。输出是完整的最小 SCF 配置，使用大写名称和数字枚举：
+输入为结构、物种到赝势的映射、赝势目录、显式 `--task scf|relax|vc-relax|md`，以及可选的
+`--input-dft`/`--xc-backend`/`--nspin`。不自动猜赝势、泛函或物理参数。输出是完整的最小
+配置，使用大写名称和数字枚举：
 
-- `[CTRL]`：`CALC = 0`、`STRUCT`、`PPDIR`；`OUTDIR`/`PREFIX` 省略时由 ARES 默认。
+- `[CTRL]`：按任务写入 `CALC`（scf=0、relax=5、vc-relax=6、md=7）、`STRUCT`、`PPDIR`；
+  `OUTDIR`/`PREFIX` 省略时由 ARES 默认。
 - `[[SPEC]]`：每个 `--species LABEL:PSEUDO` 一项，`LABEL`/`PSEUDO`。
 - `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN` 等，其余由 ARES 默认。
 - `[KPTS]`：默认 `KMODE = 0`（Gamma；ARES 的最小 k 点语义）。
 - `[OUT]`：为空节，由 ARES 的任务输出策略决定默认产物；只有显式未来选项才增加开关。
+- `relax`/`vc-relax` 不凭空写入优化器或收敛阈值，使用 ARES 的任务默认值。
+- `md` 当前被 ARES 拒绝；生成最小模板时必须给出可见警告，不能宣称可直接运行。
+- 固定势任务（nscf/bands/dos/pdos/optics）不在本命令生成；见 6.2 节。
 
 写入前验证结构可读、物种标签与结构一致（工具层可检查的部分）、输出路径不覆盖源文件；先写
 临时文件再原子替换，默认拒绝覆盖已有文件（除非明确的 `--force` 语义在实现阶段冻结）。
 
 ### 6.2 `config derive`
 
-只允许从 `CALC = 0`（SCF）源配置派生固定势任务。读取源配置时接受 5.1 的大写或规范小写
+继续只允许从 `CALC = 0`（SCF）源配置派生固定势任务；这是基于现有 SCF 输入的既定设计，
+不改为从结构直接生成。读取源配置时接受 5.1 的大写或规范小写
 名称和数字枚举，内部保存规范名；写出时统一转换为大写名称/数字枚举。
 
 | 目标任务 | `CALC` | `POTSRC` | k 点 | 其他 |
@@ -391,4 +398,5 @@ KSHIFT = [0, 0, 0]
 ## 13. 第一版非目标
 
 运行 ARES、提交作业、WFC/WAVECAR/aresbin/PAO/PAW 增广、EBS、跃迁偶极、CIF/其它结构格式、
-一维/二维自动路径、磁空间群路径、完整科学输入校验、`config apply` 嵌套表编辑。
+一维/二维自动路径、磁空间群路径、Wannier/PAO 输入生成、完整科学输入校验、`config apply`
+嵌套表编辑。
