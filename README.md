@@ -1,6 +1,7 @@
 # ares-tools
 
-ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和 matplotlib 绘图。
+ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和可选的
+matplotlib 绘图。
 
 当前状态：**M1 实现阶段**，CLI 基线（`--version`、最小菜单、退出码和非 TTY 行为）已实现；
 ARES 配置、解析和生成功能尚未实现。总体设计已确认，软件架构见
@@ -21,9 +22,14 @@ ARES 配置、解析和生成功能尚未实现。总体设计已确认，软件
 
 ```bash
 python -m pip install -e ".[dev]"
+# 需要绘图时
+python -m pip install -e ".[dev,plot]"
 # 需要自动 3D 高对称 line 路径时
 python -m pip install -e ".[dev,kpath]"
 ```
+
+`matplotlib` 是 `plot` extra 的可选依赖；未安装时绘图命令不可用，输入生成、配置、提取和
+导出功能不受影响。
 
 开发环境、模块边界和验证命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 

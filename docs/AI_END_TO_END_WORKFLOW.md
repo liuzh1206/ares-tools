@@ -142,10 +142,11 @@ worktree is clean.
    must exit `6` with an install hint. One- and two-dimensional structures must not get an
    automatic 3D path. Supercell or discontinuous-path warnings must be visible and must not be
    silently joined.
-6. Core tests must run without optional extras. Run the `kpath` tests when the extra is
-   installed and record when they are skipped. Never import `spglib` directly.
+6. Core tests must run without optional extras. Run the `plot` and `kpath` tests when the
+   corresponding extras are installed and record when they are skipped. Never import `spglib`
+   directly; plotting without `matplotlib` must exit `6` with an install hint.
 7. Verify packaging with an editable install and, for packaging or release changes, a clean
-   wheel install of the base package and the `kpath` extra.
+   wheel install of the base package and the `plot` and `kpath` extras.
 8. Do not weaken assertions, delete needed tests or mark a required gate passed without running
    it. Distinguish passed, failed, skipped, pending and blocked coverage. Tests must not require
    network access, an ARES executable or a DFT run.

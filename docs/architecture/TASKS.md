@@ -24,7 +24,7 @@
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
-| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 能带/DOS/光学绘图 | 未开始 |
+| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 生成最小 SCF 配置 | 未开始 |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT` | 派生固定势任务配置 | 未开始 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
@@ -193,15 +193,18 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 ### `T08-PLOTTING`
 
 - 范围：`plotting/*`、`bands plot`/`dos plot`/`optics plot`；只消费 M2 数据模型。
-- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS`。
+- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS`、`matplotlib`（可选
+  `plot` extra）。
 - 子任务：
   - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
-    单位改写。
+    单位改写；matplotlib 只在绘图入口导入，未安装时返回退出码 6 并提示安装 `plot` extra。
   - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称标签、Fermi 线、自旋分图。
   - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
   - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴。
-  - `PLT-05` 测试：Agg 绘图 smoke test、显式输出路径、无显示环境不弹窗、数据/单位不被改写。
-- 验收：三套 plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发。
+  - `PLT-05` 测试：存在 `matplotlib` 时运行 Agg 绘图 smoke test；缺失时验证核心导入、提取
+    和 CLI 不受影响且绘图命令退出 6；显式输出路径、无显示环境不弹窗、数据/单位不被改写。
+- 验收：三套 plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发；缺少
+  `matplotlib` 时核心测试仍通过且绘图命令退出 6。
 - 主要文件：`src/ares_tools/plotting/*`、`cli/main.py`、`core/fs.py`。
 - 后续文档：`T08-PLOTTING_STATUS.md`、`T08-PLOTTING_TESTING.md`、`T08-PLOTTING_OPEN_QUESTIONS.md`。
 
@@ -318,23 +321,24 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 子任务：
   - `CI-01` 决定 OQ-07：确认最低 Python 版本和支持矩阵，更新 `pyproject.toml`、`DEVELOPMENT.md`。
   - `CI-02` GitHub Actions：在 `.github/workflows/` 添加测试和 lint 工作流（多 Python 版本）。
-  - `CI-03` 覆盖：`pytest`、`ruff check`、`ruff format --check`、基础安装和 `kpath` extra 安装。
+  - `CI-03` 覆盖：`pytest`、`ruff check`、`ruff format --check`、基础安装、`plot` extra 和
+    `kpath` extra 安装。
   - `CI-04` 记录：CI 配置、命令和失败排查；OQ-07 关闭。
-- 验收：目标矩阵全部通过；基础安装无 `seekpath` 时核心测试仍通过。
+- 验收：目标矩阵全部通过；基础安装无 `matplotlib`/`seekpath` 时核心测试仍通过。
 
 ### `T16-SCHEMA_HARDENING`
 
 - 子任务：
   - `SCH-01` 夹具补齐：为报告、eigen/bands、DOS/PDOS、optics 收集小型真实 ARES 输出并记录来源。
   - `SCH-02` 负例：缺字段、坏行、错误列数、不支持 schema、legacy/未知字段的处理。
-  - `SCH-03` 打包/安装：基础包与 `kpath` extra 的 wheel/sdist 安装测试，CLI 入口点检查。
+  - `SCH-03` 打包/安装：基础包与 `plot`/`kpath` extra 的 wheel/sdist 安装测试，CLI 入口点检查。
   - `SCH-04` 文稿同步：测试矩阵、来源、覆盖缺口和设计/架构一致性复核。
 - 验收：所有解析器契约有正/负例证据；不存在未记录的成功路径。
 
 ### `T17-DOCS_GUIDES`
 
 - 子任务：
-  - `DOC-01` 更新用户 README/使用指南：安装、命令示例、输入/输出示例和限制。
+  - `DOC-01` 更新用户 README/使用指南：安装、`plot`/`kpath` extras、命令示例、输入/输出示例和限制。
   - `DOC-02` 发布说明与兼容范围：版本号、ARES 格式兼容、变更/弃用规则。
   - `DOC-03` 文档索引：`docs/README.md`、本文件、路线图与链接检查。
 - 验收：PyPI README 可读；用户能按指南完成常见输入生成、检查和提取。

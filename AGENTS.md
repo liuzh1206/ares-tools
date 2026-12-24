@@ -42,9 +42,10 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
 
 - This is a pure Python package with a `src/` layout. `pyproject.toml` owns metadata,
   dependencies, the console script and test/lint configuration.
-- Runtime dependencies are `numpy`, `matplotlib` and `toml`. `seekpath` is the optional `kpath`
-  extra. Never import `spglib` directly or make `seekpath` a base dependency. Do not add
-  pandas, pymatgen, ASE, Rust or PyO3; a new dependency needs a design decision first.
+- Base runtime dependencies are `numpy` and `toml`. `matplotlib` is the optional `plot` extra;
+  `seekpath` is the optional `kpath` extra. Never import `spglib` directly or make `matplotlib`/
+  `seekpath` base dependencies. Do not add pandas, pymatgen, ASE, Rust or PyO3; a new dependency
+  needs a design decision first.
 - `ares/vocabulary.py` is the single source for ARES names, scopes and enum codes. Read and
   write ARES TOML only through it; never hardcode a name or numeric code in another module.
 - Keep the module boundaries in [DEVELOPMENT.md](DEVELOPMENT.md#architecture-rules). The CLI
@@ -67,8 +68,9 @@ ruff check .
 ruff format --check .
 ```
 
-Install the optional path dependency with `python -m pip install -e ".[dev,kpath]"`. Run
-`arestools --version` and the affected subcommands for CLI changes.
+Install the optional plot dependency with `python -m pip install -e ".[dev,plot]"` and the
+optional path dependency with `python -m pip install -e ".[dev,kpath]"`. Run `arestools --version`
+and the affected subcommands for CLI changes.
 
 ## Documentation rules
 
@@ -94,7 +96,7 @@ Install the optional path dependency with `python -m pip install -e ".[dev,kpath
   release or compatibility changes.
 - Reproduce ARES format behavior with real fixtures, not hand-written guesses, before closing a
   parser or schema stage. Record fixture provenance in the task testing document.
-- Run core tests without `seekpath` and the `kpath` tests when the extra is installed. Report
-  skipped, ignored or blocked coverage explicitly.
+- Run core tests without `matplotlib`/`seekpath`, and run the `plot`/`kpath` tests when their
+  extras are installed. Report skipped, ignored or blocked coverage explicitly.
 - A stage is complete only when its acceptance rows have evidence, code and documents agree,
   and the worktree contains no unrelated changes.

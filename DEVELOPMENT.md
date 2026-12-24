@@ -14,6 +14,8 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -U pip
 python -m pip install -e ".[dev]"
+# Optional: plotting
+python -m pip install -e ".[dev,plot]"
 # Optional: automatic 3D high-symmetry paths
 python -m pip install -e ".[dev,kpath]"
 ```
@@ -27,12 +29,14 @@ python -m pip install -e ".[dev,kpath]"
 | Package | Role |
 | --- | --- |
 | `numpy` | Numeric arrays for parsed scientific data |
-| `matplotlib` | Plotting layer |
 | `toml` | Parsing and validating TOML input and fragments |
+| `matplotlib` (`plot` extra) | Plotting layer |
 | `seekpath` (`kpath` extra) | Automatic 3D bulk high-symmetry path generation |
 
 `seekpath` depends on `spglib`, but `spglib` is not a direct dependency and must not be imported
-by this project. Optional dependencies are imported only inside the code path that needs them.
+by this project. `matplotlib` is also optional; installing the base package does not enable
+plotting. Optional dependencies are imported only inside the code path that needs them; a
+plotting command without `matplotlib` must exit `6` with an install hint.
 
 ### Development dependencies
 
@@ -118,7 +122,8 @@ Keep these boundaries:
   non-TTY operation, clean stdout with `--output -`, stable `--json`, and documented exit codes.
 - Tests run offline and non-interactively. Never require an ARES executable or solver run.
 - Headless plotting uses `Agg`. When the home configuration directory is read-only, set
-  `MPLCONFIGDIR` to a writable temporary directory.
+  `MPLCONFIGDIR` to a writable temporary directory. These rules apply only when the `plot`
+  extra is installed.
 
 ## Verification
 
@@ -132,7 +137,7 @@ ruff format --check .
 
 For CLI changes also run `arestools --version` and the affected subcommands. For packaging or
 release changes, build and install the distribution in a clean environment and verify the base
-install and the `kpath` extra separately.
+install, the `plot` extra and the `kpath` extra separately.
 
 Use the pre-commit sequence in
 [the workflow](docs/AI_END_TO_END_WORKFLOW.md#pre-commit-sequence). Do not weaken assertions,

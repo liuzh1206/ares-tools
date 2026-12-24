@@ -13,7 +13,8 @@
 3. 解析、导出和绘图彼此分离：解析器产出带版本和单位的类型化数据，导出只改变表示形式，
    绘图只消费已解析数据。
 4. 所有运行入口在非交互环境严格退出，错误可定位到文件、字段或产物，并给出可执行的修复提示。
-5. 保持纯 Python、`src/` 布局和最小依赖；`seekpath` 只作为 `kpath` extra 的惰性依赖。
+5. 保持纯 Python、`src/` 布局和最小依赖；`matplotlib` 只作为 `plot` extra、`seekpath` 只作为
+   `kpath` extra 的惰性依赖。
 
 ## 2. 关键决策
 
@@ -28,6 +29,7 @@
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
+| A-10 | `matplotlib` 是可选依赖，只通过 `plot` extra 安装；绘图入口按需导入，缺失时映射退出码 6。基础安装、解析、导出、配置和 k 点功能不依赖它。 |
 
 ## 3. 分层与模块依赖
 
@@ -90,7 +92,7 @@
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
 | `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
-| `plotting/` | 用 matplotlib 输出图片 | `plot_bands`、`plot_dos`、`plot_optics` |
+| `plotting/` | 安装 `plot` extra 时用 matplotlib 输出图片；缺失时退出码 6 | `plot_bands`、`plot_dos`、`plot_optics` |
 
 ### 数据模型
 
@@ -315,7 +317,8 @@ KSHIFT = [0, 0, 0]
 
 ### 8.3 绘图
 
-- 统一使用 `matplotlib`，无显示环境默认 `Agg`；`--show` 仅在显式请求且环境支持时调用。
+- `matplotlib` 通过 `plot` extra 安装，只在绘图入口导入；无显示环境默认 `Agg`；`--show` 仅在
+  显式请求且环境支持时调用；未安装时返回退出码 6 和安装提示。
 - 能带使用数据中的 `path_coordinate` 和 `# node` 标签，不重新计算高对称路径；DOS/PDOS 使用
   文件中的通道标签；光学按 eV 横轴。
 - 绘图不写回数据、不改变单位、不进行平滑或物理修正。
@@ -354,8 +357,8 @@ KSHIFT = [0, 0, 0]
   中文，以避免非 UTF-8 输出环境的编码兼容问题。
 - 错误消息包含对象（文件、字段、任务）、期望与得到的内容、下一步命令/修改建议；不输出
   只有 `failed` 的提示。
-- 可选依赖只在需要分支导入；`seekpath` 缺失映射到 `6`；`spglib` 不被直接导入。核心测试
-  在没有 `kpath` extra 的安装中运行。
+- 可选依赖只在需要分支导入；`matplotlib`、`seekpath` 缺失映射到 `6`；`spglib` 不被直接
+  导入。核心测试在没有 `plot`/`kpath` extra 的安装中运行。
 - 不可预期的内部异常可以由 Python 默认处理，但不能被伪装成成功退出码；测试覆盖已知边界。
 
 ## 11. 维护、兼容与演进

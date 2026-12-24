@@ -42,11 +42,12 @@
 
 ## 3. 依赖、可选组件和 Python 版本
 
-- 运行时依赖保持为 `numpy`、`matplotlib`、`toml`；自动 k 路径的 `seekpath` 只通过
-  `kpath` extra 安装。`spglib` 是 `seekpath` 的内部依赖，不直接导入。
+- 基础运行时依赖保持为 `numpy`、`toml`；绘图的 `matplotlib` 只通过 `plot` extra 安装，自动
+  k 路径的 `seekpath` 只通过 `kpath` extra 安装。`spglib` 是 `seekpath` 的内部依赖，不直接导入。
 - 不引入 pandas、pymatgen、ASE、Rust/PyO3 或同类重依赖；新增依赖必须在设计/架构中说明
   必要性、体积、许可证和降级行为。
-- 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。
+- 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。缺少 `matplotlib` 时核心
+  测试仍应通过，绘图命令返回退出码 6。
 - `requires-python` 是 Python 版本契约（当前 `>=3.9`）；提高最低版本需要设计/开放问题决定、
   测试矩阵证据和一次明确的兼容性说明。不要在代码中隐式使用高于声明版本的语法或 API。
 - 不运行 ARES、DFT 或作业系统；不把外部求解器变成测试或运行时的硬依赖。
@@ -114,8 +115,8 @@
 - 测试必须离线、非交互，不依赖真实 ARES 可执行文件；真正需要求解器的验证单独记录，不伪装
   成单元测试。
 - 正常检查为 `python -m pytest`、`ruff check .`、`ruff format --check .`；CLI 变更还要
-  运行 `arestools --version` 和受影响子命令；打包变更还要在干净环境中安装基础包和 `kpath`
-  extra 验证。
+  运行 `arestools --version` 和受影响子命令；打包变更还要在干净环境中安装基础包以及
+  `plot`/`kpath` extra 验证。
 - 未运行、跳过或阻塞的验收项必须在任务测试记录中写明原因；不能把未验证范围写成通过。
 - 断言只能因为经过确认的契约改变而改变；不得为让当前实现通过而放宽真实科学容差或删除
   必要测试。
@@ -137,8 +138,9 @@
 
 1. 确认任务/开放问题中没有阻塞项，设计/架构/指南与代码一致，工作树干净。
 2. 更新 `src/ares_tools/__init__.py` 的版本号（PEP 440），更新面向用户的文档和变更说明。
-3. 运行完整检查并在干净环境构建 wheel/sdist；验证 `pip install ares-tools` 和
-   `pip install "ares-tools[kpath]"` 的导入、入口点和版本输出。
+3. 运行完整检查并在干净环境构建 wheel/sdist；验证 `pip install ares-tools`、
+   `pip install "ares-tools[plot]"` 和 `pip install "ares-tools[kpath]"` 的导入、入口点和
+   版本输出。
 4. 核对 `pyproject.toml` 元数据、构建出的 `METADATA`、版本输出与 `__version__` 一致。
 5. 只有用户确认后才打 tag、发布或 push；记录发布证据和支持的 ARES 输入/输出格式范围。
 

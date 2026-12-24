@@ -3,7 +3,7 @@
 - 状态：已确认（2026-12-24）
 - 日期：2026-12-24
 - 定位：ARES 的 Python 输入输出与配置工具
-- 范围：输入生成、配置生成/修改、结果解析、数据导出、matplotlib 绘图
+- 范围：输入生成、配置生成/修改、结果解析、数据导出、可选 matplotlib 绘图
 - 不在范围：DFT 计算、作业提交、PAO、WFC/WAVECAR 分析、PAW 增广、EBS、跃迁偶极
 
 ## 1. 命名与安装
@@ -21,6 +21,8 @@
 
 ```bash
 pip install ares-tools
+# 需要绘图时
+pip install "ares-tools[plot]"
 # 需要自动 3D 高对称 line 路径时
 pip install "ares-tools[kpath]"
 ```
@@ -44,7 +46,7 @@ pip install "ares-tools[kpath]"
    - 任务状态、产物清单、k 点数、带数、自旋；
    - 本征值/能带、DOS/PDOS、光学介电张量。
 5. 将结果导出为 CSV/TSV/JSON。
-6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱。
+6. 在安装 `plot` extra 时用 matplotlib 绘制能带、DOS/PDOS、光学谱。
 7. 所有功能都提供稳定的非交互命令行接口，供 shell 或 Python 脚本调用。
 8. 在交互终端提供可选的 VASPKIT 风格编号菜单，但菜单只是命令行的前端。
 
@@ -219,7 +221,7 @@ arestools config check  ares.toml [--json]
 | 3 | 配置文件/输入文件错误 |
 | 4 | 缺少所需产物，或产物类型/格式不支持 |
 | 5 | 写入冲突、权限或 I/O 错误 |
-| 6 | 可选依赖未安装（例如未安装 `seekpath` 却请求自动 line 路径） |
+| 6 | 可选依赖未安装（例如未安装 `matplotlib` 却请求绘图，或未安装 `seekpath` 却请求自动 line 路径） |
 
 stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
@@ -542,7 +544,9 @@ arestools kpoints generate \
 
 ## 8. 绘图
 
-使用 matplotlib，默认在无显示环境下使用 `Agg` 后端并保存图片。
+绘图层使用 matplotlib，默认在无显示环境下使用 `Agg` 后端并保存图片。matplotlib 是
+`plot` extra 的可选依赖；未安装时绘图命令不可用，必须报可选依赖错误并返回退出码 6；
+解析、提取、配置和 k 点功能不受影响。
 
 ### 8.1 能带图
 
@@ -574,6 +578,7 @@ arestools kpoints generate \
 - 图片路径必须显式或使用明确默认名；
 - 不把绘图数据静默改写为不同单位；
 - matplotlib 只是展示层，不能反过来影响提取数据。
+- matplotlib 只在绘图入口按需导入；核心包导入、CLI 帮助、解析和导出不能因为缺少它而失败。
 
 ## 9. 依赖与打包
 
@@ -581,7 +586,6 @@ arestools kpoints generate \
 
 ```text
 numpy
-matplotlib
 toml
 ```
 
@@ -594,13 +598,15 @@ json, csv, argparse, pathlib, sys, re, math
 ### 9.2 可选依赖
 
 ```text
+matplotlib  # extra: plot，能带/DOS/光学绘图
 seekpath   # extra: kpath，自动 3D line 路径
 ```
 
 说明：
 
 - `seekpath` 依赖 `spglib`，但 `spglib` 不列为 `arestools` 的直接依赖，也不直接 import；
-- 未安装可选依赖时，手动 `--path` 和其余输入输出功能仍可用；
+- `matplotlib` 只通过 `plot` extra 安装，未安装时绘图命令退出 6，其余输入输出功能仍可用；
+- 未安装 `seekpath` 时，手动 `--path` 和其余输入输出功能仍可用；
 - 不引入 pandas、pymatgen、ASE、Rust/PyO3；
 - 如未来要支持 CIF/更多结构格式，再单独评估并增加可选 extra。
 
@@ -660,8 +666,9 @@ arestools = "ares_tools.cli:main"
   - 超胞/对称性警告；
   - 缺少 `seekpath` 时的退出码；
   - 1D/2D 不自动生成路径；
-- 绘图 smoke test；
-- 打包安装测试：`pip install ares-tools` 与 `[kpath]` extra。
+- 安装 `plot` extra 时运行绘图 smoke test；未安装时确认绘图命令返回退出码 6 且核心测试
+  通过；
+- 打包安装测试：`pip install ares-tools`、`[plot]` extra 与 `[kpath]` extra。
 
 不要求测试阶段运行真实 DFT；使用现有 ARES 输出作为 fixture，必要时由维护者提供小型样例。
 
@@ -673,7 +680,7 @@ arestools = "ares_tools.cli:main"
 2. ARES 词表（大写名称、作用域和枚举永久编号）及读写转换；
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
-5. matplotlib 基础绘图；
+5. 可选 `[plot]`：matplotlib 基础绘图；
 6. `config init`（SCF）与 `config derive`（固定势任务）；
 7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
 8. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；

@@ -157,10 +157,11 @@
 
 ## 8. 依赖与导入
 
-- 只用 `pyproject.toml` 声明的运行时依赖：`numpy`、`matplotlib`、`toml`；可选 extra 是
-  `kpath`（`seekpath`）；开发依赖是 `pytest`、`ruff`。新增依赖前先更新设计和架构。
-- 不直接导入 `spglib`，不把 `seekpath` 设为顶层依赖；`seekpath` 在自动路径分支内局部
-  导入。缺失可选依赖时抛出项目错误并提示安装命令。
+- 只用 `pyproject.toml` 声明的运行时依赖：`numpy`、`toml`；可选 extra 是 `plot`
+  （`matplotlib`）和 `kpath`（`seekpath`）；开发依赖是 `pytest`、`ruff`。新增依赖前先更新
+  设计和架构。
+- 不直接导入 `spglib`，不把 `matplotlib`/`seekpath` 设为顶层依赖；`matplotlib` 只在绘图入口
+  局部导入，`seekpath` 在自动路径分支内局部导入。缺失可选依赖时抛出项目错误并提示安装命令。
 - 优先标准库；不为小功能引入 pandas、pymatgen、ASE、Rust/PyO3 或同类框架。
 - 避免模块导入时做文件 I/O、网络请求或注册全局状态；导入应可在无显示环境下完成。
 
@@ -178,7 +179,8 @@
   必要的校验和；不提交受限 VASP 数据、波函数或超大二进制。
 - CLI 测试覆盖：非 TTY 不等待输入、`--output -` 的 stdout 纯净、诊断在 stderr、退出码、
   `--json`/`--format` 结构；配置测试覆盖备份、原子替换、拒绝覆盖和 `--replace`；k 点测试
-  覆盖手动/自动路径、缺 `seekpath` 的退出码和警告可见性。
+  覆盖手动/自动路径、缺 `seekpath` 的退出码和警告可见性；绘图测试在安装 `matplotlib` 时运行
+  smoke test，缺少时验证核心功能不受影响且绘图命令退出码 6。
 - 测试先行是推荐做法，但不能为了测试增加公开 API、放宽断言或改变生产设计。删除/跳过测试
   或放宽阈值必须在任务记录中说明理由。
 
