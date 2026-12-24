@@ -266,8 +266,9 @@ def _ask_text(
     allow_empty: bool = False,
 ) -> str:
     suffix = f" [{default}]" if default is not None else ""
+    required = " (required)" if default is None and not allow_empty else ""
     while True:
-        value = _read(f"{prompt}{suffix}: ")
+        value = _read(f"{prompt}{required}{suffix}: ")
         if value:
             return value
         if default is not None:
@@ -289,17 +290,32 @@ def _ask_choice(
     allow_empty: bool = False,
 ) -> str:
     suffix = f" [{default}]" if default is not None else ""
-    options = "/".join(choices)
+    options = " ".join(f"{index}={choice}" for index, choice in enumerate(choices, 1))
+    required = " (required)" if default is None and not allow_empty else ""
     while True:
-        value = _read(f"{prompt} ({options}){suffix}: ")
+        value = _read(f"{prompt}{required} ({options}){suffix}: ")
         if not value:
             if default is not None:
                 return default
             if allow_empty:
                 return ""
-        if value in choices:
-            return value
-        print(f"Invalid choice. Available: {', '.join(choices)}", file=sys.stderr)
+            print(f"Choose a number or one of: {', '.join(choices)}", file=sys.stderr)
+            continue
+        if value.isdigit():
+            index = int(value)
+            if 1 <= index <= len(choices):
+                return choices[index - 1]
+        lowered = value.lower()
+        exact = [choice for choice in choices if choice.lower() == lowered]
+        if len(exact) == 1:
+            return exact[0]
+        prefix = [choice for choice in choices if choice.lower().startswith(lowered)]
+        if len(prefix) == 1:
+            return prefix[0]
+        if len(prefix) > 1:
+            print(f"Ambiguous choice {value!r}: {', '.join(prefix)}", file=sys.stderr)
+        else:
+            print(f"Invalid choice. Use a number or one of: {', '.join(choices)}", file=sys.stderr)
 
 
 def _ask_yes_no(prompt: str, default: bool = False) -> bool:
@@ -645,7 +661,7 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
         "",
         "1. Task",
         "2. Structure / outdir",
-        "3. K-points",
+        "3. K-points (required)",
         "4. Advanced",
         "5. Output",
         "6. Write configuration",

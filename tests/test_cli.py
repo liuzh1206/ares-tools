@@ -113,11 +113,11 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
         [
             "1",
             "3",
-            "automatic",
+            "2",
             "2 2 2",
             "",
             "1",
-            "relax",
+            "r",
             "6",
             "y",
             "0",
@@ -132,6 +132,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "Input file generation" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
+    assert "(required)" in captured.out
     assert calls == [
         (
             "config",

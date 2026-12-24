@@ -62,6 +62,9 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 Output，返回菜单后保留这些值，最后用 `Write configuration` 一次写出。所有编号菜单和摘要
 区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
+选择类参数可以直接输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）；必须填写的
+参数会标注 `(required)`。
+
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 
 ### 生成配置

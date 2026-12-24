@@ -11,6 +11,7 @@
 | MENU-Q2 | 设置保存 | 菜单会话内保留草稿，退出不持久化 |
 | MENU-Q3 | k 点输入 | 菜单直接收集模式与参数，不要求先生成片段 |
 | MENU-Q4 | 菜单范围 | 一级菜单以 Input file generation 为首项，覆盖运行检查、Bands、DOS/PDOS、配置工具、Help、Version |
+| MENU-Q5 | 输入简写 | 选择项支持数字和唯一前缀；必填项显示 `(required)` |
 
 ## 开放
 
