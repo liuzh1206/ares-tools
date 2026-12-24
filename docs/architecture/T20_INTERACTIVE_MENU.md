@@ -9,8 +9,8 @@
 
 - 菜单采用编号选择，`0` 返回/退出，`q` 退出。
 - 不进入全屏刷新；在 TTY 下只刷新固定摘要区域（`ESC[nA` 清区域），不清空整个终端。
-- `Configuration > Init` 采用状态化工作流：设置 Task、结构、k 点、Advanced、Output 后统一
-  `Write configuration`；返回上级或切换菜单时保留当前草稿。
+- `Input file generation` 作为第一项，采用状态化工作流：设置 Task、结构、k 点、Advanced、
+  Output 后统一 `Write configuration`；返回上级或切换菜单时保留当前草稿。
 - 草稿只在当前菜单会话内存在，不写全局配置文件；退出后丢弃。
 - 配置初始化必须显式设置 k 点；菜单支持直接 k 点模式，不要求先执行 `kpoints generate`。
 - 菜单文本、提示和错误使用英文；项目文档使用中文。
@@ -19,26 +19,26 @@
 
 ```text
 arestools menu
-  1. Inspect run
-  2. Bands
+  1. Input file generation
+  2. Run inspection
+  3. Bands extraction / plotting
        1. Extract bands/eigenvalues
        2. Plot bands
-  3. DOS/PDOS
+  4. DOS/PDOS extraction / plotting
        1. Extract total DOS
        2. Extract PDOS
        3. Plot total DOS
        4. Plot PDOS
-  4. Configuration
-       1. Init
-       2. Derive
-       3. Check
-       4. Apply
-  5. Help
-  6. Version
+  5. Derive / check / apply configuration
+       1. Derive target configuration
+       2. Check configuration
+       3. Apply section fragment
+  6. Help
+  7. Version
   0. Exit
 ```
 
-`Configuration > Init` 的固定状态菜单：
+`Input file generation` 的固定摘要菜单：
 
 ```text
 Current settings:
@@ -67,8 +67,8 @@ directory 和 Prefix。只有实际选择并填写的字段才进入最终 argv�
 
 ## 4. 摘要刷新
 
-- 只有 `Configuration > Init` 使用固定摘要区域。
-- 区域由标题、当前设置和编号菜单组成；每次操作后在该区域重绘，不清整个终端。
+- 所有编号菜单共用同一个固定区域刷新：一级菜单、子菜单、Advanced 和 Input file generation。
+- 区域由菜单或摘要和编号项组成；每次操作后在该区域重绘，不清整个终端。
 - 命令执行前清除区域，让命令输出正常打印；之后重新绘制菜单。
 - 非 TTY（例如测试捕获）退化为普通重打印，不输出 ANSI 控制符。
 - 不引入 curses、rich、textual 或 prompt_toolkit。
@@ -76,7 +76,7 @@ directory 和 Prefix。只有实际选择并填写的字段才进入最终 argv�
 ## 5. 测试与验收
 
 - 菜单树、帮助/版本入口和返回/退出行为。
-- `Configuration > Init` 的设置保留、摘要更新和最终 argv。
+- `Input file generation` 的设置保留、摘要更新和最终 argv。
 - 无效选择、EOF、非 TTY 行为。
 - 菜单动作打印等价命令并调用同一个执行函数。
 - 完整 `pytest`、`ruff check`、`ruff format --check`。

@@ -83,7 +83,7 @@ def test_menu_non_tty(monkeypatch, capsys):
 @pytest.mark.parametrize("argv", [[], ["--menu"]])
 def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["5", "0"])
+    responses = iter(["6", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main(argv) == 0
@@ -96,7 +96,7 @@ def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["6", "0"])
+    responses = iter(["7", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -111,7 +111,6 @@ def test_menu_version_entry(monkeypatch, capsys):
 def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     responses = iter(
         [
-            "4",
             "1",
             "3",
             "automatic",
@@ -123,7 +122,6 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
             "y",
             "0",
             "0",
-            "0",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
@@ -132,7 +130,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
-    assert "Configuration > Init" in captured.out
+    assert "Input file generation" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
     assert calls == [
         (
@@ -153,7 +151,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["1", "run", "", "", "", "y", "0"])
+    responses = iter(["2", "run", "", "", "", "y", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

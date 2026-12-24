@@ -14,7 +14,7 @@ ARES 的 Python 输入输出与配置工具：配置生成与修改、k 点片�
 - `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性。
 - `config apply`：将简单 section 片段合并进已有配置，保留未触及文本并备份。
 - `kpoints generate`：生成 `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/`line` k 点片段；`line --auto-path` 使用 ASE 生成 1D/2D/3D 高对称路径。
-- 交互菜单：`arestools --menu` 或在 TTY 下直接运行 `arestools`；`Configuration > Init` 会记住分项设置并在最后统一写出。
+- 交互菜单：`arestools --menu` 或在 TTY 下直接运行 `arestools`；`Input file generation` 会记住分项设置并在最后统一写出。
 
 支持 CSV/TSV/JSON 导出，以及 PNG/PDF/SVG 绘图。工具不运行 ARES，不解析 `.log` 获取科学数据；光学提取/绘图等暂未实现。
 

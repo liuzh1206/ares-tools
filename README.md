@@ -68,9 +68,9 @@ arestools --menu
 arestools
 ```
 
-菜单提供 Inspect、Bands、DOS/PDOS、Configuration、Help 和 Version。`Configuration > Init`
-会保留已设置的 Task、Structure、K-points、Advanced 和 Output，最后用 `Write configuration`
-统一生成；不需要先运行 `kpoints generate`。
+菜单第一项是 `Input file generation`，其后是运行检查、Bands、DOS/PDOS、配置派生/检查/合并、
+Help 和 Version。`Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced
+和 Output，最后用 `Write configuration` 统一生成；不需要先运行 `kpoints generate`。
 
 ### 配置
 

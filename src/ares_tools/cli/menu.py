@@ -211,6 +211,7 @@ class MenuContext:
 
     execute: Callable[[Sequence[str]], int]
     config_init: ConfigInitDraft = field(default_factory=ConfigInitDraft)
+    screen: _Screen = field(default_factory=lambda: _Screen())
 
 
 @dataclass(frozen=True)
@@ -346,18 +347,20 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
         print(f"Command exited with code {code}.", file=sys.stderr)
 
 
-def _print_node(node: MenuNode, root: bool) -> None:
-    print(node.title)
+def _node_lines(node: MenuNode, root: bool) -> list[str]:
+    lines = [node.title]
     for index, item in enumerate(node.items, start=1):
-        print(f"  {index}. {item.label}")
-    print("  0. Exit" if root else "  0. Back")
-    print("  q. Quit")
+        lines.append(f"  {index}. {item.label}")
+    lines.append("  0. Exit" if root else "  0. Back")
+    lines.append("  q. Quit")
+    return lines
 
 
 def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
     while True:
-        _print_node(node, root)
-        choice = _read("Select: ")
+        ctx.screen.draw(_node_lines(node, root), "Select: ")
+        choice = ctx.screen.read()
+        ctx.screen.clear()
         if choice in {"q", "quit"}:
             raise _MenuQuit
         if choice in {"0", "b"}:
@@ -631,7 +634,7 @@ def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
 
 def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
     return [
-        "Configuration > Init",
+        "Input file generation",
         "Current settings:",
         f"  Task      = {draft.task}",
         f"  Structure = {draft.structure or '<default>'}",
@@ -652,7 +655,7 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
 
 
 def _action_config_init(ctx: MenuContext) -> None:
-    screen = _Screen()
+    screen = ctx.screen
     draft = ctx.config_init
     try:
         while True:
@@ -702,7 +705,7 @@ def _action_dos_plot_pdos(ctx: MenuContext) -> None:
 
 
 BANDS_MENU = MenuNode(
-    "Bands",
+    "Bands extraction / plotting",
     (
         MenuItem("Extract bands/eigenvalues", action=_action_bands_extract),
         MenuItem("Plot bands", action=_action_bands_plot),
@@ -710,7 +713,7 @@ BANDS_MENU = MenuNode(
 )
 
 DOS_MENU = MenuNode(
-    "DOS/PDOS",
+    "DOS/PDOS extraction / plotting",
     (
         MenuItem("Extract total DOS", action=_action_dos_extract_total),
         MenuItem("Extract PDOS", action=_action_dos_extract_pdos),
@@ -720,7 +723,7 @@ DOS_MENU = MenuNode(
 )
 
 _ADVANCED_INIT_MENU = MenuNode(
-    "Configuration > Init > Advanced",
+    "Input file generation > Advanced",
     (
         MenuItem("Spin/SOC", action=_edit_config_advanced_spin),
         MenuItem("XC/hybrid", action=_edit_config_advanced_xc),
@@ -733,22 +736,22 @@ _ADVANCED_INIT_MENU = MenuNode(
 )
 
 CONFIGURATION_MENU = MenuNode(
-    "Configuration",
+    "Derive / check / apply configuration",
     (
-        MenuItem("Init", action=_action_config_init),
-        MenuItem("Derive", action=_action_config_derive),
-        MenuItem("Check", action=_action_config_check),
-        MenuItem("Apply", action=_action_config_apply),
+        MenuItem("Derive target configuration", action=_action_config_derive),
+        MenuItem("Check configuration", action=_action_config_check),
+        MenuItem("Apply section fragment", action=_action_config_apply),
     ),
 )
 
 TOP_MENU = MenuNode(
     "arestools menu",
     (
-        MenuItem("Inspect run", action=_action_inspect),
-        MenuItem("Bands", node=BANDS_MENU),
-        MenuItem("DOS/PDOS", node=DOS_MENU),
-        MenuItem("Configuration", node=CONFIGURATION_MENU),
+        MenuItem("Input file generation", action=_action_config_init),
+        MenuItem("Run inspection", action=_action_inspect),
+        MenuItem("Bands extraction / plotting", node=BANDS_MENU),
+        MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
+        MenuItem("Derive / check / apply configuration", node=CONFIGURATION_MENU),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
     ),
@@ -761,5 +764,6 @@ def run(execute: Callable[[Sequence[str]], int]) -> int:
     try:
         _run_node(TOP_MENU, ctx, root=True)
     except _MenuQuit:
+        ctx.screen.clear()
         return EXIT_OK
     return EXIT_OK

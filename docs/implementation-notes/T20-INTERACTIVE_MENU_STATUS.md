@@ -12,15 +12,17 @@
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | R0 | 菜单树、状态模型、刷新规则和测试计划 | 已完成 |
-| R1 | 菜单引擎、全部一级/二级入口、`Configuration > Init` 状态化流程 | 已完成 |
+| R1 | 菜单引擎、全部一级/二级入口、`Input file generation` 状态化流程 | 已完成 |
 | R2 | 测试、用户文档和任务记录 | 已完成 |
 
 ## 实现结果
 
 - `cli/menu.py` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
-- 一级菜单覆盖 Inspect、Bands、DOS/PDOS、Configuration、Help、Version。
-- `Configuration > Init` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
+- 一级菜单第一项为 Input file generation，之后为 Run inspection、Bands、DOS/PDOS、
+  Derive/check/apply configuration、Help、Version。
+- `Input file generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
-- `Init` 摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。
+- 所有编号菜单和 `Input file generation` 摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；
+  非 TTY 退化为普通重打印。
 - 菜单动作只调用 `main(argv)`；命令失败不丢失草稿。
 - 测试：`tests/test_cli.py` 为 `21 passed`；全量：`655 passed`；ruff 检查通过。

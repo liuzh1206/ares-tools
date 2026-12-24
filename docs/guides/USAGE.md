@@ -48,18 +48,19 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 命令行前端：每个动作先打印等价命令，再调用同一个 CLI 入口。
 
 ```text
-1. Inspect run
-2. Bands
-3. DOS/PDOS
-4. Configuration
-5. Help
-6. Version
+1. Input file generation
+2. Run inspection
+3. Bands extraction / plotting
+4. DOS/PDOS extraction / plotting
+5. Derive / check / apply configuration
+6. Help
+7. Version
 0. Exit
 ```
 
-`Configuration > Init` 是状态化表单：先设置 Task、Structure/outdir、K-points、Advanced 和
-Output，返回菜单后保留这些值，最后用 `Write configuration` 一次写出。TTY 下只刷新固定摘要
-区域，不做全屏 TUI；非 TTY 仍不会进入菜单。
+`Input file generation` 是状态化表单：先设置 Task、Structure/outdir、K-points、Advanced 和
+Output，返回菜单后保留这些值，最后用 `Write configuration` 一次写出。所有编号菜单和摘要
+区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 

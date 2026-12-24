@@ -10,7 +10,7 @@
 | MENU-Q1 | 刷新方式 | 不做全屏 TUI；只刷新固定摘要区域 |
 | MENU-Q2 | 设置保存 | 菜单会话内保留草稿，退出不持久化 |
 | MENU-Q3 | k 点输入 | 菜单直接收集模式与参数，不要求先生成片段 |
-| MENU-Q4 | 菜单范围 | 一级菜单覆盖 Inspect、Bands、DOS/PDOS、Configuration、Help、Version |
+| MENU-Q4 | 菜单范围 | 一级菜单以 Input file generation 为首项，覆盖运行检查、Bands、DOS/PDOS、配置工具、Help、Version |
 
 ## 开放
 
