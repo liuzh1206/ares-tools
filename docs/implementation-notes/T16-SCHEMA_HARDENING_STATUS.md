@@ -3,8 +3,8 @@
 - 任务：`T16-SCHEMA_HARDENING`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`968fa25`
-- 当前阶段：R1（实现完成，待 R2）
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T16-SCHEMA_HARDENING 设计](../architecture/T16_SCHEMA_HARDENING.md)
 - 测试矩阵：[T16-SCHEMA_HARDENING 测试](../testing/T16-SCHEMA_HARDENING_TESTING.md)
 - 开放问题：[T16-SCHEMA_HARDENING 开放问题](../open-questions/T16-SCHEMA_HARDENING_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 夹具/负例审计范围、打包计划和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 元数据/打包测试、开发依赖和验证证据 | R0 | 构建安装通过，审计记录完整 | 已完成 |
-| R2 | 文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
+| R2 | 文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -42,7 +42,8 @@
 - 夹具审计确认 reports/eigen/bands/DOS/PDOS 正负例；`tests/fixtures/README.md` 明确
   optics 没有夹具/解析器。
 - R0 提交：`04b937f docs(schema): record T16 hardening audit design`。
+- R1 提交：`e4cb631 test(packaging): harden schema and distribution checks`。
 
 ## 下一步
 
-R2 复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T17-DOCS_GUIDES`。

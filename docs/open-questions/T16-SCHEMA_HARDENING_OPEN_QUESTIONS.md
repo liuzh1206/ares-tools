@@ -1,7 +1,7 @@
 # T16-SCHEMA_HARDENING 开放问题
 
 - 任务：`T16-SCHEMA_HARDENING`
-- 当前阶段：R1（实现完成，待 R2）
+- 当前阶段：已完成（R2）
 - 设计：[T16-SCHEMA_HARDENING 设计](../architecture/T16_SCHEMA_HARDENING.md)
 
 ## 阻塞问题
