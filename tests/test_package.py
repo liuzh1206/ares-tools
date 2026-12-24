@@ -20,6 +20,7 @@ MODULES = [
     "ares_tools.ares.config",
     "ares_tools.ares.kpoints",
     "ares_tools.ares.structures",
+    "ares_tools.ares.structure_edit",
     "ares_tools.ares.vocabulary",
     "ares_tools.ares.artifacts",
     "ares_tools.results",
@@ -37,6 +38,32 @@ MODULES = [
 
 def test_version_present():
     assert ares_tools.__version__
+
+
+def test_public_api_exports():
+    expected = {
+        "__version__",
+        "align_z",
+        "build_derived_config",
+        "build_init_config",
+        "check_config",
+        "fix_atoms",
+        "inspect_run",
+        "main",
+        "read_structure",
+        "render_structure",
+        "supercell",
+        "vacuum",
+        "write_structure",
+    }
+    assert set(ares_tools.__all__) == expected
+    for name in expected:
+        assert hasattr(ares_tools, name)
+
+
+def test_public_main_returns_cli_exit_code(capsys):
+    assert ares_tools.main(["--version"]) == 0
+    assert "arestools" in capsys.readouterr().out
 
 
 def test_installed_version_matches_package():
@@ -79,6 +106,21 @@ def test_cli_import_does_not_load_heavy_backends():
     code = (
         "import sys\n"
         "import ares_tools.cli.main\n"
+        "loaded = {'ase', 'matplotlib', 'scipy'} & set(sys.modules)\n"
+        "assert not loaded, sorted(loaded)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_package_import_does_not_load_heavy_backends():
+    code = (
+        "import sys\n"
+        "import ares_tools\n"
         "loaded = {'ase', 'matplotlib', 'scipy'} & set(sys.modules)\n"
         "assert not loaded, sorted(loaded)\n"
     )
