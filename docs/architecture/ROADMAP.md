@@ -59,7 +59,7 @@
 | `T05-EXTRACT_BANDS` | `.eigen.dat`（schema 1）和 `.bands.dat`（schema 1/2）解析、筛选与导出 | 自旋/带/能量筛选；保留 Ha/eV 双列、1-based 索引；坏行或版本不支持失败 |
 | `T06-EXTRACT_DOS` | `.dos.dat`、`.pdos.dat`（schema 1）解析与导出 | 标量/自旋列、PDOS 通道标签、单位 states/eV；不重算 DOS |
 | `T07-EXTRACT_OPTICS` | `.optics.dat`（schema 1，13 列）解析与导出 | 六分量实部/虚部、静态零频值；检查单位/张量顺序/归一化声明 |
-| `T08-PLOTTING` | 可选 `plot` extra 的 matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；缺少 matplotlib 退出 6 并提示安装命令；smoke test |
+| `T08-PLOTTING` | matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；smoke test |
 
 前置：M1 的 `T04-INSPECT` 和真实 ARES 夹具；`EXTRACT_*` 可拆成独立任务。
 
@@ -74,15 +74,14 @@ TOML，并生成合法 k 点片段；输入生成覆盖除 Wannier/PAO 外的全
 | `T09-CONFIG_INIT` | 从 `ares.cell` 生成 `scf`/`relax`/`vc-relax`/`md` 最小配置 | 使用大写名称/数字枚举；默认 `PREFIX` 从 cell 的物种/原子数派生；默认 `OUTDIR=out`；显式 `DFT`/`XCBACK`/`NSPIN`/cutoff/FFT grid；可选 SOC/磁化、D3/D3M vdW、DFT+U/V；不猜赝势/泛函；md 给出当前 ARES 不支持的警告 |
 | `T10-CONFIG_DERIVE` | 基于现有 ARES 输入生成任意目标任务；固定势任务保留 SCF 源 | 自包含目标允许覆盖结构/赝势/XC/nspin/cutoff/FFT grid；固定势任务保持源 SCF 和源态参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错；与 T09 覆盖全部非 Wannier/PAO 任务 |
 | `T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
-| `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重校验；路径节点合法性；不自动归一化或连接断点 |
-| `T14-KPOINTS_AUTO` | 可选 `kpath` extra 的三维 bulk `seekpath` 路径 | 缺少 `seekpath` 退出 6；1D/2D 不自动生成；标准化/超胞/断段警告可见 |
+| `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重及生成矩阵校验；路径节点合法性；不自动归一化或连接断点 |
+| `T14-KPOINTS_AUTO` | ASE 1D/2D/3D 自动路径 | `--pbc` 显式；ASE 多段默认取第一段并警告；不拼接断点；不依赖 optional extra |
 
 前置：`T02-VOCABULARY`、`T03-STRUCTURES`；`T10-CONFIG_DERIVE` 依赖 `T09-CONFIG_INIT` 的配置模型（可只依赖读取层）。
 
 ### M4：硬化、CI 与发布（建议 `0.5.0` → `1.0.0` 候选）
 
-- `T15-CI_MATRIX`：解决 OQ-07，确定支持的 Python 版本，建立最小 CI 矩阵；覆盖基础安装、
-  `plot` extra 和 `kpath` extra。
+- `T15-CI_MATRIX`：解决 OQ-07，确定支持的 Python 版本，建立最小 CI 矩阵；覆盖基础安装。
 - 兼容性工作：补齐 ARES 报告/数据 schema 兼容处理和真实夹具；错误路径、非 TTY、stdout
   纯净性和打包安装测试。
 - 文档与维护：用户指南、发布说明、版本兼容范围和可选的 Trusted Publishing 流程。

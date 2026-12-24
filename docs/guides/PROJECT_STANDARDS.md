@@ -40,16 +40,17 @@
 [src layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)
 和 [pyproject.toml](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)。
 
-## 3. 依赖、可选组件和 Python 版本
+## 3. 依赖和 Python 版本
 
-- 基础运行时依赖保持为 `numpy`、`toml`；绘图的 `matplotlib` 只通过 `plot` extra 安装，自动
-  k 路径的 `seekpath` 只通过 `kpath` extra 安装。`spglib` 是 `seekpath` 的内部依赖，不直接导入。
-- 不引入 pandas、pymatgen、ASE、Rust/PyO3 或同类重依赖；新增依赖必须在设计/架构中说明
+- 基础运行时依赖为 `numpy`、`toml`、`ase`（`>=3.24`）和 `matplotlib`；没有运行时 optional
+  extra。ASE 用于自动 1D/2D/3D k 路径，matplotlib 用于绘图。`spglib` 不直接导入。
+- 不引入 pandas、pymatgen、Rust/PyO3 或同类重依赖；新增依赖必须在设计/架构中说明
   必要性、体积、许可证和降级行为。
-- 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。缺少 `matplotlib` 时核心
-  测试仍应通过，绘图命令返回退出码 6。
+- 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。ASE 和 matplotlib 是基础
+  依赖，缺失不是受支持的运行状态；退出码 6 保留给未来 optional 依赖。
 - `requires-python` 是 Python 版本契约（当前 `>=3.9`）；提高最低版本需要设计/开放问题决定、
-  测试矩阵证据和一次明确的兼容性说明。不要在代码中隐式使用高于声明版本的语法或 API。
+  测试矩阵证据和一次明确的兼容性说明。ASE 的最低版本要求为 `3.24`，兼容当前 Python 3.9；
+  更高 ASE 版本可能提高 Python 下限，由 pip 选择兼容版本。
 - 不运行 ARES、DFT 或作业系统；不把外部求解器变成测试或运行时的硬依赖。
 - 依赖版本不写死在本仓库的运行时配置中（设计明确未固定）；当某次结果依赖具体版本时，
   在任务测试记录中写下实际安装版本。
@@ -138,9 +139,8 @@
 
 1. 确认任务/开放问题中没有阻塞项，设计/架构/指南与代码一致，工作树干净。
 2. 更新 `src/ares_tools/__init__.py` 的版本号（PEP 440），更新面向用户的文档和变更说明。
-3. 运行完整检查并在干净环境构建 wheel/sdist；验证 `pip install ares-tools`、
-   `pip install "ares-tools[plot]"` 和 `pip install "ares-tools[kpath]"` 的导入、入口点和
-   版本输出。
+3. 运行完整检查并在干净环境构建 wheel/sdist；验证 `pip install ares-tools` 的导入、入口点
+   和版本输出。
 4. 核对 `pyproject.toml` 元数据、构建出的 `METADATA`、版本输出与 `__version__` 一致。
 5. 只有用户确认后才打 tag、发布或 push；记录发布证据和支持的 ARES 输入/输出格式范围。
 

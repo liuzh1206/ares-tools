@@ -19,7 +19,7 @@
 | T01-A9 公共选项 | `add_run_location_options` 的默认值和显式参数 | `--dir=.`；`--config` 默认 `None`；`--prefix`/`--outdir` 可覆盖 | — | `pytest tests/test_cli.py` | Passed |
 | T01-A10 模块入口 | `python -m ares_tools --version`、无参数 DEVNULL、console script | 版本输出与 `main` 一致；无参数返回 2 且不阻塞 | 子进程超时保护 | `pytest tests/test_cli_entry.py` | Passed |
 | T01-A11 错误类 | 各异常类型实例化 | 退出码 1/2/3/4/5/6；`Hint:` 格式化正确 | — | `pytest tests/test_errors.py` | Passed |
-| T01-A12 可选依赖导入 | 在不安装 `seekpath` 的环境导入 CLI | 导入成功，不依赖 `seekpath`/`spglib` | 当前环境 `seekpath` 未安装 | `pytest tests/test_package.py`；导入检查 | Passed |
+| T01-A12 重依赖惰性导入 | 导入 CLI 时不预先加载 ASE/matplotlib | 导入成功；`ase`/`matplotlib`/`scipy` 不在导入期模块中 | ASE 和 matplotlib 是基础依赖 | `pytest tests/test_package.py`；导入检查 | Passed |
 | T01-A13 质量门 | 全量检查 | `python -m pytest`、`ruff check .`、`ruff format --check .` 通过 | — | 命令输出 | Passed |
 | T01-A14 最小菜单交互 | fake TTY + 替换 input，输入 help/version/非法项/退出或 EOF | 打印等价命令行并调用同一个 `main(argv)`；非法输入写 stderr；退出返回 0 | 不读取非 TTY stdin | `pytest tests/test_cli.py` | Passed |
 
@@ -31,7 +31,8 @@
   `arestools 0.1.0 (ARES report schema 1)`。
 - `.venv/bin/arestools </dev/null`：退出码 2，帮助在 stdout，非交互诊断在 stderr。
 - 伪终端菜单 smoke：输入 `1`、`0` 后打印帮助并正常退出 0。
-- 当前开发环境 `importlib.util.find_spec("seekpath") is None`，核心导入测试通过。
+- CLI 导入不预先加载 `ase`/`matplotlib`/`scipy`；`test_cli_import_does_not_load_heavy_backends`
+  通过。
 - `python -m build` 生成 `ares_tools-0.1.0.tar.gz` 和 `ares_tools-0.1.0-py3-none-any.whl`，
   `twine check` 对两者均 PASSED。
 

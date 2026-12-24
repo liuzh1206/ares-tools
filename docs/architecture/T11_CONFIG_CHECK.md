@@ -6,7 +6,7 @@
   [任务拆分](TASKS.md)
 - 范围：`config check` 的本地配置检查、文本/JSON 输出和退出码
 - 非目标：不运行或调用 ARES，不读取结构/赝势，不检查源态匹配、截断收敛、FFT 网格收敛、
-  特征值或求解器能力；不使用 `seekpath`/`matplotlib`
+  特征值或求解器能力；不使用 ASE 或 `matplotlib`
 - 用户决定：保持本地检查；第一版不提供 `--with-ares`，不把 ARES 作为运行时或测试依赖
 
 ## 1. CLI
@@ -89,7 +89,8 @@ arestools config check [FILE] [--json]
 - `line`：`npoints` 必填且为正整数；`path` 必填、至少两个节点；节点为三个有限数，
   或“字符串标签 + 三个有限数”四项数组。
 - 已识别的 `kpoints` 字段超出当前 mode 允许集合时报错（`generators`/`reduced` 暂不由本
-  检查限制，留给后续 k 点任务）。未知字段仍按第 2 节警告。
+  检查限制；T13 实现 reduced 后应在本节补齐 `KGEN`/`KSHIFT` 校验）。未知字段仍按第 2 节
+  警告。
 
 ## 5. 类型、范围与生成器一致性
 

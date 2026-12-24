@@ -33,7 +33,7 @@
 - 使用 Ruff 格式化，不手工调整对齐、空行和引号风格；文件使用 UTF-8、LF 换行、末尾保留
   换行。
 - 导入顺序为标准库、第三方、第一方；使用绝对导入，不做 `from x import *`。导入仅用于真实
-  依赖，局部导入用于可选依赖或避免不必要启动开销。
+  依赖，局部导入用于 ASE、matplotlib 等重依赖或避免不必要启动开销。
 - 命名遵循 PEP 8：模块/函数/变量 `snake_case`，类 `PascalCase`，常量
   `UPPER_SNAKE_CASE`，私有实现前缀 `_`。文件名和 CLI 参数使用英文；避免与内置名同名。
 - 单个函数保持短小，一个函数只做一件可命名的事；复杂条件提取为带名字的辅助函数或布尔
@@ -157,12 +157,11 @@
 
 ## 8. 依赖与导入
 
-- 只用 `pyproject.toml` 声明的运行时依赖：`numpy`、`toml`；可选 extra 是 `plot`
-  （`matplotlib`）和 `kpath`（`seekpath`）；开发依赖是 `pytest`、`ruff`。新增依赖前先更新
-  设计和架构。
-- 不直接导入 `spglib`，不把 `matplotlib`/`seekpath` 设为顶层依赖；`matplotlib` 只在绘图入口
-  局部导入，`seekpath` 在自动路径分支内局部导入。缺失可选依赖时抛出项目错误并提示安装命令。
-- 优先标准库；不为小功能引入 pandas、pymatgen、ASE、Rust/PyO3 或同类框架。
+- 只用 `pyproject.toml` 声明的运行时依赖：`numpy`、`toml`、`ase`、`matplotlib`；没有运行时
+  extra；开发依赖是 `pytest`、`ruff`。新增依赖前先更新设计和架构。
+- 不直接导入 `spglib`；`ase` 只在自动 k 路径分支局部导入，`matplotlib` 只在绘图入口局部
+  导入。两者是基础依赖，缺失时不通过 `OptionalDependencyError` 或退出码 6 表示。
+- 优先标准库；不为小功能引入 pandas、pymatgen、Rust/PyO3 或同类框架。
 - 避免模块导入时做文件 I/O、网络请求或注册全局状态；导入应可在无显示环境下完成。
 
 ## 9. 测试代码规范
@@ -179,8 +178,8 @@
   必要的校验和；不提交受限 VASP 数据、波函数或超大二进制。
 - CLI 测试覆盖：非 TTY 不等待输入、`--output -` 的 stdout 纯净、诊断在 stderr、退出码、
   `--json`/`--format` 结构；配置测试覆盖备份、原子替换、拒绝覆盖和 `--replace`；k 点测试
-  覆盖手动/自动路径、缺 `seekpath` 的退出码和警告可见性；绘图测试在安装 `matplotlib` 时运行
-  smoke test，缺少时验证核心功能不受影响且绘图命令退出码 6。
+  覆盖手动路径、ASE 1D/2D/3D 自动路径、`--pbc`、reduced 模式和分段警告可见性；绘图测试
+  直接运行 smoke test，不依赖 optional extra。
 - 测试先行是推荐做法，但不能为了测试增加公开 API、放宽断言或改变生产设计。删除/跳过测试
   或放宽阈值必须在任务记录中说明理由。
 

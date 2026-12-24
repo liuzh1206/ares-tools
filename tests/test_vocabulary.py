@@ -341,11 +341,11 @@ def test_public_name_and_enum_helpers_validate_inputs():
         vocabulary.enum_word("control.nope", 0)
 
 
-def test_vocabulary_import_does_not_load_optional_dependencies():
+def test_vocabulary_import_does_not_load_heavy_dependencies():
     code = (
         "import sys\n"
         "import ares_tools.ares.vocabulary\n"
-        "loaded = {'seekpath', 'spglib', 'matplotlib'} & set(sys.modules)\n"
+        "loaded = {'ase', 'matplotlib', 'scipy'} & set(sys.modules)\n"
         "assert not loaded, sorted(loaded)\n"
     )
     result = subprocess.run(

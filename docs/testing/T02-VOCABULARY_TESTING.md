@@ -20,7 +20,7 @@
 | T02-A10 | 数组枚举 | 数组逐元素转换、校验和输出 | `test_normalize_accepts_both_name_spellings_and_emit_uses_uppercase` 的 `RHOFMT` 列表；`test_enum_validation_errors` | Passed |
 | T02-A11 | 未知字段 | 保留原名称和值；`unknown_fields` 能列出路径 | `test_arrays_of_tables_and_unknown_fields`、`test_unknown_fields_accepts_raw_and_normalized_documents` | Passed |
 | T02-A12 | 输入安全 | 不修改调用方输入对象；路径、标签、前缀等字符串保持不变 | 往返测试中的输入深拷贝断言；字符串字段样例 | Passed |
-| T02-A13 | 依赖边界 | 词表不依赖 ARES、`seekpath`、`spglib` 或 `matplotlib` | `test_vocabulary_import_does_not_load_optional_dependencies` | Passed |
+| T02-A13 | 依赖边界 | 词表不依赖 ARES、`ase`、`spglib`、`scipy` 或 `matplotlib` | `test_vocabulary_import_does_not_load_heavy_dependencies` | Passed |
 | T02-A14 | 质量门 | 完整 `pytest`、`ruff check`、`ruff format --check` 通过 | 下方执行证据 | Passed |
 
 ## 执行证据

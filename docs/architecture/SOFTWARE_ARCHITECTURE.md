@@ -13,8 +13,8 @@
 3. 解析、导出和绘图彼此分离：解析器产出带版本和单位的类型化数据，导出只改变表示形式，
    绘图只消费已解析数据。
 4. 所有运行入口在非交互环境严格退出，错误可定位到文件、字段或产物，并给出可执行的修复提示。
-5. 保持纯 Python、`src/` 布局和最小依赖；`matplotlib` 只作为 `plot` extra、`seekpath` 只作为
-   `kpath` extra 的惰性依赖。
+5. 保持纯 Python、`src/` 布局；ASE 和 matplotlib 是基础依赖，但只在需要的命令分支中加载，
+   避免导入包时承担全部启动开销。
 
 ## 2. 关键决策
 
@@ -29,7 +29,7 @@
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
-| A-10 | `matplotlib` 是可选依赖，只通过 `plot` extra 安装；绘图入口按需导入，缺失时映射退出码 6，并提示安装命令 `python -m pip install "ares-tools[plot]"`。基础安装、解析、导出、配置和 k 点功能不依赖它。 |
+| A-10 | `matplotlib` 是基础依赖；绘图入口按需导入，无显示环境使用 `Agg`。缺失 matplotlib 属于基础安装损坏，不映射为可选依赖退出码 6；解析、导出、配置和 k 点模块不在导入时强制加载绘图。 |
 | A-11 | 输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告。 |
 | A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
 
@@ -66,7 +66,7 @@
 - `results.bands`、`results.dos`、`results.optics` 依赖 `core.schemas` 和 `core.errors`，
   只接收已解析的路径，不自行找文件。
 - `plotting` 依赖解析器的数据模型和 `core.errors`，不读取原始 ARES 文件。
-- `ares.structures` 只负责读取结构；`seekpath` 只在 `ares.kpoints` 的自动路径分支按需导入。
+- `ares.structures` 只负责读取结构；`ase` 只在 `ares.kpoints` 的自动路径分支按需导入。
 
 `core.schemas` 与 `ares.vocabulary` 的边界：
 
@@ -349,9 +349,8 @@ KSHIFT = [0, 0, 0]
 
 ### 8.3 绘图
 
-- `matplotlib` 通过 `plot` extra 安装，只在绘图入口导入；无显示环境默认 `Agg`；`--show` 仅在
-  显式请求且环境支持时调用；未安装时返回退出码 6，并提示
-  `python -m pip install "ares-tools[plot]"`。
+- `matplotlib` 是基础依赖，只在绘图入口导入；无显示环境默认 `Agg`；`--show` 仅在显式请求
+  且环境支持时调用。
 - 能带使用数据中的 `path_coordinate` 和 `# node` 标签，不重新计算高对称路径；DOS/PDOS 使用
   文件中的通道标签；光学按 eV 横轴。
 - 绘图不写回数据、不改变单位、不进行平滑或物理修正。
@@ -367,6 +366,7 @@ KSHIFT = [0, 0, 0]
 | spacing | `2` | `KSPACING`；可选 `KSHIFT` |
 | explicit | `3` | `KPOINTS = [[kx,ky,kz,w], ...]` |
 | line | `4` | `NKPTS`、`KWKPATH = [["label", x, y, z], ...]` |
+| reduced | `5` | `KGEN = [[...], [...], [...]]`；可选 `KSHIFT` |
 
 规则：
 
@@ -374,24 +374,25 @@ KSHIFT = [0, 0, 0]
 - 手动 line 路径解析 CLI 文本后写成 ARES 节点数组；至少两个节点，相邻节点不重合，节点
   可带标签或只给坐标；`NKPTS` 是每段区间数（ARES 语义），不是总点数。断开的路径不自动
   连接；需要多段时拆成多个任务或由用户显式提供合法路径。
-- `--auto-path` 只在三维 crystal 上调用 `seekpath`（优先原胞接口）；使用默认 `symprec=1e-5`；
-  未安装 `seekpath` 时退出 6 并给出安装命令；打印标准化/原胞警告。`seekpath` 返回多段时不
-  自动拼成一条 ARES line，应报错并提示手动路径或拆分任务。
-- 一维/二维不自动生成高对称路径；磁空间群不在第一版范围。
+- `reduced` 只写 ARES 的生成格点参数；不预先计算不可约点、权重或约化后的显式列表；生成
+  矩阵必须有限且非奇异，shift 三项有限。
+- `--auto-path` 使用 ASE 的 `Cell.bandpath(pbc=...)`；`--pbc` 默认 `1 1 1`，2D/1D 用户显式
+  给出周期方向。支持非磁 1D/2D/3D 晶体；ASE 默认路径含多段时只采用第一段并发出警告，不
+  拼接断点；磁空间群不在范围。
 - 显式点权重必须严格为正且总和为 1（ARES 的输入校验）；工具不自动归一化，不支持时给出手工
   修改提示。
 - `--output -` 的数据只写 stdout，诊断写 stderr；写文件采用原子替换。
 
-## 10. 错误、退出码和可选依赖
+## 10. 错误、退出码和依赖
 
 - 期望失败使用 `core.errors` 的异常层级并在 CLI 边界映射为设计 4.4 节的退出码：
   `1` 未分类内部项目错误（基类兜底）、`2` 用法、`3` 输入/配置、`4` 产物/格式、
-  `5` 写冲突/权限/I/O、`6` 可选依赖。CLI 的帮助、错误、hint 和菜单文本使用英文，文档保持
-  中文，以避免非 UTF-8 输出环境的编码兼容问题。
+  `5` 写冲突/权限/I/O、`6` 保留给未来可选依赖。CLI 的帮助、错误、hint 和菜单文本使用
+  英文，文档保持中文，以避免非 UTF-8 输出环境的编码兼容问题。
 - 错误消息包含对象（文件、字段、任务）、期望与得到的内容、下一步命令/修改建议；不输出
   只有 `failed` 的提示。
-- 可选依赖只在需要分支导入；`matplotlib`、`seekpath` 缺失映射到 `6`；`spglib` 不被直接
-  导入。核心测试在没有 `plot`/`kpath` extra 的安装中运行。
+- ASE 和 matplotlib 是基础依赖，只在需要分支导入；它们的缺失不作为可选依赖退出码 6 处理。
+  `spglib` 不被直接导入。测试在基础安装中直接运行，不按 optional extra 跳过。
 - 不可预期的内部异常可以由 Python 默认处理，但不能被伪装成成功退出码；测试覆盖已知边界。
 
 ## 11. 维护、兼容与演进
@@ -423,5 +424,5 @@ KSHIFT = [0, 0, 0]
 ## 13. 第一版非目标
 
 运行 ARES、提交作业、WFC/WAVECAR/aresbin/PAO/PAW 增广、EBS、跃迁偶极、CIF/其它结构格式、
-一维/二维自动路径、磁空间群路径、Wannier/PAO 输入生成、完整科学输入校验、`config apply`
+磁空间群路径、Wannier/PAO 输入生成、完整科学输入校验、`config apply`
 嵌套表编辑。

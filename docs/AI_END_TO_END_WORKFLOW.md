@@ -45,7 +45,7 @@ the task trio. Confirmed behavior belongs in the design; chat approval alone doe
    Use `fix/<task>` or `docs/<task>` when that matches the work. Keep development off `main`.
 4. Read the relevant design, production code and tests. Before implementing an ARES format or
    file-name assumption, verify it against a real ARES run or the ARES input/output format. For k-point
-   auto paths, verify the `seekpath` API actually used.
+   auto paths, verify the ASE `Cell.bandpath`/`pbc` API actually used.
 5. Create the three R0 task documents in step B and commit them before production changes.
 
 ### B. Establish R0
@@ -139,16 +139,15 @@ worktree is clean.
    grid) and field-by-field source-state preservation plus SCF-source checks for fixed-potential
    targets. Test `config apply` backups, atomic replacement, refusal without `--replace`,
    `--dry-run` and the declared comment/section scope.
-5. Test k-point modes for valid TOML, weights, shifts and path segmentation. Missing `seekpath`
-   must exit `6` with an install hint. One- and two-dimensional structures must not get an
-   automatic 3D path. Supercell or discontinuous-path warnings must be visible and must not be
-   silently joined.
-6. Core tests must run without optional extras. Run the `plot` and `kpath` tests when the
-   corresponding extras are installed and record when they are skipped. Never import `spglib`
-   directly; plotting without `matplotlib` must exit `6` with the install command
-   `python -m pip install "ares-tools[plot]"` in the hint.
+5. Test k-point modes for valid TOML, weights, shifts, reduced `KGEN`/`KSHIFT` and path
+   segmentation. Test ASE 1D/2D/3D automatic paths with explicit `--pbc`; selected-segment and
+   discontinuous-path warnings must be visible and must not be silently joined. Do not expect
+   optional-dependency exit codes for ASE or matplotlib.
+6. Run the complete test suite; ASE, matplotlib and their transitive dependencies are base
+   runtime dependencies. Never import `spglib` directly. Do not skip plotting or k-point tests
+   for missing extras.
 7. Verify packaging with an editable install and, for packaging or release changes, a clean
-   wheel install of the base package and the `plot` and `kpath` extras.
+   wheel install of the base package.
 8. Do not weaken assertions, delete needed tests or mark a required gate passed without running
    it. Distinguish passed, failed, skipped, pending and blocked coverage. Tests must not require
    network access, an ARES executable or a DFT run.

@@ -11,7 +11,7 @@
 | OQ-02 | `config apply` 第一版是否只支持顶层 section | decided | — | `config` |
 | OQ-03 | 派生配置中 `save_eigen`/`save_bands`/`save_dos` 的默认值 | decided | — | `config` |
 | OQ-04 | 是否需要显式 `--with-ares` 配置校验入口 | decided | — | `cli`、`config` |
-| OQ-05 | 第一版是否加入一维/二维手动路径辅助 | decided | — | `kpoints` |
+| OQ-05 | k 点自动路径与 reduced 模式的范围 | decided | — | `kpoints` |
 | OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | decided | — | 打包与发布 |
 | OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | open | 首次 CI 任务 | 打包、CI |
 
@@ -71,14 +71,20 @@
 - 影响：CLI 表面、可选可执行文件发现、错误转义和测试方式；若未来加入，必须作为显式开关
   并记录调用结果和输出。
 
-## OQ-05 一维/二维手动路径辅助（decided，2026-12-24）
+## OQ-05 k 点自动路径与 reduced 模式范围（decided，2026-12-24）
 
-- 问题：第一版只接受用户手写 `--path`，还是提供一维/二维常见路径辅助。
-- 决定：第一版只接受用户手动路径；不提供一维/二维自动生成辅助，也不自动猜测路径。
-  `kpoints generate` 只做文本/坐标解析和 ARES 片段转换；三维 bulk 的 `--auto-path` 仍走
-  `seekpath`，一维/二维自动路径不在范围。
-- 依据：设计 6.3/6.4 节和架构 9 节。
-- 影响：`kpoints` 的 CLI 表面和测试；未来如增加辅助，需单独设计并默认不覆盖手动路径。
+- 问题：是否提供 1D/2D/3D 自动高对称路径，以及 reduced k 点如何生成。
+- 决定：
+  - 保留手动 `--path`；自动 `--auto-path` 改用 ASE，通过显式 `--pbc X Y Z` 支持非磁
+    1D/2D/3D 晶体；默认 `1 1 1`。磁空间群不处理。
+  - ASE 默认路径含逗号分隔多段时采用第一段连续路径并打印警告，不拼接断点；其他段由用户
+    通过手动 `--path` 提供。
+  - `reduced` 指 ARES 的 `mode = reduced`：`KGEN` 是 3×3 生成矩阵，`KSHIFT` 是生成格点
+    偏移；ARES 在运行时按对称性约化。工具不预先计算 IBZ、权重或约化后的显式点列。
+  - ASE 和 matplotlib 改为基础依赖，不再提供 `kpath`/`plot` extra，也不以退出码 6 表示
+    它们缺失。
+- 依据：设计 6.3/6.4、9 节和架构 9 节；ASE 的低维 `pbc`/`bandpath` 能力。
+- 影响：`kpoints generate`、`config check` 的 reduced 校验、依赖、任务 T13/T14 和测试。
 
 ## OQ-06 包名与发布流程（decided，2026-12-24）
 

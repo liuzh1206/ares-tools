@@ -88,7 +88,7 @@ main(argv):
 | `InputError` | `3` | 配置、结构、输入文件或参数内容错误 |
 | `ArtifactError` | `4` | 缺失产物或产物格式/schema 不支持 |
 | `FileIOError` | `5` | 写入冲突、权限、备份或 I/O 错误 |
-| `OptionalDependencyError` | `6` | 可选依赖未安装 |
+| `OptionalDependencyError` | `6` | 可选依赖未安装（当前保留给未来可选依赖） |
 
 ### 3.2 消息
 

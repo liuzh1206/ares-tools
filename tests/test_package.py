@@ -2,6 +2,8 @@
 
 import importlib
 import importlib.metadata
+import subprocess
+import sys
 
 import ares_tools
 
@@ -41,6 +43,34 @@ def test_installed_version_matches_package():
     assert importlib.metadata.version("ares-tools") == ares_tools.__version__
 
 
+def test_runtime_dependencies_include_ase_and_matplotlib():
+    requirements = importlib.metadata.requires("ares-tools") or []
+    names = {
+        requirement.split(";")[0].split(">")[0].split("=")[0].strip()
+        for requirement in requirements
+    }
+    assert {"ase", "matplotlib", "numpy", "toml"}.issubset(names)
+    assert not any(
+        'extra == "plot"' in requirement or 'extra == "kpath"' in requirement
+        for requirement in requirements
+    )
+
+
 def test_modules_importable():
     for name in MODULES:
         importlib.import_module(name)
+
+
+def test_cli_import_does_not_load_heavy_backends():
+    code = (
+        "import sys\n"
+        "import ares_tools.cli.main\n"
+        "loaded = {'ase', 'matplotlib', 'scipy'} & set(sys.modules)\n"
+        "assert not loaded, sorted(loaded)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr

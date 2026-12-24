@@ -6,8 +6,6 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("matplotlib")
-
 from ares_tools.core.errors import EXIT_INPUT, FileIOError, InputError, UsageError
 from ares_tools.plotting import plot_bands, plot_dos
 from ares_tools.plotting._common import resolve_image_path

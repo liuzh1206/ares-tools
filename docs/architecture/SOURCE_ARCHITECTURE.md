@@ -71,10 +71,10 @@ src/ares_tools/
 4. `plotting` 可以依赖 `core` 和 `results` 的**数据模型**，但不读取原始文件、不解析 ARES
    表格。
 5. `cli` 可以依赖以上所有层，但只做参数解析、交互和调用；业务逻辑不能写在 `cli` 中。
-6. 任何层都不能反向依赖 `cli`；禁止循环导入。包级 `__init__.py` 不导入会引发 I/O 或
-   可选依赖导入的模块。
-7. 新增依赖前先确认它属于哪一层；可选依赖（如 `matplotlib`、`seekpath`）只在需要它的函数内
-   按需导入，不因包导入而失败。
+6. 任何层都不能反向依赖 `cli`；禁止循环导入。包级 `__init__.py` 不导入会引发 I/O 或重依赖
+   （ASE、matplotlib）加载的模块。
+7. 新增依赖前先确认它属于哪一层；当前基础重依赖 ASE 和 matplotlib 仍只在需要它的函数内
+   按需导入，不因包导入而承担启动开销。
 
 数据流也按此方向：
 
@@ -132,7 +132,7 @@ src/ares_tools/
 | 新 ARES 名称、作用域或枚举编号 | `ares/vocabulary.py` | 只追加名称/编号；附来源和测试；其他模块不硬编码 |
 | 新配置任务/模板/派生规则 | `ares/config.py` | 不改结构、XC、截断、自旋等科学参数 |
 | 新 k 点模式或路径解析 | `ares/kpoints.py` | 输出 `[KPTS]` 片段，使用数字 `KMODE` |
-| 新结构格式 | `ares/structures.py` | 新格式若需可选依赖，在该模块按需导入 |
+| 新结构格式 | `ares/structures.py` | 新格式若需重依赖，在该模块按需导入 |
 | 新报告字段/产物类别 | `ares/artifacts.py` + `core/schemas.py` | 不猜文件名；报告缺字段明确失败 |
 | 新结果文件类型 | 新增 `results/<kind>.py` | 同步 `core/schemas.py` 的 schema/列、导出适配和 `plotting/<kind>.py` |
 | 新导出格式 | `core/export.py` | 保持 `Dataset` 契约；不改解析器 |
@@ -175,14 +175,14 @@ src/ares_tools/
 - 包内跨模块导入使用绝对导入（如 `from ares_tools.core.errors import ...`）；同包私有辅助
   可用相对导入。不要使用通配符导入。
 - `src/ares_tools/__init__.py` 只保留 `__version__` 和稳定的包级导出；不要在包初始化时
-  执行 I/O、解析配置或导入可选依赖。
+  执行 I/O、解析配置或导入 ASE/matplotlib。
 - `cli` 的 console script 入口固定为 `ares_tools.cli:main`；`main(argv=None) -> int` 可被
   测试直接调用。
 - 模块级函数优先接受显式参数、返回显式对象；不要用全局可变状态传递运行上下文。
 - 读取/解析函数不写文件，写入函数不重新解析；I/O、格式解析、筛选、导出、绘图分别实现。
 - 所有预期的文件/格式/参数错误使用 `core.errors` 的错误并带上下文；不要只在 CLI 里
   临时构造错误字符串。
-- 可选依赖惰性导入；matplotlib 只在 `plotting` 的入口按需选择后端。
+- 重依赖惰性导入；ASE 只在自动 k 路径分支导入，matplotlib 只在 `plotting` 入口按需选择后端。
 - 新代码遵循[代码规范](../guides/CODING_STANDARDS.md)和[项目规范](../guides/PROJECT_STANDARDS.md)。
 
 ## 8. 典型扩展流程
@@ -218,7 +218,7 @@ src/ares_tools/
 - 新建通用的 `utils.py` 或顶层 `common.py` 堆放无归属代码；共享逻辑应进入
   `core` 的明确模块，包内私有辅助命名为 `_common.py`。
 - 为了测试暴露生产代码不需要的公共 API。
-- 包 `__init__.py` 产生导入副作用、读取文件或强制导入可选依赖。
+- 包 `__init__.py` 产生导入副作用、读取文件或强制导入 ASE/matplotlib。
 - 把一次性脚本放进 `src/ares_tools/` 或 `tools/` 以外的运行时路径；把受限数据放入夹具。
 
 ## 10. 与现有文档的对应

@@ -11,7 +11,6 @@ from typing import Any
 
 from ares_tools.core.errors import (
     InputError,
-    OptionalDependencyError,
     UsageError,
 )
 from ares_tools.core.fs import write_bytes
@@ -22,7 +21,6 @@ _IMAGE_FORMATS = {
     ".pdf": "pdf",
     ".svg": "svg",
 }
-_PLOT_HINT = 'python -m pip install "ares-tools[plot]"'
 
 
 def resolve_image_path(
@@ -54,34 +52,18 @@ def resolve_image_path(
 def import_pyplot(*, show: bool) -> Any:
     """Import matplotlib lazily, selecting Agg for headless/save-only runs."""
 
-    try:
-        import matplotlib
-    except ImportError as error:
-        raise OptionalDependencyError(
-            "matplotlib is required for plotting",
-            hint=_PLOT_HINT,
-        ) from error
+    import matplotlib
 
     if not show or not display_available():
         matplotlib.use("Agg", force=True)
 
     try:
         import matplotlib.pyplot as plt
-    except ImportError as error:
-        if show and display_available():
-            try:
-                matplotlib.use("Agg", force=True)
-                import matplotlib.pyplot as plt
-            except ImportError as fallback_error:
-                raise OptionalDependencyError(
-                    "matplotlib plotting backend is not available",
-                    hint=_PLOT_HINT,
-                ) from fallback_error
-        else:
-            raise OptionalDependencyError(
-                "matplotlib is required for plotting",
-                hint=_PLOT_HINT,
-            ) from error
+    except ImportError:
+        if not (show and display_available()):
+            raise
+        matplotlib.use("Agg", force=True)
+        import matplotlib.pyplot as plt
     return plt
 
 

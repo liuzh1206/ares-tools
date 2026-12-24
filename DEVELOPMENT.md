@@ -14,10 +14,6 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -U pip
 python -m pip install -e ".[dev]"
-# Optional: plotting
-python -m pip install -e ".[dev,plot]"
-# Optional: automatic 3D high-symmetry paths
-python -m pip install -e ".[dev,kpath]"
 ```
 
 - Dependencies are intentionally unpinned by the design. Record installed versions in test
@@ -30,14 +26,14 @@ python -m pip install -e ".[dev,kpath]"
 | --- | --- |
 | `numpy` | Numeric arrays for parsed scientific data |
 | `toml` | Parsing and validating TOML input and fragments |
-| `matplotlib` (`plot` extra) | Plotting layer |
-| `seekpath` (`kpath` extra) | Automatic 3D bulk high-symmetry path generation |
+| `ase` (`>=3.24`) | Automatic 1D/2D/3D high-symmetry path backend |
+| `matplotlib` | Plotting layer |
 
-`seekpath` depends on `spglib`, but `spglib` is not a direct dependency and must not be imported
-by this project. `matplotlib` is also optional; installing the base package does not enable
-plotting. Optional dependencies are imported only inside the code path that needs them; a
-plotting command without `matplotlib` must exit `6` and include
-`python -m pip install "ares-tools[plot]"` in its hint.
+ASE and matplotlib are base dependencies; installing the base package enables both automatic
+k-point paths and plotting. ASE also pulls SciPy, which is not imported directly by this
+project. `spglib` is not a direct dependency and must not be imported by this project. ASE and
+matplotlib are imported only inside the code path that needs them. `OptionalDependencyError` and
+exit code `6` remain reserved for future optional dependencies, not for ASE or matplotlib.
 
 ### Development dependencies
 

@@ -23,7 +23,7 @@
 - `T05-EXTRACT_BANDS`：`BandData`/`EigenData` 数据模型。
 - `T06-EXTRACT_DOS`：`DosData`/`PdosData` 数据模型。
 - `T01-CLI_BASELINE`、`T04-INSPECT`：CLI/运行上下文。
-- `matplotlib`：可选 `plot` extra；只由 plotting 入口按需导入。
+- `matplotlib`：基础依赖；只由 plotting 入口按需导入。
 - `T07-EXTRACT_OPTICS` 本轮跳过，不作为 T08 本轮依赖。
 
 ## 当前范围与实际缺口
@@ -49,10 +49,9 @@
 - `plotting.bands.plot_bands` 实现 `BandData`/`EigenData` 能带图、节点/Fermi/自旋子图。
 - `plotting.dos.plot_dos` 实现总 DOS、自旋总 DOS、PDOS 通道、自旋 PDOS、能量窗和 Fermi 线。
 - `bands plot` 和 `dos plot` CLI 实现默认输出名、`-o`、`--force`、`--show`、`--outdir`、
-  `--kind`、能量窗、源输入保护和可选依赖退出码。
-- matplotlib 缺失时核心导入、提取和 CLI 帮助保持可用，绘图命令退出 6 并给出安装提示。
+  `--kind`、能量窗和源输入保护。
 - 真实 T05/T06 夹具用于 Agg smoke tests；PNG/PDF/SVG 和无显示/缺失依赖路径已覆盖。
-- T08 目标测试：`48 passed`；全量：`332 passed`。
+- 基础依赖调整后当前目标测试：`47 passed`；全量：`567 passed`。
 - R0 提交：`00d8fa5 docs(plotting): record T08 bands and DOS plotting contract`。
 - R1 提交：`53c3dba feat(plotting): plot bands and DOS with optional matplotlib`。
 

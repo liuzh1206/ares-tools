@@ -121,7 +121,7 @@ ARES 的 `VDW` 是值相关的特殊名称，按以下规则解析：
 和后续检查使用。表内容为不可变数据；调用方不得修改。
 
 所有错误使用 `core.errors.InputError`，消息包含字段路径、期望形式和修复提示；词表模块不做
-文件 I/O，不导入 `seekpath`/`spglib`。
+文件 I/O，不导入 `ase`/`matplotlib`/`scipy`/`spglib`。
 
 ## 6. 解析/生成边界
 
@@ -151,7 +151,7 @@ ARES TOML 表
 - `input_dft` 内置/libxc 编号、数字对、名称、后端冲突和编号空间错误；`xc_backend`/`libxc`
   冲突；`VDW` 数字分支。
 - `normalize_document` 不修改输入对象；字符串值（路径、标签、前缀）保持原样。
-- 不依赖 ARES、`seekpath`、`spglib`。
+- 不依赖 ARES、`ase`、`matplotlib`、`scipy`、`spglib`。
 
 ## 8. R 阶段
 

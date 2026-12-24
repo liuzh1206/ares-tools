@@ -42,10 +42,11 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
 
 - This is a pure Python package with a `src/` layout. `pyproject.toml` owns metadata,
   dependencies, the console script and test/lint configuration.
-- Base runtime dependencies are `numpy` and `toml`. `matplotlib` is the optional `plot` extra;
-  `seekpath` is the optional `kpath` extra. Never import `spglib` directly or make `matplotlib`/
-  `seekpath` base dependencies. Do not add pandas, pymatgen, ASE, Rust or PyO3; a new dependency
-  needs a design decision first.
+- Base runtime dependencies are `numpy`, `toml`, `ase` and `matplotlib`. There are no runtime
+  optional extras; ASE is the automatic k-point backend and matplotlib the plotting backend.
+  Import ASE and matplotlib only in the code path that needs them. Never import `spglib`
+  directly. Do not add pandas, pymatgen, Rust or PyO3; a new dependency needs a design decision
+  first.
 - `ares/vocabulary.py` is the single source for ARES names, scopes and enum codes. Read and
   write ARES TOML only through it; never hardcode a name or numeric code in another module.
 - Keep the module boundaries in [DEVELOPMENT.md](DEVELOPMENT.md#architecture-rules). The CLI
@@ -56,7 +57,7 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
   ARES or DFT, submit jobs, read wavefunctions or PAO data, or reconstruct PAW augmentation.
 - Never overwrite data or configuration silently. Configuration writes use backups and atomic
   replacement. Data goes to stdout and diagnostics to stderr. Non-TTY runs never wait for input.
-- Keep the package importable without optional dependencies after every stage.
+- Keep the package importable without eagerly importing ASE or matplotlib after every stage.
 
 ## Commands
 
@@ -68,9 +69,7 @@ ruff check .
 ruff format --check .
 ```
 
-Install the optional plot dependency with `python -m pip install -e ".[dev,plot]"` and the
-optional path dependency with `python -m pip install -e ".[dev,kpath]"`. Run `arestools --version`
-and the affected subcommands for CLI changes.
+Run `arestools --version` and the affected subcommands for CLI changes.
 
 ## Documentation rules
 
@@ -96,9 +95,8 @@ and the affected subcommands for CLI changes.
   release or compatibility changes.
 - Reproduce ARES format behavior with real fixtures, not hand-written guesses, before closing a
   parser or schema stage. Record fixture provenance in the task testing document.
-- Run core tests without `matplotlib`/`seekpath`, and run the `plot`/`kpath` tests when their
-  extras are installed. A plotting command without `matplotlib` must exit `6` and include
-  `python -m pip install "ares-tools[plot]"` in its hint. Report skipped, ignored or blocked
-  coverage explicitly.
+- Run the full test suite; ASE, matplotlib and their transitive dependencies are base runtime
+  dependencies. Plotting and ASE k-point tests are not skipped for missing extras. Report
+  skipped, ignored or blocked coverage explicitly.
 - A stage is complete only when its acceptance rows have evidence, code and documents agree,
   and the worktree contains no unrelated changes.

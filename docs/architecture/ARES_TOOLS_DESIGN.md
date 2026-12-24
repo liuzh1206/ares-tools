@@ -3,7 +3,7 @@
 - 状态：已确认（2026-12-24）
 - 日期：2026-12-24
 - 定位：ARES 的 Python 输入输出与配置工具
-- 范围：输入生成、配置生成/修改、结果解析、数据导出、可选 matplotlib 绘图
+- 范围：输入生成、配置生成/修改、结果解析、数据导出、matplotlib 绘图
 - 不在范围：DFT 计算、作业提交、PAO、WFC/WAVECAR 分析、PAW 增广、EBS、跃迁偶极
 
 ## 1. 命名与安装
@@ -21,10 +21,6 @@
 
 ```bash
 pip install ares-tools
-# 需要绘图时
-pip install "ares-tools[plot]"
-# 需要自动 3D 高对称 line 路径时
-pip install "ares-tools[kpath]"
 ```
 
 发布为纯 Python 包，不提供独立二进制，不做 Rust/PyO3 扩展，不包含或复制 ARES 源码，
@@ -43,12 +39,12 @@ pip install "ares-tools[kpath]"
    - 输入生成覆盖除 Wannier 和 PAO 外的全部 ARES 计算任务。
 3. 生成 k 点配置：
    - `gamma`、`automatic`、`spacing`、`explicit`、`line`；
-   - line 模式支持手动路径，以及基于结构的三维高对称路径。
+   - line 模式支持手动路径，以及基于 ASE 的 1D/2D/3D 高对称路径。
 4. 读取 ARES 的机器可读报告和文本结果：
    - 任务状态、产物清单、k 点数、带数、自旋；
    - 本征值/能带、DOS/PDOS、光学介电张量。
 5. 将结果导出为 CSV/TSV/JSON。
-6. 在安装 `plot` extra 时用 matplotlib 绘制能带、DOS/PDOS、光学谱。
+6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱。
 7. 所有功能都提供稳定的非交互命令行接口，供 shell 或 Python 脚本调用。
 8. 在交互终端提供可选的 VASPKIT 风格编号菜单，但菜单只是命令行的前端。
 
@@ -61,7 +57,6 @@ pip install "ares-tools[kpath]"
 - 读取 `aresbin`、PAW 增广、全电子重构；
 - 处理 PAO；
 - 生成 Wannier 或 PAO 的输入（第一版暂不做）；
-- 自动生成任意一维/二维结构的高对称路径；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
 - 解析 `.log` 获取科学数据；
@@ -74,7 +69,7 @@ pip install "ares-tools[kpath]"
 
 - 能带/态密度/光学数据的后处理；
 - 输入文件/配置生成；
-- 常规三维块体结构的高对称 line 路径生成。
+- 常规 1D/2D/3D 晶体结构的高对称 line 路径生成；不承诺覆盖 VASPKIT 的全部分段。
 
 不对齐的范围：
 
@@ -178,11 +173,11 @@ arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--component all
                           [--part real|imag|both] [-o IMAGE] [--show]
 
 arestools kpoints generate [--dir RUN] [--structure FILE]
-                            --mode gamma|automatic|spacing|explicit|line
-                            [--grid Nx Ny Nz | --spacing VAL | --points FILE]
+                            --mode gamma|automatic|spacing|reduced|explicit|line
+                            [--grid Nx Ny Nz | --spacing VAL | --generators TEXT | --points FILE]
                             [--shift SX SY SZ]
                             [--path TEXT | --path-file FILE | --auto-path]
-                            [--npoints N] [--symprec VAL]
+                            [--npoints N] [--pbc PX PY PZ]
                             [-o FILE]
 
 arestools config init   --task scf|relax|vc-relax|md
@@ -248,7 +243,7 @@ arestools config check  ares.toml [--json]
 | 3 | 配置文件/输入文件错误 |
 | 4 | 缺少所需产物，或产物类型/格式不支持 |
 | 5 | 写入冲突、权限或 I/O 错误 |
-| 6 | 可选依赖未安装（例如未安装 `matplotlib` 却请求绘图，或未安装 `seekpath` 却请求自动 line 路径） |
+| 6 | 可选依赖未安装（当前保留给未来可选依赖；ASE 和 matplotlib 是基础依赖） |
 
 stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
@@ -474,6 +469,7 @@ SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 
 | `spacing` | 2 | `--spacing`、可选 `--shift` | 按倒空间间距生成规则网格，`KSPACING`/`KSHIFT` |
 | `explicit` | 3 | 显式点列表文件/参数 | 写 `KPOINTS = [[kx,ky,kz,w], ...]`；用户自行约化，不自动补点 |
 | `line` | 4 | 手动路径或 `--auto-path` | 写 `NKPTS` 和 `KWKPATH`；能带/路径采样 |
+| `reduced` | 5 | `--generators`、可选 `--shift` | 写 `KGEN` 3×3 和 `KSHIFT`；生成格点后由 ARES 按对称性约化 |
 
 规则：
 
@@ -482,6 +478,10 @@ SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 
 - 显式 k 点权重必须为正且总和为 1（ARES 的输入校验），工具不自动归一化；若总和不为 1，
   报错并给出手工归一化提示；
 - line 路径的 `npoints` 写入 ARES 配置，不在工具内生成全部中间点；
+- `reduced` 是 ARES 的 reciprocal generating-lattice mesh，不是把 automatic 网格预先约化为
+  `explicit` 点列；工具只写 `KGEN`/`KSHIFT`，不计算 IBZ、权重或约化后的点列表；
+- `reduced` 的生成矩阵必须是有限、非奇异的 3×3 矩阵，`shift` 三项有限；不自动替换用户给出的
+  生成矩阵；
 - 不根据 `use_symmetry` 自动修改用户 k 点列表。
 
 ### 6.3 手动 line 路径
@@ -509,32 +509,31 @@ arestools kpoints generate \
 - 不自动寻找高对称点；
 - 适用于 1D/2D/磁性和任意用户自定义路径。
 
-### 6.4 自动三维 line 路径
+### 6.4 自动 1D/2D/3D line 路径
 
 依赖：
 
-- 必需时安装 `seekpath`（`pip install "ares-tools[kpath]"`）；
-- `seekpath` 会依赖 `spglib`；本工具不直接 import `spglib`，也不直接把 `spglib` 作为顶层依赖；
-- `seekpath` 负责对称性识别和标准路径，`spglib` 是它的内部依赖。
+- 使用 ASE 作为自动高对称路径后端；ASE 是基础依赖，不通过 optional extra 安装；
+- 本工具不直接 import `spglib`；ASE 的路径识别不依赖本项目导入 `spglib`。
 
 行为：
 
-1. 读取结构，构造 `(cell, positions, numbers)`；
-2. 调用 seekpath 的原始晶胞路径接口（优先使用 `get_path_orig_cell` 或对应的 explicit 接口）；
-3. 使用 `symprec`（默认 `1e-5`）控制对称性容差；
-4. 取标准路径的节点和标签；
+1. 读取结构，把晶格和原子坐标转换为 ASE 所需的 Å 单位；
+2. 用显式 `--pbc X Y Z` 指定周期方向（默认 `1 1 1`；例如 2D 为 `1 1 0`，1D 为 `1 0 0`），
+   调用 ASE 的 `Cell.bandpath(pbc=...)`；
+3. 取 ASE 返回的路径节点、标签和特殊点；
+4. ASE 默认路径若包含逗号分隔的多段，只采用第一段连续路径并向 stderr 打印警告；不拼接
+   断点，其余段由用户通过 `--path` 显式提供；
 5. 写入 ARES `[KPTS]` 片段（`KMODE = 4`、`NKPTS`、`KWKPATH`）；
-6. 打印使用的 `symprec`、标准化/原胞信息以及任何不可忽略的警告。
+6. 打印实际使用的 `pbc`、路径段选择和任何不可忽略的警告。
 
 限制：
 
-- 只支持三维晶体结构的自动路径；
-- 1D/2D 结构自动路径不在第一版范围；二维/一维用户应使用 `--path` 手动路径；
-- 不支持磁空间群路径；`seekpath` 只能基于非磁晶体结构；
-- 如果输入是超胞，seekpath 可能返回关联原胞的路径；如果该路径不是超胞布里渊区的高对称路径，必须明确警告，不能静默当成超胞路径；
-- 如果 seekpath 返回不连续路径段，第一版不得把它们自动拼成连续 line 路径；应报错，要求用户提供手动路径或拆分为多次计算；
-- 未安装 `seekpath` 且请求 `--auto-path` 时，返回退出码 6 并提示安装命令；
-- 不承诺和 VASPKIT 的 301/302/303 全范围一致；三维 bulk 的高对称路径是主要对齐范围。
+- 支持非磁 1D/2D/3D 晶体结构；磁空间群和磁高对称路径不在范围；
+- ASE 基于传入晶胞识别 Bravais 晶格，不做 primitive/standardized cell 转换；超胞路径属于
+  传入晶胞的布里渊区，需要原胞路径时由用户提供原胞结构；
+- 不承诺和 VASPKIT 的 301/302/303 全范围一致；
+- 缺少 ASE 或 matplotlib 时不再以退出码 6 表示 optional 依赖缺失；它们是基础安装的一部分。
 
 ## 7. 结果检查与数据提取
 
@@ -679,14 +678,13 @@ arestools kpoints generate \
 
 ## 8. 绘图
 
-绘图层使用 matplotlib，默认在无显示环境下使用 `Agg` 后端并保存图片。matplotlib 是
-`plot` extra 的可选依赖；未安装时绘图命令必须报可选依赖错误、返回退出码 6，并在错误提示中
-给出安装命令 `python -m pip install "ares-tools[plot]"`；解析、提取、配置和 k 点功能不受影响。
+绘图层使用 matplotlib，默认在无显示环境下使用 `Agg` 后端并保存图片。matplotlib 是基础
+依赖，只在绘图入口按需导入；解析、提取、配置和 k 点功能仍不依赖绘图导入。
 
 ### 8.1 能带图
 
 - 横轴按 k 路径弧长（如果数据包含路径信息）或 k 点索引；
-- 高对称点标签来自 `.bands.dat` 的 `# node` 行（或显式输入），不重新用 seekpath 计算；
+- 高对称点标签来自 `.bands.dat` 的 `# node` 行（或显式输入），不重新计算；
 - 可在有 Fermi 值时画参考线；
 - 支持自旋向上/向下分别绘制；
 - 支持 PNG/PDF/SVG。
@@ -721,6 +719,8 @@ arestools kpoints generate \
 ### 9.1 基础依赖
 
 ```text
+ase        # >=3.24；自动 1D/2D/3D 高对称 line 路径
+matplotlib # 绘图
 numpy
 toml
 ```
@@ -731,19 +731,13 @@ toml
 json, csv, argparse, pathlib, sys, re, math
 ```
 
-### 9.2 可选依赖
+### 9.2 可选组件与开发依赖
 
-```text
-matplotlib  # extra: plot，能带/DOS/光学绘图
-seekpath   # extra: kpath，自动 3D line 路径
-```
+当前没有运行时 optional extra。ASE 会带入 SciPy，但 SciPy 不是本项目的直接依赖；`spglib`
+不列为直接依赖，也不直接 import。开发依赖为 `pytest`、`ruff`。退出码 6 和
+`OptionalDependencyError` 保留给未来可选依赖，不用于 ASE 或 matplotlib。
 
-说明：
-
-- `seekpath` 依赖 `spglib`，但 `spglib` 不列为 `arestools` 的直接依赖，也不直接 import；
-- `matplotlib` 只通过 `plot` extra 安装，未安装时绘图命令退出 6，其余输入输出功能仍可用；
-- 未安装 `seekpath` 时，手动 `--path` 和其余输入输出功能仍可用；
-- 不引入 pandas、pymatgen、ASE、Rust/PyO3；
+- 不引入 pandas、pymatgen、Rust/PyO3；
 - 如未来要支持 CIF/更多结构格式，再单独评估并增加可选 extra。
 
 ### 9.3 打包
@@ -773,7 +767,7 @@ arestools = "ares_tools.cli:main"
 - 数据输出有单位/列头；
 - 退出码和 stderr 明确；
 - 读取到不支持的格式版本时失败而不是降级猜测；
-- 所有自动 line 路径相关警告（晶胞标准化、超胞、路径断裂）必须可见。
+- 所有自动 line 路径相关警告（`--pbc`、ASE 默认路径的多段选择和第一段选择）必须可见。
 
 ### 10.2 测试
 
@@ -801,13 +795,11 @@ arestools = "ares_tools.cli:main"
 - k 路径测试：
   - 各模式片段输出 ARES 大写名称和数字 `KMODE`；
   - 手动路径；
-  - 三维 bulk 的 seekpath 路径；
-  - 超胞/对称性警告；
-  - 缺少 `seekpath` 时的退出码；
-  - 1D/2D 不自动生成路径；
-- 安装 `plot` extra 时运行绘图 smoke test；未安装时确认绘图命令返回退出码 6 且核心测试
-  通过；
-- 打包安装测试：`pip install ares-tools`、`[plot]` extra 与 `[kpath]` extra。
+  - `reduced` 的 `KGEN`/`KSHIFT` 和生成矩阵校验；
+  - ASE 的 3D/2D/1D 自动路径、`--pbc` 和多段选择警告；
+  - 不通过可选依赖退出码表示 ASE 或 matplotlib 缺失；
+- 直接运行绘图 smoke test；基础安装已包含 ASE 和 matplotlib；
+- 打包安装测试：`pip install ares-tools`。
 
 不要求测试阶段运行真实 DFT；使用现有 ARES 输出作为 fixture，必要时由维护者提供小型样例。
 
@@ -819,11 +811,11 @@ arestools = "ares_tools.cli:main"
 2. ARES 词表（大写名称、作用域和枚举永久编号）及读写转换；
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
-5. 可选 `[plot]`：matplotlib 基础绘图；
+5. matplotlib 基础绘图；
 6. `config init`（SCF/relax/vc-relax/md）与 `config derive`（任意目标任务，固定势任务保留
    SCF 源约束）；
 7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
-8. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；
+8. ASE 自动 1D/2D/3D line 路径；
 9. 配置安全写入与测试。
 
 ### 阶段 2：完善
@@ -832,7 +824,6 @@ arestools = "ares_tools.cli:main"
 - 更完整的数据筛选和绘图参数；
 - 更详细的 `inspect`/schema 兼容；
 - 文档和发布流程；
-- 1D/2D 自动路径如确有需求，作为独立扩展评估。
 
 ### 阶段 3：后续
 

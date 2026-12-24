@@ -19,14 +19,12 @@
 - `bands plot` 消费 `BandData` 或 `EigenData`，生成能带图。
 - `dos plot` 消费 `DosData` 或 `PdosData`，生成总 DOS 或 PDOS 图。
 - 默认无显示环境使用 Agg，只保存文件；`--show` 才尝试显示。
-- matplotlib 只在绘图入口按需导入；未安装时返回退出码 6，并给出
-  `python -m pip install "ares-tools[plot]"`。
+- matplotlib 是基础依赖，只在绘图入口按需导入。
 - 输出图片路径、格式、覆盖和源输入保护明确；绘图不修改数据模型。
 
 ## 2. 公共绘图行为
 
 - `matplotlib` 不在 `plotting` 模块导入时导入；只在绘图函数入口按需导入。
-- 未安装 matplotlib 时抛 `OptionalDependencyError`，退出码 6；提示安装 `plot` extra。
 - 无显示环境（例如 Linux 无 `DISPLAY`/`WAYLAND_DISPLAY`）使用 `Agg`；默认不弹窗。
   `--show` 在无显示环境下不弹窗，仍保存文件；在有显示环境且用户显式请求时调用显示。
 - 默认只保存文件，不自动显示；`--show` 不改变默认保存行为。
@@ -141,17 +139,14 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 | 不支持的图片后缀、能量窗内无数据、无效单位 | `InputError` | 3 |
 | 报告/产物缺失、无可用 bands/eigen 或 dos/pdos 产物 | `ArtifactError` | 4 |
 | 输出已存在且无 `--force`、写文件失败、输出覆盖源输入产物 | `FileIOError` | 5 |
-| matplotlib 缺失或绘图后端不可用 | `OptionalDependencyError` | 6 |
 
 ## 8. 测试
 
 - 使用真实 T05/T06 夹具，不新增二进制夹具；测试图片保存到临时目录。
-- 存在 matplotlib 时运行 Agg smoke tests：能带（标量、自旋、EigenData、节点/Fermi）、
+- 直接运行 Agg smoke tests：能带（标量、自旋、EigenData、节点/Fermi）、
   DOS（标量、自旋）、PDOS（标量、自旋、通道标签）、能量窗、PNG/PDF/SVG。
 - 验证输出文件是预期图片格式、默认不显示、数据模型未被修改、单位轴标签正确、已有的
   输出在无 `--force` 时不覆盖。
-- 缺失 matplotlib 时验证核心导入、提取和 CLI 帮助不受影响；绘图命令返回退出码 6 并提示
-  `python -m pip install "ares-tools[plot]"`。
 - CLI 验证默认输出名、`-o`、`--force`、源文件保护、`--outdir`、`--kind`、自旋图、
   非 TTY 不等待和退出码。
 

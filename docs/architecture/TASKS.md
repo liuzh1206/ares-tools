@@ -28,13 +28,13 @@
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 已完成 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT`、`T05-EXTRACT_BANDS` | `.dos.dat`/`.pdos.dat` 提取与导出 | 已完成 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 跳过（用户要求） |
-| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | 可选 `plot` extra 的能带/DOS 绘图（光学暂缓） | 已完成（能带/DOS） |
+| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | matplotlib 能带/DOS 绘图（光学暂缓） | 已完成（能带/DOS） |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 已完成 |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 已完成 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 已完成 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 已完成 |
-| `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |
-| `T14-KPOINTS_AUTO` | M3 | `T13-KPOINTS_GENERATE`、`T03-STRUCTURES` | 可选 `seekpath` 三维 bulk 自动路径 | 未开始 |
+| `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T11-CONFIG_CHECK` | gamma/automatic/spacing/reduced/explicit/手动 line 片段 | 未开始 |
+| `T14-KPOINTS_AUTO` | M3 | `T13-KPOINTS_GENERATE`、`T03-STRUCTURES` | ASE 1D/2D/3D 自动路径 | 未开始 |
 | `T15-CI_MATRIX` | M4 | M1–M3 | 解决 OQ-07，建立 CI 矩阵 | 未开始 |
 | `T16-SCHEMA_HARDENING` | M4 | M1–M3 | 真实夹具、schema 负例和打包测试 | 未开始 |
 | `T17-DOCS_GUIDES` | M4 | M1–M3 | 用户指南、兼容说明和文档索引 | 未开始 |
@@ -48,7 +48,7 @@ T01-CLI_BASELINE, T02-VOCABULARY -> T04-INSPECT
 T04-INSPECT -> T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T07-EXTRACT_OPTICS -> T08-PLOTTING
 T01-CLI_BASELINE, T02-VOCABULARY, T03-STRUCTURES -> T09-CONFIG_INIT -> T10-CONFIG_DERIVE
 T02-VOCABULARY -> T11-CONFIG_CHECK -> T12-CONFIG_APPLY
-T01-CLI_BASELINE, T02-VOCABULARY, T03-STRUCTURES -> T13-KPOINTS_GENERATE -> T14-KPOINTS_AUTO
+T01-CLI_BASELINE, T02-VOCABULARY, T03-STRUCTURES, T11-CONFIG_CHECK -> T13-KPOINTS_GENERATE -> T14-KPOINTS_AUTO
 M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> T18-RELEASE_AUTOMATION ─> T19-FINAL_ACCEPTANCE
 ```
 
@@ -76,7 +76,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
     `main()` 单元测试和 `python -m ares_tools` 集成测试。
 - 验收：`arestools --version` 可用；非 TTY 无参数不等待且退出 2；最小菜单提供 help/version/
   exit；错误退出码符合设计 4.4（0–6）；根命令和 `python -m ares_tools` 行为一致；
-  CLI 可在无 `seekpath` 环境导入。
+  CLI 可在不预先加载 ASE 或 matplotlib 的情况下导入。
 - 主要文件：`src/ares_tools/cli/*`、`src/ares_tools/__main__.py`、`src/ares_tools/core/errors.py`。
 - 后续文档：`T01-CLI_BASELINE_STATUS.md`、`T01-CLI_BASELINE_TESTING.md`、`T01-CLI_BASELINE_OPEN_QUESTIONS.md`。
 
@@ -205,18 +205,16 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 - 范围：`plotting/*`、`bands plot`/`dos plot`；只消费 M2 数据模型。`optics plot` 按用户要求
   暂缓。
-- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`matplotlib`（可选 `plot` extra）。
+- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`matplotlib`（基础依赖）。
 - 子任务：
   - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
-    单位改写；matplotlib 只在绘图入口导入，未安装时返回退出码 6 并提示
-    `python -m pip install "ares-tools[plot]"`。
+    单位改写；matplotlib 只在绘图入口导入。
   - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称标签、Fermi 线、自旋分图。
   - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
   - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴（按用户要求暂缓）。
-  - `PLT-05` 测试：存在 `matplotlib` 时运行 Agg 绘图 smoke test；缺失时验证核心导入、提取
-    和 CLI 不受影响且绘图命令退出 6；显式输出路径、无显示环境不弹窗、数据/单位不被改写。
-- 验收：能带和 DOS/PDOS plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认
-  触发；缺少 `matplotlib` 时核心测试仍通过，绘图命令退出 6 并给出安装命令。
+  - `PLT-05` 测试：直接运行 Agg 绘图 smoke test；显式输出路径、无显示环境不弹窗、数据/单位
+    不被改写。
+- 验收：能带和 DOS/PDOS plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发。
 - 主要文件：`src/ares_tools/plotting/*`、`cli/main.py`、`core/fs.py`。
 - 后续文档：`T08-PLOTTING_STATUS.md`、`T08-PLOTTING_TESTING.md`、`T08-PLOTTING_OPEN_QUESTIONS.md`。
 
@@ -316,35 +314,39 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 ### `T13-KPOINTS_GENERATE`
 
-- 范围：`ares/kpoints.py` 和 `kpoints generate` 的明确模式。
-- 依赖：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`。
+- 范围：`ares/kpoints.py`、`kpoints generate` 的明确模式和 `config check` 的 reduced 校验同步。
+- 依赖：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T11-CONFIG_CHECK`。
 - 子任务：
   - `KPG-01` 手动路径解析：`--path`/`--path-file` 节点、标签可省略、连续性和相邻节点不重合；
     断开路径报错。
-  - `KPG-02` 模式片段：`gamma`/`automatic`/`spacing`/`explicit` 的 `KMODE` 数字和字段：
-    `KGRID`、`KSHIFT`、`KSPACING`、`KPOINTS`。
+  - `KPG-02` 模式片段：`gamma`/`automatic`/`spacing`/`reduced`/`explicit` 的 `KMODE` 数字和
+    字段：`KGRID`、`KSHIFT`、`KSPACING`、`KGEN`、`KPOINTS`。
   - `KPG-03` line 片段：`KMODE=4`、`NKPTS`（每段区间数）、`KWKPATH` 节点数组；不生成中间点。
-  - `KPG-04` 校验：显式权重严格为正且总和 1、不自动归一化；shift、grid、npoints 基本范围。
+  - `KPG-04` 校验：显式权重严格为正且总和 1、不自动归一化；shift、grid、npoints 基本范围；
+    `reduced` 的 `KGEN` 为 3×3 有限非奇异矩阵、`KSHIFT` 三项有限。
   - `KPG-05` CLI/写出/测试：stdout/文件/原子写、无覆盖、模板与错误退出码。
+  - `KPG-06` 配置检查同步：`config check` 在 `mode = reduced` 时校验 `generators`/`shift`，
+    并补入 `T11-CONFIG_CHECK` 契约；不预先计算 IBZ 或显式权重。
 - 验收：所有模式输出合法 `[KPTS]` 大写名称/数字枚举片段；路径和权重约束拒绝违规输入。
-- 主要文件：`src/ares_tools/ares/kpoints.py`、`ares/structures.py`、`core/fs.py`、`cli/main.py`。
+- 主要文件：`src/ares_tools/ares/kpoints.py`、`ares/config.py`、`ares/structures.py`、
+  `core/fs.py`、`cli/main.py`。
 - 后续文档：`T13-KPOINTS_GENERATE_STATUS.md`、`T13-KPOINTS_GENERATE_TESTING.md`、
   `T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md`。
 
 ### `T14-KPOINTS_AUTO`
 
-- 范围：`kpoints generate --auto-path` 的 `kpath` extra 三维自动路径。
-- 依赖：`T13-KPOINTS_GENERATE`、`T03-STRUCTURES`、`seekpath`（可选安装）。
+- 范围：`kpoints generate --auto-path` 的 ASE 自动路径，覆盖非磁 1D/2D/3D 晶体。
+- 依赖：`T13-KPOINTS_GENERATE`、`T03-STRUCTURES`、ASE（基础依赖）。
 - 子任务：
-  - `KPA-01` 依赖边界：只在自动路径分支导入 `seekpath`；缺失时退出 6 并给出安装命令；
-    不直接导入 `spglib`。
-  - `KPA-02` 结构转换：`(cell, positions, numbers)` 与 `get_path_orig_cell` 等接口选择；
-    记录 `symprec`（默认 `1e-5`）和标准化/原胞信息。
-  - `KPA-03` 三维限制：1D/2D 不自动生成；磁空间群不处理；超胞/标准化警告必须可见。
-  - `KPA-04` 路径输出：`KMODE=4`、`NKPTS`、`KWKPATH`；`seekpath` 返回不连续段时报错并要求
-    手动路径或拆分任务。
-  - `KPA-05` 测试：安装/未安装 `seekpath` 两种路径、超胞/断段警告、无 `spglib` 直接导入。
-- 验收：核心包不因未装 `seekpath` 失败；自动路径输出合法片段；所有警告可见。
+  - `KPA-01` 依赖边界：ASE 在自动路径分支导入；不直接导入 `spglib`；不保留 seekpath
+    extra 或可选依赖退出码。
+  - `KPA-02` 结构转换：把 ares.cell 的 Å 晶格和坐标转为 ASE `Cell`；记录 `--pbc`。
+  - `KPA-03` 维度支持：`--pbc X Y Z` 显式选择周期方向；支持 1D/2D/3D；磁空间群不处理；
+    不做 primitive/standardized cell 转换。
+  - `KPA-04` 路径输出：`KMODE=4`、`NKPTS`、`KWKPATH`；ASE 默认路径含逗号分隔多段时采用
+    第一段并打印警告，不拼接断点。
+  - `KPA-05` 测试：1D/2D/3D 路径、`--pbc`、多段警告、无 `spglib` 直接导入。
+- 验收：1D/2D/3D 自动路径输出合法片段；不拼接断点；所有警告可见；不依赖 optional extra。
 - 主要文件：`src/ares_tools/ares/kpoints.py`、`core/errors.py`、`cli/main.py`。
 - 后续文档：`T14-KPOINTS_AUTO_STATUS.md`、`T14-KPOINTS_AUTO_TESTING.md`、
   `T14-KPOINTS_AUTO_OPEN_QUESTIONS.md`。
@@ -357,24 +359,24 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 子任务：
   - `CI-01` 决定 OQ-07：确认最低 Python 版本和支持矩阵，更新 `pyproject.toml`、`DEVELOPMENT.md`。
   - `CI-02` GitHub Actions：在 `.github/workflows/` 添加测试和 lint 工作流（多 Python 版本）。
-  - `CI-03` 覆盖：`pytest`、`ruff check`、`ruff format --check`、基础安装、`plot` extra 和
-    `kpath` extra 安装。
+  - `CI-03` 覆盖：`pytest`、`ruff check`、`ruff format --check` 和基础安装（含 ASE 与
+    matplotlib）。
   - `CI-04` 记录：CI 配置、命令和失败排查；OQ-07 关闭。
-- 验收：目标矩阵全部通过；基础安装无 `matplotlib`/`seekpath` 时核心测试仍通过。
+- 验收：目标矩阵全部通过；基础安装直接运行完整测试。
 
 ### `T16-SCHEMA_HARDENING`
 
 - 子任务：
   - `SCH-01` 夹具补齐：为报告、eigen/bands、DOS/PDOS、optics 收集小型真实 ARES 输出并记录来源。
   - `SCH-02` 负例：缺字段、坏行、错误列数、不支持 schema、legacy/未知字段的处理。
-  - `SCH-03` 打包/安装：基础包与 `plot`/`kpath` extra 的 wheel/sdist 安装测试，CLI 入口点检查。
+  - `SCH-03` 打包/安装：基础包 wheel/sdist 安装测试，CLI 入口点检查。
   - `SCH-04` 文稿同步：测试矩阵、来源、覆盖缺口和设计/架构一致性复核。
 - 验收：所有解析器契约有正/负例证据；不存在未记录的成功路径。
 
 ### `T17-DOCS_GUIDES`
 
 - 子任务：
-  - `DOC-01` 更新用户 README/使用指南：安装、`plot`/`kpath` extras、命令示例、输入/输出示例和限制。
+  - `DOC-01` 更新用户 README/使用指南：安装、基础依赖、命令示例、输入/输出示例和限制。
   - `DOC-02` 发布说明与兼容范围：版本号、ARES 格式兼容、变更/弃用规则。
   - `DOC-03` 文档索引：`docs/README.md`、本文件、路线图与链接检查。
 - 验收：PyPI README 可读；用户能按指南完成常见输入生成、检查和提取。
@@ -392,7 +394,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 - 子任务：
   - `ACC-01` 按设计第 11 节阶段 1 和本文件逐项审计 M1–M3 的验收。
-  - `ACC-02` 全量测试、lint、打包、CLI 非 TTY/stdout/退出码和可选依赖行为。
+  - `ACC-02` 全量测试、lint、打包、CLI 非 TTY/stdout/退出码和依赖安装行为。
   - `ACC-03` 检查设计/架构/指南/任务记录与代码一致，清理未决问题。
   - `ACC-04` 决定是否发布 `1.0.0`；阶段 2 工作另行排期。
 - 验收：每个验收行有证据；无阻塞 OQ；工作树干净；发布决策有记录。

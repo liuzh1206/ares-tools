@@ -42,7 +42,8 @@
 `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK` 和 `T12-CONFIG_APPLY` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
 初始配置生成、配置派生、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
-要求跳过；k 点生成尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
+要求跳过；k 点生成尚未实现。ASE 与 matplotlib 已改为基础依赖；T13/T14 将使用 ASE 的
+1D/2D/3D 自动路径，并在 T13 加入 ARES `reduced` 模式。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 
