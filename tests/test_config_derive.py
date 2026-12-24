@@ -604,3 +604,64 @@ def test_derive_vc_relax_cell_dofree(tmp_path):
     assert document["LATT"]["CELLDOF"] == 10
     with pytest.raises(InputError, match="only valid with --task vc-relax"):
         _build(tmp_path, task="scf", cell_dofree="2dxy")
+
+
+def test_optics_direct_parameters_merge_and_validation(tmp_path):
+    source = _copy_scf(tmp_path)
+    source.write_text(
+        source.read_text(encoding="utf-8") + "\n[OPT]\nOMEGAMAX = 5.0\nNEDOS = 50\n",
+        encoding="utf-8",
+    )
+    fragment = _optics_fragment(tmp_path)
+
+    document, _notices = _build(tmp_path, source=source, task="optics", optics_omega_max=1.5)
+    assert document["OPT"] == {"OMEGAMAX": 1.5, "NEDOS": 50}
+
+    document, _notices = _build(
+        tmp_path,
+        task="optics",
+        optics_omega_max=1.5,
+        optics_npoints=800,
+        optics_broadening=0.01,
+    )
+    assert document["OPT"] == {"OMEGAMAX": 1.5, "NEDOS": 800, "CSHIFT": 0.01}
+
+    with pytest.raises(InputError, match="cannot be combined"):
+        _build(
+            tmp_path,
+            task="optics",
+            optics_path=fragment,
+            optics_omega_max=1.5,
+        )
+    with pytest.raises(InputError, match="direct optics options"):
+        _build(tmp_path, task="bands", optics_omega_max=1.5)
+    with pytest.raises(InputError, match="positive"):
+        _build(tmp_path, task="optics", optics_omega_max=0.0)
+    with pytest.raises(InputError, match=">= 2"):
+        _build(tmp_path, task="optics", optics_npoints=1)
+    with pytest.raises(InputError, match="positive"):
+        _build(tmp_path, task="optics", optics_broadening=0.0)
+
+
+def test_optics_rejects_legacy_source_fields(tmp_path):
+    source = _copy_scf(tmp_path)
+    source.write_text(
+        source.read_text(encoding="utf-8") + "\n[OPT]\nomega_max_ev = 30.0\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="legacy eV optics"):
+        _build(tmp_path, source=source, task="optics")
+
+
+def test_optics_accepts_current_lowercase_fields(tmp_path):
+    source = _copy_scf(tmp_path)
+    source.write_text(
+        source.read_text(encoding="utf-8")
+        + "\n[optics]\nomega_max = 1.5\nnpoints = 800\nbroadening = 0.01\n",
+        encoding="utf-8",
+    )
+
+    document, _notices = _build(tmp_path, source=source, task="optics")
+
+    assert document["OPT"] == {"OMEGAMAX": 1.5, "NEDOS": 800, "CSHIFT": 0.01}

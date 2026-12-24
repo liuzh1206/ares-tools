@@ -1,6 +1,6 @@
 # T22-OPTICS_INPUT 设计
 
-- 状态：R0
+- 状态：已完成（R2）
 - 任务：`T22-OPTICS_INPUT`
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   [ARES 输入规范](../../../ARES2026/docs/guides/INPUT_REFERENCE.md)（外部基线）

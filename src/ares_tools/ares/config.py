@@ -38,6 +38,9 @@ __all__ = [
     "INIT_TASKS",
     "INIT_VDW_RECIPES",
     "INIT_XC_BACKENDS",
+    "OPTICS_BROADENING_DEFAULT",
+    "OPTICS_NPOINTS_DEFAULT",
+    "OPTICS_OMEGA_MAX_DEFAULT",
     "build_init_config",
     "build_derived_config",
     "check_config",
@@ -64,6 +67,9 @@ DERIVE_FIXED_POTENTIAL = ("nscf", "bands", "dos", "pdos", "optics")
 INIT_TASKS = ("scf", "relax", "vc-relax", "md")
 INIT_NSPIN = (1, 2, 4)
 INIT_CELL_DOFREE = tuple(word for _code, word in vocabulary.ENUM_TABLES["cell.cell_dofree"])
+OPTICS_OMEGA_MAX_DEFAULT = 1.102479665270
+OPTICS_NPOINTS_DEFAULT = 600
+OPTICS_BROADENING_DEFAULT = 0.004997907816
 INIT_XC_BACKENDS = tuple(word for _code, word in vocabulary.ENUM_TABLES["system.xc_backend"])
 INIT_DFTU_FORMULATIONS = tuple(
     word for _code, word in vocabulary.ENUM_TABLES["advanced.dftu.formulation"]
@@ -655,6 +661,9 @@ def build_derived_config(
     kpoints_path: str | Path | None = None,
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
+    optics_omega_max: float | None = None,
+    optics_npoints: int | None = None,
+    optics_broadening: float | None = None,
     cell_dofree: str | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a target-task ARES document from an existing input."""
@@ -720,6 +729,34 @@ def build_derived_config(
             "--optics-file is only valid with --task optics",
             hint="use --kpoints for the target k-point sampling",
         )
+    direct_optics = (
+        optics_omega_max is not None or optics_npoints is not None or optics_broadening is not None
+    )
+    if direct_optics:
+        if task != "optics":
+            raise InputError(
+                "direct optics options are only valid with --task optics",
+                hint="use --optics-file or --kpoints for other targets",
+            )
+        if optics_path is not None:
+            raise InputError(
+                "--optics-file cannot be combined with direct optics options",
+                hint="choose either an optics fragment or direct optics values",
+            )
+    if task == "optics":
+        existing_optics = document.get("optics")
+        if isinstance(existing_optics, Mapping):
+            _reject_legacy_optics(existing_optics, "source [OPT]")
+    if optics_omega_max is not None:
+        _require_positive_finite(optics_omega_max, "--optics-omega-max")
+    if optics_broadening is not None:
+        _require_positive_finite(optics_broadening, "--optics-broadening")
+    if optics_npoints is not None and (
+        isinstance(optics_npoints, bool)
+        or not isinstance(optics_npoints, int)
+        or optics_npoints < 2
+    ):
+        raise InputError("--optics-npoints must be an integer >= 2")
     if cell_dofree is not None:
         if task != "vc-relax":
             raise InputError(
@@ -818,6 +855,17 @@ def build_derived_config(
 
     if optics_path is not None:
         document["optics"] = _load_fragment(optics_path, "optics", "--optics-file")
+        _reject_legacy_optics(document["optics"], "--optics-file")
+    if direct_optics:
+        existing = document.get("optics")
+        optics_document = dict(existing) if isinstance(existing, Mapping) else {}
+        if optics_omega_max is not None:
+            optics_document["omega_max"] = optics_omega_max
+        if optics_npoints is not None:
+            optics_document["npoints"] = optics_npoints
+        if optics_broadening is not None:
+            optics_document["broadening"] = optics_broadening
+        document["optics"] = optics_document
     if cell_dofree is not None:
         _ensure_table(document, "cell")["cell_dofree"] = cell_dofree
 
@@ -861,6 +909,9 @@ def derive_config(
     kpoints_path: str | Path | None = None,
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
+    optics_omega_max: float | None = None,
+    optics_npoints: int | None = None,
+    optics_broadening: float | None = None,
     cell_dofree: str | None = None,
     force: bool = False,
 ) -> tuple[Path, list[str]]:
@@ -900,6 +951,9 @@ def derive_config(
         kpoints_path=kpoints_path,
         nbnd=nbnd,
         optics_path=optics_path,
+        optics_omega_max=optics_omega_max,
+        optics_npoints=optics_npoints,
+        optics_broadening=optics_broadening,
         cell_dofree=cell_dofree,
     )
     write_text(output, _render_toml(document), force=force)
@@ -1621,10 +1675,20 @@ def _check_numeric_sections(document: Mapping[str, Any], errors: list[ConfigIssu
 
     optics = _mapping_at(document, "optics", errors)
     if optics is not None:
+        for legacy in ("omega_max_ev", "broadening_ev"):
+            if legacy in optics:
+                errors.append(
+                    ConfigIssue(
+                        "invalid_input",
+                        f"optics.{legacy}",
+                        "legacy eV optics fields are not accepted; use Hartree values",
+                        "use omega_max and broadening",
+                    )
+                )
         _check_number_field(
             optics,
-            "omega_max_ev",
-            "optics.omega_max_ev",
+            "omega_max",
+            "optics.omega_max",
             errors,
             minimum=0.0,
             exclusive_min=True,
@@ -1635,15 +1699,15 @@ def _check_numeric_sections(document: Mapping[str, Any], errors: list[ConfigIssu
             "optics.npoints",
             errors,
             integer=True,
-            minimum=0.0,
-            exclusive_min=True,
+            minimum=2.0,
         )
         _check_number_field(
             optics,
-            "broadening_ev",
-            "optics.broadening_ev",
+            "broadening",
+            "optics.broadening",
             errors,
             minimum=0.0,
+            exclusive_min=True,
         )
 
     output = _mapping_at(document, "output", errors)
@@ -2554,6 +2618,15 @@ def _finite_float(value: str, option: str) -> float:
     return result
 
 
+def _require_positive_finite(value: float, option: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InputError(f"{option} must be a finite positive number")
+    result = float(value)
+    if not math.isfinite(result) or result <= 0.0:
+        raise InputError(f"{option} must be a finite positive number")
+    return result
+
+
 def _nonnegative_finite(value: float, option: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise InputError(f"{option} value must be a finite non-negative number")
@@ -2758,6 +2831,15 @@ def _apply_xc_overrides(
     for key in ("input_dft", "xc_backend"):
         if key in normalized:
             system[key] = normalized[key]
+
+
+def _reject_legacy_optics(optics: Mapping[str, Any], origin: str) -> None:
+    legacy = [key for key in ("omega_max_ev", "broadening_ev") if key in optics]
+    if legacy:
+        raise InputError(
+            f"{origin} contains legacy eV optics field(s): {', '.join(legacy)}",
+            hint="use omega_max and broadening in Hartree",
+        )
 
 
 def _load_fragment(

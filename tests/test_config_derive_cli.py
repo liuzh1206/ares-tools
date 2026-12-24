@@ -370,3 +370,55 @@ def test_cli_cell_dofree_for_vc_relax(tmp_path):
         )
         == EXIT_INPUT
     )
+
+
+def test_cli_direct_optics_parameters(tmp_path):
+    source = tmp_path / "source.toml"
+    source.write_text(_scf_text(), encoding="utf-8")
+    output = tmp_path / "optics.toml"
+
+    assert (
+        main(
+            [
+                "config",
+                "derive",
+                "--from",
+                str(source),
+                "--task",
+                "optics",
+                "--optics-omega-max",
+                "1.5",
+                "--optics-npoints",
+                "800",
+                "--optics-broadening",
+                "0.01",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    parsed = toml.loads(output.read_text(encoding="utf-8"))
+    assert parsed["OPT"] == {"OMEGAMAX": 1.5, "NEDOS": 800, "CSHIFT": 0.01}
+
+    fragment = tmp_path / "optics.toml"
+    fragment.write_text("[OPT]\nOMEGAMAX = 3.0\n", encoding="utf-8")
+    assert (
+        main(
+            [
+                "config",
+                "derive",
+                "--from",
+                str(source),
+                "--task",
+                "optics",
+                "--optics-file",
+                str(fragment),
+                "--optics-omega-max",
+                "1.5",
+                "-o",
+                str(tmp_path / "bad.toml"),
+            ]
+        )
+        == EXIT_INPUT
+    )

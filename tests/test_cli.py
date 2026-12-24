@@ -170,6 +170,29 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     assert "arestools inspect --dir run --json" in captured.out
 
 
+def test_menu_derive_optics_direct(monkeypatch, capsys):
+    responses = iter(["6", "1", "", "optics", "", "", "", "direct", "1.5", "800", "0.01"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "config",
+            "derive",
+            "--task",
+            "optics",
+            "--optics-omega-max",
+            "1.5",
+            "--optics-npoints",
+            "800",
+            "--optics-broadening",
+            "0.01",
+        )
+    ]
+
+
 def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
     source = tmp_path / "ares.cell"
     source.write_bytes(

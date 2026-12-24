@@ -34,6 +34,8 @@ arestools config derive [--from SOURCE_TOML]
                         [--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy]
                         [--kpoints FILE] [--nbnd N]
                         [--optics-file FILE]
+                        [--optics-omega-max HA] [--optics-npoints N]
+                        [--optics-broadening HA]
                         [-o|--output FILE] [--force]
 ```
 
@@ -42,7 +44,7 @@ arestools config derive [--from SOURCE_TOML]
 - 输出默认当前目录 `<task>.toml`；`--force` 才允许覆盖已有输出；`-o -` 不支持。
 - `--kpoints FILE` 是只含一个 `[KPTS]`（或规范小写 `[kpoints]`）节的 TOML 片段文件。
 - `--optics-file FILE` 是只含一个 `[OPT]`（或规范小写 `[optics]`）节的 TOML 片段文件。
-- `--optics-file` 仅适用于 `--task optics`。
+- `--optics-file` 仅适用于 `--task optics`；直接光学参数也仅适用于该任务，并与 fragment 互斥。
 - `--nbnd`、`--kpoints` 适用于所有目标任务；固定势目标对源态覆盖选项直接拒绝。
 - `--cell-dofree` 只适用于 `vc-relax` 目标任务，覆盖目标 `[LATT]` 的晶格自由度；
   其他目标任务拒绝。
@@ -91,7 +93,7 @@ arestools config derive [--from SOURCE_TOML]
 
 固定势目标出现 `--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、
 `--nspin`、`--ecut`、`--erho`、`--fft-grid` 中任一项时直接报错，提示先生成并运行新的
-SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可用。
+SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file`/直接光学参数仍可用。
 
 ## 5. k 点与光学片段
 
@@ -102,6 +104,9 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file` 仍可�
   自包含目标同理。
 - `--optics-file` 片段经规范化后替换 `[OPT]`；不使用片段中的任何输出开关（片段只能含
   `OPT` 节）。目标文件一律不继承源 `[OUT]`，因此不会写出 `SAVEEIG = true`。
+- 直接参数 `--optics-omega-max`/`--optics-npoints`/`--optics-broadening` 使用 Hartree；
+  只覆盖对应字段并保留源 `[OPT]` 的其他字段，三个参数可任意组合；与 `--optics-file`
+  互斥。旧 `omega_max_ev`/`broadening_ev` 字段明确拒绝。
 
 ## 6. 输出、警告和安全
 

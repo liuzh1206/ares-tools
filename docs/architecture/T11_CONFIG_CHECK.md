@@ -107,7 +107,8 @@ arestools config check [FILE] [--json]
   正整数；`extra_bands` 非负整数。
 - 离子/晶胞：`ions.nstep` 非负整数；`ions.etot_conv_thr`/`ions.force_conv_thr` 有限正数；
   `cell.cell_conv_thr` 有限正数；`cell.press` 有限数。
-- optics/output：`omega_max_ev` 有限正数；`npoints` 正整数；`broadening_ev` 有限非负数；
+- optics/output：`omega_max` 有限正数；`npoints` 整数且 ≥ 2；`broadening` 有限正数；
+  旧 `omega_max_ev`/`broadening_ev` 报 `invalid_input`；
   `dos_delta_e_ev` 有限正数；`dos_emin_ev`/`dos_emax_ev` 有限数，二者同时存在时
   `dos_emax_ev > dos_emin_ev`。
 - Hubbard：`u` 有限非负数；`j` 有限非负数且 `j <= u`；条目必须有 `species` 或

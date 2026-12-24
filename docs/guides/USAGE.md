@@ -121,6 +121,16 @@ arestools config derive --from scf.toml --task bands \
   --kpoints kpoints.toml -o bands.toml
 ```
 
+光学输入可用片段或直接 Hartree 参数（与片段互斥）：
+
+```bash
+arestools config derive --from scf.toml --task optics \
+  --optics-omega-max 1.102479665270 \
+  --optics-npoints 600 \
+  --optics-broadening 0.004997907816 \
+  -o optics.toml
+```
+
 生成的模板默认写入 SCF 收敛阈值/最大步数、relax 的基础离子/晶胞参数和 `[OUT]` 基础控制；
 未指定 `--vdw-correction` 时不写 `VDWCORR`。可选自旋、vdW、DFT+U/V 等参数打开时，会同时
 写出对应的基础配置。`vc-relax` 可用 `--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy`

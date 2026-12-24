@@ -18,6 +18,9 @@ from ares_tools.ares.config import (
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    OPTICS_BROADENING_DEFAULT,
+    OPTICS_NPOINTS_DEFAULT,
+    OPTICS_OMEGA_MAX_DEFAULT,
 )
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
@@ -380,6 +383,19 @@ def _positive_int(what: str) -> Callable[[str], str]:
             raise ValueError(f"{what} must be an integer") from error
         if number < 1:
             raise ValueError(f"{what} must be >= 1")
+        return str(number)
+
+    return validate
+
+
+def _int_at_least(what: str, minimum: int) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        try:
+            number = int(value)
+        except ValueError as error:
+            raise ValueError(f"{what} must be an integer") from error
+        if number < minimum:
+            raise ValueError(f"{what} must be >= {minimum}")
         return str(number)
 
     return validate
@@ -874,6 +890,40 @@ def _action_config_derive(ctx: MenuContext) -> None:
         argv += ["--structure", structure]
     if kpoints:
         argv += ["--kpoints", kpoints]
+    optics_argv: list[str] = []
+    if task == "optics":
+        optics_mode = _ask_choice(
+            "Optics input",
+            ("direct", "fragment"),
+            default="direct",
+        )
+        if optics_mode == "fragment":
+            optics_file = _ask_text("Optics fragment file", validator=_validate_file)
+            optics_argv = ["--optics-file", optics_file]
+        else:
+            omega_max = _ask_text(
+                "Optics omega_max (Ha)",
+                default=str(OPTICS_OMEGA_MAX_DEFAULT),
+                validator=_positive_float("omega_max"),
+            )
+            npoints = _ask_text(
+                "Optics npoints",
+                default=str(OPTICS_NPOINTS_DEFAULT),
+                validator=_int_at_least("npoints", 2),
+            )
+            broadening = _ask_text(
+                "Optics broadening (Ha)",
+                default=str(OPTICS_BROADENING_DEFAULT),
+                validator=_positive_float("broadening"),
+            )
+            optics_argv = [
+                "--optics-omega-max",
+                omega_max,
+                "--optics-npoints",
+                npoints,
+                "--optics-broadening",
+                broadening,
+            ]
     cell_dofree = None
     if task == "vc-relax":
         cell_dofree = _ask_choice(
@@ -887,6 +937,7 @@ def _action_config_derive(ctx: MenuContext) -> None:
             argv.append("--force")
     if cell_dofree is not None:
         argv += ["--cell-dofree", cell_dofree]
+    argv += optics_argv
     _execute_and_exit(ctx, argv)
 
 

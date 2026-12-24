@@ -26,8 +26,8 @@
 ## 执行证据
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_derive.py tests/test_config_derive_cli.py -q`：
-  `61 passed`。
-- 全量测试：`.venv/bin/python -m pytest -q`：`677 passed`。
+  `65 passed`。
+- 全量测试：`.venv/bin/python -m pytest -q`：`683 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`106 files already formatted`。
 - 真实 ARES `dump-input`：从 T04 SCF 夹具派生的 `bands`、`nscf`、`relax`、

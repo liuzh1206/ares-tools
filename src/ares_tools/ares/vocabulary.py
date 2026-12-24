@@ -282,9 +282,9 @@ NAME_TABLE: Mapping[str, tuple[tuple[str, str], ...]] = MappingProxyType(
             ("DOSEMAX", "dos_emax_ev"),
         ),
         "optics": (
-            ("OMEGAMAX", "omega_max_ev"),
+            ("OMEGAMAX", "omega_max"),
             ("NEDOS", "npoints"),
-            ("CSHIFT", "broadening_ev"),
+            ("CSHIFT", "broadening"),
         ),
         "kpoints": (
             ("KMODE", "mode"),

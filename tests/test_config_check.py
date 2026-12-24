@@ -447,3 +447,31 @@ def test_report_json_shape(tmp_path):
     assert payload["ok"] is False
     assert payload["errors"][0]["code"] == "invalid_input"
     assert set(payload["errors"][0]) == {"code", "path", "message", "hint"}
+
+
+def test_optics_current_fields_and_legacy_rejection(tmp_path):
+    document = _document()
+    document["control"]["calculation"] = 11  # type: ignore[index]
+    document["optics"] = {
+        "omega_max": 1.2,
+        "npoints": 600,
+        "broadening": 0.005,
+    }
+    report = _check(tmp_path, document)
+    assert report.ok
+
+    document["optics"] = {"omega_max": 0.0}
+    report = _check(tmp_path, document)
+    assert "out_of_range" in _codes(report.errors)
+
+    document["optics"] = {"npoints": 1}
+    report = _check(tmp_path, document)
+    assert "out_of_range" in _codes(report.errors)
+
+    document["optics"] = {"broadening": 0.0}
+    report = _check(tmp_path, document)
+    assert "out_of_range" in _codes(report.errors)
+
+    document["optics"] = {"omega_max_ev": 30.0}
+    report = _check(tmp_path, document)
+    assert "invalid_input" in _codes(report.errors)

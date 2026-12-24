@@ -630,6 +630,27 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="override FFT grid dimensions for a self-contained target",
     )
     derive_parser.add_argument(
+        "--optics-omega-max",
+        type=float,
+        default=None,
+        metavar="HA",
+        help="optics omega_max in Hartree (requires --task optics)",
+    )
+    derive_parser.add_argument(
+        "--optics-npoints",
+        type=int,
+        default=None,
+        metavar="N",
+        help="optics npoints, at least 2 (requires --task optics)",
+    )
+    derive_parser.add_argument(
+        "--optics-broadening",
+        type=float,
+        default=None,
+        metavar="HA",
+        help="optics broadening in Hartree (requires --task optics)",
+    )
+    derive_parser.add_argument(
         "--kpoints",
         dest="kpoints_path",
         default=None,
@@ -1292,6 +1313,9 @@ def _handle_config_derive(args: argparse.Namespace) -> int:
         kpoints_path=args.kpoints_path,
         nbnd=args.nbnd,
         optics_path=args.optics_path,
+        optics_omega_max=args.optics_omega_max,
+        optics_npoints=args.optics_npoints,
+        optics_broadening=args.optics_broadening,
         cell_dofree=args.cell_dofree,
         force=args.force,
     )

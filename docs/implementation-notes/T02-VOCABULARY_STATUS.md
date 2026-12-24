@@ -36,7 +36,7 @@
   数组枚举和数组表作用域。
 - R1 提交：`99e621b feat(vocabulary): implement ARES input vocabulary`。
 - 测试：`tests/test_vocabulary.py` 全部通过；后续枚举词输入补强后 `45 passed`，全量
-  `677 passed`；`ruff check` 和 `ruff format --check` 通过。
+  `683 passed`；`ruff check` 和 `ruff format --check` 通过。
 - 后续补强（2026-12-24）：按用户要求，词表解析改为接受 ARES 枚举词与数字，生成仍固定为大写
   名称和数字枚举；新增枚举词/数组枚举往返测试。
 
