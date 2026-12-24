@@ -13,7 +13,7 @@
 | [路线图](architecture/ROADMAP.md) | 当前状态、里程碑、任务依赖、风险和发布节奏 |
 | [任务拆分](architecture/TASKS.md) | 主任务的具体子任务、目标、依赖、验收和文档位置 |
 | [项目设计](architecture/ARES_TOOLS_DESIGN.md) | 输入生成、配置、k 点、结果解析、导出和绘图设计 |
-| [软件架构](architecture/SOFTWARE_ARCHITECTURE.md) | 分层、模块接口、ARES 别名/数字枚举、报告与数据流 |
+| [软件架构](architecture/SOFTWARE_ARCHITECTURE.md) | 分层、模块接口、ARES 名称/数字枚举、报告与数据流 |
 | [源码架构](architecture/SOURCE_ARCHITECTURE.md) | `src/ares_tools` 包布局、层间依赖和新增功能的放置规则 |
 | [代码规范](guides/CODING_STANDARDS.md) | Python 官方式格式、类型、错误、I/O、测试和文档约定 |
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |

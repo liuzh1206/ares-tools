@@ -102,7 +102,7 @@
   覆盖需要显式的 `--force`/`--replace` 语义。配置修改前创建不覆盖的备份。
 - 库模块不向 stdout 打印数据或诊断；CLI 负责把数据写 stdout、把诊断写 stderr。数据写
   `--output -` 时保证 stdout 不含诊断。文件写入失败不得留下半成品目标文件。
-- TOML 通过 `toml` 解析，别名和枚举归一化必须经过 `ares/vocabulary.py`；不得在调用方硬编码 ARES
+- TOML 通过 `toml` 解析，名称转换和枚举处理必须经过 `ares/vocabulary.py`；不得在调用方硬编码 ARES
   块名、键名、数字编号或字符串值。不得规范化路径、标签和前缀等字符串值。
 - 解析 ARES 数据文件必须先核对文件头/schema/列数；导出必须保留原始精度，坏行或字段数不一致
   时失败，不跳过坏行继续输出。
@@ -209,7 +209,7 @@
 
 - [ ] 改动位于正确的模块，未越过 `DEVELOPMENT.md` 的职责边界。
 - [ ] 公开 API/CLI/TOML/导出契约变化已更新设计/架构和任务文档。
-- [ ] ARES 别名/枚举只通过 `ares/vocabulary.py` 读写；新别名/编号有来源记录。
+- [ ] ARES 名称/枚举只通过 `ares/vocabulary.py` 读写；新名称/编号有来源记录。
 - [ ] 新路径有正常路径和失败路径测试；测试断言没有被削弱或跳过。
 - [ ] 没有静默覆盖、猜文件名、解析 `.log` 获取科学数据或吞异常。
 - [ ] `ruff format --check .`、`ruff check .`、`python -m pytest` 通过，或未运行项在任务

@@ -20,8 +20,9 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    for test convenience.
 5. Derive ARES filenames, report fields, units and format versions from real ARES output and
    the ARES input/output specification. Never guess them or parse `.log` for scientific data.
-6. Generated ARES TOML uses the ARES uppercase block/key aliases and numeric enum codes;
-   reading accepts the canonical names, aliases, words and numeric codes that ARES accepts.
+6. ARES TOML input accepts both the official uppercase block/key names and their canonical
+   lowercase names, but enum values are numeric only and booleans are `true`/`false`. Generated
+   TOML always uses uppercase names and numeric enum codes.
 
 ## Local context
 
@@ -44,8 +45,8 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
 - Runtime dependencies are `numpy`, `matplotlib` and `toml`. `seekpath` is the optional `kpath`
   extra. Never import `spglib` directly or make `seekpath` a base dependency. Do not add
   pandas, pymatgen, ASE, Rust or PyO3; a new dependency needs a design decision first.
-- `ares/vocabulary.py` is the single source for ARES aliases, scopes and enum codes. Read and
-  write ARES TOML only through it; never hardcode an alias or numeric code in another module.
+- `ares/vocabulary.py` is the single source for ARES names, scopes and enum codes. Read and
+  write ARES TOML only through it; never hardcode a name or numeric code in another module.
 - Keep the module boundaries in [DEVELOPMENT.md](DEVELOPMENT.md#architecture-rules). The CLI
   parses arguments and dispatches; it does not own business logic.
 - Follow the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md) for package

@@ -97,7 +97,7 @@ ares-tools/
         schemas.py     # 数据契约、schema、列和单位
         export.py      # Dataset 导出为 CSV/TSV/JSON
       ares/
-        vocabulary.py  # ARES 大写别名与枚举编号表
+        vocabulary.py  # ARES 大写名称与枚举编号表
         structures.py  # ares.cell 结构读取
         config.py      # 读取、生成、派生、应用、检查 TOML
         kpoints.py     # k 点片段生成和 line 路径
@@ -123,8 +123,8 @@ ares-tools/
 - 源码按 `cli`、`core`、`ares`、`results`、`plotting` 分层；层间依赖只允许向下，具体规则
   见[源码架构与扩展原则](SOURCE_ARCHITECTURE.md)。
 - `ares.config` 不负责判断 ARES 的全部物理约束；它负责结构化的读写、任务派生和格式检查。
-- `ares.vocabulary` 是 ARES 块名/键名别名、作用域和枚举永久编号的唯一事实源；`ares.config`
-  和 `ares.kpoints` 通过它读写 ARES 文本，不自行拼写别名或编号。
+- `ares.vocabulary` 是 ARES 大写块名/键名、作用域和枚举永久编号的唯一事实源；`ares.config`
+  和 `ares.kpoints` 通过它读写 ARES 文本，不自行拼写名称或编号。
 - `ares.kpoints` 生成 TOML 片段，不直接写完整 `ares.toml`。
 - `ares.artifacts` 统一根据 ARES 报告定位产物；其他模块不各自猜文件名。
 - `results.bands`/`results.dos`/`results.optics` 只做读取、筛选和导出，不做物理修正。
@@ -225,21 +225,28 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
 ## 5. 输入配置生成与修改
 
-### 5.1 ARES 大写别名与数字枚举
+### 5.1 ARES 大写输入与数字枚举
 
-ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号。工具遵守以下约定：
+ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官方推荐写法，小写规范写法也支持
+解析。本项目遵守以下约定：
 
-- 读取已有 ARES TOML（含片段）时接受规范名和大写别名，接受枚举词和永久编号；别名与规范名
-  在同一表同时出现、编号越界或作用域不匹配时，按 ARES 的拒绝规则报错，不为用户猜测修正。
-- 工具生成或重写的 ARES TOML 固定使用大写别名（如 `[CTRL]`、`[[SPEC]]`、`[KPTS]`、`CALC`、
-  `POTSRC`、`KMODE`）和枚举永久编号（如 `CALC = 2`、`POTSRC = 2`、`KMODE = 4`）；布尔值写
-  `true`/`false`，路径、标签和前缀保持 TOML 字符串。
-- 别名和编号表以 ARES 输入规范为上游，在 `ares/vocabulary.py` 维护独立的 Python 表；本项目
-  不复制 ARES 源码。旧别名（如 `SMEARW`、`FILL`）只读取，不再写出。
-- `input_dft` 不是普通枚举：按 ARES 规则使用内置编号、libxc 编号或 `[exchange, correlation]`
-  数字对；没有数字编码的值（如 `lda`）保留 ARES 词形，不混用两套编号空间。
-- 规范名用于内部模型、诊断和错误消息。`config apply` 按规范化后的 section 身份判断同名节
-  （`[KPTS]` 与 `[kpoints]` 等价），新插入或替换的内容按上述规则规范化。
+- 解析同时接受 ARES 大写名称（如 `[CTRL]`、`[[SPEC]]`、`[KPTS]`、`CALC`、`POTSRC`、
+  `KMODE`）和对应的规范小写名称（如 `[control]`、`[species]`、`[kpoints]`、`calculation`、
+  `startingpot`、`mode`）；嵌套表同理。同一表内同一字段不能同时出现大小写两种写法，否则
+  报冲突。
+- 本软件生成或重写的一律使用大写名称：块名、键名、嵌套表逐层使用 ARES 大写名称。
+- 枚举键的值一律使用 ARES 永久数字编号（如 `CALC = 2`、`POTSRC = 2`、`KMODE = 4`）；输入
+  只接受数字，输出只写数字；不接受也不写枚举文字写法。
+- 布尔值只接受 TOML `true`/`false`；路径、标签和前缀保持 TOML 字符串；数组按 ARES 要求。
+- `input_dft` 按特殊选择器规则处理：有数字编码时使用内置/libxc 编号或
+  `[exchange, correlation]` 数字对；没有数字编码的值（如 `lda`）使用带引号的 ARES 名称；
+  不混用两套编号空间。
+- 内部模型使用规范小写名和规范枚举值；规范小写名称也可作为输入，规范枚举值仅用于内部，
+  输入枚举值只接受数字。
+- 大写名称表、枚举编号表、布尔键和 XC 选择器规则以 ARES 输入规范为上游，在
+  `ares/vocabulary.py` 独立维护；本项目不复制 ARES 源码。其他历史拼写不在支持范围。
+- 名称必须在所属表作用域有效；枚举编号越界、同表大小写冲突或其他不支持写法必须明确报错。
+  未知字段原样保留并报告，不静默丢弃；枚举编号只追加、不重排。
 
 ### 5.2 配置读取
 
@@ -251,7 +258,7 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
 - `[optics]`；
 - `[output]`。
 
-读取时接受 ARES 合法写法（规范名或大写别名、枚举词或数字），内部归一化为规范名；仅用于
+读取接受 5.1 的大写或规范小写名称和数字枚举，内部转为规范小写名和规范枚举值；仅用于
 分析和派生，不自动“纠正”用户未明确要求修改的字段。
 
 ### 5.3 新配置：`config init`
@@ -269,7 +276,7 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
 - 结构格式第一版使用 ARES 原生 `ares.cell` 格式；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
 - 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
-  ARES 默认值决定；块名/键名使用大写别名，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
+  ARES 默认值决定；块名/键名一律使用大写名称，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
   空 `[OUT]` 采用 ARES 的任务输出默认值；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
@@ -298,7 +305,7 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 - `bands` / `nscf` 若没有提供 line/显式 k 点片段，必须报错，不能默认沿用 SCF 自动网格；
 - `optics` 任务不能写出 `SAVEEIG = true`；源配置中的显式输出开关不继承到派生配置；
 - `dos`/`pdos`/`optics` 默认复用源 SCF k 网格；用户可用 `--kpoints` 覆盖；
-- 写出时使用 5.1 节的大写别名和数字枚举；源中未识别的未来 ARES 字段按规范名保留并警告；
+- 写出时一律使用 5.1 节的大写名称和数字枚举；源中未知字段原样保留并警告；
 - 生成的配置仍需通过 ARES 自身准备流程检查。
 
 ### 5.5 TOML 片段与 `config apply`
@@ -307,16 +314,16 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 
 安全规则：
 
-- 默认只允许追加**不存在的顶层 section**（按别名规范化后的身份判断，`[KPTS]` 与 `[kpoints]`
-  视为同名）；
+- 默认只允许追加**不存在的顶层 section**（按规范 section 身份判断；`[KPTS]` 与 `[kpoints]`
+  视为同一节）；
 - 已存在同名 section 时，必须显式 `--replace` 才允许替换；
 - 只处理简单的顶层 section，不处理嵌套 table、数组 table、inline table；不能安全处理时明确报错并输出片段，提示手工合并；
 - 替换按 section 的文本边界处理，不全量反序列化后重写整个文件，以尽量保留其它行的注释和顺序；
 - 修改前备份到 `ares.toml.bak`；已存在时生成不覆盖的编号备份；
 - 先写临时文件，成功后原子替换；
 - `--dry-run` 只显示将要变化的内容；
-- 片段可含 ARES 规范名或大写别名、枚举词或数字；解析后规范化为大写别名和数字枚举再插入或
-  替换，目标文件未触及的 section 保留原文本；
+- 片段可使用大写或规范小写名称和数字枚举；解析后统一按大写名称和数字枚举插入或替换，
+  目标文件未触及的 section 保留原文本；
 - `toml` 包用于解析和验证，不作为保留注释的全量序列化器；
 - 如果未来要求完整保留注释和嵌套结构编辑，再考虑额外引入 `tomlkit`，不作为第一版依赖。
 
@@ -325,7 +332,7 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 `config check` 只做：
 
 - TOML 语法；
-- ARES 别名作用域、别名/规范名冲突和枚举永久编号；
+- ARES 名称作用域、同表大小写冲突、枚举永久编号和不支持的输入写法；
 - 必需 section/key 是否存在；
 - 类型和基本取值范围；
 - 生成器内部一致性。
@@ -369,7 +376,7 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 规则：
 
 - 输出为合法的 TOML 片段；
-- 片段使用 ARES 大写别名和数字枚举；不写规范小写键名或枚举词；
+- 片段可使用大写或规范小写名称和数字枚举；输出统一为大写名称和数字枚举；
 - 显式 k 点权重必须为正且总和为 1（ARES 的输入校验），工具不自动归一化；若总和不为 1，
   报错并给出手工归一化提示；
 - line 路径的 `npoints` 写入 ARES 配置，不在工具内生成全部中间点；
@@ -637,15 +644,16 @@ arestools = "ares_tools.cli:main"
   - `--output -` 的 stdout 纯净性；
   - 退出码；
 - 配置测试：
-  - `vocabulary` 的别名作用域、别名/规范名冲突和枚举编号与 ARES 来源一致；
-  - 生成文件使用 ARES 大写别名和数字枚举，读取规范名/别名、枚举词/数字的结果一致；
+  - `vocabulary` 的名称作用域、大小写映射、枚举编号和布尔/XC 规则与 ARES 输入规范一致；
+  - 生成文件一律使用 ARES 大写名称和数字枚举；解析接受大写和规范小写名称，但拒绝枚举
+    文字写法、同表大小写冲突和其他不支持写法；
   - `config init` 生成可被 ARES 解析的 SCF 配置；
   - `config derive` 保持源科学参数不变；
   - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`
-    这类别名同名节的处理；
+    大写同名节的处理；
   - 注释/未知 section 处理符合限定范围；
 - k 路径测试：
-  - 各模式片段使用 ARES 大写别名和数字 `KMODE`；
+  - 各模式片段输出 ARES 大写名称和数字 `KMODE`；
   - 手动路径；
   - 三维 bulk 的 seekpath 路径；
   - 超胞/对称性警告；
@@ -661,7 +669,7 @@ arestools = "ares_tools.cli:main"
 ### 阶段 1：最小可用
 
 1. 包骨架、CLI、版本、错误码；
-2. ARES 词表（大写别名、作用域和枚举永久编号）及读写转换；
+2. ARES 词表（大写名称、作用域和枚举永久编号）及读写转换；
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
 5. matplotlib 基础绘图；

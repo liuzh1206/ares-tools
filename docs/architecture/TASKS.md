@@ -18,7 +18,7 @@
 | 任务 | 里程碑 | 依赖 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | `T01-CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 已完成 |
-| `T02-VOCABULARY` | M1 | — | ARES 别名/作用域/枚举编号词表 | 未开始 |
+| `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 未开始 |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 未开始 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
@@ -27,7 +27,7 @@
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 能带/DOS/光学绘图 | 未开始 |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 生成最小 SCF 配置 | 未开始 |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT` | 派生固定势任务配置 | 未开始 |
-| `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/别名/枚举/必填检查 | 未开始 |
+| `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 未开始 |
 | `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |
 | `T14-KPOINTS_AUTO` | M3 | `T13-KPOINTS_GENERATE`、`T03-STRUCTURES` | 可选 `seekpath` 三维 bulk 自动路径 | 未开始 |
@@ -78,22 +78,24 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 ### `T02-VOCABULARY`
 
-- 范围：`ares/vocabulary.py`；ARES 输入文本的别名、作用域和枚举编号兼容层。
-- 前置要求：按 ARES 输入规范确定别名表和枚举编号表的覆盖范围；本项目不复制 ARES 源码。
+- 范围：`ares/vocabulary.py`；ARES 输入文本的大写/规范小写名称、作用域和枚举编号层。
+- 前置要求：按 ARES 输入规范确定名称表、枚举编号表和布尔键的覆盖范围；本项目不复制 ARES 源码。
 - 依赖：无。
 - 子任务：
-  - `VOC-01` 范围冻结：按 ARES 输入规范整理根块名、逐层表作用域、键别名、旧别名和枚举编号
-    的覆盖表；记录覆盖范围、未支持项和验证方式。
-  - `VOC-02` 别名表：根块名、逐层表作用域、键别名和旧别名；实现冲突检测和上下文别名按 scope
-    解析（如 `KMODE`/`WMODE`、`WIDTH`）。
+  - `VOC-01` 范围冻结：按 ARES 输入规范整理根块名、逐层表作用域、大写与规范小写键名、布尔键
+    和枚举编号的覆盖表；记录覆盖范围、未支持项和验证方式。
+  - `VOC-02` 名称表：根块名、逐层表作用域、大写与规范小写名称的对应；实现同表大小写冲突
+    检测和同名键按 scope 解析（如 `KMODE`/`WMODE`、`WIDTH`）；其他拼写报错。
   - `VOC-03` 枚举编号：保存所有枚举的 `编号=词` 映射，保证编号只追加；生成可读的合法值错误提示。
-  - `VOC-04` 读取归一化：解析 TOML 表后按作用域归一化别名/规范名；处理枚举词与数字、
-    数组枚举、布尔值和 `input_dft` 的内置/libxc 编号空间。
-  - `VOC-05` 写出规则：规范名转 ARES 大写别名、枚举转数字编号；给出嵌套 section 的别名路径；
-    不输出旧别名和规范小写键名。
-  - `VOC-06` 测试：全大写/数字输入与规范输入等价；别名+规范名冲突、越界编号、作用域错误、
-    `input_dft` 特例；生成结果使用大写别名和数字枚举。
-- 验收：词表读写测试通过；不存在绕过 `vocabulary` 的硬编码别名/编号；不直接依赖或导入 `spglib`。
+  - `VOC-04` 读取转换：解析 TOML 表后按作用域把大写或规范小写名称转为内部规范名；枚举键只
+    接受数字，布尔只接受 `true`/`false`；处理数组枚举和 `input_dft` 的内置/libxc 编号空间；
+    拒绝枚举文字写法和其他不支持写法。
+  - `VOC-05` 写出规则：内部规范名转 ARES 大写名称、内部枚举转数字编号；给出嵌套 section 的
+    大写路径；输出一律大写名称和数字枚举。
+  - `VOC-06` 测试：大写/规范小写名称与数字枚举映射到同一内部模型；同表大小写冲突、枚举文字
+    写法、越界编号、作用域错误、`input_dft` 特例；生成结果一律大写名称和数字枚举。
+- 验收：同一字段的大写/规范小写写法得到同一内部模型；生成一律大写+数字；不存在绕过
+  `vocabulary` 的硬编码名称/编号；不直接依赖或导入 `spglib`。
 - 主要文件：`src/ares_tools/ares/vocabulary.py`。
 - 后续文档：`T02-VOCABULARY_STATUS.md`、`T02-VOCABULARY_TESTING.md`、`T02-VOCABULARY_OPEN_QUESTIONS.md`。
 
@@ -214,11 +216,11 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
     `--pseudo-dir`、`--input-dft`、`--xc-backend`、`--nspin`、`-o`。
   - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势。
   - `CFI-03` 最小配置：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`（默认 `KMODE=0`）、
-    空 `[OUT]`；全部使用大写别名和数字枚举。
+    空 `[OUT]`；全部使用大写名称和数字枚举。
   - `CFI-04` 写出安全：原子写入、默认不覆盖已有输出、失败不留下半成品。
   - `CFI-05` 测试：生成配置可被 ARES 解析/准备流程检查（能提供时）；`DFT`/`XCBACK`/`NSPIN`
     数字映射；不猜泛函；错误退出码。
-- 验收：无明确科学输入时不生成赝势/泛函选择；输出大写别名+数字枚举；源结构不被修改。
+- 验收：无明确科学输入时不生成赝势/泛函选择；输出大写名称+数字枚举；源结构不被修改。
 - 主要文件：`src/ares_tools/ares/config.py`、`ares/structures.py`、`ares/vocabulary.py`、
   `core/fs.py`、`cli/main.py`。
 - 后续文档：`T09-CONFIG_INIT_STATUS.md`、`T09-CONFIG_INIT_TESTING.md`、`T09-CONFIG_INIT_OPEN_QUESTIONS.md`。
@@ -228,7 +230,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 范围：`ares/config.py` 的固定势任务派生和 `config derive`。
 - 依赖：`T02-VOCABULARY`、`T09-CONFIG_INIT`（配置模型/写出）。
 - 子任务：
-  - `CFD-01` 源回读：只接受 `CALC=0`；接受 ARES 合法别名/枚举并规范化为内部模型。
+  - `CFD-01` 源回读：要求 `CALC=0`；读取大写或规范小写名称和数字枚举并转为内部模型。
   - `CFD-02` 科学参数复制：逐项保持结构、赝势、XC、自旋、截断、网格、电子参数；
     建立字段级不变测试。
   - `CFD-03` 任务变换：`nscf`/`bands`/`dos`/`pdos`/`optics` 的 `CALC`、`POTSRC=2` 和
@@ -236,8 +238,9 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   - `CFD-04` k 点/光学片段：`--kpoints` 规范化；`bands`/`nscf` 缺片段直接报错；
     `dos`/`pdos`/`optics` 默认复用源网格；`[OPT]` 覆盖。
   - `CFD-05` 输出策略：不继承源 `[OUT]`；绝不写 `SAVEEIG=true` 到 optics；原子写入、不覆盖源。
-  - `CFD-06` 测试：五个目标任务、科学字段不变、缺少 k 点、源 `[OUT]` 不继承、别名/数字输入。
-- 验收：派生文件使用大写别名/数字枚举；源科学参数逐项不变；目标任务约束全部可测。
+  - `CFD-06` 测试：五个目标任务、科学字段不变、缺少 k 点、源 `[OUT]` 不继承、大小写名称/
+    数字枚举输入。
+- 验收：派生文件一律使用大写名称/数字枚举；源科学参数逐项不变；目标任务约束全部可测。
 - 主要文件：`src/ares_tools/ares/config.py`、`core/fs.py`、`ares/vocabulary.py`、`cli/main.py`。
 - 后续文档：`T10-CONFIG_DERIVE_STATUS.md`、`T10-CONFIG_DERIVE_TESTING.md`、
   `T10-CONFIG_DERIVE_OPEN_QUESTIONS.md`。
@@ -247,7 +250,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 范围：`config check` 和配置一致性检查。
 - 依赖：`T02-VOCABULARY`。
 - 子任务：
-  - `CFC-01` 词表检查：别名作用域、别名/规范名冲突、枚举编号、未知/不支持字段的边界。
+  - `CFC-01` 词表检查：名称作用域、同表大小写冲突、枚举编号、未知/不支持字段的边界。
   - `CFC-02` 结构与类型：必需 section/key、类型、基本范围、生成器内部一致性；不做完整 ARES
     科学校验。
   - `CFC-03` CLI/测试：文本与 `--json` 输出、退出码 3、只读不改文件、错误可定位。
@@ -260,14 +263,14 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 范围：`config apply` 顶层 section 合并。
 - 依赖：`T02-VOCABULARY`、`T11-CONFIG_CHECK`。
 - 子任务：
-  - `CFA-01` 片段读取/规范化：输入可为规范名/别名、枚举词/数字；写出规范化为大写别名和数字。
-  - `CFA-02` section 身份与合并：别名等价（`[KPTS]`/`[kpoints]`）；默认只追加不存在的顶层
-    section；嵌套/数组/inline 表明确报错并保留原文件。
+  - `CFA-01` 片段读取/转换：输入可为大写或规范小写名称和数字枚举；写出统一为大写名称和数字。
+  - `CFA-02` section 身份与合并：大写与规范小写名称视为同一节（`[KPTS]`/`[kpoints]` 等价）；
+    默认只追加不存在的顶层 section；嵌套/数组/inline 表明确报错并保留原文件。
   - `CFA-03` 安全写入：`ares.toml.bak` 或编号备份、临时文件原子替换、默认拒绝覆盖、
     `--replace` 替换、`--dry-run` 不写入。
-  - `CFA-04` CLI/测试：注释、未知 section、原始顺序保留；别名同名替换；备份编号不覆盖；
+  - `CFA-04` CLI/测试：注释、未知 section、原始顺序保留；规范同名 section 替换；备份编号不覆盖；
     I/O 错误退出 5。
-- 验收：未触及文本保持原样；新写入内容为大写别名/数字枚举；任何失败不破坏目标文件。
+- 验收：未触及文本保持原样；新写入内容为大写名称/数字枚举；任何失败不破坏目标文件。
 - 主要文件：`src/ares_tools/ares/config.py`、`core/fs.py`、`cli/main.py`。
 - 后续文档：`T12-CONFIG_APPLY_STATUS.md`、`T12-CONFIG_APPLY_TESTING.md`、
   `T12-CONFIG_APPLY_OPEN_QUESTIONS.md`。
@@ -284,7 +287,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   - `KPG-03` line 片段：`KMODE=4`、`NKPTS`（每段区间数）、`KWKPATH` 节点数组；不生成中间点。
   - `KPG-04` 校验：显式权重严格为正且总和 1、不自动归一化；shift、grid、npoints 基本范围。
   - `KPG-05` CLI/写出/测试：stdout/文件/原子写、无覆盖、模板与错误退出码。
-- 验收：所有模式输出合法 `[KPTS]` 大写别名/数字枚举片段；路径和权重约束拒绝违规输入。
+- 验收：所有模式输出合法 `[KPTS]` 大写名称/数字枚举片段；路径和权重约束拒绝违规输入。
 - 主要文件：`src/ares_tools/ares/kpoints.py`、`ares/structures.py`、`core/fs.py`、`cli/main.py`。
 - 后续文档：`T13-KPOINTS_GENERATE_STATUS.md`、`T13-KPOINTS_GENERATE_TESTING.md`、
   `T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md`。

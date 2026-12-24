@@ -24,7 +24,7 @@ src/ares_tools/
 │   └── export.py            # Dataset → CSV/TSV/JSON
 ├── ares/
 │   ├── __init__.py
-│   ├── vocabulary.py        # ARES 别名、表作用域和枚举永久编号
+│   ├── vocabulary.py        # ARES 大写/规范小写名称、表作用域和枚举永久编号
 │   ├── structures.py        # ares.cell 结构读取
 │   ├── config.py            # 配置读取、init、derive、apply、check
 │   ├── kpoints.py           # k 点片段和 line 路径
@@ -94,7 +94,7 @@ src/ares_tools/
 | `core/fs.py` | 路径解析、原子写入、备份、输出到 stdout/文件 | 判断 ARES 字段、改写科学数据 |
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
 | `core/export.py` | 把 `Dataset` 渲染为 CSV/TSV/JSON，处理表头与行 | 自行解析 ARES 文件、改变物理量 |
-| `ares/vocabulary.py` | ARES 别名、作用域、枚举编号及其读写转换 | 文件格式解析、配置语法之外的业务 |
+| `ares/vocabulary.py` | ARES 大写/规范小写名称、作用域、枚举编号及其读写转换 | 文件格式解析、配置语法之外的业务 |
 | `ares/structures.py` | ares.cell 结构读取和结构模型（含运动标志） | 修改结构、写回文件 |
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
@@ -129,7 +129,7 @@ src/ares_tools/
 
 | 新需求 | 放置位置 | 注意 |
 | --- | --- | --- |
-| 新 ARES 别名、作用域或枚举编号 | `ares/vocabulary.py` | 只追加编号；附来源和测试；其他模块不硬编码 |
+| 新 ARES 名称、作用域或枚举编号 | `ares/vocabulary.py` | 只追加名称/编号；附来源和测试；其他模块不硬编码 |
 | 新配置任务/模板/派生规则 | `ares/config.py` | 不改结构、XC、截断、自旋等科学参数 |
 | 新 k 点模式或路径解析 | `ares/kpoints.py` | 输出 `[KPTS]` 片段，使用数字 `KMODE` |
 | 新结构格式 | `ares/structures.py` | 新格式若需可选依赖，在该模块按需导入 |
@@ -206,14 +206,14 @@ src/ares_tools/
 ### 新增 ARES 输入键或枚举
 
 1. 只修改 `ares/vocabulary.py` 的冻结表和来源记录；编号只追加不重排。
-2. 确认读取接受规范名/别名和词/数字，写出固定为别名+数字。
+2. 确认解析接受大写或规范小写名称、枚举只接受数字，写出固定为大写名称+数字枚举。
 3. 若涉及配置生成/派生，补 `ares/config.py` 及对应测试；不要在 CLI 或解析器里硬编码。
 
 ## 9. 反模式
 
 - 在 `plotting` 中打开 ARES 原始文件，或在 `results` 中查找文件名。
 - 在 `cli` 中拼 ARES 配置、解析表格、计算物理量。
-- 在多个模块各写一份别名表、枚举编号或 `[KPTS]` 拼写。
+- 在多个模块各写一份名称表、枚举编号或 `[KPTS]` 拼写。
 - 在 `core` 中编排 ARES 流程或反向导入业务层；在 `ares`/`results` 中导入 `cli`。
 - 新建通用的 `utils.py` 或顶层 `common.py` 堆放无归属代码；共享逻辑应进入
   `core` 的明确模块，包内私有辅助命名为 `_common.py`。

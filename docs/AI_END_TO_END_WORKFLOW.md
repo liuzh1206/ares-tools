@@ -8,7 +8,7 @@ frozen before implementation.
 Follow the [coding standards](guides/CODING_STANDARDS.md) and
 [project standards](guides/PROJECT_STANDARDS.md) for code, public interfaces, data formats and
 release changes. Use the [software architecture](architecture/SOFTWARE_ARCHITECTURE.md) for
-module boundaries and the ARES alias/enum rules, and the
+module boundaries and the ARES uppercase/lowercase input and enum rules, and the
 [source architecture](architecture/SOURCE_ARCHITECTURE.md) for where new source code belongs.
 
 The mandatory protocol applies to a new capability, parser/schema change, configuration
@@ -149,9 +149,9 @@ worktree is clean.
 8. Do not weaken assertions, delete needed tests or mark a required gate passed without running
    it. Distinguish passed, failed, skipped, pending and blocked coverage. Tests must not require
    network access, an ARES executable or a DFT run.
-9. Generated ARES TOML must use the ARES uppercase block/key aliases and numeric enum codes.
-   Read rules must still accept the canonical, alias, word and numeric forms that ARES accepts;
-   tests must cover both directions and alias/canonical conflict rejection.
+9. Generated ARES TOML must use uppercase block/key names and numeric enum codes. Reading also
+   accepts canonical lowercase names, but enum values are numeric only and booleans are
+   `true`/`false`; tests must cover both spellings, conflict rejection and uppercase output.
 
 ## Verification
 

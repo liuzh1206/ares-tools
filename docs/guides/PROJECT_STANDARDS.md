@@ -14,7 +14,7 @@
 | 模块边界、数据流和关键决策 | [软件架构](../architecture/SOFTWARE_ARCHITECTURE.md) |
 | 包元数据、依赖、脚本、工具配置 | `pyproject.toml` |
 | 版本号 | `src/ares_tools/__init__.py` 的 `__version__`（打包时动态读取） |
-| ARES 输入别名和枚举编号 | `ares/vocabulary.py` 中冻结的 ARES 表及其来源记录；不能在各模块另写一份 |
+| ARES 输入名称和枚举编号 | `ares/vocabulary.py` 中冻结的 ARES 表及其来源记录；不能在各模块另写一份 |
 | 任务范围、进度、验收证据 | `docs/implementation-notes`、`docs/testing`、`docs/open-questions` 的三件套 |
 | 开发命令和环境 | `DEVELOPMENT.md` |
 | 协作和提交流程 | `AGENTS.md` 与 [开发流程](../AI_END_TO_END_WORKFLOW.md) |
@@ -58,7 +58,7 @@
 对外契约包括：
 
 - CLI 子命令名、参数语义、stdout/stderr 分工和退出码；
-- ARES TOML 的别名、枚举编号和生成的配置结构；
+- ARES TOML 的大写名称、枚举编号和生成的配置结构；
 - 报告的解析字段、数据文件 schema/列/单位、CSV/TSV/JSON 导出的顶层字段和列；
 - Python 包顶层的稳定导出（目前只有版本；内部模块不承诺稳定）。
 
@@ -69,7 +69,7 @@
 - 需要弃用时，优先保留旧行为并给出明确警告，说明替代用法和计划移除的版本；不要在补丁
   版本中静默删除。参考 [PEP 387 – Backward Compatibility](https://peps.python.org/pep-0387/)
   和成熟项目的弃用实践（例如 pytest、Requests 的变更记录）。
-- ARES 输入是兼容层：只允许**追加**别名和枚举编号；不能重排/复用旧编号。遇到不支持的
+- ARES 输入名称表和枚举编号只允许**追加**；不能重排/复用旧编号。遇到不支持的
   ARES 报告/数据 schema，明确报错；不得猜测列或静默降级。
 - 版本号遵循 [PEP 440](https://peps.python.org/pep-0440/)；包版本由
   `src/ares_tools/__init__.py` 提供，`pyproject.toml` 使用动态读取，发布时检查实际元数据。
@@ -77,9 +77,10 @@
 
 ## 5. 配置、数据与安全规则
 
-- **ARES 文本规则**：读取可接受 ARES 的规范名、大写别名、枚举词和数字；写出固定使用大写
-  别名和数字枚举（布尔值 `true`/`false`，字符串/路径保持字符串）。这套规则只由 `ares/vocabulary.py`
-  实现，见[软件架构第 5 节](../architecture/SOFTWARE_ARCHITECTURE.md#5-ares-词表与别名规则)。
+- **ARES 文本规则**：解析接受 ARES 的大写名称和规范小写名称；枚举值只接受数字，布尔值只
+  接受 `true`/`false`，字符串/路径保持字符串。本软件生成的一律是大写名称和数字枚举。同一表
+  内同一字段不能同时出现大小写两种写法。这套规则只由 `ares/vocabulary.py` 实现，见
+  [软件架构第 5 节](../architecture/SOFTWARE_ARCHITECTURE.md#5-ares-词表与输入格式规则)。
 - **不猜**：不猜赝势、泛函、文件名、产物路径或源态匹配。产物只从报告和配置解析，报告缺失
   或格式不支持时失败；不解析 `.log` 获取科学数据。
 - **不静默覆盖**：数据/配置写入先写临时文件再原子替换；`config apply` 有备份和冲突检查；
@@ -126,7 +127,7 @@
   `refactor`、`perf`、`build`、`ci`、`chore`、`revert`；一次提交只包含一个可恢复意图。
 - 不把个人本地上下文、密钥、IDE 配置或未审核的生成物提交；不修改他人的未提交变更。
 - 只有用户明确要求时才 push；合并前在最终候选上重跑受影响检查，并复核代码/文档一致性。
-- 代码审查至少检查：契约与设计是否一致、别名/编号是否有来源、错误路径、测试证据、文档
+- 代码审查至少检查：契约与设计是否一致、名称/编号是否有来源、错误路径、测试证据、文档
   更新和是否有静默降级。
 
 ## 9. 版本和发布流程

@@ -57,7 +57,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/config.py` | Structured TOML reading, generation, derivation and safe application |
 | `ares/kpoints.py` | `[kpoints]` fragments and line paths |
 | `ares/structures.py` | ares.cell structure reading |
-| `ares/vocabulary.py` | ARES block/key aliases, table scopes and enum permanent codes |
+| `ares/vocabulary.py` | ARES block/key names, table scopes and enum permanent codes |
 | `ares/artifacts.py` | Report and artifact discovery from the ARES report and input configuration |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |
@@ -72,10 +72,11 @@ Keep these boundaries:
   never guess filenames.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
-- `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase aliases, table scopes and
-  enum codes maintained from the ARES input specification. Reading accepts ARES-accepted canonical
-  names, aliases, words and numeric codes; generated TOML writes uppercase aliases and numeric
-  enum codes. Business modules never hardcode aliases or codes.
+- `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
+  lowercase names, table scopes and enum codes maintained from the ARES input specification.
+  Reading accepts uppercase or canonical lowercase names with numeric enum values and
+  `true`/`false` booleans; generated TOML always writes uppercase names and numeric enum codes.
+  Business modules never hardcode names or codes.
 - `ares/kpoints.py` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
 - `results/bands.py`, `results/dos.py` and `results/optics.py` read, filter and export data
   without physical correction.

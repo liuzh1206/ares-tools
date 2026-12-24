@@ -41,7 +41,7 @@
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
 | `T01-CLI_BASELINE` | argparse 子命令骨架、`--version`、最小菜单、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；最小菜单 help/version/exit；退出码 0–6 可测 |
-| `T02-VOCABULARY` | ARES 大写别名、作用域和枚举永久编号的冻结词表；读取归一化和写出转换 | 全大写/数字输入与规范输入等价；别名冲突、越界编号报错；生成文本使用大写别名和数字枚举 |
+| `T02-VOCABULARY` | ARES 大写/规范小写名称、作用域和枚举永久编号的冻结词表；读取转换和写出转换 | 大写/规范小写名称+数字枚举映射到同一内部模型；同表大小写冲突、越界编号报错；生成文本一律大写名称/数字枚举 |
 | `T03-STRUCTURES` | ares.cell 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
 | `T04-INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |
 
@@ -66,7 +66,7 @@
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T09-CONFIG_INIT` | 从结构和物种映射生成最小 SCF 配置 | 使用大写别名/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函 |
+| `T09-CONFIG_INIT` | 从结构和物种映射生成最小 SCF 配置 | 使用大写名称/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函 |
 | `T10-CONFIG_DERIVE` | 从 SCF 派生 `nscf`/`bands`/`dos`/`pdos`/`optics` 固定势配置 | 逐项保持源科学参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错 |
 | `T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
 | `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重校验；路径节点合法性；不自动归一化或连接断点 |
@@ -113,7 +113,7 @@ T15-CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
 
 | 项 | 影响 | 处理 |
 | --- | --- | --- |
-| ARES 词表与规范一致性 | 别名/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
+| ARES 词表与规范一致性 | 名称/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
 | 真实 ARES 输出夹具 | `T04-INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
 | OQ-07 Python/CI | 语法兼容和发布验证范围 | 在 M1 结束前确定 CI 矩阵并关闭 OQ-07 |
 | GitHub 推送/Trusted Publishing | CI 和发布自动化 | 先确认 GitHub 推送可用；本地 twine 发布不依赖 GitHub |
