@@ -50,8 +50,8 @@ the task trio. Confirmed behavior belongs in the design; chat approval alone doe
 
 ### B. Establish R0
 
-Use one short uppercase task name `<TASK>` (for example `INSPECT` or `CONFIG_DERIVE`) and create
-one set of three records:
+Use one task ID `<TASK>` in the form `Txx-NAME` (for example `T04-INSPECT` or
+`T10-CONFIG_DERIVE`) and create one set of three records:
 
 | Record | File | Required contents |
 | --- | --- | --- |

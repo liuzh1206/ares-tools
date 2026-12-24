@@ -30,7 +30,8 @@
 | `docs/testing/` | 可复现的验证矩阵和证据 | `<TASK>_TESTING.md` |
 | `docs/open-questions/` | 备选方案、决策、未决问题和影响 | `<TASK>_OPEN_QUESTIONS.md` |
 
-`<TASK>` 使用简短的大写任务名，例如 `INSPECT`、`CONFIG_DERIVE` 或 `KPOINTS_LINE`。一个任务
+`<TASK>` 使用 `Txx-NAME` 形式的任务编号，例如 `T04-INSPECT`、`T10-CONFIG_DERIVE` 或
+`T13-KPOINTS_GENERATE`。一个任务
 对应一组三份记录，由 AI 按 [AI 开发流程](AI_END_TO_END_WORKFLOW.md) 维护。测试夹具放在
 `tests/fixtures/`，不放在 `docs/`。
 

@@ -33,8 +33,8 @@
 - 依据：ARES 当前运行报告的公开 schema（`<prefix>.json` 及 `status`/`summary.converged`/
   `artifacts` 等字段）和输入规范（`outdir`/`prefix` 默认值、单位、输出设置）。
 - 仍需在实现阶段完成：从真实小型 ARES 输出提取 fixture，记录夹具来源、输入、单位、
-  提取命令和校验和，写入 `INSPECT` 测试记录并按实际字段修正测试期望。这不阻塞对整体设计的
-  确认，但也是 `INSPECT` R0 的验收内容。
+  提取命令和校验和，写入 `T04-INSPECT` 测试记录并按实际字段修正测试期望。这不阻塞对整体设计的
+  确认，但也是 `T04-INSPECT` R0 的验收内容。
 - 影响：`inspect`、报告读取和所有数据产物解析的字段/退出码约定。
 
 ## OQ-02 config apply 的嵌套范围（decided，2026-12-24）

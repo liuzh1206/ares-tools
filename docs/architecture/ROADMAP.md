@@ -22,7 +22,7 @@
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前没有进行中的开发任务。下一步从 `CLI_BASELINE` 开始。
+当前没有进行中的开发任务。下一步从 `T01-CLI_BASELINE` 开始。
 
 ## 里程碑
 
@@ -40,12 +40,12 @@
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `CLI_BASELINE` | argparse 子命令骨架、`--version`、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；退出码 2–6 可测 |
-| `VOCABULARY` | ARES 大写别名、作用域和枚举永久编号的冻结词表；读取归一化和写出转换 | 全大写/数字输入与规范输入等价；别名冲突、越界编号报错；生成文本使用大写别名和数字枚举 |
-| `STRUCTURES` | ares.cell 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
-| `INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |
+| `T01-CLI_BASELINE` | argparse 子命令骨架、`--version`、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；退出码 2–6 可测 |
+| `T02-VOCABULARY` | ARES 大写别名、作用域和枚举永久编号的冻结词表；读取归一化和写出转换 | 全大写/数字输入与规范输入等价；别名冲突、越界编号报错；生成文本使用大写别名和数字枚举 |
+| `T03-STRUCTURES` | ares.cell 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
+| `T04-INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |
 
-前置要求：`VOCABULARY` 维护与 ARES 输入规范等价的 Python 词表；本项目不包含 ARES 源码。
+前置要求：`T02-VOCABULARY` 维护与 ARES 输入规范等价的 Python 词表；本项目不包含 ARES 源码。
 
 ### M2：结果提取与绘图（建议 `0.3.0`）
 
@@ -53,12 +53,12 @@
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `EXTRACT_BANDS` | `.eigen.dat`（schema 1）和 `.bands.dat`（schema 1/2）解析、筛选与导出 | 自旋/带/能量筛选；保留 Ha/eV 双列、1-based 索引；坏行或版本不支持失败 |
-| `EXTRACT_DOS` | `.dos.dat`、`.pdos.dat`（schema 1）解析与导出 | 标量/自旋列、PDOS 通道标签、单位 states/eV；不重算 DOS |
-| `EXTRACT_OPTICS` | `.optics.dat`（schema 1，13 列）解析与导出 | 六分量实部/虚部、静态零频值；检查单位/张量顺序/归一化声明 |
-| `PLOTTING` | matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；smoke test |
+| `T05-EXTRACT_BANDS` | `.eigen.dat`（schema 1）和 `.bands.dat`（schema 1/2）解析、筛选与导出 | 自旋/带/能量筛选；保留 Ha/eV 双列、1-based 索引；坏行或版本不支持失败 |
+| `T06-EXTRACT_DOS` | `.dos.dat`、`.pdos.dat`（schema 1）解析与导出 | 标量/自旋列、PDOS 通道标签、单位 states/eV；不重算 DOS |
+| `T07-EXTRACT_OPTICS` | `.optics.dat`（schema 1，13 列）解析与导出 | 六分量实部/虚部、静态零频值；检查单位/张量顺序/归一化声明 |
+| `T08-PLOTTING` | matplotlib 能带、DOS/PDOS、光学图 | 默认 `Agg` 保存；高对称点标签来自 `# node`；`--show` 显式；smoke test |
 
-前置：M1 的 `INSPECT` 和真实 ARES 夹具；`EXTRACT_*` 可拆成独立任务。
+前置：M1 的 `T04-INSPECT` 和真实 ARES 夹具；`EXTRACT_*` 可拆成独立任务。
 
 ### M3：配置生成与 k 点（建议 `0.4.0`）
 
@@ -66,17 +66,17 @@
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `CONFIG_INIT` | 从结构和物种映射生成最小 SCF 配置 | 使用大写别名/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函 |
-| `CONFIG_DERIVE` | 从 SCF 派生 `nscf`/`bands`/`dos`/`pdos`/`optics` 固定势配置 | 逐项保持源科学参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错 |
-| `CONFIG_CHECK`、`CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
-| `KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重校验；路径节点合法性；不自动归一化或连接断点 |
-| `KPOINTS_AUTO` | 可选 `kpath` extra 的三维 bulk `seekpath` 路径 | 缺少 `seekpath` 退出 6；1D/2D 不自动生成；标准化/超胞/断段警告可见 |
+| `T09-CONFIG_INIT` | 从结构和物种映射生成最小 SCF 配置 | 使用大写别名/数字枚举；显式 `DFT`/`XCBACK`/`NSPIN`；不猜赝势/泛函 |
+| `T10-CONFIG_DERIVE` | 从 SCF 派生 `nscf`/`bands`/`dos`/`pdos`/`optics` 固定势配置 | 逐项保持源科学参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错 |
+| `T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
+| `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重校验；路径节点合法性；不自动归一化或连接断点 |
+| `T14-KPOINTS_AUTO` | 可选 `kpath` extra 的三维 bulk `seekpath` 路径 | 缺少 `seekpath` 退出 6；1D/2D 不自动生成；标准化/超胞/断段警告可见 |
 
-前置：`VOCABULARY`、`STRUCTURES`；`CONFIG_DERIVE` 依赖 `CONFIG_INIT` 的配置模型（可只依赖读取层）。
+前置：`T02-VOCABULARY`、`T03-STRUCTURES`；`T10-CONFIG_DERIVE` 依赖 `T09-CONFIG_INIT` 的配置模型（可只依赖读取层）。
 
 ### M4：硬化、CI 与发布（建议 `0.5.0` → `1.0.0` 候选）
 
-- `CI_MATRIX`：解决 OQ-07，确定支持的 Python 版本，建立最小 CI 矩阵；覆盖基础安装和
+- `T15-CI_MATRIX`：解决 OQ-07，确定支持的 Python 版本，建立最小 CI 矩阵；覆盖基础安装和
   `kpath` extra。
 - 兼容性工作：补齐 ARES 报告/数据 schema 兼容处理和真实夹具；错误路径、非 TTY、stdout
   纯净性和打包安装测试。
@@ -87,11 +87,11 @@
 ## 任务依赖
 
 ```text
-CLI_BASELINE ─> INSPECT ─> EXTRACT_* ─> PLOTTING
-VOCABULARY ──> INSPECT, CONFIG_*, KPOINTS_*
-STRUCTURES ──> CONFIG_INIT, KPOINTS_*
-KPOINTS_GENERATE ─> KPOINTS_AUTO
-CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
+T01-CLI_BASELINE ─> T04-INSPECT ─> EXTRACT_* ─> T08-PLOTTING
+T02-VOCABULARY ──> T04-INSPECT, CONFIG_*, KPOINTS_*
+T03-STRUCTURES ──> T09-CONFIG_INIT, KPOINTS_*
+T13-KPOINTS_GENERATE ─> T14-KPOINTS_AUTO
+T15-CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
 ```
 
 ## 发布节奏
@@ -114,7 +114,7 @@ CI_MATRIX / 兼容性 / 发布 ─> 1.0.0 候选
 | 项 | 影响 | 处理 |
 | --- | --- | --- |
 | ARES 词表与规范一致性 | 别名/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
-| 真实 ARES 输出夹具 | `INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
+| 真实 ARES 输出夹具 | `T04-INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
 | OQ-07 Python/CI | 语法兼容和发布验证范围 | 在 M1 结束前确定 CI 矩阵并关闭 OQ-07 |
 | GitHub 推送/Trusted Publishing | CI 和发布自动化 | 先确认 GitHub 推送可用；本地 twine 发布不依赖 GitHub |
 | `0.1.0` 为骨架版本 | 用户可能误用 | README/发布说明保持“框架阶段”说明，首个功能版本后再提升可用性 |
