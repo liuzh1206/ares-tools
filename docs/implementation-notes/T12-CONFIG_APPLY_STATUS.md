@@ -3,8 +3,8 @@
 - 任务：`T12-CONFIG_APPLY`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`ce16fca`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T12-CONFIG_APPLY 设计](../architecture/T12_CONFIG_APPLY.md)
 - 测试矩阵：[T12-CONFIG_APPLY 测试](../testing/T12-CONFIG_APPLY_TESTING.md)
 - 开放问题：[T12-CONFIG_APPLY 开放问题](../open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、片段/合并/备份/输出契约和测试计划 | `main` 基线 | 设计冻结 | 已完成（仅文档） |
 | R1 | `apply_fragment`、备份、CLI、文本保真与测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -42,7 +42,8 @@
 - T12 目标测试：`tests/test_config_apply.py`、`tests/test_config_apply_cli.py` 和
   `tests/test_fs.py` 共 `41 passed`；全量：`569 passed`。
 - R0 提交：`c8068f5 docs(config): record T12 config apply design`。
+- R1 提交：`7b35a67 feat(config): merge simple sections into ARES configurations`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T13-KPOINTS_GENERATE`。
