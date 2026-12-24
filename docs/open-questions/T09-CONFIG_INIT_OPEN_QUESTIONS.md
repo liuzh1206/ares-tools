@@ -1,0 +1,18 @@
+# T09-CONFIG_INIT 开放问题
+
+- 当前阶段：R1（待开始）
+- 设计：[T09-CONFIG_INIT 设计](../architecture/T09_CONFIG_INIT.md)
+
+## 已解决
+
+| 编号 | 问题 | 用户决定 |
+| --- | --- | --- |
+| CFI-Q1 | 自旋范围 | `NSPIN=1/2/4` + SOC + 初始磁化/角度 |
+| CFI-Q2 | DFT+U/V 的 CLI | 物种/原子级 Hubbard + `VPAIRS` + DFTU formulation/projector |
+| CFI-Q3 | vdW 范围 | 只支持现代 D3/D3M；不支持 D2 的 C6/半径参数 |
+| CFI-Q4 | hybrid/EXX 范围 | 只支持 `DFT`/`XCBACK`；不暴露 `[ADV.EXX]` 高级参数 |
+| CFI-Q5 | 输出与路径 | 默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 相对输出 TOML |
+
+## 开放
+
+当前无开放问题。

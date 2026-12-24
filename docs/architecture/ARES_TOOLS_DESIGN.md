@@ -189,10 +189,20 @@ arestools config init   --task scf|relax|vc-relax|md
                         --structure FILE
                         --species LABEL:PSEUDO [--species ...]
                         --pseudo-dir DIR
-                        [--input-dft VALUE] [--xc-backend backend]
-                        [--nspin N] [--ecut VALUE] [--erho VALUE]
+                        [--nspin {1,2,4}] [--lspinorb]
+                        [--starting-magnetization LABEL:VALUE ...]
+                        [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
+                        [--input-dft VALUE] [--xc-backend {builtin,libxc}]
+                        [--vdw-correction RECIPE]
+                        [--hubbard SPECIES:ORBITAL:U[:J] ...]
+                        [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
+                        [--dftu-formulation {dudarev,liechtenstein}]
+                        [--dftu-projector {atomic,ortho-atomic}]
+                        [--v-pairs FILE]
+                        [--ecut VALUE] [--erho VALUE]
                         [--fft-grid N1 N2 N3]
-                        [--prefix P] [--outdir DIR] [-o FILE]
+                        [--prefix P] [--outdir DIR]
+                        [-o|--output FILE] [--force]
 
 arestools config derive --from SOURCE_TOML
                         --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
@@ -312,6 +322,10 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   `--prefix` 可覆盖；
 - 默认 `OUTDIR = "out"`（相对输入 TOML 所在目录）；`--outdir` 可覆盖；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
+- 可选显式设置：`NSPIN=1/2/4`、SOC、初始磁化/角度、XC/hybrid、D3/D3M vdW、DFT+U/V
+  和 Hubbard `VPAIRS`；完整字段映射、条件校验和 CLI 语法见 T09 设计；
+- 默认输出当前目录 `ares.toml`，已有文件需 `--force`；`STRUCT`/`PPDIR` 写相对输出 TOML
+  的路径；
 - 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
   和结构/赝势决定，不做“科学最优”猜测；
 - 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由

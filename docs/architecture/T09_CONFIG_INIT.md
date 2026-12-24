@@ -1,0 +1,198 @@
+# T09-CONFIG_INIT 设计
+
+- 状态：R0 设计已确认；尚未实现
+- 任务：`T09-CONFIG_INIT`
+- 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.1～5.3 节、
+  [软件架构](SOFTWARE_ARCHITECTURE.md)第 5～6 节、[源码架构](SOURCE_ARCHITECTURE.md)、
+  [任务拆分](TASKS.md)
+- 范围：从 `ares.cell` 生成自包含任务的初始配置：`scf`/`relax`/`vc-relax`/`md`
+- 非目标：固定势任务（`nscf`/`bands`/`dos`/`pdos`/`optics`）、Wannier/PAO、完整 ARES
+  科学校验、自动选择赝势/泛函/物理参数、运行 ARES
+- 用户决定：自旋包含 `NSPIN=1/2/4`、SOC、初始磁化/角度；DFT+U/V 支持物种/原子级和
+  `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
+  默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。
+
+## 1. 固定部分
+
+- 输入结构只读使用 `ares.cell`，不修改源结构。
+- `--species LABEL:PSEUDO` 必须与结构物种标签一一对应：缺映射、重复映射、结构外标签都
+  失败；不自动猜赝势。
+- 生成文件显式写入 `PREFIX`、`OUTDIR`、`STRUCT`、`PPDIR`。
+- 默认 `PREFIX` 按 cell 物种顺序和原子数拼接，原子数为 0 的物种跳过；结果为空时必须显式
+  `--prefix`。
+- 默认 `OUTDIR = "out"`，`--prefix`/`--outdir` 可覆盖。
+- `--structure` 和 `--pseudo-dir` 从当前工作目录解析；生成 TOML 中的 `STRUCT`/`PPDIR`
+  写为相对输出 TOML 所在目录的路径（跨卷/无法相对表示时写绝对路径）。`--species` 中的
+  `PSEUDO` 保持相对 `PPDIR` 的字符串，不自动加路径。
+- 默认输出文件为当前目录 `ares.toml`；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
+  `--force` 才替换；原子写入；输出路径解析为源结构文件时拒绝。
+- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、`[KPTS]`、`[OUT]`。
+- 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7；`[KPTS]` 默认 `KMODE = 0`；`[OUT]` 为空节。
+- `md` 生成模板但打印可见警告：当前 ARES 不能运行 md；不修改退出码。
+- 生成只写用户显式给出的物理参数；未给出的字段由 ARES 默认值决定。
+
+## 2. CLI
+
+```text
+arestools config init --task scf|relax|vc-relax|md
+                      --structure FILE
+                      --species LABEL:PSEUDO [--species ...]
+                      --pseudo-dir DIR
+                      [--nspin {1,2,4}]
+                      [--lspinorb]
+                      [--starting-magnetization LABEL:VALUE ...]
+                      [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
+                      [--input-dft VALUE]
+                      [--xc-backend {builtin,libxc}]
+                      [--vdw-correction RECIPE]
+                      [--hubbard SPECIES:ORBITAL:U[:J] ...]
+                      [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
+                      [--dftu-formulation {dudarev,liechtenstein}]
+                      [--dftu-projector {atomic,ortho-atomic}]
+                      [--v-pairs FILE]
+                      [--ecut VALUE] [--erho VALUE]
+                      [--fft-grid N1 N2 N3]
+                      [--prefix P] [--outdir DIR]
+                      [-o|--output FILE] [--force]
+```
+
+参数中出现的大小写/枚举按项目规则映射到 ARES 大写名称和数字枚举；不把 CLI 的自定义名称
+直接写进 TOML。
+
+## 3. 自旋：NSPIN 1/2/4
+
+### 3.1 基本映射
+
+| CLI | 生成 `[SYS]` | 说明 |
+| --- | --- | --- |
+| `--nspin 1` | `NSPIN = 1` | 标量，默认不写；显式给出才写 |
+| `--nspin 2` | `NSPIN = 2` | 共线自旋 |
+| `--nspin 4` | `NSPIN = 4` | 非共线；ARES 自动启用 noncolin，不额外写 `NONCOLIN` |
+| 未给 `--nspin` | 不写 | 使用 ARES 默认 1 |
+
+### 3.2 磁化初始值与方向
+
+- `--starting-magnetization LABEL:VALUE`：写入对应 `[[SPEC]]` 的 `MAG = VALUE`；要求
+  `--nspin 2` 或 `4`，标签必须属于结构物种，值有限；未给时不写，由 ARES 默认 0 处理。
+- `--spin-angle LABEL:ANGLE1:ANGLE2`：写入对应 `[[SPEC]]` 的 `ANGLE1`/`ANGLE2`（度）；
+  要求 `--nspin 4`，值有限；未给时不写。
+- 不在第一版自动推断铁磁/反铁磁；不自动设置 `TOTMAGN`。
+- 不自动写 `NONCOLIN`；`NSPIN = 4` 已由 ARES 自动归一为 noncollinear。
+
+### 3.3 SOC
+
+- `--lspinorb`：要求 `--nspin 4`，写入 `LSPINORB = true`；不自动设置磁化。
+
+## 4. XC 与 hybrid 泛函
+
+### 4.1 `--input-dft` / `--xc-backend`
+
+`--input-dft VALUE` 接受三类显式输入，统一交给词表校验和写回：
+
+1. 名称：`pbe`、`pbe0`、`hse`/`hse06`、`b3lyp`、`lda`/`pz`/`sla`、`scan`、`r2scan`；
+2. 单个数字编号（按 ARES 的内置/LibXC 编号空间解释）；
+3. 有序数字对，例如 `101,130`（LibXC 交换/相关编号，交换在前）。
+
+`--xc-backend {builtin,libxc}` 写入 `XCBACK = 0|1`；未给时不写，由 ARES 默认。
+
+- 数字输入必须与 backend 所属编号空间一致；不一致时词表报错，不猜测。
+- `scan`/`r2scan` 显式要求 `--xc-backend libxc`（若未要求，仍由 ARES 检查）。
+- hybrid 通过 `--input-dft pbe0|hse06|b3lyp`（或对应数字）选择；不另设功能名。
+- 不生成 `[ADV.EXX]` 的 `q_grid`、`alpha`、`screening_bohr_inv`、收敛/ACE 参数；
+  这些由 ARES 默认值决定，需要高级控制时后续显式扩展或手工配置。
+
+## 5. vdW：仅 D3/D3M
+
+只生成 ARES 当前的单键 `VDWCORR`（规范字段 `vdw_correction`），不生成旧 `VDW`：
+
+| CLI 名称 | 生成值 |
+| --- | --- |
+| `d3-zero` | `VDWCORR = 2` |
+| `d3-zero-atm` | `VDWCORR = 3` |
+| `d3-bj` | `VDWCORR = 4` |
+| `d3-bj-atm` | `VDWCORR = 5` |
+| `d3m-zero` | `VDWCORR = 6` |
+| `d3m-zero-atm` | `VDWCORR = 7` |
+| `d3m-bj` | `VDWCORR = 8` |
+| `d3m-bj-atm` | `VDWCORR = 9` |
+
+- 未给 `--vdw-correction` 时不在 `[SYS]` 写 vdW 字段。
+- D3/D3M 的阻尼、ATM、版本由 recipe 决定；不额外写 `DFTD3` 字段。
+- 不支持 D2：D2 需要逐物种 C6/半径经验参数，本任务不提供 CLI，不生成 `D2C6`/
+  `D2RADIUS`；需要 D2 时手工配置或由后续任务扩展。
+- 实现时在 `vocabulary` 中补充 recipe 名称到永久编号的映射，生成仍写数字；不改写现有
+  旧 `VDW`/新 recipe 的读取行为。
+- 不生成旧 `VDW`；若需要与旧输入兼容，由读入/派生路径保留旧值，不以此作为新生成格式。
+
+## 6. DFT+U / DFT+V
+
+使用显式、可重复的条目，不自动从元素/结构推断 U/V：
+
+- `--hubbard SPECIES:ORBITAL:U[:J]`：按物种选择，写入
+  `[[ADV.DFTU.UHUBB]]`：
+  - `SPECTYPE = "Si"`（或对应物种标签）
+  - `ORBITAL = "3d"`（第一版只接受字符串轨道标签，不接受 `[n,l]` CLI 形态）
+  - `U = ...`，`J = ...`（Ha；J 缺省 0）
+- `--hubbard-atom ATOM:ORBITAL:U[:J]`：按 1-based 原子编号选择，写入
+  `ATOMS = [ATOM]`；与物种条目可以同时存在。
+- 只要存在任一 Hubbard 条目：
+  - 写 `[ADV.DFTU]` 的 `DFTUON = true`；
+  - `--dftu-formulation` 可选，写入 `FORM = 0|1`（dudarev/liechtenstein）；
+  - `--dftu-projector` 可选，写入 `UTPROJ = 0|1`（atomic/ortho-atomic）；
+  - 未给时不写，让 ARES 使用默认。
+- `--v-pairs FILE`：要求至少有一个 Hubbard 条目；FILE 必须存在且可读；写入
+  `VPAIRS = "相对输出 TOML 的路径"`；第一版不解析 V 文件内容，也不校验其与 Hubbard
+  条目的一致性。V 参数单位为 Ha。
+- U、J 必须有限且非负；J 不得大于 U；原子编号必须落在结构范围内；物种/标签必须匹配。
+- 不写 `STARTING_NS_EIGENVALUE`、`HUBBARD_OCC` 等高级 Hubbard 初值；不自动设置 PAO。
+
+## 7. 生成示例（概念）
+
+自旋 2 + PBE0 + DFT+U + D3(BJ)（仅用于展示字段）：
+
+```toml
+[CTRL]
+CALC = 0
+STRUCT = "ares.cell"
+PPDIR = "pot"
+PREFIX = "Si2O2"
+OUTDIR = "out"
+
+[[SPEC]]
+LABEL = "Si"
+PSEUDO = "Si.UPF"
+MAG = 0.2
+
+[[SPEC]]
+LABEL = "O"
+PSEUDO = "O.UPF"
+MAG = 0.4
+
+[SYS]
+NSPIN = 2
+DFT = "pbe0"
+VDWCORR = 4
+
+[ADV.DFTU]
+DFTUON = true
+
+[[ADV.DFTU.UHUBB]]
+SPECTYPE = "Si"
+ORBITAL = "3d"
+U = 0.35
+J = 0.05
+
+[KPTS]
+KMODE = 0
+
+[OUT]
+```
+
+## 8. 已确认
+
+1. 自旋：`--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`。
+2. DFT+U/V：物种/原子级 Hubbard、`--v-pairs`、`--dftu-formulation`、
+   `--dftu-projector`。
+3. vdW：只支持 D3/D3M recipe；不支持 D2 C6/半径参数。
+4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
+5. 输出：默认 `ares.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
