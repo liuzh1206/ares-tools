@@ -44,18 +44,20 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 ### 生成配置
 
-从 `ares.cell` 生成 SCF 配置（k 点片段必须显式提供）：
+从 `ares.cell` 生成 SCF 配置（k 点必须显式指定，可直接写模式或传片段文件）：
 
 ```bash
-arestools kpoints generate --mode gamma -o kpoints.toml
+arestools config init --task scf --kpoints gamma -o ares.toml
 arestools config init --task scf \
-  --kpoints kpoints.toml \
+  --kpoints automatic --grid 4 4 4 \
   -o ares.toml
 ```
 
 省略 `--structure` 时默认读取当前目录的 `ares.cell`；显式给出 `--outdir` 时从该目录的
 `<prefix>.final.cell` 或 `final.cell` 取最终结构，多个候选时需 `--prefix` 或 `--structure` 消歧。
-`config init` 不提供默认 k 点，必须用 `--kpoints FILE` 指定一个 `[KPTS]` 片段。
+`config init` 不提供默认 k 点；`--kpoints` 可接受 `gamma`/`automatic`/`spacing`/`reduced`/
+`explicit`/`line` 模式，也可接受一个 `[KPTS]` 片段文件。直接模式使用与 `kpoints generate`
+相同的采样参数（如 `--grid`、`--path`、`--points`、`--auto-path` 等）。
 生成的字段默认带英文行尾注释，注释内容集中维护；可选字段出现时才写对应注释。
 
 常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成

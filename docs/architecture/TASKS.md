@@ -228,7 +228,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   固定势任务仍由 `T10-CONFIG_DERIVE` 基于现有 SCF 输入生成；T10 也支持其他目标任务。
 - 依赖：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`。
 - 子任务：
-  - `CFI-01` CLI/参数：`--task scf|relax|vc-relax|md`、`--structure`、`--kpoints`、重复
+  - `CFI-01` CLI/参数：`--task scf|relax|vc-relax|md`、`--structure`、`--kpoints`（模式或片段）、直接 k 点采样参数、重复
     `--species LABEL:PSEUDO`、`--pseudo-dir`、`--nspin 1|2|4`、`--lspinorb`、
     `--starting-magnetization`、`--spin-angle`、`--input-dft`、`--xc-backend`、
     `--vdw-correction`（默认 none；D3/D3M）、`--hubbard`/`--hubbard-atom`、

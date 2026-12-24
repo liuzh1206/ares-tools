@@ -13,7 +13,7 @@
   默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
   SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
   `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma；
-  生成字段带集中维护的英文行尾注释。
+  `--kpoints` 可直接给模式或片段文件；生成字段带集中维护的英文行尾注释。
 
 ## 1. 固定部分
 
@@ -39,8 +39,12 @@
   `[SYMMET]`（hybrid 时需要）、`[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`
   （vc-relax）、`[KPTS]`、`[OUT]`。
 - 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7。
-- `--kpoints FILE` 必填；读取一个 `[KPTS]` 片段并写入生成配置，不提供 Gamma 或其他默认 k 点。
-  文件不存在或不可读时，错误提示列出可用 k 点模式和 `kpoints generate` 生成示例。
+- `--kpoints FILE|MODE` 必填；可直接给 `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/
+  `line` 模式和对应采样参数，也可读取一个 `[KPTS]` 片段；不提供 Gamma 或其他默认 k 点。
+- 直接模式与 `kpoints generate` 使用相同参数名（如 `--grid`、`--spacing`、`--generators`、
+  `--points`、`--shift`、`--path`、`--path-file`、`--npoints`、`--auto-path`、`--pbc`）；
+  `--auto-path` 使用 `config init` 已解析的结构。
+- 文件不存在或不可读时，错误提示列出可用 k 点模式和直接写法。
 - 所有任务写 `[ELEC]`：`CONV = 1.0e-6`、`MAXSCF = 100`、`BETA = 0.7`。
 - `relax`/`vc-relax` 写 `[ION]`：`IONDYN = bfgs`、`NSTEP = 50`、`ETOTTHR = 1.0e-4`、
   `FTHR = 1.0e-3`；`vc-relax` 另写 `[LATT]`：`CELLDYN = bfgs`、`PRESS = 0.0`、
@@ -58,7 +62,11 @@
 ```text
 arestools config init --task scf|relax|vc-relax|md
                       [--structure FILE]       # 默认当前 ares.cell；有 --outdir 时取最终结构
-                      --kpoints FILE
+                      --kpoints FILE|gamma|automatic|spacing|reduced|explicit|line
+                      [--grid NX NY NZ] [--spacing VAL]
+                      [--generators TEXT] [--points FILE]
+                      [--shift SX SY SZ] [--path TEXT] [--path-file FILE]
+                      [--npoints N] [--auto-path] [--pbc PX PY PZ]
                       [--species LABEL:PSEUDO ...]
                       [--pseudo-dir DIR]       # 默认 .
                       [--nspin {1,2,4}]

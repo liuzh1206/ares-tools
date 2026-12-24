@@ -11,6 +11,7 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from ares_tools import __version__
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
@@ -331,11 +332,70 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     init_parser.add_argument(
         "--kpoints",
         required=True,
-        metavar="FILE",
+        metavar="FILE_OR_MODE",
         help=(
-            "k-point fragment file containing exactly one [KPTS] section; "
-            "modes: gamma, automatic, spacing, reduced, explicit, line"
+            "k-point fragment FILE or mode; modes: gamma, automatic, "
+            "spacing, reduced, explicit, line"
         ),
+    )
+    init_parser.add_argument(
+        "--grid",
+        type=int,
+        nargs=3,
+        metavar=("NX", "NY", "NZ"),
+        help="automatic grid dimensions (with --kpoints automatic)",
+    )
+    init_parser.add_argument(
+        "--spacing",
+        type=float,
+        metavar="VAL",
+        help="target reciprocal spacing (with --kpoints spacing)",
+    )
+    init_parser.add_argument(
+        "--generators",
+        metavar="TEXT",
+        help="generating matrix rows separated by semicolons (with --kpoints reduced)",
+    )
+    init_parser.add_argument(
+        "--points",
+        metavar="FILE",
+        help="explicit k-point file (with --kpoints explicit)",
+    )
+    init_parser.add_argument(
+        "--shift",
+        type=float,
+        nargs=3,
+        metavar=("SX", "SY", "SZ"),
+        help="k-point shift (automatic/spacing: 0/1; reduced: finite)",
+    )
+    init_parser.add_argument(
+        "--path",
+        metavar="TEXT",
+        help="manual k-point path: label:x,y,z;x,y,z (with --kpoints line)",
+    )
+    init_parser.add_argument(
+        "--path-file",
+        metavar="FILE",
+        help="manual k-point path file, one node per line (with --kpoints line)",
+    )
+    init_parser.add_argument(
+        "--npoints",
+        type=int,
+        metavar="N",
+        help="intervals per line segment (with --kpoints line)",
+    )
+    init_parser.add_argument(
+        "--auto-path",
+        action="store_true",
+        help="derive a line path with ASE (with --kpoints line)",
+    )
+    init_parser.add_argument(
+        "--pbc",
+        type=int,
+        nargs=3,
+        metavar=("PX", "PY", "PZ"),
+        default=None,
+        help="periodic directions for --auto-path (default: 1 1 1)",
     )
     init_parser.add_argument(
         "--species",
@@ -960,6 +1020,79 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
     return 0
 
 
+_DIRECT_KPOINT_OPTIONS = (
+    "grid",
+    "spacing",
+    "generators",
+    "points",
+    "shift",
+    "path",
+    "path_file",
+    "npoints",
+    "auto_path",
+    "pbc",
+)
+
+
+def _has_direct_kpoint_options(args: argparse.Namespace) -> bool:
+    return any(getattr(args, name) not in (None, False) for name in _DIRECT_KPOINT_OPTIONS)
+
+
+def _build_kpoints_from_args(
+    args: argparse.Namespace,
+    *,
+    mode: str,
+    structure_path: str | Path | None = None,
+) -> tuple[dict[str, Any], list[Path], list[str]]:
+    options: dict[str, object] = {
+        "grid": args.grid,
+        "shift": args.shift,
+        "spacing": args.spacing,
+        "generators": args.generators,
+        "points": args.points,
+        "npoints": args.npoints,
+        "path": args.path,
+    }
+    source_paths: list[Path] = []
+    warnings: list[str] = []
+    pbc = list(args.pbc) if args.pbc is not None else [1, 1, 1]
+    if args.auto_path:
+        if mode != "line":
+            raise InputError("--auto-path is only valid with --kpoints line")
+        if args.path is not None or args.path_file is not None:
+            raise InputError("--auto-path cannot be combined with --path or --path-file")
+        selected_structure = structure_path if structure_path is not None else args.structure
+        if selected_structure is None:
+            raise InputError("--auto-path requires --structure")
+        if args.npoints is None:
+            raise InputError("line mode requires --npoints")
+        structure = read_structure(selected_structure)
+        nodes, auto_warnings = ase_auto_path(structure, pbc=pbc)
+        options["path"] = nodes
+        source_paths.append(Path(selected_structure).resolve())
+        warnings.extend(auto_warnings)
+    else:
+        if structure_path is None and args.structure is not None:
+            raise InputError("--structure is only valid with --auto-path")
+        if pbc != [1, 1, 1]:
+            raise InputError("--pbc is only valid with --auto-path")
+        if args.path_file is not None:
+            if mode != "line":
+                raise InputError("--path-file is only valid for line mode")
+            if args.path is not None:
+                raise InputError("use either --path or --path-file, not both")
+            options["path"] = read_manual_path(args.path_file)
+            source_paths.append(Path(args.path_file).resolve())
+        elif mode == "line" and args.path is not None:
+            options["path"] = parse_manual_path(args.path)
+    if mode == "explicit" and args.points is not None:
+        options["points"] = read_explicit_points(args.points)
+        source_paths.append(Path(args.points).resolve())
+    if mode == "reduced" and args.generators is not None:
+        options["generators"] = parse_generators(args.generators)
+    return build_fragment(mode, **options), source_paths, warnings
+
+
 def _handle_config_init(args: argparse.Namespace) -> int:
     structure_path = resolve_init_structure(
         structure_path=args.structure,
@@ -967,12 +1100,32 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         prefix=args.prefix,
     )
     outdir = args.outdir or "out"
+    direct_mode = args.kpoints if args.kpoints in KPOINT_MODES else None
+    kpoints_path: str | None = None
+    kpoints_fragment: dict[str, Any] | None = None
+    source_paths: list[Path] = []
+    warnings: list[str] = []
+    if direct_mode is not None:
+        kpoints_fragment, source_paths, warnings = _build_kpoints_from_args(
+            args,
+            mode=direct_mode,
+            structure_path=structure_path,
+        )
+    else:
+        if _has_direct_kpoint_options(args):
+            raise InputError(
+                f"direct k-point options require --kpoints MODE, got {args.kpoints!r}",
+                hint="pass --kpoints gamma|automatic|spacing|reduced|explicit|line",
+            )
+        kpoints_path = args.kpoints
     write_init_config(
         output_path=args.output,
         force=args.force,
         task=args.task,
         structure_path=structure_path,
-        kpoints_path=args.kpoints,
+        kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=source_paths,
         species=args.species,
         pseudo_dir=args.pseudo_dir,
         nspin=args.nspin,
@@ -993,6 +1146,8 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         erho=args.erho,
         fft_grid=args.fft_grid,
     )
+    for warning in warnings:
+        print(f"arestools: warning: {warning}", file=sys.stderr)
     if args.task == "md":
         print(
             "arestools: warning: current ARES rejects the md task; "

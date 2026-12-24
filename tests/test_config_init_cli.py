@@ -146,6 +146,65 @@ def test_init_uses_final_cell_from_explicit_outdir(tmp_path, monkeypatch, capsys
     assert parsed["CTRL"]["OUTDIR"] == "out"
 
 
+def test_init_accepts_direct_kpoints_mode(tmp_path, monkeypatch, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+                "--kpoints",
+                "automatic",
+                "--grid",
+                "2",
+                "2",
+                "2",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    assert parsed["KPTS"] == {"KMODE": 1, "KGRID": [2, 2, 2]}
+
+
+def test_init_direct_kpoints_options_require_mode(tmp_path, monkeypatch, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+    kpoints = tmp_path / "kpoints.toml"
+    kpoints.write_text("[KPTS]\nKMODE = 0\n", encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+                "--kpoints",
+                str(kpoints),
+                "--grid",
+                "2",
+                "2",
+                "2",
+            ]
+        )
+        == EXIT_INPUT
+    )
+    captured = capsys.readouterr()
+
+    assert "--kpoints MODE" in captured.err
+
+
 def test_md_prints_warning_and_writes_template(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     output = tmp_path / "md.toml"
@@ -347,7 +406,7 @@ def test_config_init_missing_kpoints_file_lists_modes(tmp_path, monkeypatch, cap
     assert "valid k-point modes:" in captured.err
     for mode in ("gamma", "automatic", "spacing", "reduced", "explicit", "line"):
         assert mode in captured.err
-    assert "arestools kpoints generate" in captured.err
+    assert "--kpoints MODE" in captured.err
 
 
 def test_config_init_refuses_to_overwrite_structure(tmp_path, capsys):

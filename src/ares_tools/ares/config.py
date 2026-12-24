@@ -382,7 +382,8 @@ def build_init_config(
     task: str,
     structure_path: str | Path,
     output_path: str | Path,
-    kpoints_path: str | Path,
+    kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
     species: Sequence[str] = (),
     pseudo_dir: str | Path = ".",
     nspin: int | None = None,
@@ -410,7 +411,20 @@ def build_init_config(
             f"unsupported config-init task {task!r}",
             hint="supported tasks: " + ", ".join(INIT_TASKS),
         )
-    kpoints = _load_fragment(kpoints_path, "kpoints", "--kpoints")
+    if (kpoints_path is None) == (kpoints_fragment is None):
+        raise InputError(
+            "config init requires exactly one k-point source",
+            hint=(
+                "pass --kpoints MODE (gamma, automatic, spacing, reduced, explicit, line) "
+                "or --kpoints FILE"
+            ),
+        )
+    if kpoints_path is not None:
+        kpoints = _load_fragment(kpoints_path, "kpoints", "--kpoints")
+    else:
+        if not isinstance(kpoints_fragment, Mapping) or not kpoints_fragment:
+            raise InputError("direct k-point fragment must not be empty")
+        kpoints = dict(kpoints_fragment)
     if nspin is not None and (
         isinstance(nspin, bool) or not isinstance(nspin, int) or nspin not in INIT_NSPIN
     ):
@@ -570,6 +584,7 @@ def write_init_config(
     *,
     output_path: str | Path,
     force: bool = False,
+    protected_input_paths: Sequence[str | Path] = (),
     **options: Any,
 ) -> Path:
     """Write an initial ARES configuration atomically, refusing overwrite by default."""
@@ -598,6 +613,12 @@ def write_init_config(
             "refusing to overwrite the k-points fragment file",
             hint="choose a different --output path",
         )
+    for input_path in protected_input_paths:
+        if output == Path(input_path).resolve():
+            raise FileIOError(
+                "refusing to overwrite an input file",
+                hint="choose a different --output path",
+            )
     document = build_init_config(output_path=output, **options)
     write_text(output, _render_init_toml(document), force=force)
     return output
@@ -2720,9 +2741,8 @@ def _load_fragment(
         raise FileIOError(
             f"cannot read k-points fragment {source}",
             hint=(
-                "provide a [KPTS] TOML file, or generate one with "
-                f"`arestools kpoints generate --mode <mode> -o kpoints.toml`; "
-                f"valid k-point modes: {modes}"
+                "pass --kpoints MODE directly with its options, or provide a [KPTS] "
+                f"TOML file; valid k-point modes: {modes}"
             ),
         )
     document = load(path)

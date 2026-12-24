@@ -182,7 +182,7 @@ arestools kpoints generate [--structure FILE]
 
 arestools config init   --task scf|relax|vc-relax|md
                         [--structure FILE]       # 默认当前 ares.cell
-                        --kpoints FILE
+                        --kpoints FILE|gamma|automatic|spacing|reduced|explicit|line
                         [--species LABEL:PSEUDO ...]
                         [--pseudo-dir DIR]       # 默认 .
                         [--nspin {1,2,4}] [--lspinorb]
@@ -306,7 +306,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 必需信息：
 
 - `--task`；
-- `--kpoints FILE`（必须显式提供，不提供默认 Gamma）；
+- `--kpoints FILE|MODE`（必须显式提供，不提供默认 Gamma；MODE 可直接搭配采样参数）；
 - `--structure` 可选：未给时使用当前目录 `ares.cell`；显式给出 `--outdir` 时从该目录的
   `<prefix>.final.cell` 或 `final.cell` 取最终结构；
 - 每个物种的 `--species LABEL:PSEUDO`，省略时默认 `<LABEL>.upf`；
@@ -333,7 +333,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 - 生成的文件包含 `[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ELEC]`、`[KPTS]`、`[OUT]`，需要时
   包含 `[ADV]`/`[SYMMET]`；`relax`/`vc-relax` 增加 `[ION]`，`vc-relax` 增加 `[LATT]`。
   写任务基础收敛/优化/输出参数（见 T09），其余字段由 ARES 默认值决定；块名/键名一律使用
-  大写名称，枚举写数字，`[KPTS]` 来自显式 `--kpoints` 片段；生成字段带集中维护的英文
+  大写名称，枚举写数字，`[KPTS]` 来自显式 `--kpoints` 模式或片段；生成字段带集中维护的英文
   行尾注释；
 - 生成文件必须显式写入 `PREFIX` 和 `OUTDIR`，不依赖 ARES 的缺省值；固定势派生配置继续沿用
   源 SCF 配置中的值；

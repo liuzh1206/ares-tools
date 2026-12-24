@@ -20,9 +20,10 @@
 | CFI-A10 | 基础模板默认值 | SCF/relax/vc-relax/md 写基础 `ELEC`/`ION`/`LATT`/`OUT`；vdW 默认不写；生成配置通过本地检查 | `test_build_task_codes`、`test_vdw_mapping`、`test_vdw_defaults_to_none_and_rejects_d2`、`test_generated_init_passes_local_config_check` | Passed |
 | CFI-A11 | 赝势默认 | 省略 `--species` 时生成 `<LABEL>.upf`；省略 `--pseudo-dir` 时 `PPDIR = "."`；显式参数可覆盖 | `test_species_default_to_label_upf_and_pseudo_dir_default_dot`、`test_init_accepts_default_species_and_pseudo_dir` | Passed |
 | CFI-A12 | 结构解析 | 省略 `--structure` 默认 `ares.cell`；显式 `--outdir` 从 `<prefix>.final.cell`/`final.cell` 取结构；多候选消歧 | `test_resolve_init_structure_defaults_to_current_ares_cell`、`test_resolve_init_structure_uses_outdir_final_cell`、`test_resolve_init_structure_requires_final_cell_in_outdir`、`test_resolve_init_structure_requires_unique_or_prefixed_final_cell`、两个 CLI 用例 | Passed |
-| CFI-A13 | k 点必填 | `--kpoints` 缺失报用法错误；片段原样规范化写入 `[KPTS]`；拒绝覆盖片段文件 | `test_config_init_requires_task_and_kpoints`、`test_build_uses_supplied_kpoints`、`test_write_refuses_to_overwrite_kpoints` | Passed |
+| CFI-A13 | k 点必填 | `--kpoints` 缺失报用法错误；支持片段文件或直接模式；拒绝覆盖片段文件 | `test_config_init_requires_task_and_kpoints`、`test_build_uses_supplied_kpoints`、`test_write_refuses_to_overwrite_kpoints` | Passed |
+| CFI-A16 | 直接 k 点模式 | `--kpoints automatic --grid ...` 直接生成 `[KPTS]`；文件模式与直接参数互斥 | `test_init_accepts_direct_kpoints_mode`、`test_init_direct_kpoints_options_require_mode` | Passed |
 | CFI-A14 | 模板注释 | 基础字段和已启用的可选字段带英文注释；注释集中维护；短行 `#` 对齐 | `test_init_comments_describe_defaults_and_align`、`test_init_comments_cover_optional_fields` | Passed |
-| CFI-A15 | k 点错误提示 | `--kpoints` 文件不存在时报错列出全部 k 点模式和生成命令 | `test_config_init_missing_kpoints_file_lists_modes` | Passed |
+| CFI-A15 | k 点错误提示 | `--kpoints` 文件不存在时报错列出全部 k 点模式和直接写法 | `test_config_init_missing_kpoints_file_lists_modes` | Passed |
 
 ## 夹具与验证记录
 
@@ -37,8 +38,8 @@
 ## 执行证据
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_init.py tests/test_config_init_cli.py -q`：
-  `98 passed`。
-- 全量测试：`.venv/bin/python -m pytest -q`：`651 passed`。
+  `100 passed`。
+- 全量测试：`.venv/bin/python -m pytest -q`：`653 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`145 files already formatted`。
 - 真实 ARES `dump-input`：最小配置和含 hybrid/DFT+U/D3-BJ 的配置均通过。

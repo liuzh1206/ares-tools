@@ -14,7 +14,8 @@
 | CFI-Q5 | 输出与路径 | 默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 相对输出 TOML |
 | CFI-Q6 | 赝势默认 | 省略 `--species` 时按结构物种标签使用 `<LABEL>.upf`；`--pseudo-dir` 默认 `.`；不检查文件存在 |
 | CFI-Q7 | 结构默认 | 省略 `--structure` 时读取当前目录 `ares.cell`；显式 `--outdir` 时读取其 `<prefix>.final.cell`/`final.cell` |
-| CFI-Q8 | k 点 | `config init` 不设默认 k 点，必须提供 `--kpoints FILE` |
+| CFI-Q8 | k 点 | `config init` 不设默认 k 点，必须提供 `--kpoints FILE|MODE` |
+| CFI-Q10 | 直接 k 点参数 | 支持 `--kpoints automatic --grid ...` 等直接参数，不要求先运行 `kpoints generate` |
 | CFI-Q9 | 模板注释 | 英文行尾注释；注释表集中维护；可选字段出现时才写；`#` 尽量对齐 |
 
 ## 开放
