@@ -1,7 +1,7 @@
 # T11-CONFIG_CHECK 开放问题
 
 - 任务：`T11-CONFIG_CHECK`
-- 当前阶段：R1（待开始）
+- 当前阶段：R2
 - 设计：[T11-CONFIG_CHECK 设计](../architecture/T11_CONFIG_CHECK.md)
 
 当前无阻塞实现的开放问题。R0 已冻结：

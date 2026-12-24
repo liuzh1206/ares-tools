@@ -22,10 +22,13 @@ from ares_tools.ares.config import (
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    ConfigCheckReport,
+    check_config,
     derive_config,
     write_init_config,
 )
 from ares_tools.core.errors import (
+    EXIT_INPUT,
     EXIT_USAGE,
     AresToolsError,
     ArtifactError,
@@ -560,6 +563,25 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     derive_parser.set_defaults(handler=_handle_config_derive)
 
+    check_parser = config_subparsers.add_parser(
+        "check",
+        help="check an ARES TOML configuration locally",
+        description="Check TOML, vocabulary, required fields and documented numeric rules.",
+    )
+    check_parser.add_argument(
+        "file",
+        nargs="?",
+        default="ares.toml",
+        metavar="FILE",
+        help="configuration file to check (default: ares.toml)",
+    )
+    check_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="write the stable check report as JSON",
+    )
+    check_parser.set_defaults(handler=_handle_config_check)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -841,6 +863,28 @@ def _handle_config_derive(args: argparse.Namespace) -> int:
     for notice in notices:
         print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
+
+
+def _format_config_check(report: ConfigCheckReport) -> str:
+    if not report.errors and not report.warnings:
+        return f"OK: {report.file}"
+    lines: list[str] = []
+    for label, issues in (("ERROR", report.errors), ("WARNING", report.warnings)):
+        for issue in issues:
+            lines.append(f"{label} [{issue.code}] {issue.path}: {issue.message}")
+            if issue.hint:
+                lines.append(f"  hint: {issue.hint}")
+    lines.append(f"error(s): {len(report.errors)}, warning(s): {len(report.warnings)}")
+    return "\n".join(lines)
+
+
+def _handle_config_check(args: argparse.Namespace) -> int:
+    report = check_config(args.file)
+    if args.json:
+        print(json.dumps(report.as_dict(), indent=2, ensure_ascii=False))
+    else:
+        print(_format_config_check(report))
+    return 0 if report.ok else EXIT_INPUT
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -10,6 +10,7 @@ import math
 import os
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -19,11 +20,14 @@ from ares_tools.ares import vocabulary
 from ares_tools.ares.structures import Structure, read_structure
 from ares_tools.core.errors import FileIOError, InputError, UsageError
 from ares_tools.core.fs import write_text
+from ares_tools.core.schemas import CONFIG_CHECK_SCHEMA
 
 __all__ = [
     "DERIVE_FIXED_POTENTIAL",
     "DERIVE_SELF_CONTAINED",
     "DERIVE_TASKS",
+    "ConfigCheckReport",
+    "ConfigIssue",
     "INIT_DFTU_FORMULATIONS",
     "INIT_DFTU_PROJECTORS",
     "INIT_NSPIN",
@@ -32,6 +36,7 @@ __all__ = [
     "INIT_XC_BACKENDS",
     "build_init_config",
     "build_derived_config",
+    "check_config",
     "derive_config",
     "load",
     "write_init_config",
@@ -61,6 +66,46 @@ INIT_DFTU_PROJECTORS = tuple(
 )
 INIT_VDW_RECIPES = vocabulary.VDW_D3_RECIPE_NAMES
 _DERIVE_SOURCE_NAMES = ("scf.toml", "ares.toml")
+
+
+@dataclass(frozen=True)
+class ConfigIssue:
+    """One stable configuration-check issue."""
+
+    code: str
+    path: str
+    message: str
+    hint: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "path": self.path,
+            "message": self.message,
+            "hint": self.hint,
+        }
+
+
+@dataclass(frozen=True)
+class ConfigCheckReport:
+    """Read-only result of a local configuration check."""
+
+    file: Path
+    errors: tuple[ConfigIssue, ...]
+    warnings: tuple[ConfigIssue, ...]
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "schema": CONFIG_CHECK_SCHEMA,
+            "file": str(self.file),
+            "ok": self.ok,
+            "errors": [issue.as_dict() for issue in self.errors],
+            "warnings": [issue.as_dict() for issue in self.warnings],
+        }
 
 
 class _AresTomlDecoder(toml.TomlDecoder):
@@ -596,6 +641,983 @@ def derive_config(
     )
     write_text(output, _render_toml(document), force=force)
     return output, notices
+
+
+def check_config(path: str | Path) -> ConfigCheckReport:
+    """Run the documented local checks without invoking ARES."""
+
+    file = Path(path).resolve()
+    try:
+        document = load(file)
+    except InputError as error:
+        return ConfigCheckReport(
+            file,
+            (ConfigIssue("invalid_input", "$", error.message, error.hint),),
+            (),
+        )
+
+    errors: list[ConfigIssue] = []
+    warnings: list[ConfigIssue] = []
+    for field_path in vocabulary.unknown_fields(document):
+        warnings.append(
+            ConfigIssue(
+                "unknown_field",
+                field_path,
+                "field is not recognized by the current ARES vocabulary",
+            )
+        )
+
+    _check_top_level_tables(document, errors)
+    _check_species(document, errors)
+    _check_control(document, errors)
+    _check_system(document, errors)
+    _check_numeric_sections(document, errors)
+    _check_kpoints(document, errors)
+    _check_dftu(document, errors)
+    _check_spin_and_xc(document, errors)
+    _check_task_consistency(document, errors, warnings)
+    return ConfigCheckReport(file, tuple(errors), tuple(warnings))
+
+
+_TOP_LEVEL_TABLES = (
+    "symmetry",
+    "wannier",
+    "parallel",
+)
+_KNOWN_KPOINT_FIELDS = frozenset(
+    {"mode", "grid", "shift", "spacing", "points", "npoints", "path", "generators"}
+)
+_KPOINT_ALLOWED_FIELDS = {
+    "gamma": frozenset({"mode"}),
+    "automatic": frozenset({"mode", "grid", "shift"}),
+    "spacing": frozenset({"mode", "spacing", "shift"}),
+    "explicit": frozenset({"mode", "points"}),
+    "line": frozenset({"mode", "npoints", "path"}),
+}
+
+
+def _check_top_level_tables(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    for name in _TOP_LEVEL_TABLES:
+        if name in document and not isinstance(document[name], Mapping):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    name,
+                    f"{name} must be a TOML table",
+                )
+            )
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _mapping_at(
+    document: Mapping[str, Any],
+    key: str,
+    errors: list[ConfigIssue],
+    path: str | None = None,
+) -> Mapping[str, Any] | None:
+    value = document.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, Mapping):
+        errors.append(
+            ConfigIssue(
+                "invalid_type",
+                path or key,
+                f"{path or key} must be a TOML table",
+            )
+        )
+        return None
+    return value
+
+
+def _check_string_field(
+    table: Mapping[str, Any],
+    key: str,
+    path: str,
+    errors: list[ConfigIssue],
+    *,
+    nonempty: bool = False,
+) -> None:
+    if key not in table:
+        return
+    value = table[key]
+    if not isinstance(value, str):
+        errors.append(ConfigIssue("invalid_type", path, f"{path} must be a string"))
+        return
+    if nonempty and not value:
+        errors.append(ConfigIssue("empty", path, f"{path} must not be empty"))
+
+
+def _check_number_field(
+    table: Mapping[str, Any],
+    key: str,
+    path: str,
+    errors: list[ConfigIssue],
+    *,
+    integer: bool = False,
+    minimum: float | None = None,
+    exclusive_min: bool = False,
+    maximum: float | None = None,
+    exclusive_max: bool = False,
+) -> None:
+    if key not in table:
+        return
+    value = table[key]
+    if integer:
+        if not _is_int(value):
+            errors.append(ConfigIssue("invalid_type", path, f"{path} must be an integer"))
+            return
+    elif not _is_number(value):
+        errors.append(ConfigIssue("invalid_type", path, f"{path} must be a finite number"))
+        return
+    number = float(value)
+    if not math.isfinite(number):
+        errors.append(ConfigIssue("out_of_range", path, f"{path} must be finite"))
+        return
+    if minimum is not None and (number < minimum or (exclusive_min and number == minimum)):
+        comparison = "greater than" if exclusive_min else "at least"
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must be {comparison} {minimum:g}",
+            )
+        )
+        return
+    if maximum is not None and (number > maximum or (exclusive_max and number == maximum)):
+        comparison = "less than" if exclusive_max else "at most"
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must be {comparison} {maximum:g}",
+            )
+        )
+
+
+def _check_species(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    species = document.get("species")
+    if species is None:
+        errors.append(
+            ConfigIssue(
+                "missing_section",
+                "species",
+                "a non-empty [[SPEC]] section is required",
+                "define at least one species with LABEL and PSEUDO",
+            )
+        )
+        return
+    if not isinstance(species, list):
+        errors.append(ConfigIssue("invalid_type", "species", "species must be an array of tables"))
+        return
+    if not species:
+        errors.append(
+            ConfigIssue(
+                "missing_section",
+                "species",
+                "a non-empty [[SPEC]] section is required",
+            )
+        )
+        return
+    seen_labels: dict[str, int] = {}
+    for index, entry in enumerate(species):
+        path = f"species[{index}]"
+        if not isinstance(entry, Mapping):
+            errors.append(ConfigIssue("invalid_type", path, f"{path} must be a TOML table"))
+            continue
+        label = entry.get("label")
+        if label is None:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    f"{path}.label",
+                    "species label is required",
+                    "set LABEL",
+                )
+            )
+        elif not isinstance(label, str):
+            errors.append(
+                ConfigIssue("invalid_type", f"{path}.label", "species label must be a string")
+            )
+        elif not label:
+            errors.append(ConfigIssue("empty", f"{path}.label", "species label must not be empty"))
+        else:
+            if label in seen_labels:
+                errors.append(
+                    ConfigIssue(
+                        "duplicate_label",
+                        f"{path}.label",
+                        f"duplicate species label {label!r}",
+                        "use a unique LABEL for every species",
+                    )
+                )
+            else:
+                seen_labels[label] = index
+        if "pseudo" not in entry:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    f"{path}.pseudo",
+                    "species pseudo is required",
+                    "set PSEUDO",
+                )
+            )
+        else:
+            _check_string_field(entry, "pseudo", f"{path}.pseudo", errors, nonempty=True)
+        _check_number_field(
+            entry,
+            "starting_magnetization",
+            f"{path}.starting_magnetization",
+            errors,
+        )
+        _check_number_field(entry, "angle1_deg", f"{path}.angle1_deg", errors)
+        _check_number_field(entry, "angle2_deg", f"{path}.angle2_deg", errors)
+        for key in ("d2_c6_ha_bohr6", "d2_vdw_radius_bohr"):
+            _check_number_field(
+                entry,
+                key,
+                f"{path}.{key}",
+                errors,
+                minimum=0.0,
+                exclusive_min=True,
+            )
+
+
+def _check_control(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    control = _mapping_at(document, "control", errors)
+    if control is None:
+        return
+    for key in ("structure", "pseudo_dir", "outdir", "prefix"):
+        _check_string_field(control, key, f"control.{key}", errors)
+    _check_number_field(
+        control,
+        "max_seconds",
+        "control.max_seconds",
+        errors,
+        integer=True,
+        minimum=0.0,
+        exclusive_min=True,
+    )
+
+
+def _check_system(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    system = _mapping_at(document, "system", errors)
+    if system is None:
+        return
+    for key in ("ecutwfc", "ecutrho", "degauss"):
+        _check_number_field(system, key, f"system.{key}", errors, minimum=0.0)
+    for key in ("tot_charge", "tot_magnetization"):
+        _check_number_field(system, key, f"system.{key}", errors)
+    if "nspin" in system:
+        value = system["nspin"]
+        if not _is_int(value):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    "system.nspin",
+                    "system.nspin must be an integer",
+                )
+            )
+        elif value not in (1, 2, 4):
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    "system.nspin",
+                    "system.nspin must be 1, 2, or 4",
+                )
+            )
+    _check_number_field(
+        system,
+        "nbnd",
+        "system.nbnd",
+        errors,
+        integer=True,
+        minimum=0.0,
+    )
+    for key in ("nr1", "nr2", "nr3"):
+        _check_number_field(
+            system,
+            key,
+            f"system.{key}",
+            errors,
+            integer=True,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+
+
+def _check_numeric_sections(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    electrons = _mapping_at(document, "electrons", errors)
+    if electrons is not None:
+        _check_number_field(
+            electrons,
+            "electron_maxstep",
+            "electrons.electron_maxstep",
+            errors,
+            integer=True,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        _check_number_field(
+            electrons,
+            "conv_thr",
+            "electrons.conv_thr",
+            errors,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        if "mixing_beta" in electrons:
+            value = electrons["mixing_beta"]
+            if not _is_number(value):
+                errors.append(
+                    ConfigIssue(
+                        "invalid_type",
+                        "electrons.mixing_beta",
+                        "electrons.mixing_beta must be a finite number",
+                    )
+                )
+            elif not math.isfinite(float(value)) or not (
+                float(value) == -1.0 or 0.0 < float(value) <= 1.0
+            ):
+                errors.append(
+                    ConfigIssue(
+                        "out_of_range",
+                        "electrons.mixing_beta",
+                        "electrons.mixing_beta must be -1 or in (0, 1]",
+                    )
+                )
+        _check_number_field(
+            electrons,
+            "diago_thr_init",
+            "electrons.diago_thr_init",
+            errors,
+            minimum=0.0,
+        )
+        for key in ("diago_david_ndim", "mixing_ndim"):
+            _check_number_field(
+                electrons,
+                key,
+                f"electrons.{key}",
+                errors,
+                integer=True,
+                minimum=0.0,
+                exclusive_min=True,
+            )
+        _check_number_field(
+            electrons,
+            "extra_bands",
+            "electrons.extra_bands",
+            errors,
+            integer=True,
+            minimum=0.0,
+        )
+
+    ions = _mapping_at(document, "ions", errors)
+    if ions is not None:
+        _check_number_field(
+            ions,
+            "nstep",
+            "ions.nstep",
+            errors,
+            integer=True,
+            minimum=0.0,
+        )
+        for key in ("etot_conv_thr", "force_conv_thr"):
+            _check_number_field(
+                ions,
+                key,
+                f"ions.{key}",
+                errors,
+                minimum=0.0,
+                exclusive_min=True,
+            )
+
+    cell = _mapping_at(document, "cell", errors)
+    if cell is not None:
+        _check_number_field(
+            cell,
+            "cell_conv_thr",
+            "cell.cell_conv_thr",
+            errors,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        _check_number_field(cell, "press", "cell.press", errors)
+
+    optics = _mapping_at(document, "optics", errors)
+    if optics is not None:
+        _check_number_field(
+            optics,
+            "omega_max_ev",
+            "optics.omega_max_ev",
+            errors,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        _check_number_field(
+            optics,
+            "npoints",
+            "optics.npoints",
+            errors,
+            integer=True,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        _check_number_field(
+            optics,
+            "broadening_ev",
+            "optics.broadening_ev",
+            errors,
+            minimum=0.0,
+        )
+
+    output = _mapping_at(document, "output", errors)
+    if output is not None:
+        _check_number_field(
+            output,
+            "dos_delta_e_ev",
+            "output.dos_delta_e_ev",
+            errors,
+            minimum=0.0,
+            exclusive_min=True,
+        )
+        for key in ("dos_emin_ev", "dos_emax_ev"):
+            _check_number_field(output, key, f"output.{key}", errors)
+        emin = output.get("dos_emin_ev")
+        emax = output.get("dos_emax_ev")
+        if (
+            _is_number(emin)
+            and _is_number(emax)
+            and math.isfinite(float(emin))
+            and math.isfinite(float(emax))
+        ):
+            if float(emax) <= float(emin):
+                errors.append(
+                    ConfigIssue(
+                        "out_of_range",
+                        "output.dos_emax_ev",
+                        "output.dos_emax_ev must be greater than output.dos_emin_ev",
+                    )
+                )
+
+
+def _check_kpoints(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    kpoints = _mapping_at(document, "kpoints", errors)
+    if kpoints is None:
+        return
+    if "mode" not in kpoints:
+        errors.append(
+            ConfigIssue(
+                "missing_key",
+                "kpoints.mode",
+                "kpoints.mode is required when [KPTS] is present",
+            )
+        )
+        return
+    mode = kpoints["mode"]
+    if mode == "reduced":
+        return
+    if mode in _KPOINT_ALLOWED_FIELDS:
+        allowed = _KPOINT_ALLOWED_FIELDS[mode]
+        for key in kpoints:
+            if key in _KNOWN_KPOINT_FIELDS and key not in allowed and key != "generators":
+                errors.append(
+                    ConfigIssue(
+                        "inconsistent",
+                        f"kpoints.{key}",
+                        f"kpoints.{key} is not allowed for kpoints mode {mode!r}",
+                    )
+                )
+    if mode == "gamma":
+        return
+    if mode == "automatic":
+        if "grid" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.grid",
+                    "kpoints.grid is required for automatic mode",
+                )
+            )
+        else:
+            _check_int_vector(
+                kpoints["grid"],
+                "kpoints.grid",
+                errors,
+                length=3,
+                minimum=1,
+            )
+        if "shift" in kpoints:
+            _check_shift(kpoints["shift"], "kpoints.shift", errors)
+    elif mode == "spacing":
+        if "spacing" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.spacing",
+                    "kpoints.spacing is required for spacing mode",
+                )
+            )
+        else:
+            _check_number_field(
+                kpoints,
+                "spacing",
+                "kpoints.spacing",
+                errors,
+                minimum=0.0,
+                exclusive_min=True,
+            )
+        if "shift" in kpoints:
+            _check_shift(kpoints["shift"], "kpoints.shift", errors)
+    elif mode == "explicit":
+        if "points" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.points",
+                    "kpoints.points is required for explicit mode",
+                )
+            )
+        else:
+            _check_explicit_points(kpoints["points"], errors)
+    elif mode == "line":
+        if "npoints" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.npoints",
+                    "kpoints.npoints is required for line mode",
+                )
+            )
+        else:
+            _check_number_field(
+                kpoints,
+                "npoints",
+                "kpoints.npoints",
+                errors,
+                integer=True,
+                minimum=0.0,
+                exclusive_min=True,
+            )
+        if "path" not in kpoints:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    "kpoints.path",
+                    "kpoints.path is required for line mode",
+                )
+            )
+        else:
+            _check_line_path(kpoints["path"], errors)
+
+
+def _check_int_vector(
+    value: Any,
+    path: str,
+    errors: list[ConfigIssue],
+    *,
+    length: int,
+    minimum: int,
+) -> None:
+    if not isinstance(value, list) or len(value) != length:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must contain exactly {length} integers",
+            )
+        )
+        return
+    for index, item in enumerate(value):
+        if not _is_int(item) or item < minimum:
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    f"{path}[{index}]",
+                    f"{path}[{index}] must be an integer at least {minimum}",
+                )
+            )
+
+
+def _check_shift(value: Any, path: str, errors: list[ConfigIssue]) -> None:
+    if not isinstance(value, list) or len(value) != 3:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                path,
+                f"{path} must contain exactly three values",
+            )
+        )
+        return
+    for index, item in enumerate(value):
+        if not _is_number(item) or float(item) not in (0.0, 1.0):
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    f"{path}[{index}]",
+                    f"{path}[{index}] must be 0 or 1",
+                )
+            )
+
+
+def _check_explicit_points(value: Any, errors: list[ConfigIssue]) -> None:
+    if not isinstance(value, list) or not value:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                "kpoints.points",
+                "kpoints.points must be a non-empty array",
+            )
+        )
+        return
+    weights: list[float] = []
+    for index, point in enumerate(value):
+        path = f"kpoints.points[{index}]"
+        if not isinstance(point, list) or len(point) != 4:
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    path,
+                    f"{path} must contain four numbers",
+                )
+            )
+            continue
+        if not all(_is_number(item) and math.isfinite(float(item)) for item in point[:3]):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    path,
+                    f"{path} coordinates must be finite numbers",
+                )
+            )
+        weight = point[3]
+        if not _is_number(weight) or not math.isfinite(float(weight)):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    f"{path}[3]",
+                    f"{path}[3] must be a finite number",
+                )
+            )
+        elif float(weight) <= 0.0:
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    f"{path}[3]",
+                    f"{path}[3] must be positive",
+                )
+            )
+        else:
+            weights.append(float(weight))
+    if len(weights) == len(value) and not math.isclose(
+        sum(weights), 1.0, rel_tol=0.0, abs_tol=1e-9
+    ):
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                "kpoints.points",
+                "kpoints.points weights must sum to 1",
+            )
+        )
+
+
+def _check_line_path(value: Any, errors: list[ConfigIssue]) -> None:
+    if not isinstance(value, list) or len(value) < 2:
+        errors.append(
+            ConfigIssue(
+                "out_of_range",
+                "kpoints.path",
+                "kpoints.path must contain at least two nodes",
+            )
+        )
+        return
+    for index, node in enumerate(value):
+        path = f"kpoints.path[{index}]"
+        if not isinstance(node, list) or len(node) not in (3, 4):
+            errors.append(
+                ConfigIssue(
+                    "out_of_range",
+                    path,
+                    f"{path} must contain three coordinates or a label and three coordinates",
+                )
+            )
+            continue
+        coordinates = node[1:] if len(node) == 4 else node
+        if len(node) == 4 and not isinstance(node[0], str):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    f"{path}[0]",
+                    f"{path}[0] must be a string label",
+                )
+            )
+        if not all(_is_number(item) and math.isfinite(float(item)) for item in coordinates):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    path,
+                    f"{path} coordinates must be finite numbers",
+                )
+            )
+
+
+def _check_dftu(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    advanced = _mapping_at(document, "advanced", errors)
+    if advanced is None:
+        return
+    dftu = _mapping_at(advanced, "dftu", errors, path="advanced.dftu")
+    if dftu is None:
+        return
+    _check_string_field(dftu, "v_pairs", "advanced.dftu.v_pairs", errors)
+    hubbard = dftu.get("hubbard")
+    if hubbard is not None and not isinstance(hubbard, list):
+        errors.append(
+            ConfigIssue(
+                "invalid_type",
+                "advanced.dftu.hubbard",
+                "advanced.dftu.hubbard must be an array of tables",
+            )
+        )
+        hubbard = None
+    if dftu.get("enable") is True and (not isinstance(hubbard, list) or not hubbard):
+        errors.append(
+            ConfigIssue(
+                "missing_key",
+                "advanced.dftu.hubbard",
+                "advanced.dftu.enable = true requires a non-empty hubbard list",
+            )
+        )
+    if not isinstance(hubbard, list):
+        return
+    for index, entry in enumerate(hubbard):
+        path = f"advanced.dftu.hubbard[{index}]"
+        if not isinstance(entry, Mapping):
+            errors.append(ConfigIssue("invalid_type", path, f"{path} must be a TOML table"))
+            continue
+        has_species = "species" in entry
+        has_atoms = "atoms" in entry
+        if not has_species and not has_atoms:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    f"{path}.species",
+                    "a Hubbard entry requires species or atoms",
+                )
+            )
+        elif has_species and has_atoms:
+            errors.append(
+                ConfigIssue(
+                    "inconsistent",
+                    path,
+                    "a Hubbard entry must set exactly one of species or atoms",
+                )
+            )
+        if has_species:
+            _check_string_field(
+                entry,
+                "species",
+                f"{path}.species",
+                errors,
+                nonempty=True,
+            )
+        if has_atoms:
+            atoms = entry["atoms"]
+            if (
+                not isinstance(atoms, list)
+                or not atoms
+                or not all(_is_int(item) and item >= 1 for item in atoms)
+            ):
+                errors.append(
+                    ConfigIssue(
+                        "out_of_range",
+                        f"{path}.atoms",
+                        f"{path}.atoms must be a non-empty array of positive integers",
+                    )
+                )
+        shells = entry.get("shells")
+        if shells is not None and (
+            not isinstance(shells, list) or not all(isinstance(item, Mapping) for item in shells)
+        ):
+            errors.append(
+                ConfigIssue(
+                    "invalid_type",
+                    f"{path}.shells",
+                    f"{path}.shells must be an array of tables",
+                )
+            )
+            shells = []
+        if "orbital" in entry:
+            _check_string_field(
+                entry,
+                "orbital",
+                f"{path}.orbital",
+                errors,
+                nonempty=True,
+            )
+        elif shells is None:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    f"{path}.orbital",
+                    "a Hubbard entry requires orbital when shells is absent",
+                )
+            )
+        if "u" in entry:
+            _check_number_field(entry, "u", f"{path}.u", errors, minimum=0.0)
+        elif shells is None:
+            errors.append(
+                ConfigIssue(
+                    "missing_key",
+                    f"{path}.u",
+                    "a Hubbard entry requires u when shells is absent",
+                )
+            )
+        _check_number_field(entry, "j", f"{path}.j", errors, minimum=0.0)
+        u = entry.get("u")
+        j = entry.get("j")
+        if _is_number(u) and _is_number(j) and math.isfinite(float(u)) and math.isfinite(float(j)):
+            if float(j) > float(u):
+                errors.append(
+                    ConfigIssue(
+                        "out_of_range",
+                        f"{path}.j",
+                        f"{path}.j must not be greater than u",
+                    )
+                )
+
+
+def _check_spin_and_xc(document: Mapping[str, Any], errors: list[ConfigIssue]) -> None:
+    system = document.get("system")
+    if not isinstance(system, Mapping):
+        return
+    nspin_value = system.get("nspin")
+    nspin: int | None
+    if nspin_value is None:
+        nspin = 1
+    elif not _is_int(nspin_value) or nspin_value not in (1, 2, 4):
+        nspin = None
+    else:
+        nspin = nspin_value
+    noncolin = system.get("noncolin") is True
+    if noncolin and nspin == 2:
+        errors.append(
+            ConfigIssue(
+                "inconsistent",
+                "system.noncolin",
+                "system.noncolin = true cannot be combined with system.nspin = 2",
+            )
+        )
+    if nspin is not None:
+        effective_nspin = 4 if noncolin else nspin
+        if system.get("lspinorb") is True and effective_nspin != 4:
+            errors.append(
+                ConfigIssue(
+                    "inconsistent",
+                    "system.lspinorb",
+                    "system.lspinorb = true requires system.nspin = 4",
+                )
+            )
+        species = document.get("species")
+        if isinstance(species, list):
+            for index, entry in enumerate(species):
+                if not isinstance(entry, Mapping):
+                    continue
+                magnetization = entry.get("starting_magnetization")
+                if (
+                    _is_number(magnetization)
+                    and math.isfinite(float(magnetization))
+                    and float(magnetization) != 0.0
+                    and effective_nspin not in (2, 4)
+                ):
+                    errors.append(
+                        ConfigIssue(
+                            "inconsistent",
+                            f"species[{index}].starting_magnetization",
+                            "non-zero starting_magnetization requires nspin 2 or 4",
+                        )
+                    )
+                for key in ("angle1_deg", "angle2_deg"):
+                    angle = entry.get(key)
+                    if (
+                        _is_number(angle)
+                        and math.isfinite(float(angle))
+                        and float(angle) != 0.0
+                        and effective_nspin != 4
+                    ):
+                        errors.append(
+                            ConfigIssue(
+                                "inconsistent",
+                                f"species[{index}].{key}",
+                                f"non-zero {key} requires nspin 4",
+                            )
+                        )
+    input_dft = system.get("input_dft")
+    if input_dft in vocabulary.INPUT_DFT_LIBXC_ONLY and system.get("xc_backend") != "libxc":
+        errors.append(
+            ConfigIssue(
+                "inconsistent",
+                "system.input_dft",
+                "scan/r2scan requires xc_backend = libxc",
+            )
+        )
+
+
+def _check_task_consistency(
+    document: Mapping[str, Any],
+    errors: list[ConfigIssue],
+    warnings: list[ConfigIssue],
+) -> None:
+    control = document.get("control")
+    calculation = "scf"
+    if isinstance(control, Mapping):
+        value = control.get("calculation", "scf")
+        if isinstance(value, str):
+            calculation = value
+    if calculation in ("bands", "nscf"):
+        kpoints = document.get("kpoints")
+        if kpoints is None:
+            errors.append(
+                ConfigIssue(
+                    "missing_section",
+                    "kpoints",
+                    f"calculation {calculation!r} requires a k-point section",
+                )
+            )
+        elif isinstance(kpoints, Mapping):
+            mode = kpoints.get("mode")
+            if mode is not None and mode not in ("line", "explicit"):
+                errors.append(
+                    ConfigIssue(
+                        "inconsistent",
+                        "kpoints.mode",
+                        f"calculation {calculation!r} requires kpoints mode line or explicit",
+                    )
+                )
+    if calculation == "optics":
+        output = document.get("output")
+        if isinstance(output, Mapping) and output.get("save_eigen") is True:
+            errors.append(
+                ConfigIssue(
+                    "inconsistent",
+                    "output.save_eigen",
+                    "optics configuration must not set save_eigen = true",
+                )
+            )
+    if calculation == "md":
+        warnings.append(
+            ConfigIssue(
+                "unsupported_task",
+                "control.calculation",
+                "current ARES rejects the md task",
+            )
+        )
 
 
 def _render_toml(document: Mapping[str, Any]) -> str:
