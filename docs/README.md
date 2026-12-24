@@ -107,7 +107,12 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T12-CONFIG_APPLY_STATUS.md](implementation-notes/T12-CONFIG_APPLY_STATUS.md)、
 [testing/T12-CONFIG_APPLY_TESTING.md](testing/T12-CONFIG_APPLY_TESTING.md) 和
 [open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md](open-questions/T12-CONFIG_APPLY_OPEN_QUESTIONS.md)。
-下一任务 `T13-KPOINTS_GENERATE` 待开始，详细顺序见[路线图](architecture/ROADMAP.md)。
+当前任务 `T13-KPOINTS_GENERATE`（R0），设计、状态、测试矩阵和开放问题见
+[architecture/T13_KPOINTS_GENERATE.md](architecture/T13_KPOINTS_GENERATE.md)、
+[implementation-notes/T13-KPOINTS_GENERATE_STATUS.md](implementation-notes/T13-KPOINTS_GENERATE_STATUS.md)、
+[testing/T13-KPOINTS_GENERATE_TESTING.md](testing/T13-KPOINTS_GENERATE_TESTING.md) 和
+[open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md](open-questions/T13-KPOINTS_GENERATE_OPEN_QUESTIONS.md)。
+详细顺序见[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见
 [MENU_INPUT 设计草案](architecture/MENU_INPUT.md)；确认范围后再分配任务编号。
