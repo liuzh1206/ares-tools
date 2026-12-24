@@ -1,6 +1,6 @@
 # T06-EXTRACT_DOS 开放问题
 
-- 当前阶段：R1
+- 当前阶段：R2
 - 设计：[T06-EXTRACT_DOS 设计](../architecture/T06_EXTRACT_DOS.md)
 
 ## 已解决

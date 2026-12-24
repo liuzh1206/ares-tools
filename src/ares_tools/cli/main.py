@@ -27,6 +27,9 @@ from ares_tools.core.schemas import ARES_REPORT_SCHEMA
 from ares_tools.results.bands import filter as filter_bands
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.bands import to_dataset
+from ares_tools.results.dos import read_projected as read_dos_projected
+from ares_tools.results.dos import read_total as read_dos_total
+from ares_tools.results.dos import to_dataset as to_dataset_dos
 
 from . import menu
 
@@ -146,6 +149,60 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     extract_parser.set_defaults(handler=_handle_bands_extract)
 
+    dos_parser = subparsers.add_parser(
+        "dos",
+        help="extract total and projected density of states",
+        description="Density-of-states extraction commands.",
+    )
+    dos_subparsers = dos_parser.add_subparsers(
+        dest="dos_command",
+        metavar="ACTION",
+        required=True,
+    )
+    dos_extract_parser = dos_subparsers.add_parser(
+        "extract",
+        help="extract total DOS or PDOS to CSV, TSV, or JSON",
+        description="Extract ARES DOS or PDOS data with optional spin selection.",
+    )
+    add_run_location_options(dos_extract_parser)
+    dos_extract_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit DOS/PDOS file (default: report artifact)",
+    )
+    dos_extract_parser.add_argument(
+        "--kind",
+        choices=("total", "pdos"),
+        default="total",
+        help="DOS kind to extract (default: total)",
+    )
+    dos_extract_parser.add_argument(
+        "--spin",
+        choices=("all", "up", "down"),
+        default="all",
+        help="spin selection (default: all; up/down require spin-polarized data)",
+    )
+    dos_extract_parser.add_argument(
+        "--format",
+        choices=("csv", "tsv", "json"),
+        default="csv",
+        help="output format (default: csv)",
+    )
+    dos_extract_parser.add_argument(
+        "-o",
+        "--output",
+        default="-",
+        metavar="FILE",
+        help="output file (default: - for stdout)",
+    )
+    dos_extract_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    dos_extract_parser.set_defaults(handler=_handle_dos_extract)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -254,6 +311,45 @@ def _select_band_artifact(context: RunContext) -> Path:
     raise ArtifactError(
         f"no available bands or eigen artifact in report {context.report}",
         hint="pass --file FILE or check the report artifact list",
+    )
+
+
+def _handle_dos_extract(args: argparse.Namespace) -> int:
+    context = inspect_run(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    data_path = (
+        Path(args.file).resolve()
+        if args.file is not None
+        else _select_dos_artifact(context, args.kind)
+    )
+    output_path = None if args.output == "-" else Path(args.output).resolve()
+    if output_path is not None and output_path == data_path:
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+
+    data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
+    text = render_dataset(to_dataset_dos(data, spin=args.spin), args.format)
+    if args.output == "-":
+        sys.stdout.write(text)
+    else:
+        write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _select_dos_artifact(context: RunContext, kind: str) -> Path:
+    artifact_kind = "dos" if kind == "total" else "pdos"
+    for artifact in context.artifacts:
+        if artifact.kind == artifact_kind and artifact.exists:
+            return artifact.path
+    raise ArtifactError(
+        f"no available {artifact_kind} artifact in report {context.report}",
+        hint="pass --file FILE or use a matching --kind",
     )
 
 

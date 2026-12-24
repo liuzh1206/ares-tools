@@ -39,7 +39,8 @@
 
 项目处于 **M2 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
 `T04-INSPECT` 和 `T05-EXTRACT_BANDS` 已完成；CLI 入口、ARES 输入词表、`ares.cell` 结构
-读取、运行报告/产物检查和能带/本征值提取能力可用，`T06-EXTRACT_DOS` 正在进行；光学解析、
+读取、运行报告/产物检查和能带/本征值提取能力可用，`T06-EXTRACT_DOS` R1 实现和测试已完成、
+R2 验收中；光学解析、
 绘图和配置生成/检查正在补齐。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。

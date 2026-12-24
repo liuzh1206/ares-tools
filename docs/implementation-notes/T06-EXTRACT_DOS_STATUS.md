@@ -3,8 +3,8 @@
 - 任务：`T06-EXTRACT_DOS`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`bff3ed3`
-- 当前阶段：R1
-- 第一个未完成阶段：R1
+- 当前阶段：R2
+- 第一个未完成阶段：R2
 - 设计：[T06-EXTRACT_DOS 设计](../architecture/T06_EXTRACT_DOS.md)
 - 测试矩阵：[T06-EXTRACT_DOS 测试](../testing/T06-EXTRACT_DOS_TESTING.md)
 - 开放问题：[T06-EXTRACT_DOS 开放问题](../open-questions/T06-EXTRACT_DOS_OPEN_QUESTIONS.md)
@@ -14,8 +14,8 @@
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | R0 | 设计、模型、解析/筛选/导出契约、CLI 和夹具计划 | `main` 基线 | 设计冻结 | 已完成 |
-| R1 | 读取、Dataset 转换、CLI、真实夹具和测试 | R0 | 目标测试通过，任务文档同步 | 进行中 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 待开始 |
+| R1 | 读取、Dataset 转换、CLI、真实夹具和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
 
 ## 依赖
 
@@ -37,6 +37,17 @@
 - 自旋选择只输出所选自旋列/通道，不保留全自旋 total/integrated；存在无 `s_z` 通道时报错。
 - 复用 T05 的 Dataset/export/fs，不新增依赖；输出覆盖和源文件保护遵循 T05。
 
+## 实现结果（R1）
+
+- `core.schemas` 增加 `ARES_DOS_SCHEMA = 1`、`ARES_PDOS_SCHEMA = 1`。
+- `results/dos.py` 实现 `read_total`、`read_projected`、`to_dataset`，保留 Fermi、spilling、
+  `channel_angles`、通道标签/`s_z`/`j`/`m_j` 和自旋附加列。
+- `dos extract` 实现 `--kind total|pdos`、`--spin all|up|down`、`--file`、格式输出、覆盖保护和
+  源输入产物保护。
+- 真实夹具 `pdos_si_gamma/` 和 `pdos_o2_spin/` 提交输入、报告、总 DOS 和 PDOS 数据。
+- T06 目标测试：`60 passed`；全量：`289 passed`。
+- R0 提交：`685af72 docs(dos): record T06 design and extraction contract`。
+
 ## 下一步
 
-R1：实现 DOS/PDOS 读取和 Dataset 转换、`dos extract` CLI、真实夹具和测试。
+R2：复核契约/文档/测试证据并运行完整检查。

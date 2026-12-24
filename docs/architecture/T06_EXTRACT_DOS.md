@@ -1,6 +1,6 @@
 # T06-EXTRACT_DOS 设计
 
-- 状态：进行中（R1）
+- 状态：进行中（R2）
 - 任务：`T06-EXTRACT_DOS`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.4、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -32,7 +32,7 @@
 | --- | --- |
 | `DosRow` | `energy_ha`、`energy_ev`、`dos_states_per_ev`、`integrated_states`、`dos_up_states_per_ev`、`dos_down_states_per_ev` |
 | `PdosRow` | `energy_ha`、`energy_ev`、`total_states_per_ev`、`channel_values`、`dos_up_states_per_ev`、`dos_down_states_per_ev` |
-| `PdosChannel` | `channel`、`atom`、`species`、`orbital`、`l`、`m`、`j`、`m_j`、`s_z`、`label` |
+| `PdosChannel` | `channel`、`atom`、`species`、`orbital`、`angular_momentum`、`m`、`j`、`m_j`、`s_z`、`label` |
 
 - 标量 DOS/PDOS 的 `dos_up_states_per_ev`/`dos_down_states_per_ev` 为 `None`；自旋文件保留
   两个数值。
@@ -289,8 +289,8 @@ PDOS 额外键：
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
 | R0 | 本设计、T06 三件套、CLI/导出契约和 entry 文档 | 已完成 |
-| R1 | 读取、Dataset 转换、CLI、真实夹具和测试 | 目标测试通过，任务文档同步 |
-| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净 |
+| R1 | 读取、Dataset 转换、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（进行中） |
 
 ## 10. 已决定事项
 

@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "calculation": "pdos",
+  "input": "ares.toml",
+  "system": {
+    "natoms": 2,
+    "electrons": 12.0,
+    "bands": 12,
+    "flavor": "paw",
+    "species": [
+      {
+        "label": "O",
+        "atoms": 2,
+        "atomic_mass_amu": 15.9994,
+        "z_valence": 6.0,
+        "pseudo": {
+          "file": "pot/O.pbe-n-kjpaw_psl.1.0.0.UPF",
+          "sha256": "4413fb4861e9808138865a8daac3e65966c6803b76df526df4de62ff74a3443d",
+          "type": "paw",
+          "functional": "SLA  PW   PBX  PBC",
+          "suggested_wfc_cutoff_ha": 23.324730558315,
+          "suggested_rho_cutoff_ha": 161.5123264356,
+          "l_max": 1,
+          "projectors": 4,
+          "atomic_wavefunctions": 2,
+          "nlcc": true,
+          "relativistic": "scalar",
+          "has_so": false,
+          "generated": "Generated using \"atomic\" code by A. Dal Corso  v.6.3",
+          "author": "ADC",
+          "date": " 6Sep2018",
+          "comment": "",
+          "total_pseudo_energy_ha": -20.57863083102
+        }
+      }
+    ],
+    "structure": {
+      "lattice_bohr": [
+        [
+          12.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          12.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          12.0
+        ]
+      ],
+      "atom_positions_cryst": [
+        [
+          0.4166666666666667,
+          0.4166666666666667,
+          0.39999999999999997
+        ],
+        [
+          0.4266666666666667,
+          0.42333333333333334,
+          0.5875
+        ]
+      ],
+      "species_labels": [
+        "O"
+      ],
+      "atom_types": [
+        0,
+        0
+      ]
+    },
+    "basis": {
+      "cutoff_wfc_ha": 15.0,
+      "cutoff_rho_ha": 60.0,
+      "wavefunction_fft": [
+        45,
+        45,
+        45
+      ],
+      "density_fft": [
+        45,
+        45,
+        45
+      ],
+      "volume_bohr3": 1728.0,
+      "gamma_only": false,
+      "kpoint_mode": "explicit",
+      "kpoints": 2,
+      "plane_waves": [
+        4801,
+        4817
+      ],
+      "plane_waves_total": 9618
+    },
+    "electronic": {
+      "nspin": 2,
+      "noncollinear": false,
+      "spin_orbit": false,
+      "occupations": "smearing",
+      "smearing": "gaussian",
+      "degauss_ha": 0.005,
+      "tot_charge": 0.0,
+      "tot_magnetization": 2.0,
+      "diagonalization": "davidson",
+      "electron_maxstep": 100,
+      "conv_thr_ha": 1e-9,
+      "mixing_mode": "modified-broyden",
+      "mixing_beta": 0.3,
+      "mixing_ndim": 8,
+      "dispersion": false
+    },
+    "neighbors": [
+      {
+        "atom": 0,
+        "species": "O",
+        "nearest": [
+          {
+            "atom": 1,
+            "image": [
+              0,
+              0,
+              0
+            ],
+            "distance_bohr": 2.2546174841866202
+          },
+          {
+            "atom": 1,
+            "image": [
+              0,
+              0,
+              -1
+            ],
+            "distance_bohr": 9.751066608325472
+          },
+          {
+            "atom": 0,
+            "image": [
+              -1,
+              0,
+              0
+            ],
+            "distance_bohr": 12.0
+          },
+          {
+            "atom": 0,
+            "image": [
+              0,
+              -1,
+              0
+            ],
+            "distance_bohr": 12.0
+          }
+        ]
+      },
+      {
+        "atom": 1,
+        "species": "O",
+        "nearest": [
+          {
+            "atom": 0,
+            "image": [
+              0,
+              0,
+              0
+            ],
+            "distance_bohr": 2.2546174841866202
+          },
+          {
+            "atom": 0,
+            "image": [
+              0,
+              0,
+              1
+            ],
+            "distance_bohr": 9.751066608325472
+          },
+          {
+            "atom": 1,
+            "image": [
+              -1,
+              0,
+              0
+            ],
+            "distance_bohr": 12.0
+          },
+          {
+            "atom": 1,
+            "image": [
+              0,
+              -1,
+              0
+            ],
+            "distance_bohr": 12.0
+          }
+        ]
+      }
+    ]
+  },
+  "topology_pool_band_g_threads": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "band_mode": "owned",
+  "status": "completed",
+  "error": null,
+  "summary": {
+    "projector_radial_quadrature": "qe75",
+    "scf_rows": 0,
+    "ionic_evaluations": 0,
+    "converged": null,
+    "final_energy_ha": -40.47178845534688,
+    "internal_energy_ha": -40.47178845534688,
+    "entropy_energy_ha": -5.3731833223694477e-17,
+    "enthalpy_ha": -40.47178845534688,
+    "fermi_energy_ha": -0.2887564391287175,
+    "internal_rank_max_s": 2.26108393
+  },
+  "source_validation": {
+    "consumer": "fixed-potential-density",
+    "source": ".",
+    "scope": "full",
+    "integrity": "full",
+    "read_roles": [
+      "density.aresbin/provenance",
+      "density",
+      "magnetization/spin-fermi",
+      "paw-becsum"
+    ],
+    "skipped_roles": [
+      "wavefunctions (separate visible source)"
+    ]
+  },
+  "xc": {
+    "backend": "builtin",
+    "functional": "lda-slater-pw92",
+    "signature": "XcConfig { backend: Lda, functionals: XcFunctionalKind { exchange: SlaterX, correlation: Pw92C } }"
+  },
+  "artifacts": [
+    "ares.log",
+    "ares.json",
+    "ares.eigen.dat",
+    "ares.dos.dat",
+    "ares.pdos.dat"
+  ],
+  "initial_sampling": {
+    "lattice_bohr": [
+      [
+        12.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        12.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        12.0
+      ]
+    ],
+    "positions_cryst": [
+      [
+        0.4166666666666667,
+        0.4166666666666667,
+        0.39999999999999997
+      ],
+      [
+        0.4266666666666667,
+        0.42333333333333334,
+        0.5875
+      ]
+    ],
+    "uses_irreducible_kpoints": false,
+    "symmetry": {
+      "use_symmetry": false,
+      "time_reversal_requested": false,
+      "time_reversal_used_for_k_reduction": false,
+      "convention": "QE crystal axes: x_mapped = x_row * rotation - translation (mod integers); k_column' = rotation * k_column, optionally negated for time reversal. Keep only images in the specified grid; deduplicate modulo integers (tolerance 1e-5).",
+      "atom_index_base": 0,
+      "operations": [
+        {
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "translation_cryst": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "atom_map": [
+            0,
+            1
+          ],
+          "info": {
+            "name": "identity",
+            "kind": "crystal_symmetry",
+            "time_reversal": false,
+            "determinant": 1,
+            "proper_rotation_angle_degrees": 0
+          }
+        }
+      ],
+      "nsym": 1,
+      "nrot": null,
+      "nrot_status": "symmetry_disabled",
+      "lattice_detection_algorithm": null,
+      "lattice_only_operations": [],
+      "space_group": null,
+      "space_group_status": "not_identified",
+      "colin_mag": null,
+      "colin_mag_status": "not_applicable",
+      "magnetic_mode": "nonmagnetic"
+    },
+    "kpoints": {
+      "mode": "explicit",
+      "coordinate_convention": "fractional reciprocal coordinates; Cartesian k = sum_i k_cryst[i] * reciprocal_vector[i] (including 2*pi)",
+      "weight_convention": "sum=1; excludes spin degeneracy and band occupation; line weights describe sampled path only",
+      "full_point_count": 2,
+      "reduction": {
+        "requested": "auto",
+        "selected": null,
+        "cartesian_points": null,
+        "metric_points": null
+      },
+      "points": [
+        {
+          "k_cryst": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "weight": 0.5
+        },
+        {
+          "k_cryst": [
+            0.125,
+            0.0,
+            0.0
+          ],
+          "weight": 0.5
+        }
+      ]
+    }
+  }
+}
