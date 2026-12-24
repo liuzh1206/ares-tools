@@ -181,7 +181,7 @@ arestools kpoints generate [--structure FILE]
                             [-o FILE]
 
 arestools config init   --task scf|relax|vc-relax|md
-                        --structure FILE
+                        [--structure FILE]       # 默认当前 ares.cell
                         [--species LABEL:PSEUDO ...]
                         [--pseudo-dir DIR]       # 默认 .
                         [--nspin {1,2,4}] [--lspinorb]
@@ -304,7 +304,9 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 
 必需信息：
 
-- `--structure`；
+- `--task`；
+- `--structure` 可选：未给时使用当前目录 `ares.cell`；显式给出 `--outdir` 时从该目录的
+  `<prefix>.final.cell` 或 `final.cell` 取最终结构；
 - 每个物种的 `--species LABEL:PSEUDO`，省略时默认 `<LABEL>.upf`；
 - `--pseudo-dir`，省略时默认 `.`。
 

@@ -47,12 +47,13 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 从 `ares.cell` 生成 SCF 配置：
 
 ```bash
-arestools config init --task scf \
-  --structure structure.cell \
-  -o ares.toml
+arestools config init --task scf -o ares.toml
 ```
 
-常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从 `ares.cell` 的物种标签生成
+省略 `--structure` 时默认读取当前目录的 `ares.cell`；显式给出 `--outdir` 时从该目录的
+`<prefix>.final.cell` 或 `final.cell` 取最终结构，多个候选时需 `--prefix` 或 `--structure` 消歧。
+
+常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成
 `<元素>.upf` 映射，`PPDIR` 默认 `.`；需要其他赝势时用 `--species`/`--pseudo-dir` 覆盖，
 工具不检查赝势文件是否存在，也不自动猜测其他文件名。固定势任务（`nscf`/`bands`/`dos`/
 `pdos`/`optics`）通过 `config derive` 从 SCF 配置派生：

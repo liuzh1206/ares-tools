@@ -16,14 +16,18 @@
 
 ## 1. 固定部分
 
-- 输入结构只读使用 `ares.cell`，不修改源结构。
+- 输入结构只读使用 `ares.cell` 或 `--outdir` 中的最终结构，不修改源结构。
+- `--structure` 省略时默认当前目录 `ares.cell`；显式 `--outdir` 时从该目录的
+  `<prefix>.final.cell` 或 `final.cell` 取最终结构。有多个 `*.final.cell` 且无 `--prefix` 时
+  明确报错，不猜选。
 - `--species LABEL:PSEUDO` 可选；未给出时使用结构物种标签生成 `<LABEL>.upf` 默认映射。
   显式映射必须与结构物种标签一一对应：缺映射、重复映射、结构外标签都失败。不检查赝势文件
   是否存在，不自动选择其他文件名。
 - 生成文件显式写入 `PREFIX`、`OUTDIR`、`STRUCT`、`PPDIR`。
 - 默认 `PREFIX` 按 cell 物种顺序和原子数拼接，原子数为 0 的物种跳过；结果为空时必须显式
   `--prefix`。
-- 默认 `OUTDIR = "out"`，`--prefix`/`--outdir` 可覆盖。
+- 默认 `OUTDIR = "out"`，`--prefix`/`--outdir` 可覆盖；未给 `--outdir` 时使用当前目录的
+  `ares.cell`，显式 `--outdir` 时使用其最终结构。
 - `--structure` 和 `--pseudo-dir`（默认 `.`）从当前工作目录解析；生成 TOML 中的 `STRUCT`/`PPDIR`
   写为相对输出 TOML 所在目录的路径（跨卷/无法相对表示时写绝对路径）。`--species` 中的
   `PSEUDO` 保持相对 `PPDIR` 的字符串，不自动加路径。
@@ -48,7 +52,7 @@
 
 ```text
 arestools config init --task scf|relax|vc-relax|md
-                      --structure FILE
+                      [--structure FILE]       # 默认当前 ares.cell；有 --outdir 时取最终结构
                       [--species LABEL:PSEUDO ...]
                       [--pseudo-dir DIR]       # 默认 .
                       [--nspin {1,2,4}]
@@ -65,7 +69,7 @@ arestools config init --task scf|relax|vc-relax|md
                       [--v-pairs FILE]
                       [--ecut VALUE] [--erho VALUE]
                       [--fft-grid N1 N2 N3]
-                      [--prefix P] [--outdir DIR]
+                      [--prefix P] [--outdir DIR]       # 默认 out
                       [-o|--output FILE] [--force]
 ```
 

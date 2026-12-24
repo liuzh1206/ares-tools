@@ -142,6 +142,45 @@ def test_species_default_to_label_upf_and_pseudo_dir_default_dot(tmp_path, monke
     assert document["CTRL"]["PPDIR"] == "."
 
 
+def test_resolve_init_structure_defaults_to_current_ares_cell(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert config.resolve_init_structure() == Path("ares.cell")
+
+
+def test_resolve_init_structure_uses_outdir_final_cell(tmp_path):
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+    final = _write_cell(outdir / "final.cell")
+
+    assert config.resolve_init_structure(outdir=outdir) == final
+
+
+def test_resolve_init_structure_requires_final_cell_in_outdir(tmp_path):
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+
+    with pytest.raises(InputError, match="no final structure found"):
+        config.resolve_init_structure(outdir=outdir)
+
+
+def test_resolve_init_structure_requires_unique_or_prefixed_final_cell(tmp_path):
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+    first = _write_cell(outdir / "first.final.cell")
+    second = _write_cell(outdir / "second.final.cell")
+
+    with pytest.raises(InputError, match="multiple final structures"):
+        config.resolve_init_structure(outdir=outdir)
+
+    assert config.resolve_init_structure(outdir=outdir, prefix="first") == first
+
+    with pytest.raises(InputError, match="no final structure for prefix"):
+        config.resolve_init_structure(outdir=outdir, prefix="third")
+
+    assert second.is_file()
+
+
 def test_zero_atom_structure_requires_prefix(tmp_path):
     structure = _write_cell(tmp_path / "empty.cell", labels="Si", counts="0")
     species = ["Si:Si.UPF"]

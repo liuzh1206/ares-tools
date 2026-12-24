@@ -202,7 +202,7 @@ KSHIFT = [0, 0, 0]
 
 ### 6.1 `config init`（自包含任务）
 
-输入为结构、显式 `--task scf|relax|vc-relax|md`，以及可选的物种到赝势映射、赝势目录、
+输入为显式 `--task scf|relax|vc-relax|md`，以及可选的结构、物种到赝势映射、赝势目录、
 `--input-dft`/`--xc-backend`/`--nspin`/`--ecut`/`--erho`/`--fft-grid`。省略物种映射时默认
 `<LABEL>.upf`，省略赝势目录时默认 `.`；不检查文件是否存在，不自动猜泛函或物理参数。输出是
 完整的最小配置，使用大写名称和数字枚举：

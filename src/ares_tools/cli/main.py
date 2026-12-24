@@ -26,6 +26,7 @@ from ares_tools.ares.config import (
     apply_fragment,
     check_config,
     derive_config,
+    resolve_init_structure,
     write_init_config,
 )
 from ares_tools.ares.kpoints import (
@@ -323,9 +324,9 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.add_argument(
         "--structure",
-        required=True,
+        default=None,
         metavar="FILE",
-        help="input ares.cell structure",
+        help="input ares.cell structure (default: ./ares.cell, or a final structure from --outdir)",
     )
     init_parser.add_argument(
         "--species",
@@ -445,9 +446,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.add_argument(
         "--outdir",
-        default="out",
+        default=None,
         metavar="DIR",
-        help="OUTDIR value (default: out)",
+        help=(
+            "OUTDIR value (default: out); when given without --structure, "
+            "select a final structure from this directory"
+        ),
     )
     init_parser.add_argument(
         "-o",
@@ -948,11 +952,17 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
 
 
 def _handle_config_init(args: argparse.Namespace) -> int:
+    structure_path = resolve_init_structure(
+        structure_path=args.structure,
+        outdir=args.outdir,
+        prefix=args.prefix,
+    )
+    outdir = args.outdir or "out"
     write_init_config(
         output_path=args.output,
         force=args.force,
         task=args.task,
-        structure_path=args.structure,
+        structure_path=structure_path,
         species=args.species,
         pseudo_dir=args.pseudo_dir,
         nspin=args.nspin,
@@ -968,7 +978,7 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         dftu_projector=args.dftu_projector,
         v_pairs=args.v_pairs,
         prefix=args.prefix,
-        outdir=args.outdir,
+        outdir=outdir,
         ecut=args.ecut,
         erho=args.erho,
         fft_grid=args.fft_grid,

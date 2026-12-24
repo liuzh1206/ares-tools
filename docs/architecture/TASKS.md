@@ -234,12 +234,13 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
     `--vdw-correction`（默认 none；D3/D3M）、`--hubbard`/`--hubbard-atom`、
     `--dftu-formulation`/`--dftu-projector`、`--v-pairs`、`--ecut`、`--erho`、
     `--fft-grid`、`--prefix`、`--outdir`、`-o|--output`、`--force`。
-  - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势；磁化/自旋角与
-    `NSPIN` 条件匹配；Hubbard 物种/原子/U/J 输入校验；`STRUCT`/`PPDIR` 路径相对输出 TOML。
+  - `CFI-02` 结构/物种校验：标签与结构一致；未给 `--species` 时默认 `<LABEL>.upf`，显式映射
+    完整且不自动选择其他赝势；磁化/自旋角与 `NSPIN` 条件匹配；Hubbard 物种/原子/U/J 输入
+    校验；`STRUCT`/`PPDIR` 路径相对输出 TOML。
   - `CFI-03` 任务配置：写入任务对应的 `CALC`（scf=0、relax=5、vc-relax=6、md=7）；
-    最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、可选 `[ADV.DFTU]`、可选 `[SYMMET]`、
-    `[KPTS]`（默认 `KMODE=0`）、
-    空 `[OUT]`，全部使用大写名称和数字枚举；显式 cutoff/FFT/XC/vdW/自旋/U/V 写入对应字段；
+    最小 `[CTRL]`、`[[SPEC]]`、有字段时的 `[SYS]`、可选 `[ADV.DFTU]`、可选 `[SYMMET]`、
+    `[KPTS]`（默认 `KMODE=0`）、基础 `[ELEC]`/`[ION]`/`[LATT]`/`[OUT]`，全部使用大写名称和
+    数字枚举；显式 cutoff/FFT/XC/vdW/自旋/U/V 写入对应字段；
     relax/vc-relax 使用 ARES 默认优化器，不猜收敛阈值；md 给出当前 ARES 不支持的可见警告；
     默认 `PREFIX` 由 cell 物种标签与原子数按顺序拼接（如 `Si2O2`），默认 `OUTDIR = "out"`，
     两者显式写入且可覆盖；wannier/pao 与固定势任务不在本任务生成。

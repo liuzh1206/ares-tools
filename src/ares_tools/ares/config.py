@@ -42,6 +42,7 @@ __all__ = [
     "apply_fragment",
     "derive_config",
     "load",
+    "resolve_init_structure",
     "write_init_config",
 ]
 
@@ -256,6 +257,62 @@ def _parse_config_text(text: str, source: Path) -> dict[str, Any]:
             f"configuration file {source}: {error.message}",
             hint=error.hint,
         ) from error
+
+
+def resolve_init_structure(
+    *,
+    structure_path: str | Path | None = None,
+    outdir: str | Path | None = None,
+    prefix: str | None = None,
+) -> Path:
+    """Resolve the structure used by ``config init`` when it is not explicit."""
+
+    if structure_path is not None:
+        return Path(structure_path)
+    if outdir is None:
+        return Path("ares.cell")
+
+    directory = Path(outdir)
+    if not directory.is_dir():
+        raise InputError(
+            f"final-structure directory {directory} does not exist",
+            hint="pass --structure FILE or create the output directory",
+        )
+
+    if prefix is not None:
+        exact = directory / f"{prefix}.final.cell"
+        if exact.is_file():
+            return exact
+        plain = directory / "final.cell"
+        if plain.is_file():
+            return plain
+        raise InputError(
+            f"no final structure for prefix {prefix!r} in {directory}",
+            hint="expected <PREFIX>.final.cell or final.cell; pass --structure FILE",
+        )
+
+    candidates: list[Path] = []
+    plain = directory / "final.cell"
+    if plain.is_file():
+        candidates.append(plain)
+    candidates.extend(path for path in sorted(directory.glob("*.final.cell")) if path.is_file())
+
+    unique: list[Path] = []
+    for path in candidates:
+        if path not in unique:
+            unique.append(path)
+    if not unique:
+        raise InputError(
+            f"no final structure found in {directory}",
+            hint="expected <PREFIX>.final.cell or final.cell; pass --structure FILE",
+        )
+    if len(unique) > 1:
+        names = ", ".join(path.name for path in unique)
+        raise InputError(
+            f"multiple final structures found in {directory}: {names}",
+            hint="pass --prefix P to select <P>.final.cell or pass --structure FILE",
+        )
+    return unique[0]
 
 
 def build_init_config(

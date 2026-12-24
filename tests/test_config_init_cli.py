@@ -101,6 +101,31 @@ def test_init_accepts_default_species_and_pseudo_dir(tmp_path, monkeypatch, caps
     assert parsed["CTRL"]["PPDIR"] == "."
 
 
+def test_init_defaults_structure_to_current_ares_cell(tmp_path, monkeypatch, capsys):
+    _write_cell(tmp_path / "ares.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["config", "init", "--task", "scf"]) == 0
+    capsys.readouterr()
+
+    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    assert parsed["CTRL"]["STRUCT"] == "ares.cell"
+
+
+def test_init_uses_final_cell_from_explicit_outdir(tmp_path, monkeypatch, capsys):
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+    _write_cell(outdir / "Si2.final.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["config", "init", "--task", "scf", "--outdir", "out"]) == 0
+    capsys.readouterr()
+
+    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    assert parsed["CTRL"]["STRUCT"] == "out/Si2.final.cell"
+    assert parsed["CTRL"]["OUTDIR"] == "out"
+
+
 def test_md_prints_warning_and_writes_template(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     output = tmp_path / "md.toml"

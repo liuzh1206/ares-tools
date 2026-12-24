@@ -13,6 +13,7 @@
 | CFI-Q4 | hybrid/EXX 范围 | 只支持 `DFT`/`XCBACK`；不暴露 `[ADV.EXX]` 高级参数 |
 | CFI-Q5 | 输出与路径 | 默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 相对输出 TOML |
 | CFI-Q6 | 赝势默认 | 省略 `--species` 时按结构物种标签使用 `<LABEL>.upf`；`--pseudo-dir` 默认 `.`；不检查文件存在 |
+| CFI-Q7 | 结构默认 | 省略 `--structure` 时读取当前目录 `ares.cell`；显式 `--outdir` 时读取其 `<prefix>.final.cell`/`final.cell` |
 
 ## 开放
 

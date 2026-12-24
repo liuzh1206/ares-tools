@@ -70,7 +70,7 @@ TOML，并生成合法 k 点片段；输入生成覆盖除 Wannier/PAO 外的全
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T09-CONFIG_INIT` | 从 `ares.cell` 生成 `scf`/`relax`/`vc-relax`/`md` 最小配置 | 使用大写名称/数字枚举；默认 `PREFIX` 从 cell 的物种/原子数派生；默认 `OUTDIR=out`；显式 `DFT`/`XCBACK`/`NSPIN`/cutoff/FFT grid；可选 SOC/磁化、D3/D3M vdW、DFT+U/V；不猜赝势/泛函；md 给出当前 ARES 不支持的警告 |
+| `T09-CONFIG_INIT` | 从 `ares.cell` 生成 `scf`/`relax`/`vc-relax`/`md` 最小配置 | 使用大写名称/数字枚举；默认 `PREFIX` 从 cell 的物种/原子数派生；默认读取当前 `ares.cell`，显式 `--outdir` 时读取其最终结构；默认 `OUTDIR=out`；默认 `<LABEL>.upf`/`./` 赝势约定；显式 `DFT`/`XCBACK`/`NSPIN`/cutoff/FFT grid；可选 SOC/磁化、D3/D3M vdW、DFT+U/V；不猜非默认赝势/泛函；md 给出当前 ARES 不支持的警告 |
 | `T10-CONFIG_DERIVE` | 基于现有 ARES 输入生成任意目标任务；固定势任务保留 SCF 源 | 自包含目标允许覆盖结构/赝势/XC/nspin/cutoff/FFT grid；固定势任务保持源 SCF 和源态参数；设置 `CALC`/`POTSRC`；不继承源 `[OUT]`；不自动增大 `NBND`；`bands`/`nscf` 缺 k 点报错；与 T09 覆盖全部非 Wannier/PAO 任务 |
 | `T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` | 配置检查、顶层 section 安全合并 | 备份/原子替换/拒绝覆盖/`--replace`；`[KPTS]` 与 `[kpoints]` 同名识别；不破坏注释和未触及 section |
 | `T13-KPOINTS_GENERATE` | `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line` 片段 | 数字 `KMODE`；显式权重及生成矩阵校验；路径节点合法性；不自动归一化或连接断点 |
