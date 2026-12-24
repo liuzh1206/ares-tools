@@ -104,8 +104,6 @@ arestools kpoints generate --mode line --npoints 20 \
 ## 开发
 
 ```bash
-cd /home/lzh/Documents/Dev/arestools
-
 python -m pip install -e ".[dev]"
 python -m pytest
 ruff check .
@@ -118,5 +116,3 @@ ruff format --check .
 python -m build --no-isolation
 python -m twine check dist/*
 ```
-
-CI 在 Python 3.11、3.12、3.13 上运行测试、lint 和格式检查。
