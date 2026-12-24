@@ -106,6 +106,8 @@ def test_menu_version_entry(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert calls == [("--version",)]
     assert "arestools --version" in captured.out
+    assert "Create from existing config / check / apply" in captured.out
+    assert "Derive" not in captured.out
     assert captured.err == ""
 
 

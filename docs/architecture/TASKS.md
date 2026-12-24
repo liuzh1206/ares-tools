@@ -459,7 +459,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
     `broadening`，能量和展宽使用 Hartree；拒绝旧 eV 字段和不合法范围。
   - `OPTI-02` CLI：`config derive --task optics` 支持直接参数，并继续支持 `--optics-file`
     片段；直接参数和片段互斥，非 optics 目标任务拒绝。
-  - `OPTI-03` 菜单：Derive configuration 在目标为 optics 时提供直接参数或片段输入。
+  - `OPTI-03` 菜单：Create from existing config 在目标为 optics 时提供直接参数或片段输入。
   - `OPTI-04` 测试：生成字段/单位、默认值、片段替换、互斥冲突、非 optics 拒绝。
 - 验收：不写 optics fragment 也能生成合法 `[OPT]` 输入；原有 fragment 方式保持可用；
   optics 输入不改变固定势任务必须基于 SCF 源的约束。

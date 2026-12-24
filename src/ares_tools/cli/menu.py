@@ -1051,7 +1051,7 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
 
 
 def _action_config_derive(ctx: MenuContext) -> None:
-    source = _ask_optional("Source SCF config")
+    source = _ask_optional("Source config")
     task = _ask_choice("Target task", DERIVE_TASKS)
     structure = _ask_optional("Structure override")
     kpoints = _ask_optional("K-point fragment file")
@@ -1433,9 +1433,9 @@ _ADVANCED_INIT_MENU = MenuNode(
 )
 
 CONFIGURATION_MENU = MenuNode(
-    "Derive / check / apply configuration",
+    "Create from existing config / check / apply",
     (
-        MenuItem("Derive target configuration", action=_action_config_derive),
+        MenuItem("Create new input", action=_action_config_derive),
         MenuItem("Check configuration", action=_action_config_check),
         MenuItem("Apply section fragment", action=_action_config_apply),
     ),
@@ -1449,7 +1449,7 @@ TOP_MENU = MenuNode(
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
-        MenuItem("Derive / check / apply configuration", node=CONFIGURATION_MENU),
+        MenuItem("Create from existing config / check / apply", node=CONFIGURATION_MENU),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
     ),

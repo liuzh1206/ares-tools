@@ -83,7 +83,7 @@ arestools structure align-z INPUT -o OUTPUT [--force]
 - 仅 `vc-relax` 目标接受该选项；其他目标明确拒绝。
 - 选项来自 `ares/vocabulary.py` 的 `cell.cell_dofree` 枚举；生成的 TOML 通过词表写出
   数字 `CELLDOF` 编码。
-- 输入文件生成菜单在 Advanced 中提供晶格约束项；Derive configuration 在目标为
+- 输入文件生成菜单在 Advanced 中提供晶格约束项；Create from existing config 在目标为
   `vc-relax` 时询问 `cell_dofree`。
 
 ## 5. 验收与测试

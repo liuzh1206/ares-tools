@@ -40,7 +40,7 @@ arestools config derive --from SCF --task optics \
 ## 3. CLI 与菜单
 
 - `config derive` 增加 `--optics-omega-max`、`--optics-npoints`、`--optics-broadening`。
-- 菜单 Derive configuration 在目标为 optics 时提供：
+- 菜单 Create from existing config 在目标为 optics 时提供：
   - Direct parameters（三段带默认值）
   - Fragment file（复用现有文件输入）
 - 菜单最终打印等价命令行并调用同一个 CLI。

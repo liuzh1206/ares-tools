@@ -53,7 +53,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 3. Run inspection
 4. Bands extraction / plotting
 5. DOS/PDOS extraction / plotting
-6. Derive / check / apply configuration
+6. Create from existing config / check / apply
 7. Help
 8. Version
 0. Exit

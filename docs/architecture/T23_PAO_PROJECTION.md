@@ -70,7 +70,7 @@
   - `--pao-hubbard-card`
   - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
 - 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
-- 菜单 Derive configuration 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
+- 菜单 Create from existing config 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
   常用选项；最终打印等价命令行并调用同一个 CLI。
 
 ## 5. 测试与验收

@@ -36,7 +36,7 @@
 - `ares/config.py`：新增 `pao` 目标和 PAO 直接参数合并/校验；支持 SCF→PAO 与
   `nscf --attach-pao`；检查 `disk_io="none"`、源 WFC/eigen 禁用、eACBN0 前置和 restart 约束。
 - `cli/main.py`：新增 `--task pao`、`--attach-pao` 和 PAO 投影/ACBN0/EACBN0 选项。
-- `cli/menu.py`：Derive configuration 在 pao 目标或 NSCF 附加 PAO 时询问常用 PAO 参数。
+- `cli/menu.py`：Create from existing config 在 pao 目标或 NSCF 附加 PAO 时询问常用 PAO 参数。
 - 测试：`tests/test_pao_input.py`、`tests/test_cli.py`、`tests/test_vocabulary.py` 覆盖
   词表、SCF/NSCF 输入、U/V 依赖、来源约束和菜单；全量 `703 passed`。
 - T24 的 PAO 性质计算（PAO optics/transport/DOS/H(k)）和独立 `ares-pao` 文件模式不包含在
