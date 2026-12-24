@@ -525,7 +525,7 @@ arestools kpoints generate \
 4. ASE 默认路径若包含逗号分隔的多段，只采用第一段连续路径并向 stderr 打印警告；不拼接
    断点，其余段由用户通过 `--path` 显式提供；
 5. 写入 ARES `[KPTS]` 片段（`KMODE = 4`、`NKPTS`、`KWKPATH`）；
-6. 打印实际使用的 `pbc`、路径段选择和任何不可忽略的警告。
+6. 非默认 `pbc` 和多段路径选择以 warning 打印；stdout 只输出片段。
 
 限制：
 

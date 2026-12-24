@@ -14,10 +14,12 @@ from typing import Any
 import toml
 
 from ares_tools.ares import vocabulary
+from ares_tools.ares.structures import Structure
 from ares_tools.core.errors import FileIOError, InputError
 
 __all__ = [
     "KPOINT_MODES",
+    "ase_auto_path",
     "build_fragment",
     "parse_explicit_points",
     "parse_generators",
@@ -275,6 +277,85 @@ def _reject_options(mode: str, **options: Any) -> None:
     if forbidden:
         joined = ", ".join(forbidden)
         raise InputError(f"{joined} is not valid for kpoints mode {mode!r}")
+
+
+def _validate_pbc(pbc: Sequence[Any]) -> tuple[bool, bool, bool]:
+    if isinstance(pbc, (str, bytes)) or not isinstance(pbc, Sequence) or len(pbc) != 3:
+        raise InputError(
+            "--pbc must contain exactly three 0/1 values",
+            hint="for example, use 1 1 0 for a 2D structure",
+        )
+    flags: list[bool] = []
+    for value in pbc:
+        if isinstance(value, bool):
+            flags.append(value)
+        elif isinstance(value, int) and not isinstance(value, bool) and value in (0, 1):
+            flags.append(bool(value))
+        else:
+            raise InputError(
+                "--pbc must contain exactly three 0/1 values",
+                hint="for example, use 1 1 0 for a 2D structure",
+            )
+    if not any(flags):
+        raise InputError(
+            "--pbc must have at least one periodic direction",
+            hint="use at least one of 1 1 1, 1 1 0, or 1 0 0",
+        )
+    return flags[0], flags[1], flags[2]
+
+
+def _ase_path_nodes(
+    segment: str,
+    special_points: Mapping[str, Any],
+) -> list[list[Any]]:
+    labels = sorted(special_points, key=len, reverse=True)
+    nodes: list[list[Any]] = []
+    position = 0
+    while position < len(segment):
+        for label in labels:
+            if segment.startswith(label, position):
+                coordinates = [float(value) for value in special_points[label]]
+                nodes.append([label, *coordinates])
+                position += len(label)
+                break
+        else:
+            raise InputError(
+                f"cannot parse ASE k-point path segment {segment!r} at position {position}",
+                hint="supply a manual --path for this structure",
+            )
+    if not nodes:
+        raise InputError("ASE returned an empty k-point path segment")
+    return nodes
+
+
+def ase_auto_path(
+    structure: Structure,
+    *,
+    pbc: Sequence[Any] = (1, 1, 1),
+) -> tuple[list[list[Any]], tuple[str, ...]]:
+    """Generate a line-path node list with ASE's default special path."""
+
+    flags = _validate_pbc(pbc)
+    from ase.cell import Cell
+
+    cell = Cell([list(row) for row in structure.lattice_angstrom])
+    band_path = cell.bandpath(pbc=flags)
+    segments = [segment.strip() for segment in band_path.path.split(",") if segment.strip()]
+    if not segments:
+        raise InputError("ASE did not return a k-point path")
+    first_segment = segments[0]
+    nodes = _ase_path_nodes(first_segment, band_path.special_points)
+    warnings: list[str] = []
+    if len(segments) > 1:
+        warnings.append(
+            "ASE default path has "
+            f"{len(segments)} disconnected segments; using the first segment "
+            f"{first_segment!r}; provide --path for the other segments"
+        )
+    if flags != (True, True, True):
+        values = ", ".join("1" if flag else "0" for flag in flags)
+        warnings.append(f"ASE band path uses pbc = [{values}]")
+    return nodes, tuple(warnings)
 
 
 def _binary_shift(shift: Sequence[Any]) -> list[int]:

@@ -1,6 +1,6 @@
 # T14-KPOINTS_AUTO 设计
 
-- 状态：进行中（R0）
+- 状态：进行中（R1）
 - 任务：`T14-KPOINTS_AUTO`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 6.4 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 9 节、[任务拆分](TASKS.md)

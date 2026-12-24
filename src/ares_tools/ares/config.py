@@ -243,9 +243,7 @@ def _parse_config_text(text: str, source: Path) -> dict[str, Any]:
 
     try:
         document = toml.loads(text)
-    except toml.TomlDecodeError as error:
-        if "Not a homogeneous array" not in str(error):
-            raise _invalid_toml(source, error) from error
+    except toml.TomlDecodeError:
         try:
             document = toml.loads(text, decoder=_AresTomlDecoder())
         except toml.TomlDecodeError as relaxed_error:

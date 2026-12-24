@@ -1,7 +1,7 @@
 # T14-KPOINTS_AUTO 开放问题
 
 - 任务：`T14-KPOINTS_AUTO`
-- 当前阶段：R0（进行中）
+- 当前阶段：R1（实现完成，待 R2）
 - 设计：[T14-KPOINTS_AUTO 设计](../architecture/T14_KPOINTS_AUTO.md)
 
 ## 阻塞问题

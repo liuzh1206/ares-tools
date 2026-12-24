@@ -30,6 +30,7 @@ from ares_tools.ares.config import (
 )
 from ares_tools.ares.kpoints import (
     KPOINT_MODES,
+    ase_auto_path,
     build_fragment,
     parse_generators,
     parse_manual_path,
@@ -37,6 +38,7 @@ from ares_tools.ares.kpoints import (
     read_manual_path,
     render_fragment,
 )
+from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import (
     EXIT_INPUT,
     EXIT_USAGE,
@@ -690,6 +692,24 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="intervals per line segment",
     )
     generate_parser.add_argument(
+        "--auto-path",
+        action="store_true",
+        help="derive a line path with ASE for --mode line",
+    )
+    generate_parser.add_argument(
+        "--structure",
+        metavar="FILE",
+        help="ares.cell structure used by --auto-path",
+    )
+    generate_parser.add_argument(
+        "--pbc",
+        type=int,
+        nargs=3,
+        metavar=("PX", "PY", "PZ"),
+        default=[1, 1, 1],
+        help="periodic directions for --auto-path (default: 1 1 1)",
+    )
+    generate_parser.add_argument(
         "-o",
         "--output",
         default="-",
@@ -1032,6 +1052,7 @@ def _handle_config_apply(args: argparse.Namespace) -> int:
 
 def _handle_kpoints_generate(args: argparse.Namespace) -> int:
     source_path: Path | None = None
+    warnings: list[str] = []
     options: dict[str, object] = {
         "grid": args.grid,
         "shift": args.shift,
@@ -1041,15 +1062,34 @@ def _handle_kpoints_generate(args: argparse.Namespace) -> int:
         "npoints": args.npoints,
         "path": args.path,
     }
-    if args.path_file is not None:
+    if args.auto_path:
         if args.mode != "line":
-            raise InputError("--path-file is only valid for line mode")
-        if args.path is not None:
-            raise InputError("use either --path or --path-file, not both")
-        options["path"] = read_manual_path(args.path_file)
-        source_path = Path(args.path_file).resolve()
-    elif args.mode == "line" and args.path is not None:
-        options["path"] = parse_manual_path(args.path)
+            raise InputError("--auto-path is only valid with --mode line")
+        if args.path is not None or args.path_file is not None:
+            raise InputError("--auto-path cannot be combined with --path or --path-file")
+        if args.structure is None:
+            raise InputError("--auto-path requires --structure")
+        if args.npoints is None:
+            raise InputError("line mode requires --npoints")
+        structure = read_structure(args.structure)
+        nodes, auto_warnings = ase_auto_path(structure, pbc=args.pbc)
+        options["path"] = nodes
+        source_path = Path(args.structure).resolve()
+        warnings.extend(auto_warnings)
+    else:
+        if args.structure is not None:
+            raise InputError("--structure is only valid with --auto-path")
+        if args.pbc != [1, 1, 1]:
+            raise InputError("--pbc is only valid with --auto-path")
+        if args.path_file is not None:
+            if args.mode != "line":
+                raise InputError("--path-file is only valid for line mode")
+            if args.path is not None:
+                raise InputError("use either --path or --path-file, not both")
+            options["path"] = read_manual_path(args.path_file)
+            source_path = Path(args.path_file).resolve()
+        elif args.mode == "line" and args.path is not None:
+            options["path"] = parse_manual_path(args.path)
     if args.mode == "explicit" and args.points is not None:
         options["points"] = read_explicit_points(args.points)
         source_path = Path(args.points).resolve()
@@ -1057,6 +1097,8 @@ def _handle_kpoints_generate(args: argparse.Namespace) -> int:
         options["generators"] = parse_generators(args.generators)
     fragment = build_fragment(args.mode, **options)
     text = render_fragment(fragment)
+    for warning in warnings:
+        print(f"arestools: warning: {warning}", file=sys.stderr)
     if args.output == "-":
         sys.stdout.write(text)
         return 0
