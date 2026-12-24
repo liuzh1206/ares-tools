@@ -12,7 +12,8 @@
   `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
   默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
   SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
-  `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma。
+  `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma；
+  生成字段带集中维护的英文行尾注释。
 
 ## 1. 固定部分
 
@@ -48,6 +49,8 @@
   四项 `false`。这些值采用 ARES 任务默认，不改写科学行为。
 - `md` 生成模板但打印可见警告：当前 ARES 不能运行 md；不修改退出码。
 - 除上述任务默认值和用户显式参数外，其余字段仍由 ARES 默认值决定；默认不写 `VDWCORR`。
+- 生成配置的字段注释集中维护在 `_INIT_FIELD_COMMENTS`，键为 `[SECTION].KEY`；只有字段实际
+  生成时才输出注释。`#` 尽量对齐到固定列（第 32 列），过长行至少保留一个空格。
 
 ## 2. CLI
 

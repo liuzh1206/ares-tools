@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from difflib import unified_diff
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import toml
@@ -70,6 +71,67 @@ INIT_DFTU_PROJECTORS = tuple(
 )
 INIT_VDW_RECIPES = vocabulary.VDW_D3_RECIPE_NAMES
 _DERIVE_SOURCE_NAMES = ("scf.toml", "ares.toml")
+_INIT_COMMENT_COLUMN = 32
+_INIT_KEY_LINE = re.compile(r"^([A-Z][A-Z0-9_]*) = ")
+_INIT_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
+    {
+        "CTRL.CALC": "task code: 0=scf, 5=relax, 6=vc-relax, 7=md",
+        "CTRL.STRUCT": "structure file, relative to this input",
+        "CTRL.PPDIR": "pseudopotential directory, relative to this input",
+        "CTRL.PREFIX": "output prefix",
+        "CTRL.OUTDIR": "output directory, relative to this input",
+        "SPEC.LABEL": "species label",
+        "SPEC.PSEUDO": "pseudopotential file, relative to PPDIR",
+        "SPEC.MAG": "initial magnetization",
+        "SPEC.ANGLE1": "initial spin direction angle 1 (deg)",
+        "SPEC.ANGLE2": "initial spin direction angle 2 (deg)",
+        "SYS.NSPIN": "spin channels: 1, 2, or 4",
+        "SYS.LSPINORB": "enable spin-orbit coupling",
+        "SYS.DFT": "functional name or numeric code",
+        "SYS.XCBACK": "XC backend: 0=builtin, 1=libxc",
+        "SYS.VDWCORR": "vdW recipe code (2-9: D3/D3M)",
+        "SYS.ECUT": "wavefunction cutoff (Ha)",
+        "SYS.ERHO": "density cutoff (Ha)",
+        "SYS.NR1": "FFT grid dimension",
+        "SYS.NR2": "FFT grid dimension",
+        "SYS.NR3": "FFT grid dimension",
+        "SYMMET.SYMM": "use symmetry",
+        "ELEC.CONV": "SCF energy convergence threshold (Ha)",
+        "ELEC.MAXSCF": "maximum SCF iterations",
+        "ELEC.BETA": "charge mixing factor",
+        "ION.IONDYN": "ion optimizer: 0=none, 1=bfgs, 2=damp, 3=verlet, 4=langevin",
+        "ION.NSTEP": "maximum ionic steps",
+        "ION.ETOTTHR": "ionic energy convergence threshold (Ha)",
+        "ION.FTHR": "force convergence threshold (Ha/Bohr)",
+        "LATT.CELLDYN": "cell optimizer: 0=none, 1=sd, 2=damp-pr, 3=damp-w, 4=bfgs",
+        "LATT.PRESS": "target pressure (GPa)",
+        "LATT.CTHR": "stress convergence threshold (GPa)",
+        "LATT.CELLDOF": "cell degrees of freedom (0=all)",
+        "KPTS.KMODE": (
+            "k-point mode: 0=gamma, 1=automatic, 2=spacing, 3=explicit, 4=line, 5=reduced"
+        ),
+        "KPTS.KGRID": "automatic k-point grid",
+        "KPTS.KSHIFT": "k-point grid shift",
+        "KPTS.KGEN": "reduced k-point generators",
+        "KPTS.KSPACING": "k-point spacing (inverse Angstrom)",
+        "KPTS.KPOINTS": "explicit k-points and weights",
+        "KPTS.NKPTS": "points per path segment",
+        "KPTS.KWKPATH": "k-point path nodes",
+        "OUT.SAVEWFC": "save final wavefunction",
+        "OUT.SAVERHO": "save final density",
+        "OUT.SAVEEIG": "save eigenvalues",
+        "OUT.TRAJ": "write ionic trajectory",
+        "ADV.DFTU.DFTUON": "enable DFT+U",
+        "ADV.DFTU.FORM": "DFT+U formulation: 0=dudarev, 1=liechtenstein",
+        "ADV.DFTU.UTPROJ": "DFT+U projector: 0=atomic, 1=ortho-atomic",
+        "ADV.DFTU.VPAIRS": "V-pair file, relative to this input",
+        "ADV.DFTU.UHUBB.ATOMS": "1-based atom index",
+        "ADV.DFTU.UHUBB.SPECTYPE": "species label",
+        "ADV.DFTU.UHUBB.ORBITAL": "Hubbard orbital",
+        "ADV.DFTU.UHUBB.U": "Hubbard U (Ha)",
+        "ADV.DFTU.UHUBB.J": "Hubbard J (Ha)",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -537,7 +599,7 @@ def write_init_config(
             hint="choose a different --output path",
         )
     document = build_init_config(output_path=output, **options)
-    write_text(output, _render_toml(document), force=force)
+    write_text(output, _render_init_toml(document), force=force)
     return output
 
 
@@ -2179,6 +2241,29 @@ def _render_toml(document: Mapping[str, Any]) -> str:
         parts.append(toml.dumps(root_scalars).strip())
     parts.extend(sections)
     return "\n\n".join(parts) + "\n"
+
+
+def _render_init_toml(document: Mapping[str, Any]) -> str:
+    text = _render_toml(document)
+    lines: list[str] = []
+    section = ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[[") and stripped.endswith("]]") and len(stripped) > 4:
+            section = stripped[2:-2]
+        elif stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+        else:
+            match = _INIT_KEY_LINE.match(line)
+            if match is not None:
+                key = match.group(1)
+                path = f"{section}.{key}" if section else key
+                comment = _INIT_FIELD_COMMENTS.get(path)
+                if comment is not None:
+                    target = max(_INIT_COMMENT_COLUMN, len(line) + 1)
+                    line = f"{line.ljust(target)}# {comment}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"
 
 
 def _relative_path(target: Path, base: Path) -> str:

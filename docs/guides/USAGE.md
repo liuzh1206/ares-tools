@@ -56,6 +56,7 @@ arestools config init --task scf \
 省略 `--structure` 时默认读取当前目录的 `ares.cell`；显式给出 `--outdir` 时从该目录的
 `<prefix>.final.cell` 或 `final.cell` 取最终结构，多个候选时需 `--prefix` 或 `--structure` 消歧。
 `config init` 不提供默认 k 点，必须用 `--kpoints FILE` 指定一个 `[KPTS]` 片段。
+生成的字段默认带英文行尾注释，注释内容集中维护；可选字段出现时才写对应注释。
 
 常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成
 `<元素>.upf` 映射，`PPDIR` 默认 `.`；需要其他赝势时用 `--species`/`--pseudo-dir` 覆盖，

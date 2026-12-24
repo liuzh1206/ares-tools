@@ -33,6 +33,7 @@
 - 赝势：未给 `--species` 时按结构物种标签默认 `<LABEL>.upf`；`--pseudo-dir` 默认 `.`；
   不检查赝势文件是否存在。
 - k 点：`--kpoints FILE` 必填；不提供 Gamma 或其他默认 k 点。
+- 注释：生成字段带英文行尾注释，注释表集中维护；可选字段只在出现时注释，`#` 尽量对齐。
 - 结构：未给 `--structure` 时默认当前目录 `ares.cell`；显式给 `--outdir` 时从该目录的
   `<prefix>.final.cell` 或 `final.cell` 取最终结构；多个候选需 `--prefix`/`--structure`。
 - hybrid：只通过 `--input-dft`/`--xc-backend` 设置；不暴露 `[ADV.EXX]` 高级参数。
@@ -45,7 +46,7 @@
 - 默认写入 `CONV`/`MAXSCF`/`BETA`、`IONDYN`/`NSTEP`/`ETOTTHR`/`FTHR`、
   `CELLDYN`/`PRESS`/`CTHR`/`CELLDOF` 以及 `SAVEWFC`/`SAVERHO`/`SAVEEIG`/`TRAJ`；
   `md` 的 `[OUT]` 显式关闭基础输出。
-- T09 当前目标测试：`95 passed`；全量：`648 passed`。
+- T09 当前目标测试：`97 passed`；全量：`650 passed`。
 
 ## 当前范围与实际缺口
 

@@ -501,6 +501,80 @@ def test_write_section_order_and_parseable_output(tmp_path):
     assert "vdw_correction" not in config.load(output)["system"]
 
 
+def test_init_comments_describe_defaults_and_align(tmp_path):
+    output = tmp_path / "ares.toml"
+    config.write_init_config(
+        output_path=output,
+        task="scf",
+        structure_path=_write_cell(tmp_path / "si.cell"),
+        kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
+    )
+    text = output.read_text(encoding="utf-8")
+    lines = {line.split(" = ", 1)[0]: line for line in text.splitlines() if " = " in line}
+
+    assert "# SCF energy convergence threshold (Ha)" in lines["CONV"]
+    assert "# maximum SCF iterations" in lines["MAXSCF"]
+    assert "# save final wavefunction" in lines["SAVEWFC"]
+    assert "# k-point mode: 0=gamma" in lines["KMODE"]
+    assert not any("VDWCORR" in line for line in text.splitlines())
+    assert len({lines[key].index("#") for key in ("CONV", "MAXSCF", "BETA", "SAVEWFC")}) == 1
+
+
+def test_init_comments_cover_optional_fields(tmp_path):
+    output = tmp_path / "ares.toml"
+    v_pairs = tmp_path / "v.pairs"
+    v_pairs.write_text("", encoding="utf-8")
+    kpoints = _write_kpoints(
+        tmp_path / "automatic.toml",
+        "[KPTS]\nKMODE = 1\nKGRID = [2, 2, 2]\nKSHIFT = [0.0, 0.0, 0.0]\n",
+    )
+    config.write_init_config(
+        output_path=output,
+        task="vc-relax",
+        structure_path=_write_cell(tmp_path / "si.cell"),
+        kpoints_path=kpoints,
+        nspin=4,
+        lspinorb=True,
+        starting_magnetization=["Si:0.2", "O:0.3"],
+        spin_angle=["Si:45:90"],
+        input_dft="pbe0",
+        xc_backend="builtin",
+        vdw_correction="d3-bj",
+        hubbard=["Si:3d:0.1"],
+        hubbard_atom=["2:2p:0.2:0.05"],
+        dftu_formulation="dudarev",
+        dftu_projector="atomic",
+        v_pairs=v_pairs,
+        ecut=30.0,
+        erho=120.0,
+        fft_grid=(24, 24, 24),
+    )
+    text = output.read_text(encoding="utf-8")
+    toml.loads(text)
+
+    for key in (
+        "NSPIN",
+        "LSPINORB",
+        "DFT",
+        "XCBACK",
+        "VDWCORR",
+        "ECUT",
+        "ERHO",
+        "NR1",
+        "IONDYN",
+        "CELLDYN",
+        "KGRID",
+        "SAVEEIG",
+        "DFTUON",
+        "VPAIRS",
+        "ATOMS",
+        "U",
+        "J",
+    ):
+        line = next(line for line in text.splitlines() if line.startswith(f"{key} = "))
+        assert " # " in line, line
+
+
 @pytest.mark.parametrize("task", ["scf", "relax", "vc-relax", "md"])
 def test_generated_init_passes_local_config_check(tmp_path, task):
     output = tmp_path / "ares.toml"

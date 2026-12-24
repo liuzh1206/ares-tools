@@ -9,7 +9,7 @@ ARES 的 Python 输入输出与配置工具：配置生成与修改、k 点片�
 - `inspect`：读取 ARES 运行报告和配置，检查状态、产物、k 点和带数。
 - `bands extract` / `bands plot`：提取能带/本征值并导出或绘图。
 - `dos extract` / `dos plot`：提取总 DOS/PDOS 并导出或绘图。
-- `config init`：从 `ares.cell`（或 `--outdir` 中的最终结构）生成 `scf`、`relax`、`vc-relax`、`md` 初始配置；必须用 `--kpoints` 指定 k 点片段；默认用 `<元素>.upf` 和当前目录作为赝势目录，并带基础收敛/优化参数和 `OUT` 控制，不写 vdW 字段。
+- `config init`：从 `ares.cell`（或 `--outdir` 中的最终结构）生成 `scf`、`relax`、`vc-relax`、`md` 初始配置；必须用 `--kpoints` 指定 k 点片段；默认用 `<元素>.upf` 和当前目录作为赝势目录，并带基础收敛/优化参数和 `OUT` 控制，生成的字段带对齐的英文注释；默认不写 vdW 字段。
 - `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束。
 - `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性。
 - `config apply`：将简单 section 片段合并进已有配置，保留未触及文本并备份。
