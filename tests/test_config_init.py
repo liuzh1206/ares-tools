@@ -125,6 +125,23 @@ def test_default_prefix_skips_zero_count_and_allows_override(tmp_path):
     assert outdir["CTRL"]["OUTDIR"] == "work"
 
 
+def test_species_default_to_label_upf_and_pseudo_dir_default_dot(tmp_path, monkeypatch):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    document = config.build_init_config(
+        task="scf",
+        structure_path=structure,
+        output_path=tmp_path / "ares.toml",
+    )
+
+    assert document["SPEC"] == [
+        {"LABEL": "Si", "PSEUDO": "Si.upf"},
+        {"LABEL": "O", "PSEUDO": "O.upf"},
+    ]
+    assert document["CTRL"]["PPDIR"] == "."
+
+
 def test_zero_atom_structure_requires_prefix(tmp_path):
     structure = _write_cell(tmp_path / "empty.cell", labels="Si", counts="0")
     species = ["Si:Si.UPF"]

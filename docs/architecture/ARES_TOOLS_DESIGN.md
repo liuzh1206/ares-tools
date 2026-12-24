@@ -182,8 +182,8 @@ arestools kpoints generate [--structure FILE]
 
 arestools config init   --task scf|relax|vc-relax|md
                         --structure FILE
-                        --species LABEL:PSEUDO [--species ...]
-                        --pseudo-dir DIR
+                        [--species LABEL:PSEUDO ...]
+                        [--pseudo-dir DIR]       # 默认 .
                         [--nspin {1,2,4}] [--lspinorb]
                         [--starting-magnetization LABEL:VALUE ...]
                         [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
@@ -305,8 +305,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 必需信息：
 
 - `--structure`；
-- 每个物种的 `--species LABEL:PSEUDO`；
-- `--pseudo-dir`。
+- 每个物种的 `--species LABEL:PSEUDO`，省略时默认 `<LABEL>.upf`；
+- `--pseudo-dir`，省略时默认 `.`。
 
 规则：
 
@@ -316,7 +316,9 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   （如 Si 2、O 2 → `Si2O2`）；原子数为 0 的物种跳过；结果为空时必须显式 `--prefix`；
   `--prefix` 可覆盖；
 - 默认 `OUTDIR = "out"`（相对输入 TOML 所在目录）；`--outdir` 可覆盖；
-- 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
+- 默认从结构物种标签映射到 `<LABEL>.upf` 并使用当前目录作为赝势目录；不检查文件是否存在，
+  也不自动选择其他赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES
+  默认行为；
 - 可选显式设置：`NSPIN=1/2/4`、SOC、初始磁化/角度、XC/hybrid、D3/D3M vdW、DFT+U/V
   和 Hubbard `VPAIRS`；hybrid 自动写 `[SYMMET] SYMM = false`；完整字段映射、条件校验和
   CLI 语法见 T09 设计；
@@ -360,7 +362,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
    - `[OUT]` 不继承源配置的显式输出开关，产物由 ARES 的任务输出策略默认值决定；
    - `[SYS]` 的 `NBND`（如果显式 `--nbnd`）；
 3. 对自包含目标允许显式覆盖：
-   - 结构与赝势映射：`--structure`、`--species`、`--pseudo-dir`；
+   - 结构与赝势映射：`--structure`、`--species`、`--pseudo-dir`；自包含初始化省略时使用默认映射
+   和当前目录；
    - XC：`--input-dft`、`--xc-backend`；
    - 电子参数：`--nspin`、`--ecut`、`--erho`、`--fft-grid`；
    - 重新校验结构、物种映射和基本数值范围；

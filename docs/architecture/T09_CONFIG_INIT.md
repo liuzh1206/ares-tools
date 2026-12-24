@@ -11,18 +11,20 @@
 - 用户决定：自旋包含 `NSPIN=1/2/4`、SOC、初始磁化/角度；DFT+U/V 支持物种/原子级和
   `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
   默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
-  SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段。
+  SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
+  `<LABEL>.upf`，`--pseudo-dir` 默认 `.`。
 
 ## 1. 固定部分
 
 - 输入结构只读使用 `ares.cell`，不修改源结构。
-- `--species LABEL:PSEUDO` 必须与结构物种标签一一对应：缺映射、重复映射、结构外标签都
-  失败；不自动猜赝势。
+- `--species LABEL:PSEUDO` 可选；未给出时使用结构物种标签生成 `<LABEL>.upf` 默认映射。
+  显式映射必须与结构物种标签一一对应：缺映射、重复映射、结构外标签都失败。不检查赝势文件
+  是否存在，不自动选择其他文件名。
 - 生成文件显式写入 `PREFIX`、`OUTDIR`、`STRUCT`、`PPDIR`。
 - 默认 `PREFIX` 按 cell 物种顺序和原子数拼接，原子数为 0 的物种跳过；结果为空时必须显式
   `--prefix`。
 - 默认 `OUTDIR = "out"`，`--prefix`/`--outdir` 可覆盖。
-- `--structure` 和 `--pseudo-dir` 从当前工作目录解析；生成 TOML 中的 `STRUCT`/`PPDIR`
+- `--structure` 和 `--pseudo-dir`（默认 `.`）从当前工作目录解析；生成 TOML 中的 `STRUCT`/`PPDIR`
   写为相对输出 TOML 所在目录的路径（跨卷/无法相对表示时写绝对路径）。`--species` 中的
   `PSEUDO` 保持相对 `PPDIR` 的字符串，不自动加路径。
 - 默认输出文件为当前目录 `ares.toml`；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
@@ -47,8 +49,8 @@
 ```text
 arestools config init --task scf|relax|vc-relax|md
                       --structure FILE
-                      --species LABEL:PSEUDO [--species ...]
-                      --pseudo-dir DIR
+                      [--species LABEL:PSEUDO ...]
+                      [--pseudo-dir DIR]       # 默认 .
                       [--nspin {1,2,4}]
                       [--lspinorb]
                       [--starting-magnetization LABEL:VALUE ...]

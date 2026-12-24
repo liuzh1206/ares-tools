@@ -72,6 +72,35 @@ def test_init_writes_default_ares_toml(tmp_path, monkeypatch, capsys):
     }
 
 
+def test_init_accepts_default_species_and_pseudo_dir(tmp_path, monkeypatch, capsys):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                "scf",
+                "--structure",
+                str(structure),
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert captured.err == ""
+    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    assert parsed["SPEC"] == [
+        {"LABEL": "Si", "PSEUDO": "Si.upf"},
+        {"LABEL": "O", "PSEUDO": "O.upf"},
+    ]
+    assert parsed["CTRL"]["PPDIR"] == "."
+
+
 def test_md_prints_warning_and_writes_template(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     output = tmp_path / "md.toml"

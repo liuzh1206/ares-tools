@@ -8,7 +8,7 @@
 
 | 验收项 | 内容 | 期望 | 证据 | 状态 |
 | --- | --- | --- | --- | --- |
-| CFI-A1 | CLI/必需参数 | `--task`、`--structure`、重复 `--species`、`--pseudo-dir`；缺失/重复/格式错误明确失败 | `tests/test_config_init.py`、`tests/test_config_init_cli.py` 参数/必填用例 | Passed |
+| CFI-A1 | CLI/必需参数 | `--task`、`--structure` 必填；`--species`/`--pseudo-dir` 可选；缺失、重复映射和格式错误明确失败 | `tests/test_config_init.py`、`tests/test_config_init_cli.py` 参数/必填用例 | Passed |
 | CFI-A2 | 结构/物种/路径 | 结构可读、标签一一对应、不猜赝势；`STRUCT`/`PPDIR` 相对输出 TOML，PSEUDO 相对 PPDIR | `test_species_mapping_validation`、`test_relative_paths_from_output_config` | Passed |
 | CFI-A3 | 任务/前缀/输出目录 | `CALC` 映射 scf=0/relax=5/vc-relax=6/md=7；默认/覆盖 `PREFIX`、`OUTDIR`；`md` 警告 | `test_build_task_codes`、`test_default_prefix_skips_zero_count_and_allows_override`、`test_md_prints_warning_and_writes_template` | Passed |
 | CFI-A4 | 自旋/SOC/磁化 | `--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`；条件校验和写入 `NSPIN/MAG/ANGLE1/ANGLE2/LSPINORB` | `test_spin_2_magnetization`、`test_spin_4_soc_and_angles`、`test_spin_validation` | Passed |
@@ -17,6 +17,7 @@
 | CFI-A7 | DFT+U/V | 物种/原子级 Hubbard、`U/J`、`DFTUON/FORM/UTPROJ/VPAIRS`；U/J/原子/物种校验；V file 不解析科学内容 | `test_dftu_species_atom_vpairs_and_options`、`test_dftu_validation`、`test_dftu_vpairs_requires_hubbard_and_readable_file` | Passed |
 | CFI-A8 | 输出安全 | 默认 `ares.toml`、`--force`、原子写入、不覆盖源结构、失败无半成品 | `test_write_section_order_and_parseable_output`、`test_write_output_safety`、`test_write_refuses_to_overwrite_vpairs`、`tests/test_fs.py` | Passed |
 | CFI-A9 | 质量门/ARES | 完整测试、ruff、文档；生成配置可被 ARES 解析/准备检查（能提供时） | 下方执行证据 | Passed |
+| CFI-A11 | 赝势默认 | 省略 `--species` 时生成 `<LABEL>.upf`；省略 `--pseudo-dir` 时 `PPDIR = "."`；显式参数可覆盖 | `test_species_default_to_label_upf_and_pseudo_dir_default_dot`、`test_init_accepts_default_species_and_pseudo_dir` | Passed |
 | CFI-A10 | 基础模板默认值 | SCF/relax/vc-relax/md 写基础 `ELEC`/`ION`/`LATT`/`OUT`；vdW 默认不写；生成配置通过本地检查 | `test_build_task_codes`、`test_vdw_mapping`、`test_vdw_defaults_to_none_and_rejects_d2`、`test_generated_init_passes_local_config_check` | Passed |
 
 ## 夹具与验证记录
@@ -32,7 +33,7 @@
 ## 执行证据
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_init.py tests/test_config_init_cli.py -q`：
-  `85 passed`。
+  `87 passed`。
 - 全量测试：`.venv/bin/python -m pytest -q`：`638 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`145 files already formatted`。

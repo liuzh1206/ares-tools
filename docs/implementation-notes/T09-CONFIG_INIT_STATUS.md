@@ -30,6 +30,8 @@
 - DFT+U/V：物种级和原子级 Hubbard、`--v-pairs`、`--dftu-formulation`、
   `--dftu-projector`。
 - vdW：未指定时默认不写 `VDWCORR`；可选 D3/D3M recipe；不支持 D2 的逐物种 C6/半径参数。
+- 赝势：未给 `--species` 时按结构物种标签默认 `<LABEL>.upf`；`--pseudo-dir` 默认 `.`；
+  不检查赝势文件是否存在。
 - hybrid：只通过 `--input-dft`/`--xc-backend` 设置；不暴露 `[ADV.EXX]` 高级参数。
 - 输出：默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 路径相对输出 TOML。
 

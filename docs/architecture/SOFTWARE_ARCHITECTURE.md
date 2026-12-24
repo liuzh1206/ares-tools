@@ -202,14 +202,15 @@ KSHIFT = [0, 0, 0]
 
 ### 6.1 `config init`（自包含任务）
 
-输入为结构、物种到赝势的映射、赝势目录、显式 `--task scf|relax|vc-relax|md`，以及可选的
-`--input-dft`/`--xc-backend`/`--nspin`/`--ecut`/`--erho`/`--fft-grid`。不自动猜赝势、泛函或
-物理参数。输出是完整的最小配置，使用大写名称和数字枚举：
+输入为结构、显式 `--task scf|relax|vc-relax|md`，以及可选的物种到赝势映射、赝势目录、
+`--input-dft`/`--xc-backend`/`--nspin`/`--ecut`/`--erho`/`--fft-grid`。省略物种映射时默认
+`<LABEL>.upf`，省略赝势目录时默认 `.`；不检查文件是否存在，不自动猜泛函或物理参数。输出是
+完整的最小配置，使用大写名称和数字枚举：
 
 - `[CTRL]`：按任务写入 `CALC`（scf=0、relax=5、vc-relax=6、md=7）、`STRUCT`、`PPDIR`；
   默认 `PREFIX` 由 cell 物种标签和原子数按顺序拼成（如 `Si2O2`），默认 `OUTDIR = "out"`；
   两者可分别用 `--prefix`/`--outdir` 覆盖，并始终显式写出。
-- `[[SPEC]]`：每个 `--species LABEL:PSEUDO` 一项，`LABEL`/`PSEUDO`。
+- `[[SPEC]]`：每个结构物种一项；默认 `LABEL`/`<LABEL>.upf`，或使用显式 `--species` 映射。
 - `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN`、`ECUT`、`ERHO`、`NR1`/`NR2`/`NR3` 等，
   其余由 ARES 默认；没有任何字段时省略该节。
 - `[ELEC]`：写基础 `CONV`、`MAXSCF`、`BETA`。

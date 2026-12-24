@@ -262,8 +262,8 @@ def build_init_config(
     *,
     task: str,
     structure_path: str | Path,
-    species: Sequence[str],
-    pseudo_dir: str | Path,
+    species: Sequence[str] = (),
+    pseudo_dir: str | Path = ".",
     output_path: str | Path,
     nspin: int | None = None,
     lspinorb: bool = False,
@@ -2124,6 +2124,9 @@ def _relative_path(target: Path, base: Path) -> str:
 
 
 def _parse_species(items: Sequence[str], structure: Structure) -> dict[str, str]:
+    if not items:
+        return {label: f"{label}.upf" for label in structure.species_labels}
+
     mapping: dict[str, str] = {}
     labels = set(structure.species_labels)
     for item in items:

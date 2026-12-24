@@ -330,15 +330,15 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     init_parser.add_argument(
         "--species",
         action="append",
-        required=True,
+        default=[],
         metavar="LABEL:PSEUDO",
-        help="species label to pseudopotential mapping (repeatable)",
+        help="species to pseudopotential mapping (optional; default LABEL.upf)",
     )
     init_parser.add_argument(
         "--pseudo-dir",
-        required=True,
+        default=".",
         metavar="DIR",
-        help="pseudopotential directory recorded in PPDIR",
+        help="pseudopotential directory recorded in PPDIR (default: .)",
     )
     init_parser.add_argument(
         "--nspin",
