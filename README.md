@@ -5,8 +5,8 @@ matplotlib 绘图。
 
 当前状态：**M3 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
 （`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）、
-能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）和配置派生
-（`config derive`）已实现；光学提取和光学绘图按用户要求暂缓，配置检查/合并、k 点生成
+能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）、配置派生
+（`config derive`）和本地配置检查（`config check`）已实现；光学提取和光学绘图按用户要求暂缓，配置合并、k 点生成
 尚未实现。总体设计已确认，
 软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
@@ -40,7 +40,7 @@ python -m pip install -e ".[dev,kpath]"
 ## 命令
 
 当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract`、`dos plot`、
-`config init` 和 `config derive`；光学命令按用户要求暂缓，其余命令为后续计划。
+`config init`、`config derive` 和 `config check`；光学命令按用户要求暂缓，其余命令为后续计划。
 
 `config derive` 默认从当前目录的 `scf.toml`（否则 `ares.toml`）读取，默认输出
 `<task>.toml`；固定势任务要求源配置是 SCF。

@@ -1,7 +1,7 @@
 # T11-CONFIG_CHECK 测试
 
 - 任务：`T11-CONFIG_CHECK`
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 设计：[T11-CONFIG_CHECK 设计](../architecture/T11_CONFIG_CHECK.md)
 
 ## 验收矩阵

@@ -1,6 +1,6 @@
 # T11-CONFIG_CHECK 设计
 
-- 状态：进行中（R2）
+- 状态：已完成（R2）
 - 任务：`T11-CONFIG_CHECK`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.6 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 5.4 节、
   [任务拆分](TASKS.md)
@@ -160,4 +160,4 @@ arestools config check [FILE] [--json]
 | --- | --- | --- |
 | R0 | 设计、检查规则、JSON/退出码契约、测试计划 | 设计冻结（已完成） |
 | R1 | `check_config`、CLI、文本/JSON 输出和测试 | 目标测试通过，任务文档同步（已完成） |
-| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |
+| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（已完成） |

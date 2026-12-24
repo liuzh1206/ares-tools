@@ -39,9 +39,9 @@
 
 项目处于 **M3 实现阶段**：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
-`T09-CONFIG_INIT` 和 `T10-CONFIG_DERIVE` 已完成；`T11-CONFIG_CHECK` R1 完成、R2 验收中；CLI 入口、ARES 输入词表、`ares.cell`
+`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE` 和 `T11-CONFIG_CHECK` 已完成；CLI 入口、ARES 输入词表、`ares.cell`
 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、初始配置生成和配置派生能力可用；
-`T07-EXTRACT_OPTICS` 按用户要求跳过；配置检查/合并、k 点生成正在补齐。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
+`T07-EXTRACT_OPTICS` 按用户要求跳过；配置合并、k 点生成尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 开放）；`0.1.0` 骨架已
 发布到 PyPI 与 TestPyPI。
 
@@ -57,8 +57,9 @@
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)、
 [T06-EXTRACT_DOS 设计](architecture/T06_EXTRACT_DOS.md) 以及
 [T08-PLOTTING 设计](architecture/T08_PLOTTING.md)、
-[T09-CONFIG_INIT 设计](architecture/T09_CONFIG_INIT.md) 以及
-[T10-CONFIG_DERIVE 设计](architecture/T10_CONFIG_DERIVE.md)，状态、测试矩阵和开放问题见
+[T09-CONFIG_INIT 设计](architecture/T09_CONFIG_INIT.md)、
+[T10-CONFIG_DERIVE 设计](architecture/T10_CONFIG_DERIVE.md) 以及
+[T11-CONFIG_CHECK 设计](architecture/T11_CONFIG_CHECK.md)，状态、测试矩阵和开放问题见
 [implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
 [testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
 [open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)，
@@ -94,12 +95,12 @@
 [implementation-notes/T10-CONFIG_DERIVE_STATUS.md](implementation-notes/T10-CONFIG_DERIVE_STATUS.md)、
 [testing/T10-CONFIG_DERIVE_TESTING.md](testing/T10-CONFIG_DERIVE_TESTING.md) 和
 [open-questions/T10-CONFIG_DERIVE_OPEN_QUESTIONS.md](open-questions/T10-CONFIG_DERIVE_OPEN_QUESTIONS.md)。
-当前任务 `T11-CONFIG_CHECK` 的设计、状态、测试矩阵和开放问题见
+`T11-CONFIG_CHECK` 已完成，设计、状态、测试矩阵和开放问题见
 [architecture/T11_CONFIG_CHECK.md](architecture/T11_CONFIG_CHECK.md)、
 [implementation-notes/T11-CONFIG_CHECK_STATUS.md](implementation-notes/T11-CONFIG_CHECK_STATUS.md)、
 [testing/T11-CONFIG_CHECK_TESTING.md](testing/T11-CONFIG_CHECK_TESTING.md) 和
 [open-questions/T11-CONFIG_CHECK_OPEN_QUESTIONS.md](open-questions/T11-CONFIG_CHECK_OPEN_QUESTIONS.md)。
-详细顺序见[路线图](architecture/ROADMAP.md)。
+下一任务为 `T12-CONFIG_APPLY`，详细顺序见[路线图](architecture/ROADMAP.md)。
 
 ## 语言约定
 
