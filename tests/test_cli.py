@@ -1,0 +1,199 @@
+"""CLI 入口、参数框架、菜单和错误映射测试。"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import sys
+
+import pytest
+
+from ares_tools import __version__
+from ares_tools.cli import main, menu
+from ares_tools.core.errors import (
+    EXIT_ARTIFACT,
+    EXIT_INPUT,
+    EXIT_INTERNAL,
+    EXIT_IO,
+    EXIT_OPTIONAL_DEPENDENCY,
+    EXIT_USAGE,
+    AresToolsError,
+    ArtifactError,
+    FileIOError,
+    InputError,
+    OptionalDependencyError,
+    UsageError,
+)
+from ares_tools.core.schemas import ARES_REPORT_SCHEMA
+
+cli_main = importlib.import_module("ares_tools.cli.main")
+
+
+class _GuardStdin:
+    def __init__(self, is_tty: bool = False) -> None:
+        self._is_tty = is_tty
+
+    def isatty(self) -> bool:
+        return self._is_tty
+
+    def read(self, *args, **kwargs):
+        raise AssertionError("stdin must not be read")
+
+    def readline(self, *args, **kwargs):
+        raise AssertionError("stdin must not be read")
+
+
+def _set_non_tty(monkeypatch) -> None:
+    monkeypatch.setattr(cli_main, "_is_interactive", lambda: False)
+    monkeypatch.setattr(sys, "stdin", _GuardStdin(is_tty=False))
+
+
+def test_version(capsys):
+    assert main(["--version"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (f"arestools {__version__} (ARES report schema {ARES_REPORT_SCHEMA})\n")
+    assert captured.err == ""
+
+
+def test_help(capsys):
+    assert main(["--help"]) == 0
+    captured = capsys.readouterr()
+    assert "usage: arestools" in captured.out
+    assert "--version" in captured.out
+    assert "--menu" in captured.out
+    assert captured.err == ""
+
+
+def test_no_args_non_tty(monkeypatch, capsys):
+    _set_non_tty(monkeypatch)
+    assert main([]) == EXIT_USAGE
+    captured = capsys.readouterr()
+    assert "usage: arestools" in captured.out
+    assert "non-interactive" in captured.err
+
+
+def test_menu_non_tty(monkeypatch, capsys):
+    _set_non_tty(monkeypatch)
+    assert main(["--menu"]) == EXIT_USAGE
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "interactive terminal" in captured.err
+
+
+@pytest.mark.parametrize("argv", [[], ["--menu"]])
+def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
+    monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
+    responses = iter(["1", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert main(argv) == 0
+
+    captured = capsys.readouterr()
+    assert "arestools menu" in captured.out
+    assert "arestools --help" in captured.out
+    assert "usage: arestools" in captured.out
+    assert captured.err == ""
+
+
+def test_menu_version_entry(monkeypatch, capsys):
+    responses = iter(["2", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert calls == [("--version",)]
+    assert "arestools --version" in captured.out
+    assert captured.err == ""
+
+
+def test_menu_invalid_selection(monkeypatch, capsys):
+    responses = iter(["9", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(argv) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert calls == []
+    assert "Invalid selection" in captured.err
+
+
+def test_menu_eof(monkeypatch):
+    def raise_eof(prompt=""):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", raise_eof)
+    assert menu.run(lambda argv: 0) == 0
+
+
+def test_unknown_argument_returns_usage_error(capsys):
+    assert main(["--does-not-exist"]) == EXIT_USAGE
+    captured = capsys.readouterr()
+    assert "usage: arestools" in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize(
+    ("error_type", "expected"),
+    [
+        (AresToolsError, EXIT_INTERNAL),
+        (UsageError, EXIT_USAGE),
+        (InputError, EXIT_INPUT),
+        (ArtifactError, EXIT_ARTIFACT),
+        (FileIOError, EXIT_IO),
+        (OptionalDependencyError, EXIT_OPTIONAL_DEPENDENCY),
+    ],
+)
+def test_cli_maps_project_errors(error_type, expected, monkeypatch, capsys):
+    def handler(args):
+        raise error_type("boom", hint="fix it")
+
+    def register(subparsers):
+        parser = subparsers.add_parser("fail")
+        parser.set_defaults(handler=handler)
+
+    monkeypatch.setattr(cli_main, "_register_subcommands", register)
+    assert main(["fail"]) == expected
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "arestools: boom" in captured.err
+    assert "Hint: fix it" in captured.err
+
+
+def test_unexpected_exception_propagates(monkeypatch):
+    def handler(args):
+        raise RuntimeError("boom")
+
+    def register(subparsers):
+        parser = subparsers.add_parser("boom")
+        parser.set_defaults(handler=handler)
+
+    monkeypatch.setattr(cli_main, "_register_subcommands", register)
+    with pytest.raises(RuntimeError, match="boom"):
+        main(["boom"])
+
+
+def test_run_location_options_defaults():
+    parser = argparse.ArgumentParser()
+    cli_main.add_run_location_options(parser)
+
+    args = parser.parse_args([])
+    assert args.dir == "."
+    assert args.config is None
+    assert args.prefix is None
+    assert args.outdir is None
+
+
+def test_run_location_options_overrides():
+    parser = argparse.ArgumentParser()
+    cli_main.add_run_location_options(parser)
+
+    args = parser.parse_args(
+        ["--dir", "run", "--config", "custom.toml", "--prefix", "p", "--outdir", "out"]
+    )
+    assert args.dir == "run"
+    assert args.config == "custom.toml"
+    assert args.prefix == "p"
+    assert args.outdir == "out"
