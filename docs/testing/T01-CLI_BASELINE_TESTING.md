@@ -2,7 +2,7 @@
 
 - 任务：`T01-CLI_BASELINE`
 - 分支：`feat/t01-cli-baseline`
-- 当前阶段：R2（验收与收尾）
+- 当前阶段：已完成（R2）
 
 ## 验收映射
 
@@ -32,6 +32,8 @@
 - `.venv/bin/arestools </dev/null`：退出码 2，帮助在 stdout，非交互诊断在 stderr。
 - 伪终端菜单 smoke：输入 `1`、`0` 后打印帮助并正常退出 0。
 - 当前开发环境 `importlib.util.find_spec("seekpath") is None`，核心导入测试通过。
+- `python -m build` 生成 `ares_tools-0.1.0.tar.gz` 和 `ares_tools-0.1.0-py3-none-any.whl`，
+  `twine check` 对两者均 PASSED。
 
 ## 基线失败
 

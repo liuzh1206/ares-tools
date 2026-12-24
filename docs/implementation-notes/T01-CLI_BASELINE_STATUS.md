@@ -5,8 +5,8 @@
 - 需求依据：[T01 设计](../architecture/T01_CLI_BASELINE.md)、
   [总体设计](../architecture/ARES_TOOLS_DESIGN.md)第 4 节、
   [任务拆分](../architecture/TASKS.md)的 `T01-CLI_BASELINE`
-- 当前阶段：R2（验收与收尾）
-- 第一个未完成阶段：R2（验收）
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 
 ## 范围
 
@@ -34,7 +34,15 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计文档、三件套、待确认问题 | 任务分支 | 设计问题向用户列出并记录 | 已完成 |
 | R1 | 错误体系、CLI 骨架、版本/最小菜单/TTY 边界、单元测试 | R0 确认 | 目标测试通过，任务文档更新 | 已完成 |
-| R2 | 设计/架构同步、完整检查、入口与打包验证 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 设计/架构同步、完整检查、入口与打包验证 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
+
+## 结果
+
+- R1 提交：`0abe6e9 feat(cli): implement T01 CLI baseline`。
+- 验收矩阵全部 Passed；`pytest` 34 passed，`ruff check`/`format --check` 通过。
+- `python -m build` 生成 sdist/wheel，`twine check` 均 PASSED；`arestools --version`、
+  `python -m ares_tools --version`、非 TTY 无参数和伪终端最小菜单已手工验证。
+- 本轮不发布新版本；里程碑发布仍按路线图在 M1 完成时进行。
 
 ## 已确定约定
 
@@ -59,5 +67,4 @@
 
 ## 下一步恢复动作
 
-读取本文件、[T01 设计](../architecture/T01_CLI_BASELINE.md)和测试矩阵；完成 R2 的文档索引、
-任务状态更新和发布/入口检查，然后关闭 T01。
+任务已关闭，无需恢复；下一任务为 `T02-VOCABULARY`。

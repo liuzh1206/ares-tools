@@ -1,6 +1,6 @@
 # T01-CLI_BASELINE 设计
 
-- 状态：R1 已实现，R2 验收中
+- 状态：已完成（R2）
 - 任务：`T01-CLI_BASELINE`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 4 节、[软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)、[任务拆分](TASKS.md)
