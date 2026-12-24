@@ -22,7 +22,7 @@
 | `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 已完成 |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 已完成 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 已完成 |
-| `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
+| `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 进行中 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
@@ -146,21 +146,26 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 ### `T05-EXTRACT_BANDS`
 
-- 范围：`results/bands.py`、`results/_common.py` 和 `bands extract`；读取 `.eigen.dat` 或
-  `.bands.dat`，筛选并导出 `Dataset`。
+- 范围：`results/bands.py`、`results/_common.py`、`core/schemas.py`、`core/export.py`、
+  `core/fs.py`、`ares/config.py` 的 line path TOML 读取兼容和 `bands extract`；读取
+  `.eigen.dat` 或 `.bands.dat`，筛选并导出 `Dataset`。
 - 依赖：`T04-INSPECT`、`T01-CLI_BASELINE`。
 - 子任务：
+  - `BND-00` 读取兼容：`config.load` 接受 ARES line k 路径的混合类型数组；保持标准 TOML
+    的名称/枚举/标量校验。
   - `BND-01` 文件头/schema：识别 eigen schema 1、bands schema 1/2 的头、列名、单位、节点和
-    spin 元数据；不支持版本失败。
+    spin 元数据；`unavailable` 可选字段映射缺失值；不支持版本失败。
   - `BND-02` 数据模型：`EigenData`/`BandData`，保留自旋编号、1-based 索引、k 权重/占据和
     `path_coordinate`。
-  - `BND-03` 筛选：`--spin`、带范围、能量窗口（按接口设计）并保留原始精度。
-  - `BND-04` 导出与 CLI：`to_dataset` → CSV/TSV/JSON；`--file` 显式覆盖；退出码 3/4。
+  - `BND-03` 筛选：`--spin`、`--band-range MIN MAX`、`--energy-window MIN MAX` +
+    `--energy-unit ha|ev`；保留原始精度，空结果报错。
+  - `BND-04` 导出与 CLI：`to_dataset` → CSV/TSV/JSON；`--file` 显式覆盖；默认 stdout/CSV，
+    `-o`/`--output`、`--force`、原子写入；退出码 2/3/4/5。
   - `BND-05` 测试：真实 `.eigen.dat`/`.bands.dat` 夹具、标量与共线自旋、坏行/错列/不支持 schema、
     stdout 纯净性。
 - 验收：导出列/单位/schema 符合设计 7.6；筛选不改变其余字段；坏文件不被部分输出。
 - 主要文件：`src/ares_tools/results/bands.py`、`results/_common.py`、`core/schemas.py`、
-  `cli/main.py`。
+  `core/export.py`、`core/fs.py`、`ares/config.py`、`cli/main.py`。
 - 后续文档：`T05-EXTRACT_BANDS_STATUS.md`、`T05-EXTRACT_BANDS_TESTING.md`、
   `T05-EXTRACT_BANDS_OPEN_QUESTIONS.md`。
 

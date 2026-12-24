@@ -155,9 +155,12 @@ arestools [--menu] [--version]
 
 arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 
-arestools bands extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
+arestools bands extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [--file FILE]
                          [--spin all|up|down]
-                         [--format csv|tsv|json] [-o FILE]
+                         [--band-range MIN MAX]
+                         [--energy-window MIN MAX --energy-unit ha|ev]
+                         [--format csv|tsv|json] [-o FILE] [--force]
 arestools bands plot    --dir RUN [--config FILE] [--prefix P] [-o IMAGE] [--show]
 
 arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--file FILE]
@@ -251,6 +254,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   只接受数字，输出只写数字；不接受也不写枚举文字写法。
 - 布尔值解析接受 TOML `true`/`false` 或 `1`/`0`，生成一律使用 `true`/`false`；路径、标签和
   前缀保持 TOML 字符串；数组按 ARES 要求。
+- ARES 的 `[kpoints] path` 节点数组允许标签字符串与坐标数值混合；读取层必须接受这种 ARES
+  写法，不能因通用 TOML 解析器的同质数组限制而拒绝。
 - `input_dft` 按特殊选择器规则处理：有数字编码时使用内置/libxc 编号或
   `[exchange, correlation]` 数字对；没有数字编码的值（如 `lda`）使用带引号的 ARES 名称；
   不混用两套编号空间。
@@ -567,8 +572,9 @@ arestools kpoints generate \
 
 ### 7.3 能带/本征值提取
 
-`bands extract` 读取 ARES 能带/本征值产物，默认使用报告中的 `.bands.dat`（schema 1/2），
-没有该产物时使用 `.eigen.dat`（schema 1）；`--file` 可显式覆盖，但仍校验 schema。导出：
+`bands extract` 读取 ARES 能带/本征值产物，默认优先使用报告声明且实际存在的 `.bands.dat`
+（schema 1/2），没有可用该产物时使用声明且存在的 `.eigen.dat`（schema 1）；`--file` 可
+显式覆盖，但仍按文件头校验 schema。导出：
 
 - 自旋；
 - k 点索引、分数坐标、权重（若有）；
@@ -584,6 +590,15 @@ arestools kpoints generate \
 - 按自旋筛选；
 - 按能带范围筛选；
 - 可选能量窗口筛选。
+
+筛选语义：
+
+- `--spin all|up|down`：`up`/`down` 对应 ARES 数字自旋 1/2；标量 bands schema 1 视为
+  spin 1；
+- `--band-range MIN MAX`：1-based、闭区间、按 `band_index` 筛选；
+- `--energy-window MIN MAX --energy-unit ha|ev`：闭区间，单位必须显式给出，按对应 Ha/eV
+  本征值列筛选；
+- 默认不过滤；筛选后没有行时明确报输入错误，不输出空数据集。
 
 导出格式：
 
@@ -618,9 +633,13 @@ arestools kpoints generate \
 - CSV/TSV 第一行或注释头包含：schema 版本、数据种类、单位、列名、自旋信息（沿用 ARES 的
   数字自旋编号）；
 - JSON 顶层至少包含：`schema`、`kind`、`metadata`、`columns`、`rows`；
+- JSON `columns` 为 `{"name": ..., "unit": ...}` 对象数组，`rows` 为按列排列的数组；
+- CSV/TSV 使用 `# schema=...`、`# kind=...`、`# columns=<JSON>`、`# metadata=<JSON>` 注释
+  行，随后是列名行和数据行；数据默认写 stdout，`-o FILE` 写文件，已有文件需显式 `--force`；
 - 保留原始浮点精度，不因绘图或格式化而截断；
 - 默认能量单位按 ARES 输出文件保留，同时可在导出参数中要求额外提供 eV/Ha 列；
-- 缺失值、无法识别的格式或行内字段数不一致时报错，不跳过坏行后继续静默输出。
+- ARES 明确写出的 `unavailable` 可选字段映射为 JSON `null`/CSV 空值；意外缺失的必需数值、
+  无法识别的格式或行内字段数不一致时报错，不跳过坏行后继续静默输出。
 
 ## 8. 绘图
 

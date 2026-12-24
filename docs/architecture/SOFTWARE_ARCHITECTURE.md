@@ -317,8 +317,8 @@ KSHIFT = [0, 0, 0]
 | 数据 | 文件 | 当前 ARES schema 关键头/列 |
 | --- | --- | --- |
 | 报告 | `<prefix>.json` | `schema: 1`；含 `calculation`、`status`、`summary`、`artifacts`、`system`、采样报告 |
-| 本征值 | `<prefix>.eigen.dat` | `# ARES eigen schema=1 energy_units=Ha,eV k_coordinate=crystal`；列 `spin k_index kx ky kz k_weight band_index eigenvalue_ha eigenvalue_ev weighted_occupation` |
-| 能带路径 | `<prefix>.bands.dat` | `# ARES bands schema=2 ...`（共线）或 schema 1（标量）；有 `# node` 行；列含 `k_index path_coordinate kx ky kz band_index eigenvalue_ha eigenvalue_ev spin` |
+| 本征值 | `<prefix>.eigen.dat` | `# ARES eigen schema=1 energy_units=Ha,eV k_coordinate=crystal`；列 `spin k_index kx ky kz k_weight band_index eigenvalue_ha eigenvalue_ev weighted_occupation`；`k_weight`/`weighted_occupation` 可为 `unavailable` |
+| 能带路径 | `<prefix>.bands.dat` | `# ARES bands schema=2 ...`（共线）或 schema 1（标量）；有 `# node` 行；列含 `k_index path_coordinate kx ky kz band_index eigenvalue_ha eigenvalue_ev spin`；schema 1 隐式 spin 1 |
 | DOS | `<prefix>.dos.dat` | `# ARES DOS schema=1 energy_units=Ha,eV dos_unit=states/eV`；标量 4 列，自旋 6 列（含上/下 DOS） |
 | PDOS | `<prefix>.pdos.dat` | `# ARES PDOS schema=1 energy_units=Ha,eV dos_unit=states/eV`；`# channel=...` 描述通道；列含能量、总态和 `channel_N`，自旋时追加 up/down |
 | 光学 | `<prefix>.optics.dat` | `# ARES optics schema=1 energy_unit=eV tensor_order=xx,yy,zz,xy,xz,yz`；13 列 `energy_ev` + 六分量 `(eps1, eps2)`；静态零频值在 `# static_epsilon_*` 行 |
@@ -335,9 +335,13 @@ KSHIFT = [0, 0, 0]
 
 - 解析结果先转成 `Dataset`：顶层 JSON 为 `schema`、`kind`、`metadata`、`columns`、`rows`；
   CSV/TSV 带注释头（schema、kind、单位、列名、自旋信息）。
+- JSON `columns` 为 `{"name": ..., "unit": ...}` 对象数组，`rows` 为按列排列的数组；CSV/TSV
+  注释头为 `# schema=...`、`# kind=...`、`# columns=<JSON>`、`# metadata=<JSON>`，随后是列名
+  行和数据行。
 - 单位换算只作为显式列生成（例如同时导出 Ha/eV），不改变原始值；不自动缩放到 Fermi 能。
-- 不支持的值、类型或格式版本报错；不静默降级到 legacy，除非实现阶段明确提供 legacy 模式和
-  用户显式选择。
+- ARES 明确写出的 `unavailable` 可选字段在数据模型中表示为缺失值（`None`），JSON 写
+  `null`、CSV 写空字段；意外缺失的必需数值、不支持的值/格式版本报错，不静默降级到 legacy，
+  除非实现阶段明确提供 legacy 模式和用户显式选择。
 
 ### 8.3 绘图
 
