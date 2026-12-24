@@ -24,6 +24,8 @@ from ares_tools.core.errors import (
 from ares_tools.core.export import render_dataset
 from ares_tools.core.fs import write_text
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
+from ares_tools.plotting import plot_bands, plot_dos
+from ares_tools.plotting._common import resolve_image_path
 from ares_tools.results.bands import filter as filter_bands
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.bands import to_dataset
@@ -149,6 +151,31 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     extract_parser.set_defaults(handler=_handle_bands_extract)
 
+    bands_plot_parser = bands_subparsers.add_parser(
+        "plot",
+        help="plot an ARES bands/eigen table",
+        description="Plot ARES bands or eigenvalue data to an image file.",
+    )
+    add_run_location_options(bands_plot_parser)
+    bands_plot_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="IMAGE",
+        help="output image (default: bands.png)",
+    )
+    bands_plot_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output image",
+    )
+    bands_plot_parser.add_argument(
+        "--show",
+        action="store_true",
+        help="display the figure when a display backend is available",
+    )
+    bands_plot_parser.set_defaults(handler=_handle_bands_plot)
+
     dos_parser = subparsers.add_parser(
         "dos",
         help="extract total and projected density of states",
@@ -202,6 +229,49 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="replace an existing output file",
     )
     dos_extract_parser.set_defaults(handler=_handle_dos_extract)
+
+    dos_plot_parser = dos_subparsers.add_parser(
+        "plot",
+        help="plot total DOS or PDOS",
+        description="Plot ARES DOS or PDOS data to an image file.",
+    )
+    add_run_location_options(dos_plot_parser)
+    dos_plot_parser.add_argument(
+        "--kind",
+        choices=("total", "pdos"),
+        default="total",
+        help="DOS kind to plot (default: total)",
+    )
+    dos_plot_parser.add_argument(
+        "--energy-window",
+        type=float,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        help="inclusive energy window; requires --energy-unit",
+    )
+    dos_plot_parser.add_argument(
+        "--energy-unit",
+        choices=("ha", "ev"),
+        help="unit for --energy-window",
+    )
+    dos_plot_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="IMAGE",
+        help="output image (default: dos.png)",
+    )
+    dos_plot_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output image",
+    )
+    dos_plot_parser.add_argument(
+        "--show",
+        action="store_true",
+        help="display the figure when a display backend is available",
+    )
+    dos_plot_parser.set_defaults(handler=_handle_dos_plot)
 
 
 def _inspect_text(context: RunContext) -> str:
@@ -301,7 +371,7 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
     return 0
 
 
-def _select_band_artifact(context: RunContext) -> Path:
+def _select_band_artifact(context: RunContext, *, mention_file: bool = True) -> Path:
     for artifact in context.artifacts:
         if artifact.kind == "bands" and artifact.exists:
             return artifact.path
@@ -310,7 +380,11 @@ def _select_band_artifact(context: RunContext) -> Path:
             return artifact.path
     raise ArtifactError(
         f"no available bands or eigen artifact in report {context.report}",
-        hint="pass --file FILE or check the report artifact list",
+        hint=(
+            "pass --file FILE or check the report artifact list"
+            if mention_file
+            else "check the report artifact list"
+        ),
     )
 
 
@@ -342,15 +416,85 @@ def _handle_dos_extract(args: argparse.Namespace) -> int:
     return 0
 
 
-def _select_dos_artifact(context: RunContext, kind: str) -> Path:
+def _select_dos_artifact(
+    context: RunContext,
+    kind: str,
+    *,
+    mention_file: bool = True,
+) -> Path:
     artifact_kind = "dos" if kind == "total" else "pdos"
     for artifact in context.artifacts:
         if artifact.kind == artifact_kind and artifact.exists:
             return artifact.path
     raise ArtifactError(
         f"no available {artifact_kind} artifact in report {context.report}",
-        hint="pass --file FILE or use a matching --kind",
+        hint=(
+            "pass --file FILE or use a matching --kind"
+            if mention_file
+            else "check the report artifact list or use a matching --kind"
+        ),
     )
+
+
+def _handle_bands_plot(args: argparse.Namespace) -> int:
+    context = inspect_run(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    data_path = _select_band_artifact(context, mention_file=False)
+    output_path, _ = resolve_image_path(args.output, "bands.png")
+    if output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    data = read_bands(data_path)
+    plot_bands(
+        data,
+        output_path,
+        show=args.show,
+        force=args.force,
+    )
+    return 0
+
+
+def _handle_dos_plot(args: argparse.Namespace) -> int:
+    if args.energy_window is not None and args.energy_unit is None:
+        raise UsageError("--energy-window requires --energy-unit ha|ev")
+    if args.energy_unit is not None and args.energy_window is None:
+        raise UsageError("--energy-unit requires --energy-window")
+    context = inspect_run(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    data_path = _select_dos_artifact(context, args.kind, mention_file=False)
+    output_path, _ = resolve_image_path(args.output, "dos.png")
+    if output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
+    energy_min: float | None = None
+    energy_max: float | None = None
+    energy_unit: str | None = None
+    if args.energy_window is not None:
+        energy_min, energy_max = args.energy_window
+        energy_unit = args.energy_unit
+    plot_dos(
+        data,
+        output_path,
+        show=args.show,
+        force=args.force,
+        energy_min=energy_min,
+        energy_max=energy_max,
+        energy_unit=energy_unit,
+    )
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

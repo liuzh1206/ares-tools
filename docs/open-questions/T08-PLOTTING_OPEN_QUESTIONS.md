@@ -1,6 +1,6 @@
 # T08-PLOTTING 开放问题
 
-- 当前阶段：R1
+- 当前阶段：R2
 - 设计：[T08-PLOTTING 设计](../architecture/T08_PLOTTING.md)
 
 ## 已解决

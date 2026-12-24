@@ -8,11 +8,16 @@ from pathlib import Path
 
 from ares_tools.core.errors import FileIOError
 
-__all__ = ["write_text"]
+__all__ = ["write_bytes", "write_text"]
 
 
-def write_text(path: str | Path, text: str, *, force: bool = False) -> None:
-    """Write UTF-8 text atomically, refusing to replace an existing file by default."""
+def write_bytes(
+    path: str | Path,
+    data: bytes,
+    *,
+    force: bool = False,
+) -> None:
+    """Write bytes atomically, refusing to replace an existing file by default."""
 
     target = Path(path)
     if target.exists() and not force:
@@ -28,8 +33,8 @@ def write_text(path: str | Path, text: str, *, force: bool = False) -> None:
             dir=directory,
             prefix=f".{target.name}.",
         )
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
         mode = 0o644
@@ -50,3 +55,9 @@ def write_text(path: str | Path, text: str, *, force: bool = False) -> None:
                 os.unlink(temporary)
             except OSError:
                 pass
+
+
+def write_text(path: str | Path, text: str, *, force: bool = False) -> None:
+    """Write UTF-8 text atomically, refusing to replace an existing file by default."""
+
+    write_bytes(path, text.encode("utf-8"), force=force)
