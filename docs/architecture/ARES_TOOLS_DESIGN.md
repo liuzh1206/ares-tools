@@ -163,9 +163,9 @@ arestools bands extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                          [--format csv|tsv|json] [-o FILE] [--force]
 arestools bands plot    --dir RUN [--config FILE] [--prefix P] [-o IMAGE] [--show]
 
-arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--file FILE]
-                         [--kind total|pdos]
-                         [--spin all|up|down] [--format csv|tsv|json] [-o FILE]
+arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [--file FILE] [--kind total|pdos]
+                         [--spin all|up|down] [--format csv|tsv|json] [-o FILE] [--force]
 arestools dos plot      --dir RUN [--config FILE] [--prefix P] [--kind total|pdos] [-o IMAGE] [--show]
 
 arestools optics extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
@@ -612,7 +612,22 @@ arestools kpoints generate \
 - `--kind total`：总 DOS；
 - `--kind pdos`：PDOS/投影通道；
 - 自旋通道；
-- 能量网格、DOS 数值、通道标签（若有）。
+- 能量网格、DOS 数值、总态/积分态、通道标签（若有）和 Fermi 元数据。
+
+输入文件选择：
+
+- `--kind` 默认 `total`；`total` 只选择报告中的 `dos` 产物，`pdos` 只选择 `pdos` 产物；
+- `--file` 显式覆盖选择，相对当前工作目录解析，文件种类必须与 `--kind` 一致；
+- 不扫描目录，不使用能带/投影能带产物替代。
+
+自旋选择：
+
+- `--spin all|up|down`，默认 `all`；`up`/`down` 对应 ARES 数字自旋 1/2；
+- 标量 DOS/PDOS 只允许 `all`；
+- 自旋 DOS 的 `up`/`down` 输出能量列和所选上/下 DOS 列，不保留全自旋 total/integrated；
+- 自旋 PDOS 的 `up`/`down` 按通道 `s_z` 选择通道，输出能量列、所选通道和所选自旋总 DOS
+  列；不保留全自旋 total 和其他自旋列；
+- PDOS 中存在无 `s_z` 的通道或没有匹配通道时报输入错误，不静默丢弃。
 
 不自行生成或重算 DOS；只读取 ARES 输出。
 

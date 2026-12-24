@@ -4,7 +4,8 @@
 - 来源：[路线图](ROADMAP.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)
-- 状态：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` 已完成，其余任务尚未开始；
+- 状态：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T04-INSPECT`、
+  `T05-EXTRACT_BANDS` 已完成，`T06-EXTRACT_DOS` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -23,7 +24,7 @@
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 已完成 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 已完成 |
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 已完成 |
-| `T06-EXTRACT_DOS` | M2 | `T04-INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
+| `T06-EXTRACT_DOS` | M2 | `T04-INSPECT`、`T05-EXTRACT_BANDS` | `.dos.dat`/`.pdos.dat` 提取与导出 | 进行中 |
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 未开始 |
@@ -149,7 +150,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 - 范围：`results/bands.py`、`results/_common.py`、`core/schemas.py`、`core/export.py`、
   `core/fs.py`、`ares/config.py` 的 line path TOML 读取兼容和 `bands extract`；读取
   `.eigen.dat` 或 `.bands.dat`，筛选并导出 `Dataset`。
-- 依赖：`T04-INSPECT`、`T01-CLI_BASELINE`。
+- 依赖：`T04-INSPECT`、`T05-EXTRACT_BANDS`、`T01-CLI_BASELINE`。
 - 子任务：
   - `BND-00` 读取兼容：`config.load` 接受 ARES line k 路径的混合类型数组；保持标准 TOML
     的名称/枚举/标量校验。
@@ -179,7 +180,8 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   - `DOS-03` 筛选/导出：`--kind total|pdos`、`--spin`、Dataset 转换和 CSV/TSV/JSON。
   - `DOS-04` CLI 与测试：真实夹具、坏行/列数错误、通道标签和单位、退出码。
 - 验收：不重算 DOS；通道标签和自旋列保留；缺失/坏格式明确失败。
-- 主要文件：`src/ares_tools/results/dos.py`、`results/_common.py`、`cli/main.py`。
+- 主要文件：`src/ares_tools/results/dos.py`、`core/schemas.py`、`cli/main.py`；复用
+  `results/_common.py`、`core/export.py`、`core/fs.py`。
 - 后续文档：`T06-EXTRACT_DOS_STATUS.md`、`T06-EXTRACT_DOS_TESTING.md`、`T06-EXTRACT_DOS_OPEN_QUESTIONS.md`。
 
 ### `T07-EXTRACT_OPTICS`
