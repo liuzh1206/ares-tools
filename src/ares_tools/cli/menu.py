@@ -236,7 +236,22 @@ class _Screen:
     def __init__(self) -> None:
         self._lines = 0
         self._form_lines = 0
+        self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
+
+    def set_header(self, header: Callable[[], Sequence[str]]) -> None:
+        self._header = header
+
+    def clear_header(self) -> None:
+        self._header = None
+
+    def has_header(self) -> bool:
+        return self._header is not None
+
+    def _header_lines(self) -> list[str]:
+        if self._header is None:
+            return []
+        return [*self._header(), ""]
 
     def clear_form(self) -> None:
         if self._form_lines and self._ansi:
@@ -253,7 +268,7 @@ class _Screen:
 
     def prompt(self, prompt: str) -> str:
         self.clear_form()
-        lines = prompt.splitlines()
+        lines = [*self._header_lines(), *prompt.splitlines()]
         for line in lines:
             print(line)
         value = _read("> ")
@@ -266,10 +281,11 @@ class _Screen:
 
     def draw(self, lines: Sequence[str], prompt: str = "Select: ") -> None:
         self.clear()
-        for line in lines:
+        full_lines = [*self._header_lines(), *lines]
+        for line in full_lines:
             print(line)
         print(prompt)
-        self._lines = len(lines) + 2
+        self._lines = len(full_lines) + 2
 
     def read(self) -> str:
         return _read("> ")
@@ -492,15 +508,11 @@ def _ask_choice(
     default: str | None = None,
     *,
     allow_empty: bool = False,
-    context: str | None = None,
 ) -> str:
     suffix = f" [{default}]" if default is not None else ""
     options = " ".join(f"{index}={choice}" for index, choice in enumerate(choices, 1))
     required = " (required)" if default is None and not allow_empty else ""
-    preamble = f"{prompt}{required}{suffix}:"
-    if context is not None:
-        preamble = f"Current: {context}\n{preamble}"
-    preamble += f"\n  {options}"
+    preamble = f"{prompt}{required}{suffix}:\n  {options}"
     while True:
         value = _prompt_read(preamble)
         if not value:
@@ -640,7 +652,14 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
         if item.node is not None:
             _run_node(item.node, ctx)
         elif item.action is not None:
-            item.action(ctx)
+            header_set = not ctx.screen.has_header()
+            if header_set:
+                ctx.screen.set_header(lambda title=node.title, label=item.label: [title, label])
+            try:
+                item.action(ctx)
+            finally:
+                if header_set:
+                    ctx.screen.clear_header()
 
 
 def _action_help(ctx: MenuContext) -> None:
@@ -788,11 +807,7 @@ def _edit_config_structure(ctx: MenuContext) -> None:
 
 def _edit_config_kpoints(ctx: MenuContext) -> None:
     draft = ctx.config_init.kpoints
-    mode = _ask_choice(
-        "K-point mode",
-        KPOINT_MODES,
-        context=draft.summary(),
-    )
+    mode = _ask_choice("K-point mode", KPOINT_MODES)
     draft.reset(mode)
     if mode == "automatic":
         draft.grid = _ask_text(
@@ -933,7 +948,7 @@ def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
     draft.prefix = _ask_clearable("Prefix", draft.prefix)
 
 
-def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
+def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
     structure_display = draft.structure or (
         "final cell in outdir (default)" if draft.outdir else "ares.cell (default)"
     )
@@ -950,7 +965,11 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
         f"  K-points  = {kpoints_display}",
         f"  Advanced  = {draft.advanced_summary()}",
         f"  Output    = {draft.output}",
-        "",
+    ]
+
+
+def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
+    return [
         "1. Task",
         "2. Structure / outdir",
         "3. K-points"
@@ -966,6 +985,7 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
 def _action_config_init(ctx: MenuContext) -> None:
     screen = ctx.screen
     draft = ctx.config_init
+    screen.set_header(lambda: _config_init_header_lines(draft))
     try:
         while True:
             screen.draw(_config_init_lines(draft), "Select: ")
@@ -994,6 +1014,7 @@ def _action_config_init(ctx: MenuContext) -> None:
             else:
                 print(f"Invalid selection: {choice!r}", file=sys.stderr)
     finally:
+        screen.clear_header()
         screen.clear()
 
 

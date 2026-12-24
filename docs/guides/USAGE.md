@@ -66,7 +66,8 @@ Output，返回菜单后保留这些值，最后用 `Generate input file and exi
 参数在设置前标注 `(required)`，设置后菜单项显示当前模式（如 `3. K-points (automatic)`）。
 摘要中的默认值会直接显示并标注 `(default)`，例如 `Structure = ares.cell (default)`。
 
-选择项分行显示；k 点设置会在提示上方显示当前值，用户输入从新的一行 `> ` 开始。
+选择项分行显示，用户输入从新的一行 `> ` 开始。`Input file generation` 的
+`Current settings` 块固定显示在每个子菜单和每个输入提示上方；其他功能显示动作上下文块。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
 矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
