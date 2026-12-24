@@ -3,8 +3,8 @@
 - 任务：`T04-INSPECT`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`eec142c`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T04-INSPECT 设计](../architecture/T04_INSPECT.md)
 - 测试矩阵：[T04-INSPECT 测试](../testing/T04-INSPECT_TESTING.md)
 - 开放问题：[T04-INSPECT 开放问题](../open-questions/T04-INSPECT_OPEN_QUESTIONS.md)
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、数据模型、错误/路径规则、夹具计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 配置最小读取、运行上下文、报告解析、产物发现、CLI、真实夹具和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -45,7 +45,9 @@
 - 真实夹具 `tests/fixtures/ares_runs/scf_si_gamma/`：2 原子 Si、Gamma、LDA、8 带、SCF 收敛；
   提交输入、报告、`.eigen.dat` 和 `.steps`，不在提交中包含 `.log`、WFC 或二进制状态。
 - T04 目标测试：`41 passed`；全量：`151 passed`。
+- R0 提交：`e3567e3 docs(inspect): record T04 R0 design and acceptance plan`。
+- R1 提交：`e36d87b feat(inspect): implement run report inspection`。
 
 ## 下一步
 
-R2：复核契约文档、运行完整检查并记录验收证据。
+任务已关闭；下一任务为 `T05-EXTRACT_BANDS`。

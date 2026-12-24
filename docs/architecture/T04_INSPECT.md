@@ -1,6 +1,6 @@
 # T04-INSPECT 设计
 
-- 状态：进行中（R2）
+- 状态：已完成（R2）
 - 任务：`T04-INSPECT`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 7 节、
   [源码架构](SOURCE_ARCHITECTURE.md)、[任务拆分](TASKS.md)
@@ -195,7 +195,7 @@ arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 | --- | --- | --- |
 | R0 | 本设计、T04 三件套、设计和入口文档同步 | 已完成 |
 | R1 | `config.load`、`inspect_run`、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（已完成） |
-| R2 | 合同同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |
+| R2 | 合同同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（已完成） |
 
 ## 10. 已决定事项
 

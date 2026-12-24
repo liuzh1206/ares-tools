@@ -2,7 +2,7 @@
 
 - 任务：`T04-INSPECT`
 - 设计：[T04-INSPECT 设计](../architecture/T04_INSPECT.md)
-- 当前阶段：R2
+- 当前阶段：已完成（R2）
 - 阻塞项：无；下列问题均已在 R0 决定，不阻塞 R1。
 
 ## OQ-1 配置读取放在哪里
