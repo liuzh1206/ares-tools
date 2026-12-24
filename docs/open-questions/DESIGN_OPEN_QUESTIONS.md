@@ -1,72 +1,93 @@
 # 设计阶段待确认项
 
 - 来源：[项目设计](../architecture/ARES_TOOLS_DESIGN.md)（原第 12 节及第 1 节）
-- 状态：跟踪中
-- 说明：这些事项在实现对应功能前必须冻结。确认后更新对应设计章节，并把本项标记为
-  `decided`；不再需要决策的标记为 `deferred` 并写明原因。
+- 状态：跟踪中（OQ-01～OQ-05 已决，OQ-06、OQ-07 开放）
+- 说明：已决项的结论写入设计和[软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)；剩余
+  未决项在对应实现阶段前必须冻结。
 
 | ID | 问题 | 状态 | 最晚决策阶段 | 涉及模块 |
 | --- | --- | --- | --- | --- |
-| OQ-01 | ARES 报告/产物字段的确切文件名、schema 与 `inspect` 依赖字段 | open | `INSPECT` R0 | `artifacts`、`schemas`、`bands`、`dos`、`optics` |
-| OQ-02 | `config apply` 第一版是否只支持顶层 section | open | `CONFIG_APPLY` R0 | `config` |
-| OQ-03 | 派生配置中 `save_eigen`/`save_bands`/`save_dos` 的默认值 | open | `CONFIG_DERIVE` R0 | `config` |
-| OQ-04 | 是否需要显式 `--with-ares` 配置校验入口 | open | `CONFIG_DERIVE` R0 | `cli`、`config` |
-| OQ-05 | 第一版是否加入一维/二维手动路径辅助 | open | `KPOINTS_LINE` R0 | `kpoints` |
+| OQ-01 | ARES 报告/产物字段的确切文件名、schema 与 `inspect` 依赖字段 | decided | — | `artifacts`、`schemas`、`bands`、`dos`、`optics` |
+| OQ-02 | `config apply` 第一版是否只支持顶层 section | decided | — | `config` |
+| OQ-03 | 派生配置中 `save_eigen`/`save_bands`/`save_dos` 的默认值 | decided | — | `config` |
+| OQ-04 | 是否需要显式 `--with-ares` 配置校验入口 | decided | — | `cli`、`config` |
+| OQ-05 | 第一版是否加入一维/二维手动路径辅助 | decided | — | `kpoints` |
 | OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | open | 首次发布前 | 打包与发布 |
 | OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | open | 首次 CI 任务 | 打包、CI |
 
-## OQ-01 ARES 报告与产物 schema
+## OQ-01 ARES 报告与产物 schema（decided，2026-12-24）
 
-- 分歧：设计只给出 `ares.json` 示例和 `--json` 输出示例，未冻结真实字段名、版本号、产物
-  清单格式及缺少必需字段时的行为。
-- 备选：以现有 ARES 输出的一个真实版本为 schema 1 基线；或第一版同时支持多个版本。第一版
-  采用单基线并要求不支持的版本明确失败，除非真实输出证明需要多版本。
-- 影响：没有冻结前，`inspect`、各解析器和导出格式的列/单位约定都不能安全实现。
-- 下一步：从 ARES2026 checkout 的小型真实算例提取报告和产物，记录 ARES 版本/提交、输入、
-  单位、提取命令和校验和，写入 `INSPECT` 测试记录。
+- 问题：设计初稿使用 `ares.json` 作为报告名，未冻结真实字段名、版本号、产物清单字段和
+  缺少必需字段时的行为。
+- 决定：
+  - 主报告是 `<outdir>/<prefix>.json`，`schema` 当前为 1；`status` 为
+    `running`/`completed`/`failed`/`stopped`，收敛性读 `summary.converged`，产物清单是
+    `artifacts`，任务类型是 `calculation`，另有 `input`、`system`、
+    `initial_sampling`/`final_sampling` 等公开字段。
+  - 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；`prefix` 默认 `ares`，
+    `outdir` 默认 `./` 且相对输入 TOML 所在目录。报告路径由配置的 `prefix`/`outdir` 解析；
+    `--prefix`/`--outdir` 可覆盖。
+  - `artifacts` 列表和显式 `--file` 是产物路径依据；不扫描目录、不根据可能存在的文件名补齐。
+    报告缺失、必需字段缺失或 `schema` 不支持时失败，不解析 `.log`。
+  - 支持 `status` 不等于收敛：报告状态和 `summary.converged` 分开输出。
+- 依据：ARES2026 的 `crates/ares-io/src/run_record.rs`（`Snapshot`、`status`、`artifacts`）、
+  `crates/ares-io/src/config.rs`（`outdir`/`prefix` 默认值）和
+  `docs/guides/INPUT_REFERENCE.md`（单位、输出设置）。
+- 仍需在实现阶段完成：从真实小型 ARES 输出提取 fixture，记录 ARES 版本/提交、输入、单位、
+  提取命令和校验和，写入 `INSPECT` 测试记录并按实际字段修正测试期望。这不阻塞对整体设计的
+  确认，但也是 `INSPECT` R0 的验收内容。
+- 影响：`inspect`、报告读取和所有数据产物解析的字段/退出码约定。
 
-## OQ-02 config apply 的嵌套范围
+## OQ-02 config apply 的嵌套范围（decided，2026-12-24）
 
-- 分歧：第一版只允许追加/替换不存在的顶层 section，还是允许 `[output.electrostatic]` 等
+- 问题：第一版只允许追加/替换不存在的顶层 section，还是允许 `[output.electrostatic]` 等
   嵌套表。
-- 备选：只支持顶层 section，嵌套结构明确报错并提示手工合并；或引入 `tomlkit` 做结构化
-  编辑。第二项会新增依赖并与“第一版不引入 `tomlkit`”冲突。
-- 影响：影响 `config apply` 的解析、文本边界、备份和测试范围。
-- 下一步：在 `CONFIG_APPLY` R0 用首批真实 `ares.toml` 确认存在的 section 形态。
+- 决定：第一版只处理简单顶层 section。碎片中的嵌套表、数组 table 和 inline table 无法
+  安全合并时明确报错并保留原文件，提示手工合并；不引入 `tomlkit`。section 身份按
+  ARES 别名规范化后判断（如 `[KPTS]` 与 `[kpoints]` 同名）。
+- 依据：架构 A-09、6.3 节；`toml` 只用于解析和验证，不作为保留注释的序列化器。
+- 影响：`config apply` 的解析、文本边界、备份和测试范围。
 
-## OQ-03 派生配置的输出开关默认值
+## OQ-03 派生配置的输出开关默认值（decided，2026-12-24）
 
-- 分歧：`save_eigen`、`save_bands`、`save_dos` 在 `nscf`/`bands`/`dos`/`pdos`/`optics`
+- 问题：`save_eigen`、`save_bands`、`save_dos` 在 `nscf`/`bands`/`dos`/`pdos`/`optics`
   派生配置中的默认值未定义。
-- 备选：沿用源 SCF 配置；按任务设置最小必需开关；或要求用户显式指定。设计已明确
-  `optics` 不能设置 `save_eigen=true`，且不自动增大 `nbnd`。
-- 影响：错误默认值会生成缺少产物或写出不必要数据的配置。
-- 下一步：在 `CONFIG_DERIVE` R0 对照 ARES 实际任务语义和真实输出确认。
+- 决定：
+  - 派生配置不继承源 SCF 的 `[OUT]`；只依赖 ARES 的任务输出策略默认值（`bands` 默认写
+    `.bands.dat`/投影，`dos`/`pdos` 默认写 DOS/投影，`optics` 默认写 `.optics.dat` 且
+    `save_eigen` 为 false，`nscf` 默认只写本征值等）。需要其他输出时由用户显式配置。
+  - 不写 `SAVEEIG = true` 到 `optics` 派生配置；源中的冲突输出开关不会被继承。
+  - 不自动增大 `nbnd`；未显式给出时沿用源值或 ARES 默认，并打印“空带请检查”警告。
+- 依据：ARES2026 `crates/ares-io/src/output_policy.rs` 的 `ResolvedOutput::defaults` 和
+  `docs/guides/INPUT_REFERENCE.md` 的输出表；架构 A-05、6.2 节。
+- 影响：`config derive` 的变换规则、派生配置的产物期望和测试。
 
-## OQ-04 显式 ARES 校验入口
+## OQ-04 显式 ARES 校验入口（decided，2026-12-24）
 
-- 分歧：是否提供 `--with-ares`，显式调用 ARES 检查生成的配置；该入口不得默认执行。
-- 备选：第一版不提供，用户在外部运行 ARES 检查；或提供显式开关并记录版本与输出。
-- 影响：涉及 CLI 表面、可选可执行文件发现、错误转义和测试方式；不能把 ARES 变成测试或
-  默认运行时的硬依赖。
-- 下一步：在 `CONFIG_DERIVE` R0 决定并记录。
+- 问题：是否提供 `--with-ares`，显式调用 ARES 检查生成的配置；该入口不得默认执行。
+- 决定：第一版不提供该入口。完整配置校验由用户显式运行 ARES；本工具只做 TOML/别名/类型/
+  生成器一致性检查，不把 ARES 变成测试或默认运行的依赖。
+- 依据：设计 5.6 节和架构 A-08、10 节。
+- 影响：CLI 表面、可选可执行文件发现、错误转义和测试方式；若未来加入，必须作为显式开关
+  并记录 ARES 版本和输出。
 
-## OQ-05 一维/二维手动路径辅助
+## OQ-05 一维/二维手动路径辅助（decided，2026-12-24）
 
-- 分歧：第一版只接受用户手写 `--path`，还是提供一维/二维常见路径辅助。
-- 备选：只接受手动路径；或增加仅基于结构维度的路径建议但仍允许手动覆盖。
-- 影响：自动路径仅支持三维 bulk（`seekpath`）；一维/二维自动路径不在非目标范围外也应
-  避免被误当作三维路径。
-- 下一步：在 `KPOINTS_LINE` R0 决定。
+- 问题：第一版只接受用户手写 `--path`，还是提供一维/二维常见路径辅助。
+- 决定：第一版只接受用户手动路径；不提供一维/二维自动生成辅助，也不自动猜测路径。
+  `kpoints generate` 只做文本/坐标解析和 ARES 片段转换；三维 bulk 的 `--auto-path` 仍走
+  `seekpath`，一维/二维自动路径不在范围。
+- 依据：设计 6.3/6.4 节和架构 9 节。
+- 影响：`kpoints` 的 CLI 表面和测试；未来如增加辅助，需单独设计并默认不覆盖手动路径。
 
-## OQ-06 包名与发布流程
+## OQ-06 包名与发布流程（open）
 
 - 分歧：`ares-tools`、`ares_tools`、`arestools` 是否已在目标 PyPI 或内部索引可用，以及发布
   流程和版本兼容说明。
 - 影响：影响打包元数据、安装测试、发布文档和 `--version` 输出。
 - 下一步：首次发布前确认仓库/索引占用，并记录发布检查清单。
 
-## OQ-07 Python 版本与 CI 矩阵
+## OQ-07 Python 版本与 CI 矩阵（open）
 
 - 分歧：设计建议 Python 3.9+，但“实现前以 CI 环境确认”；当前没有 CI 配置。
 - 备选：维持 `>=3.9` 并在后续 CI 验证多个版本；或提高最低版本以减少兼容负担。

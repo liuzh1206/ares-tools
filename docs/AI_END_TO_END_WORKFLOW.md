@@ -5,6 +5,11 @@ module boundaries and checks. Use the [design](architecture/ARES_TOOLS_DESIGN.md
 and the [design open questions](open-questions/DESIGN_OPEN_QUESTIONS.md) for items that must be
 frozen before implementation.
 
+Follow the [coding standards](guides/CODING_STANDARDS.md) and
+[project standards](guides/PROJECT_STANDARDS.md) for code, public interfaces, data formats and
+release changes. Use the [software architecture](architecture/SOFTWARE_ARCHITECTURE.md) for
+module boundaries and the ARES alias/enum rules.
+
 The mandatory protocol applies to a new capability, parser/schema change, configuration
 behavior or CLI-surface change. A documentation-only or typo fix may be a single commit without
 the task trio. Confirmed behavior belongs in the design; chat approval alone does not change it.
@@ -142,6 +147,9 @@ worktree is clean.
 8. Do not weaken assertions, delete needed tests or mark a required gate passed without running
    it. Distinguish passed, failed, skipped, pending and blocked coverage. Tests must not require
    network access, an ARES executable or a DFT run.
+9. Generated ARES TOML must use the ARES uppercase block/key aliases and numeric enum codes.
+   Read rules must still accept the canonical, alias, word and numeric forms that ARES accepts;
+   tests must cover both directions and alias/canonical conflict rejection.
 
 ## Verification
 

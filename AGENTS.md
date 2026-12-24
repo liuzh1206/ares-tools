@@ -3,7 +3,10 @@
 Use this short contract with [DEVELOPMENT.md](DEVELOPMENT.md) for the toolchain, module
 boundaries and checks. Read the [development workflow](docs/AI_END_TO_END_WORKFLOW.md) before
 starting a feature or behavior change, and read the design section that owns the behavior in
-[the design document](docs/architecture/ARES_TOOLS_DESIGN.md).
+[the design document](docs/architecture/ARES_TOOLS_DESIGN.md) and the
+[software architecture](docs/architecture/SOFTWARE_ARCHITECTURE.md). Write Python that follows
+the [coding standards](docs/guides/CODING_STANDARDS.md) and
+[project standards](docs/guides/PROJECT_STANDARDS.md).
 
 ## Most Important Rules
 
@@ -17,6 +20,8 @@ starting a feature or behavior change, and read the design section that owns the
    for test convenience.
 5. Derive ARES filenames, report fields, units and format versions from real ARES output and
    the ARES checkout. Never guess them or parse `.log` for scientific data.
+6. Generated ARES TOML uses the ARES uppercase block/key aliases and numeric enum codes;
+   reading accepts the canonical names, aliases, words and numeric codes that ARES accepts.
 
 ## Local context
 
@@ -39,6 +44,8 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
 - Runtime dependencies are `numpy`, `matplotlib` and `toml`. `seekpath` is the optional `kpath`
   extra. Never import `spglib` directly or make `seekpath` a base dependency. Do not add
   pandas, pymatgen, ASE, Rust or PyO3; a new dependency needs a design decision first.
+- `vocabulary` is the single source for ARES aliases, scopes and enum codes. Read and write ARES
+  TOML only through it; never hardcode an alias or numeric code in another module.
 - Keep the module boundaries in [DEVELOPMENT.md](DEVELOPMENT.md#architecture-rules). The CLI
   parses arguments and dispatches; it does not own business logic.
 - The package handles inputs, configuration, parsing, export and plotting only. It does not run
@@ -71,6 +78,8 @@ Install the optional path dependency with `python -m pip install -e ".[dev,kpath
   `feat(config): derive fixed-potential configurations`. Push only on an explicit request.
 - Keep [README.md](README.md) concise and user-facing. Put toolchain, module and verification
   conventions in `DEVELOPMENT.md` and task procedures in the workflow.
+- Keep code and project rules in the coding and project standards under `docs/guides/`; keep
+  architecture decisions in the software architecture.
 - Update `AGENTS.md` and `DEVELOPMENT.md` together when repository conventions change.
 - Update the design and its open question when a confirmed decision changes behavior, and keep
   the [documentation index](docs/README.md) current.
@@ -78,6 +87,8 @@ Install the optional path dependency with `python -m pip install -e ".[dev,kpath
 ## Verification
 
 - Normal verification is `python -m pytest`, `ruff check .` and `ruff format --check .`.
+- Follow the coding and project standards for style, public interfaces, data formats, tests and
+  release or compatibility changes.
 - Reproduce ARES format behavior with real fixtures, not hand-written guesses, before closing a
   parser or schema stage. Record fixture provenance in the task testing document.
 - Run core tests without `seekpath` and the `kpath` tests when the extra is installed. Report

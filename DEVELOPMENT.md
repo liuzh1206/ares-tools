@@ -53,6 +53,7 @@ quick reference is:
 | `config` | Structured TOML reading, generation, derivation and safe application |
 | `kpoints` | `[kpoints]` fragments and line paths |
 | `structures` | VASP POSCAR and ARES-supported structure reading |
+| `vocabulary` | ARES block/key aliases, table scopes and enum permanent codes |
 | `artifacts` | Report and artifact discovery from the ARES report and input configuration |
 | `bands` | Band/eigenvalue reading, filtering and export |
 | `dos` | DOS/PDOS reading, filtering and export |
@@ -68,6 +69,10 @@ Keep these boundaries:
   never guess filenames.
 - `config` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
+- `vocabulary` is the only owner of ARES input spelling: uppercase aliases, table scopes and
+  enum codes copied from the ARES checkout. Reading accepts ARES-accepted canonical names,
+  aliases, words and numeric codes; generated TOML writes uppercase aliases and numeric enum
+  codes. Business modules never hardcode aliases or codes.
 - `kpoints` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
 - `bands`, `dos` and `optics` read, filter and export data without physical correction.
 - `plotting` consumes parsed data and never parses raw files.
@@ -134,7 +139,7 @@ skip needed checks or claim unrun tests passed.
 | `DEVELOPMENT.md` | Toolchain, module boundaries, dependencies and verification |
 | [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages, evidence and local context |
 | [docs/architecture](docs/architecture/) | Design and task requirements |
-| [docs/guides](docs/guides/) | User and contributor guides |
+| [docs/guides](docs/guides/) | User guides, coding standards and project standards |
 | [docs/implementation-notes](docs/implementation-notes/) | Task status, stage history and recovery point |
 | [docs/testing](docs/testing/) | Reproducible evidence and coverage gaps |
 | [docs/open-questions](docs/open-questions/) | Alternatives, decisions, unresolved questions and impact |

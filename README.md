@@ -2,9 +2,9 @@
 
 ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和 matplotlib 绘图。
 
-当前状态：**项目框架阶段**，各模块只有占位，尚未实现功能。设计文档见
-[docs/architecture/ARES_TOOLS_DESIGN.md](docs/architecture/ARES_TOOLS_DESIGN.md)，开发流程与文档入口见
-[docs/README.md](docs/README.md)。
+当前状态：**项目框架阶段**，各模块只有占位，尚未实现功能。总体设计已确认，软件架构见
+[docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
+设计文档、代码规范、项目规范和开发流程入口见 [docs/README.md](docs/README.md)。
 
 ## 名称
 
@@ -58,7 +58,9 @@ ares-tools/
     README.md
     AI_END_TO_END_WORKFLOW.md
     architecture/ARES_TOOLS_DESIGN.md
-    guides/
+    architecture/SOFTWARE_ARCHITECTURE.md
+    guides/CODING_STANDARDS.md
+    guides/PROJECT_STANDARDS.md
     implementation-notes/
     open-questions/DESIGN_OPEN_QUESTIONS.md
     testing/
@@ -69,6 +71,7 @@ ares-tools/
     config.py
     kpoints.py
     structures.py
+    vocabulary.py
     artifacts.py
     bands.py
     dos.py
@@ -80,5 +83,5 @@ ares-tools/
     test_package.py
 ```
 
-模块职责与边界见设计文档第 3 节。任务记录命名和目录约定见
+模块职责与边界见软件架构。任务记录命名和目录约定见
 [docs/README.md](docs/README.md)。

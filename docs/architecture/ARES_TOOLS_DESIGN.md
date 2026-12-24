@@ -1,6 +1,6 @@
 # ares-tools / arestools 设计方案
 
-- 状态：设计草案
+- 状态：已确认（2026-12-24）
 - 日期：2026-12-24
 - 定位：ARES 的 Python 输入输出与配置工具
 - 范围：输入生成、配置生成/修改、结果解析、数据导出、matplotlib 绘图
@@ -91,6 +91,7 @@ ares-tools/
       config.py        # 读取、生成、派生、应用 TOML
       kpoints.py       # k 点片段生成和 line 路径
       structures.py    # POSCAR / ARES 结构读取
+      vocabulary.py    # ARES 大写别名与枚举编号表
       artifacts.py     # 报告和产物发现
       bands.py         # 能带/本征值解析与导出
       dos.py           # DOS/PDOS 解析与导出
@@ -105,6 +106,8 @@ ares-tools/
 模块边界：
 
 - `config` 不负责判断 ARES 的全部物理约束；它负责结构化的读写、任务派生和格式检查。
+- `vocabulary` 是 ARES 块名/键名别名、作用域和枚举永久编号的唯一事实源；`config` 和
+  `kpoints` 通过它读写 ARES 文本，不自行拼写别名或编号。
 - `kpoints` 生成 TOML 片段，不直接写完整 `ares.toml`。
 - `artifacts` 统一根据 ARES 报告定位产物；其他模块不各自猜文件名。
 - `bands`/`dos`/`optics` 只做读取、筛选和导出，不做物理修正。
@@ -126,18 +129,21 @@ ares-tools/
 ```text
 arestools [--menu] [--version]
 
-arestools inspect --dir RUN [--json]
+arestools inspect --dir RUN [--config FILE] [--prefix P] [--json]
 
-arestools bands extract --dir RUN [--prefix P] [--spin all|up|down]
+arestools bands extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
+                         [--spin all|up|down]
                          [--format csv|tsv|json] [-o FILE]
-arestools bands plot    --dir RUN [--prefix P] [-o IMAGE] [--show]
+arestools bands plot    --dir RUN [--config FILE] [--prefix P] [-o IMAGE] [--show]
 
-arestools dos extract   --dir RUN [--prefix P] [--kind total|pdos]
+arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--file FILE]
+                         [--kind total|pdos]
                          [--spin all|up|down] [--format csv|tsv|json] [-o FILE]
-arestools dos plot      --dir RUN [--prefix P] [--kind total|pdos] [-o IMAGE] [--show]
+arestools dos plot      --dir RUN [--config FILE] [--prefix P] [--kind total|pdos] [-o IMAGE] [--show]
 
-arestools optics extract --dir RUN [--prefix P] [--format csv|tsv|json] [-o FILE]
-arestools optics plot    --dir RUN [--prefix P] [--component all|xx|yy|zz|xy|xz|yz]
+arestools optics extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
+                          [--format csv|tsv|json] [-o FILE]
+arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--component all|xx|yy|zz|xy|xz|yz]
                           [--part real|imag|both] [-o IMAGE] [--show]
 
 arestools kpoints generate [--dir RUN] [--structure FILE]
@@ -170,8 +176,11 @@ arestools config check  ares.toml [--json]
 
 ### 4.3 通用规则
 
-- `--dir` 解析计算目录；未指定时默认当前目录。
+- `--dir` 解析计算目录；未指定时默认当前目录。运行类命令的输入配置默认为 `<dir>/ares.toml`，
+  `--config FILE` 可指定其他文件；报告路径由配置中的 prefix/outdir 解析。
 - `--prefix` 覆盖配置中的 prefix；`--outdir` 覆盖配置中的 outdir（如果提供）。
+- 各 `extract` 子命令的 `--file FILE` 可显式指定一个产物；仍按该产物的 schema 校验，不绕过
+  格式/版本检查。
 - 数据写 stdout 或 `--output -`；诊断、日志写 stderr。
 - `--force` 才允许覆盖数据文件或镜像。
 - `--dry-run` 只输出计划或 diff，不写文件。
@@ -194,7 +203,24 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
 ## 5. 输入配置生成与修改
 
-### 5.1 配置读取
+### 5.1 ARES 大写别名与数字枚举
+
+ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号。工具遵守以下约定：
+
+- 读取已有 ARES TOML（含片段）时接受规范名和大写别名，接受枚举词和永久编号；别名与规范名
+  在同一表同时出现、编号越界或作用域不匹配时，按 ARES 的拒绝规则报错，不为用户猜测修正。
+- 工具生成或重写的 ARES TOML 固定使用大写别名（如 `[CTRL]`、`[[SPEC]]`、`[KPTS]`、`CALC`、
+  `POTSRC`、`KMODE`）和枚举永久编号（如 `CALC = 2`、`POTSRC = 2`、`KMODE = 4`）；布尔值写
+  `true`/`false`，路径、标签和前缀保持 TOML 字符串。
+- 别名和编号表以 ARES 源码 `crates/ares-io/src/aliases/table.rs` 和
+  `crates/ares-io/src/config/codes.rs` 为上游，在 `vocabulary.py` 保存冻结快照及 ARES 版本/
+  提交；旧别名（如 `SMEARW`、`FILL`）只读取，不再写出。
+- `input_dft` 不是普通枚举：按 ARES 规则使用内置编号、libxc 编号或 `[exchange, correlation]`
+  数字对；没有数字编码的值（如 `lda`）保留 ARES 词形，不混用两套编号空间。
+- 规范名用于内部模型、诊断和错误消息。`config apply` 按规范化后的 section 身份判断同名节
+  （`[KPTS]` 与 `[kpoints]` 等价），新插入或替换的内容按上述规则规范化。
+
+### 5.2 配置读取
 
 `config` 模块读取已有 `ares.toml` 后，至少能识别：
 
@@ -204,9 +230,10 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 - `[optics]`；
 - `[output]`。
 
-读取仅用于分析和派生；不自动“纠正”用户未明确要求修改的字段。
+读取时接受 ARES 合法写法（规范名或大写别名、枚举词或数字），内部归一化为规范名；仅用于
+分析和派生，不自动“纠正”用户未明确要求修改的字段。
 
-### 5.2 新配置：`config init`
+### 5.3 新配置：`config init`
 
 第一版只允许从结构生成 **SCF 基础配置**，避免在缺少收敛源态时直接生成固定势任务。
 
@@ -220,10 +247,12 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
 - 结构格式第一版至少支持 VASP POSCAR 和 ARES 当前可直接读取的结构格式；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
-- 生成的文件包含完整的最小 `[control]`、`[system]`、`[kpoints]`、`[output]`，其余字段由 ARES 默认值决定；
+- 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
+  ARES 默认值决定；块名/键名使用大写别名，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
+  空 `[OUT]` 采用 ARES 的任务输出默认值；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
-### 5.3 派生固定势配置：`config derive`
+### 5.4 派生固定势配置：`config derive`
 
 这是第一版的核心功能。
 
@@ -232,12 +261,12 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 1. 读取 `--from` 指定的 SCF 配置；
 2. 复制所有科学参数；
 3. 只修改任务相关字段：
-   - `control.calculation`；
-   - `control.startingpot = "file"`；
-   - `[kpoints]`（如果提供片段）；
-   - `[optics]`（optics 任务）；
-   - `[output]` 的任务相关开关；
-   - `system.nbnd`（如果显式 `--nbnd`）；
+   - `[CTRL]` 的 `CALC`（目标任务的枚举编号）；
+   - `[CTRL]` 的 `POTSRC = 2`（file）；
+   - `[KPTS]`（如果提供片段）；
+   - `[OPT]`（optics 任务）；
+   - `[OUT]` 不继承源 SCF 的显式输出开关，产物由 ARES 的任务输出策略默认值决定；
+   - `[SYS]` 的 `NBND`（如果显式 `--nbnd`）；
 4. 输出新的 TOML 文件，不覆盖源文件。
 
 约束：
@@ -245,32 +274,37 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 - 源配置的 `calculation` 必须是 `scf`（第一版保守限制）；
 - 不改变结构文件、赝势映射、XC、nspin、cutoff、grid 等源参数；
 - 不自动增大 `nbnd`；当 `nbnd` 未显式给出且任务需要空带时，打印“空带请检查”的警告；
-- `bands` / `nscf` 若没有提供 line/显式 k 点片段，应报错或明确提示需要 k 点，不能默认沿用 SCF 自动网格；
-- `optics` 任务不能设置 `save_eigen=true`；
+- `bands` / `nscf` 若没有提供 line/显式 k 点片段，必须报错，不能默认沿用 SCF 自动网格；
+- `optics` 任务不能写出 `SAVEEIG = true`；源配置中的显式输出开关不继承到派生配置；
 - `dos`/`pdos`/`optics` 默认复用源 SCF k 网格；用户可用 `--kpoints` 覆盖；
+- 写出时使用 5.1 节的大写别名和数字枚举；源中未识别的未来 ARES 字段按规范名保留并警告；
 - 生成的配置仍需通过 ARES 自身准备流程检查。
 
-### 5.4 TOML 片段与 `config apply`
+### 5.5 TOML 片段与 `config apply`
 
 `kpoints generate`、`config init/derive` 的输出都是完整文件；`config apply` 用于把片段合并进已有 `ares.toml`。
 
 安全规则：
 
-- 默认只允许追加**不存在的顶层 section**；
+- 默认只允许追加**不存在的顶层 section**（按别名规范化后的身份判断，`[KPTS]` 与 `[kpoints]`
+  视为同名）；
 - 已存在同名 section 时，必须显式 `--replace` 才允许替换；
 - 只处理简单的顶层 section，不处理嵌套 table、数组 table、inline table；不能安全处理时明确报错并输出片段，提示手工合并；
 - 替换按 section 的文本边界处理，不全量反序列化后重写整个文件，以尽量保留其它行的注释和顺序；
 - 修改前备份到 `ares.toml.bak`；已存在时生成不覆盖的编号备份；
 - 先写临时文件，成功后原子替换；
 - `--dry-run` 只显示将要变化的内容；
+- 片段可含 ARES 规范名或大写别名、枚举词或数字；解析后规范化为大写别名和数字枚举再插入或
+  替换，目标文件未触及的 section 保留原文本；
 - `toml` 包用于解析和验证，不作为保留注释的全量序列化器；
 - 如果未来要求完整保留注释和嵌套结构编辑，再考虑额外引入 `tomlkit`，不作为第一版依赖。
 
-### 5.5 校验边界
+### 5.6 校验边界
 
 `config check` 只做：
 
 - TOML 语法；
+- ARES 别名作用域、别名/规范名冲突和枚举永久编号；
 - 必需 section/key 是否存在；
 - 类型和基本取值范围；
 - 生成器内部一致性。
@@ -295,20 +329,22 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 
 ### 6.2 k 点模式
 
-`kpoints generate` 生成 `[kpoints]` 片段：
+`kpoints generate` 生成 `[KPTS]` 片段，模式使用 ARES 枚举永久编号：
 
-| 模式 | 必要输入 | 说明 |
-| --- | --- | --- |
-| `gamma` | 无 | 生成 `mode = "gamma"` |
-| `automatic` | `--grid`、可选 `--shift` | Monkhorst-Pack 规则网格 |
-| `spacing` | `--spacing`、可选 `--shift` | 按倒空间间距生成规则网格 |
-| `explicit` | 显式点列表文件/参数 | 用户自行约化；不自动补点 |
-| `line` | 手动路径或 `--auto-path` | 能带/路径采样 |
+| 模式 | `KMODE` | 必要输入 | 说明 |
+| --- | --- | --- | --- |
+| `gamma` | 0 | 无 | 生成 `KMODE = 0` |
+| `automatic` | 1 | `--grid`、可选 `--shift` | Monkhorst-Pack 规则网格，`KGRID`/`KSHIFT` |
+| `spacing` | 2 | `--spacing`、可选 `--shift` | 按倒空间间距生成规则网格，`KSPACING`/`KSHIFT` |
+| `explicit` | 3 | 显式点列表文件/参数 | 写 `KPOINTS = [[kx,ky,kz,w], ...]`；用户自行约化，不自动补点 |
+| `line` | 4 | 手动路径或 `--auto-path` | 写 `NKPTS` 和 `KWKPATH`；能带/路径采样 |
 
 规则：
 
 - 输出为合法的 TOML 片段；
-- 显式 k 点权重必须为正，工具不自动归一化；如果用户要求，可显式打印归一化后的结果供人工确认；
+- 片段使用 ARES 大写别名和数字枚举；不写规范小写键名或枚举词；
+- 显式 k 点权重必须为正且总和为 1（ARES 的输入校验），工具不自动归一化；若总和不为 1，
+  报错并给出手工归一化提示；
 - line 路径的 `npoints` 写入 ARES 配置，不在工具内生成全部中间点；
 - 不根据 `use_symmetry` 自动修改用户 k 点列表。
 
@@ -323,7 +359,17 @@ arestools kpoints generate \
 
 - 标签可省略，只写坐标也可以；
 - 路径按相邻节点形成连续段；
-- 若用户提供断点，工具必须明确拆段或拒绝，不能偷偷把断点连成新路径；
+- 输出片段形如：
+
+  ```toml
+  [KPTS]
+  KMODE = 4
+  NKPTS = 20
+  KWKPATH = [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0], ["M", 0.5, 0.5, 0.0]]
+  ```
+
+- `NKPTS` 是每段的区间数（ARES 语义），至少两个节点且相邻节点不能重合；
+- 若用户提供断开的路径，工具必须报错并提示拆分任务，不能偷偷把断点连成新路径；
 - 不自动寻找高对称点；
 - 适用于 1D/2D/磁性和任意用户自定义路径。
 
@@ -341,7 +387,7 @@ arestools kpoints generate \
 2. 调用 seekpath 的原始晶胞路径接口（优先使用 `get_path_orig_cell` 或对应的 explicit 接口）；
 3. 使用 `symprec`（默认 `1e-5`）控制对称性容差；
 4. 取标准路径的节点和标签；
-5. 写入 ARES `[kpoints]` 片段；
+5. 写入 ARES `[KPTS]` 片段（`KMODE = 4`、`NKPTS`、`KWKPATH`）；
 6. 打印使用的 `symprec`、标准化/原胞信息以及任何不可忽略的警告。
 
 限制：
@@ -358,13 +404,15 @@ arestools kpoints generate \
 
 ### 7.1 产物发现
 
-`inspect` 和 `extract` 优先读取 ARES 的机器可读报告（`ares.json`）和输入配置：
+`inspect` 和 `extract` 读取 ARES 的机器可读报告 `<outdir>/<prefix>.json`（schema 1）和输入
+配置（默认 `<dir>/ares.toml`，可用 `--config` 指定）：
 
 - 从配置读取 prefix、outdir、calculation、结构、k 点、自旋、`nbnd`；
-- 从报告读取状态、任务类型和产物清单；
-- 产物路径以报告/配置解析结果为准，不靠猜文件名；
-- 如果报告没有列出某个产物而用户显式提供 `--file`，可使用显式文件；
-- 报告缺失或必需字段不完整时明确报错，不用 `.log` 猜测；
+- 从报告读取 `calculation`、`status`（`running`/`completed`/`failed`/`stopped`）、
+  `summary`（收敛性看 `summary.converged`）、`artifacts`、`initial_sampling`/`final_sampling`；
+- 产物路径以报告的 `artifacts` 列表和解析后的配置为准，不靠猜文件名或扫描目录；
+- 如果报告没有列出某个产物而用户显式提供 `--file`，可使用显式文件，但仍按该产物 schema 校验；
+- 报告缺失、必需字段不完整或 `schema` 不支持时明确报错，不用 `.log` 猜测；
 - 读取报告时忽略未知的可选字段，但缺少必需字段或遇到不支持的格式版本时失败，不静默给出不完整结果。
 
 ### 7.2 `inspect`
@@ -384,27 +432,35 @@ arestools kpoints generate \
 {
   "schema": 1,
   "directory": "./run",
+  "config": "ares.toml",
+  "report": "work/ares.json",
   "calculation": "bands",
-  "status": "converged",
+  "status": "completed",
+  "converged": true,
   "prefix": "ares",
-  "outdir": "./",
+  "outdir": "./work",
   "artifacts": [
-    {"kind": "bands", "path": "ares.bands.dat", "exists": true}
+    {"kind": "bands", "path": "work/ares.bands.dat", "exists": true}
   ]
 }
 ```
 
-字段以 ARES 实际报告为准；实现阶段先冻结 schema。
+字段以 ARES 实际报告和架构定义的 `inspect` schema 1 为准；`status` 不替代
+`summary.converged`。
 
 ### 7.3 能带/本征值提取
 
-`bands extract` 读取 ARES 能带/本征值产物，导出：
+`bands extract` 读取 ARES 能带/本征值产物，默认使用报告中的 `.bands.dat`（schema 1/2），
+没有该产物时使用 `.eigen.dat`（schema 1）；`--file` 可显式覆盖，但仍校验 schema。导出：
 
 - 自旋；
 - k 点索引、分数坐标、权重（若有）；
 - 能带索引；
 - 本征值（Ha 和/或 eV）；
 - 占据（若有）。
+
+`.bands.dat` 提供路径坐标和 `# node` 高对称点标签；`.eigen.dat` 提供 k 权重和加权占据。
+两者均保留 ARES 的 1-based `k_index`/`band_index` 和数字自旋编号。
 
 支持：
 
@@ -419,7 +475,7 @@ arestools kpoints generate \
 
 ### 7.4 DOS/PDOS 提取
 
-`dos extract` 读取 ARES DOS/PDOS 产物：
+`dos extract` 读取 ARES `.dos.dat`（schema 1）或 `.pdos.dat`（schema 1）产物：
 
 - `--kind total`：总 DOS；
 - `--kind pdos`：PDOS/投影通道；
@@ -430,18 +486,20 @@ arestools kpoints generate \
 
 ### 7.5 光学提取
 
-`optics extract` 读取 ARES `.optics.dat`：
+`optics extract` 读取 ARES `.optics.dat`（schema 1，13 列）：
 
 - 能量（eV）；
 - `xx`、`yy`、`zz`、`xy`、`xz`、`yz` 六个复分量；
 - 静态零频值（表头中若有）；
-- 校验文件头中的单位/归一化声明；对缺少当前格式声明的旧文件明确提示需要从收敛态重算，除非显式允许 legacy 模式。
+- 校验文件头中的 schema、单位、`tensor_order`、`momentum_unit` 和归一化声明；对缺少当前格式
+  声明的旧文件明确提示需要从收敛态重算，不隐式降级；如未来提供 legacy 模式必须是显式选择。
 
 不重新计算介电函数，不做 Drude/带内项。
 
 ### 7.6 导出数据契约
 
-- CSV/TSV 第一行或注释头包含：schema 版本、数据种类、单位、列名、自旋信息；
+- CSV/TSV 第一行或注释头包含：schema 版本、数据种类、单位、列名、自旋信息（沿用 ARES 的
+  数字自旋编号）；
 - JSON 顶层至少包含：`schema`、`kind`、`metadata`、`columns`、`rows`；
 - 保留原始浮点精度，不因绘图或格式化而截断；
 - 默认能量单位按 ARES 源文件保留，同时可在导出参数中要求额外提供 eV/Ha 列；
@@ -454,7 +512,7 @@ arestools kpoints generate \
 ### 8.1 能带图
 
 - 横轴按 k 路径弧长（如果数据包含路径信息）或 k 点索引；
-- 高对称点标签来自输入/产物，不重新用 seekpath 计算；
+- 高对称点标签来自 `.bands.dat` 的 `# node` 行（或显式输入），不重新用 seekpath 计算；
 - 可在有 Fermi 值时画参考线；
 - 支持自旋向上/向下分别绘制；
 - 支持 PNG/PDF/SVG。
@@ -523,7 +581,7 @@ arestools = "ares_tools.cli:main"
 
 - 版本对齐策略：
   - `arestools --version` 输出包版本；
-  - 解析 ARES 报告时检查其结构版本/关键字段；
+  - 解析 ARES 报告时检查 `<prefix>.json` 的 `schema`（当前为 1）和关键字段；
   - 不支持的格式版本明确报错，不猜测；
   - 包版本与 ARES 版本的兼容范围写入版本说明。
 
@@ -544,7 +602,7 @@ arestools = "ares_tools.cli:main"
 
 第一阶段至少包括：
 
-- 解析器单元测试：能带、DOS/PDOS、optics、`ares.json`；
+- 解析器单元测试：能带/本征值、DOS/PDOS、optics、`<prefix>.json`；
 - 真实 ARES 小型算例的 golden fixture；
 - CLI 集成测试：
   - 非 TTY 不等待输入；
@@ -552,11 +610,15 @@ arestools = "ares_tools.cli:main"
   - `--output -` 的 stdout 纯净性；
   - 退出码；
 - 配置测试：
+  - `vocabulary` 的别名作用域、别名/规范名冲突和枚举编号与 ARES 来源一致；
+  - 生成文件使用 ARES 大写别名和数字枚举，读取规范名/别名、枚举词/数字的结果一致；
   - `config init` 生成可被 ARES 解析的 SCF 配置；
   - `config derive` 保持源科学参数不变；
-  - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`；
+  - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`
+    这类别名同名节的处理；
   - 注释/未知 section 处理符合限定范围；
 - k 路径测试：
+  - 各模式片段使用 ARES 大写别名和数字 `KMODE`；
   - 手动路径；
   - 三维 bulk 的 seekpath 路径；
   - 超胞/对称性警告；
@@ -572,13 +634,14 @@ arestools = "ares_tools.cli:main"
 ### 阶段 1：最小可用
 
 1. 包骨架、CLI、版本、错误码；
-2. `inspect`；
-3. 能带/DOS/光学提取与 CSV/JSON；
-4. matplotlib 基础绘图；
-5. `config init`（SCF）与 `config derive`（固定势任务）；
-6. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
-7. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；
-8. 配置安全写入与测试。
+2. ARES 词表（大写别名、作用域和枚举永久编号）及读写转换；
+3. `inspect`；
+4. 能带/DOS/光学提取与 CSV/JSON；
+5. matplotlib 基础绘图；
+6. `config init`（SCF）与 `config derive`（固定势任务）；
+7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
+8. 可选 `[kpath]`：三维 bulk `seekpath` 自动 line 路径；
+9. 配置安全写入与测试。
 
 ### 阶段 2：完善
 

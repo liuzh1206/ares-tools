@@ -1,0 +1,155 @@
+# 项目规范
+
+- 状态：生效（2026-12-24）
+- 适用：`ares-tools` 包的源码、测试、文档、依赖、版本和发布。
+- 相关文档：[设计](../architecture/ARES_TOOLS_DESIGN.md)、
+  [软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)、[代码规范](CODING_STANDARDS.md)、
+  [开发流程](../AI_END_TO_END_WORKFLOW.md)、[开发环境](../../DEVELOPMENT.md)。
+
+## 1. 单一事实来源
+
+| 信息 | 唯一来源 |
+| --- | --- |
+| 对外行为、范围、CLI 语义 | [设计方案](../architecture/ARES_TOOLS_DESIGN.md) 和已确认的开放问题 |
+| 模块边界、数据流和关键决策 | [软件架构](../architecture/SOFTWARE_ARCHITECTURE.md) |
+| 包元数据、依赖、脚本、工具配置 | `pyproject.toml` |
+| 版本号 | `src/ares_tools/__init__.py` 的 `__version__`（打包时动态读取） |
+| ARES 输入别名和枚举编号 | `vocabulary` 中冻结的 ARES 表及其来源记录；不能在各模块另写一份 |
+| 任务范围、进度、验收证据 | `docs/implementation-notes`、`docs/testing`、`docs/open-questions` 的三件套 |
+| 开发命令和环境 | `DEVELOPMENT.md` |
+| 协作和提交流程 | `AGENTS.md` 与 [开发流程](../AI_END_TO_END_WORKFLOW.md) |
+
+发现两处说法不一致时，先确认改动意图，再更新单一事实来源和引用它的文档；不要在新代码里
+悄悄选择其中一种。
+
+## 2. 仓库和包结构
+
+- 使用 `src/` 布局：库代码在 `src/ares_tools/`，测试在 `tests/`，夹具在
+  `tests/fixtures/`，文档在 `docs/`。
+- 生成物（`.venv/`、`__pycache__/`、构建产物、`*.egg-info`、本地上下文
+  `arestools-local-notes/`）不提交；缓存和本地路径永远不进入 Git。
+- 包名为 `ares-tools`、导入名为 `ares_tools`、命令为 `arestools`，三者不要混用。
+- 新增模块前先检查架构中的层级和依赖方向；新增顶层文件前先检查是否应放入既有目录。
+- 一次性实验、个人脚本和未验证数据不进入源码目录；需要保留的复现材料放任务文档或夹具，
+  并记录来源。
+
+参考：Python Packaging User Guide 的
+[src layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)
+和 [pyproject.toml](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)。
+
+## 3. 依赖、可选组件和 Python 版本
+
+- 运行时依赖保持为 `numpy`、`matplotlib`、`toml`；自动 k 路径的 `seekpath` 只通过
+  `kpath` extra 安装。`spglib` 是 `seekpath` 的内部依赖，不直接导入。
+- 不引入 pandas、pymatgen、ASE、Rust/PyO3 或同类重依赖；新增依赖必须在设计/架构中说明
+  必要性、体积、许可证和降级行为。
+- 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。
+- `requires-python` 是 Python 版本契约（当前 `>=3.9`）；提高最低版本需要设计/开放问题决定、
+  测试矩阵证据和一次明确的兼容性说明。不要在代码中隐式使用高于声明版本的语法或 API。
+- 不运行 ARES、DFT 或作业系统；不把外部求解器变成测试或运行时的硬依赖。
+- 依赖版本不写死在本仓库的运行时配置中（设计明确未固定）；当某次结果依赖具体版本时，
+  在任务测试记录中写下实际安装版本。
+
+## 4. 对外接口与兼容性
+
+对外契约包括：
+
+- CLI 子命令名、参数语义、stdout/stderr 分工和退出码；
+- ARES TOML 的别名、枚举编号和生成的配置结构；
+- 报告的解析字段、数据文件 schema/列/单位、CSV/TSV/JSON 导出的顶层字段和列；
+- Python 包顶层的稳定导出（目前只有版本；内部模块不承诺稳定）。
+
+规则：
+
+- 命令行映射和数据格式遵循设计；重命名命令、改变退出码、改变导出列/单位或降低 schema
+  兼容性都必须先更新设计/架构，再提供测试和迁移提示。
+- 需要弃用时，优先保留旧行为并给出明确警告，说明替代用法和计划移除的版本；不要在补丁
+  版本中静默删除。参考 [PEP 387 – Backward Compatibility](https://peps.python.org/pep-0387/)
+  和成熟项目的弃用实践（例如 pytest、Requests 的变更记录）。
+- ARES 输入是兼容层：只允许**追加**别名和枚举编号；不能重排/复用旧编号。遇到不支持的
+  ARES 报告/数据 schema，明确报错；不得猜测列或静默降级。
+- 版本号遵循 [PEP 440](https://peps.python.org/pep-0440/)；包版本由
+  `src/ares_tools/__init__.py` 提供，`pyproject.toml` 使用动态读取，发布时检查实际元数据。
+  预 1.0 版本的接口变化必须在文档和变更说明中记录，不能以“还没到 1.0”为理由隐藏变化。
+
+## 5. 配置、数据与安全规则
+
+- **ARES 文本规则**：读取可接受 ARES 的规范名、大写别名、枚举词和数字；写出固定使用大写
+  别名和数字枚举（布尔值 `true`/`false`，字符串/路径保持字符串）。这套规则只由 `vocabulary`
+  实现，见[软件架构第 5 节](../architecture/SOFTWARE_ARCHITECTURE.md#5-ares-词表与别名规则)。
+- **不猜**：不猜赝势、泛函、文件名、产物路径或源态匹配。产物只从报告和配置解析，报告缺失
+  或格式不支持时失败；不解析 `.log` 获取科学数据。
+- **不静默覆盖**：数据/配置写入先写临时文件再原子替换；`config apply` 有备份和冲突检查；
+  覆盖需要明确的 `--force`/`--replace`。写入失败必须保持原文件不变。
+- **单位与精度**：数据文件保留 ARES 单位声明和原始精度；解析、导出、绘图不私自换算或
+  截断。单位写入列元数据。
+- **真实夹具**：解析器和格式测试使用真实 ARES 输出的小型夹具，记录 ARES 版本/提交、输入、
+  单位、命令和校验和；不提交受限 VASP 数据、波函数或大二进制。
+- **安全**：不提交凭据、秘密环境变量、受限源码或数据；不使用 `eval`/`exec`/`shell=True`
+  处理外部输入；库代码不做网络访问。
+
+## 6. 文档与记录规范
+
+- `docs/README.md` 是索引，开始任务先读它及 `AGENTS.md`/`DEVELOPMENT.md`。
+- 一个任务使用一组三件套：`<TASK>_STATUS.md`（状态/阶段/恢复点）、`<TASK>_TESTING.md`
+  （验收矩阵/证据）、`<TASK>_OPEN_QUESTIONS.md`（决策/备选/影响）。`<TASK>` 使用简短
+  大写名。
+- 架构、实施、测试和开放问题文档默认中文；`AGENTS.md`、`DEVELOPMENT.md` 和开发流程为
+  英文；符号、路径、命令、单位和证据保持原样。Git 主题使用英文
+  `type(scope): description`。
+- 行为改变时同步更新设计/架构、任务记录和相关指南；设计中的待确认项解决后更新
+  [开放问题记录](../open-questions/DESIGN_OPEN_QUESTIONS.md) 并在设计章节注明。
+- 文档中的命令和链接必须可执行/可解析；不复制会过期的大段日志，改为引用夹具和证据路径。
+- 文档只保留当前有效的规则和有意保留的历史；失效内容应标记或删除，不让规范变成沉积层。
+
+## 7. 测试和验收标准
+
+- 每个行为版本至少具备：正常路径测试、错误/退出码测试、与夹具或已知结果的对照；
+  配置要覆盖备份、原子替换和拒绝覆盖；CLI 要覆盖非 TTY、stdout 纯净和 stderr 诊断。
+- 测试必须离线、非交互，不依赖真实 ARES 可执行文件；真正需要求解器的验证单独记录，不伪装
+  成单元测试。
+- 正常检查为 `python -m pytest`、`ruff check .`、`ruff format --check .`；CLI 变更还要
+  运行 `arestools --version` 和受影响子命令；打包变更还要在干净环境中安装基础包和 `kpath`
+  extra 验证。
+- 未运行、跳过或阻塞的验收项必须在任务测试记录中写明原因；不能把未验证范围写成通过。
+- 断言只能因为经过确认的契约改变而改变；不得为让当前实现通过而放宽真实科学容差或删除
+  必要测试。
+
+## 8. Git 与变更流程
+
+- `main` 保存已验收的基线；功能/行为变更在 `feat/<task>`、修复在 `fix/<task>`、纯文档在
+  `docs/<task>` 分支上完成，按开发流程提交 R0 和每个可验收阶段。
+- 提交主题使用 `type(scope): description`，类型包括 `feat`、`fix`、`docs`、`test`、
+  `refactor`、`perf`、`build`、`ci`、`chore`、`revert`；一次提交只包含一个可恢复意图。
+- 不把个人本地上下文、密钥、IDE 配置或未审核的生成物提交；不修改他人的未提交变更。
+- 只有用户明确要求时才 push；合并前在最终候选上重跑受影响检查，并复核代码/文档一致性。
+- 代码审查至少检查：契约与设计是否一致、别名/编号是否有来源、错误路径、测试证据、文档
+  更新和是否有静默降级。
+
+## 9. 版本和发布流程
+
+发布前（版本发布是独立任务）：
+
+1. 确认任务/开放问题中没有阻塞项，设计/架构/指南与代码一致，工作树干净。
+2. 更新 `src/ares_tools/__init__.py` 的版本号（PEP 440），更新面向用户的文档和变更说明。
+3. 运行完整检查并在干净环境构建 wheel/sdist；验证 `pip install ares-tools` 和
+   `pip install "ares-tools[kpath]"` 的导入、入口点和版本输出。
+4. 核对 `pyproject.toml` 元数据、构建出的 `METADATA`、版本输出与 `__version__` 一致。
+5. 只有用户确认后才打 tag、发布或 push；记录发布证据和与 ARES 格式版本的兼容范围。
+
+不把发布脚本写成默认动作，也不在任何检查中自动联网或上传包。
+
+## 10. 参考文档
+
+- Python 官方：[PEP 8](https://peps.python.org/pep-0008/)、
+  [PEP 257](https://peps.python.org/pep-0257/)、
+  [PEP 484](https://peps.python.org/pep-0484/)、
+  [PEP 387](https://peps.python.org/pep-0387/)、
+  [PEP 440](https://peps.python.org/pep-0440/)、
+  [PEP 621](https://peps.python.org/pep-0621/)。
+- [Python Packaging User Guide](https://packaging.python.org/)。
+- [pytest 文档](https://docs.pytest.org/en/stable/) 与
+  [Ruff 文档](https://docs.astral.sh/ruff/)。
+- [NumPy 文档风格](https://numpydoc.readthedocs.io/en/latest/format.html)。
+- [Requests 发布历史](https://requests.readthedocs.io/en/latest/community/updates/) 和
+  [pytest 向后兼容政策](https://pytest.org/en/stable/backwards-compatibility.html) 的兼容性实践。
