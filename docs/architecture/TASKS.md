@@ -5,7 +5,8 @@
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)
 - 状态：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T04-INSPECT`、
-  `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` 已完成；
+  `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` 已完成；`T07-EXTRACT_OPTICS` 按用户要求跳过；
+  `T08-PLOTTING` 进行中（能带/DOS；光学暂缓）；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -25,8 +26,8 @@
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 已完成 |
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 已完成 |
 | `T06-EXTRACT_DOS` | M2 | `T04-INSPECT`、`T05-EXTRACT_BANDS` | `.dos.dat`/`.pdos.dat` 提取与导出 | 已完成 |
-| `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 未开始 |
-| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS` | 可选 `plot` extra 的能带/DOS/光学绘图 | 未开始 |
+| `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 跳过（用户要求） |
+| `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | 可选 `plot` extra 的能带/DOS 绘图（光学暂缓） | 进行中（能带/DOS） |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 未开始 |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 未开始 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 未开始 |
@@ -201,20 +202,20 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
 
 ### `T08-PLOTTING`
 
-- 范围：`plotting/*`、`bands plot`/`dos plot`/`optics plot`；只消费 M2 数据模型。
-- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T07-EXTRACT_OPTICS`、`matplotlib`（可选
-  `plot` extra）。
+- 范围：`plotting/*`、`bands plot`/`dos plot`；只消费 M2 数据模型。`optics plot` 按用户要求
+  暂缓。
+- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`matplotlib`（可选 `plot` extra）。
 - 子任务：
   - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
     单位改写；matplotlib 只在绘图入口导入，未安装时返回退出码 6 并提示
     `python -m pip install "ares-tools[plot]"`。
   - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称标签、Fermi 线、自旋分图。
   - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
-  - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴。
+  - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴（按用户要求暂缓）。
   - `PLT-05` 测试：存在 `matplotlib` 时运行 Agg 绘图 smoke test；缺失时验证核心导入、提取
     和 CLI 不受影响且绘图命令退出 6；显式输出路径、无显示环境不弹窗、数据/单位不被改写。
-- 验收：三套 plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认触发；缺少
-  `matplotlib` 时核心测试仍通过，绘图命令退出 6 并给出安装命令。
+- 验收：能带和 DOS/PDOS plot 命令可生成预期格式图片；不解析原始文件；`--show` 不默认
+  触发；缺少 `matplotlib` 时核心测试仍通过，绘图命令退出 6 并给出安装命令。
 - 主要文件：`src/ares_tools/plotting/*`、`cli/main.py`、`core/fs.py`。
 - 后续文档：`T08-PLOTTING_STATUS.md`、`T08-PLOTTING_TESTING.md`、`T08-PLOTTING_OPEN_QUESTIONS.md`。
 

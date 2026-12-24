@@ -161,12 +161,16 @@ arestools bands extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                          [--band-range MIN MAX]
                          [--energy-window MIN MAX --energy-unit ha|ev]
                          [--format csv|tsv|json] [-o FILE] [--force]
-arestools bands plot    --dir RUN [--config FILE] [--prefix P] [-o IMAGE] [--show]
+arestools bands plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [-o|--output IMAGE] [--force] [--show]
 
 arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                          [--file FILE] [--kind total|pdos]
                          [--spin all|up|down] [--format csv|tsv|json] [-o FILE] [--force]
-arestools dos plot      --dir RUN [--config FILE] [--prefix P] [--kind total|pdos] [-o IMAGE] [--show]
+arestools dos plot      --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [--kind total|pdos]
+                         [--energy-window MIN MAX --energy-unit ha|ev]
+                         [-o|--output IMAGE] [--force] [--show]
 
 arestools optics extract --dir RUN [--config FILE] [--prefix P] [--file FILE]
                           [--format csv|tsv|json] [-o FILE]
@@ -689,7 +693,8 @@ arestools kpoints generate \
 
 - 默认只保存文件，不自动弹窗；
 - `--show` 仅在用户明确请求且环境支持时显示；
-- 图片路径必须显式或使用明确默认名；
+- 图片路径必须显式或使用明确默认名：`bands plot` 默认 `bands.png`，`dos plot` 默认
+  `dos.png`；无后缀补 `.png`，支持 PNG/PDF/SVG；覆盖已有文件需要 `--force`；
 - 不把绘图数据静默改写为不同单位；
 - matplotlib 只是展示层，不能反过来影响提取数据。
 - matplotlib 只在绘图入口按需导入；核心包导入、CLI 帮助、解析和导出不能因为缺少它而失败。
