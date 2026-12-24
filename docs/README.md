@@ -39,9 +39,14 @@
 
 项目处于**框架阶段**：包结构、命令行入口和文档流程已建立，功能尚未实现。总体设计已于
 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已发布到 PyPI 与
-TestPyPI。首个开发任务应从
-[设计文档](architecture/ARES_TOOLS_DESIGN.md)第 11 节阶段 1 第 1 项（包骨架、CLI、版本与
-错误码）开始，随后实现 ARES 词表；详细顺序见[路线图](architecture/ROADMAP.md)。
+TestPyPI。
+
+当前任务：`T01-CLI_BASELINE` 的 R0 设计待确认。设计见
+[T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)，状态、测试矩阵和开放问题见
+[implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
+[testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
+[open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)。
+详细顺序见[路线图](architecture/ROADMAP.md)。
 
 当前没有进行中的任务，也没有 `implementation-notes` 或 `testing` 任务记录。
 
