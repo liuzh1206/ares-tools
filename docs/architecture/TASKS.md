@@ -7,7 +7,7 @@
 - 状态：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T04-INSPECT`、
   `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
   `T09-CONFIG_INIT` 已完成；`T07-EXTRACT_OPTICS` 按用户要求跳过；
-  `T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK` 已完成；`T12-CONFIG_APPLY` 进行中（R0 完成）；
+  `T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK` 已完成；`T12-CONFIG_APPLY` 进行中（R1 完成）；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -32,7 +32,7 @@
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 已完成 |
 | `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 已完成 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 已完成 |
-| `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 进行中（R0 完成） |
+| `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 进行中（R1 完成） |
 | `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | gamma/automatic/spacing/explicit/手动 line 片段 | 未开始 |
 | `T14-KPOINTS_AUTO` | M3 | `T13-KPOINTS_GENERATE`、`T03-STRUCTURES` | 可选 `seekpath` 三维 bulk 自动路径 | 未开始 |
 | `T15-CI_MATRIX` | M4 | M1–M3 | 解决 OQ-07，建立 CI 矩阵 | 未开始 |

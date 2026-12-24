@@ -1,7 +1,7 @@
 # T12-CONFIG_APPLY 开放问题
 
 - 任务：`T12-CONFIG_APPLY`
-- 当前阶段：R1（待开始，仅完成 R0 文档）
+- 当前阶段：R2
 - 设计：[T12-CONFIG_APPLY 设计](../architecture/T12_CONFIG_APPLY.md)
 
 当前无阻塞实现的开放问题。R0 已冻结：

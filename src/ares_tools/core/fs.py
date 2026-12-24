@@ -8,7 +8,62 @@ from pathlib import Path
 
 from ares_tools.core.errors import FileIOError
 
-__all__ = ["write_bytes", "write_text"]
+__all__ = ["backup_file", "write_bytes", "write_text"]
+
+
+def backup_file(path: str | Path) -> Path:
+    """Copy a file to the first unused .bak name without overwriting backups."""
+
+    target = Path(path)
+    try:
+        data = target.read_bytes()
+        mode = target.stat().st_mode & 0o777
+    except OSError as error:
+        detail = error.strerror or str(error)
+        raise FileIOError(
+            f"cannot read file for backup {target}: {detail}",
+            hint="check that the file exists and is readable",
+        ) from error
+
+    directory = target.parent
+    candidates = [f"{target.name}.bak"]
+    index = 1
+    while True:
+        for name in candidates:
+            candidate = directory / name
+            try:
+                descriptor = os.open(
+                    candidate,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                    mode,
+                )
+            except FileExistsError:
+                continue
+            except OSError as error:
+                detail = error.strerror or str(error)
+                raise FileIOError(
+                    f"cannot create backup file {candidate}: {detail}",
+                    hint="check the backup directory and permissions",
+                ) from error
+            try:
+                with os.fdopen(descriptor, "wb") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.chmod(candidate, mode)
+            except OSError as error:
+                try:
+                    candidate.unlink()
+                except OSError:
+                    pass
+                detail = error.strerror or str(error)
+                raise FileIOError(
+                    f"cannot write backup file {candidate}: {detail}",
+                    hint="check the backup directory and permissions",
+                ) from error
+            return candidate
+        candidates = [f"{target.name}.bak.{index}"]
+        index += 1
 
 
 def write_bytes(

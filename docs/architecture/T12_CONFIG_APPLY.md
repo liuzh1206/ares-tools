@@ -1,6 +1,6 @@
 # T12-CONFIG_APPLY 设计
 
-- 状态：进行中（R1）
+- 状态：进行中（R2）
 - 任务：`T12-CONFIG_APPLY`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.5/6.3 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 6.3 节、
   [任务拆分](TASKS.md)
@@ -117,6 +117,6 @@ arestools config apply --target TARGET --fragment FRAGMENT
 
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
-| R0 | 设计、片段/合并/备份/输出契约、测试计划 | 设计冻结 |
-| R1 | `apply_fragment`、备份、CLI、文本保真与测试 | 目标测试通过，任务文档同步 |
-| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净 |
+| R0 | 设计、片段/合并/备份/输出契约、测试计划 | 设计冻结（已完成） |
+| R1 | `apply_fragment`、备份、CLI、文本保真与测试 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 契约文档同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |

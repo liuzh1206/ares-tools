@@ -23,6 +23,7 @@ from ares_tools.ares.config import (
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
     ConfigCheckReport,
+    apply_fragment,
     check_config,
     derive_config,
     write_init_config,
@@ -582,6 +583,35 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     check_parser.set_defaults(handler=_handle_config_check)
 
+    apply_parser = config_subparsers.add_parser(
+        "apply",
+        help="merge a simple top-level section fragment into an ARES configuration",
+        description="Apply a TOML fragment to an existing ARES config file.",
+    )
+    apply_parser.add_argument(
+        "--target",
+        required=True,
+        metavar="FILE",
+        help="existing ARES TOML file to update",
+    )
+    apply_parser.add_argument(
+        "--fragment",
+        required=True,
+        metavar="FILE",
+        help="fragment containing one or more simple top-level sections",
+    )
+    apply_parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="replace an existing simple top-level section",
+    )
+    apply_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="show the unified diff without writing or backing up",
+    )
+    apply_parser.set_defaults(handler=_handle_config_apply)
+
 
 def _inspect_text(context: RunContext) -> str:
     def scalar(value: object) -> str:
@@ -885,6 +915,28 @@ def _handle_config_check(args: argparse.Namespace) -> int:
     else:
         print(_format_config_check(report))
     return 0 if report.ok else EXIT_INPUT
+
+
+def _handle_config_apply(args: argparse.Namespace) -> int:
+    result = apply_fragment(
+        args.target,
+        args.fragment,
+        replace=args.replace,
+        dry_run=args.dry_run,
+    )
+    for warning in result.warnings:
+        print(f"arestools: warning: {warning}", file=sys.stderr)
+    if args.dry_run:
+        if result.diff:
+            sys.stdout.write(result.diff)
+            if not result.diff.endswith("\n"):
+                sys.stdout.write("\n")
+    elif result.changed:
+        print(f"applied: {result.target}")
+        print(f"backup: {result.backup}")
+    else:
+        print(f"no changes: {result.target}")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

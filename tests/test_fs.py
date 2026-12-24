@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ares_tools.core.errors import EXIT_IO, FileIOError
-from ares_tools.core.fs import write_bytes, write_text
+from ares_tools.core.fs import backup_file, write_bytes, write_text
 
 
 def test_write_text_creates_a_file(tmp_path):
@@ -63,3 +63,33 @@ def test_write_text_refuses_a_directory_target(tmp_path):
 
     with pytest.raises(FileIOError):
         write_text(target, "text\n", force=True)
+
+
+def test_backup_file_creates_first_backup(tmp_path):
+    target = tmp_path / "ares.toml"
+    target.write_text("original\n", encoding="utf-8")
+
+    backup = backup_file(target)
+
+    assert backup == tmp_path / "ares.toml.bak"
+    assert backup.read_text(encoding="utf-8") == "original\n"
+    assert target.read_text(encoding="utf-8") == "original\n"
+
+
+def test_backup_file_increments_without_overwriting(tmp_path):
+    target = tmp_path / "ares.toml"
+    target.write_text("original\n", encoding="utf-8")
+    (tmp_path / "ares.toml.bak").write_text("old1\n", encoding="utf-8")
+    (tmp_path / "ares.toml.bak.1").write_text("old2\n", encoding="utf-8")
+
+    backup = backup_file(target)
+
+    assert backup == tmp_path / "ares.toml.bak.2"
+    assert (tmp_path / "ares.toml.bak").read_text(encoding="utf-8") == "old1\n"
+    assert (tmp_path / "ares.toml.bak.1").read_text(encoding="utf-8") == "old2\n"
+    assert backup.read_text(encoding="utf-8") == "original\n"
+
+
+def test_backup_file_missing_target_is_io_error(tmp_path):
+    with pytest.raises(FileIOError):
+        backup_file(tmp_path / "missing.toml")

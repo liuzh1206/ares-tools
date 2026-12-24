@@ -11,6 +11,7 @@ import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from difflib import unified_diff
 from pathlib import Path
 from typing import Any
 
@@ -19,13 +20,14 @@ import toml
 from ares_tools.ares import vocabulary
 from ares_tools.ares.structures import Structure, read_structure
 from ares_tools.core.errors import FileIOError, InputError, UsageError
-from ares_tools.core.fs import write_text
+from ares_tools.core.fs import backup_file, write_text
 from ares_tools.core.schemas import CONFIG_CHECK_SCHEMA
 
 __all__ = [
     "DERIVE_FIXED_POTENTIAL",
     "DERIVE_SELF_CONTAINED",
     "DERIVE_TASKS",
+    "ApplyResult",
     "ConfigCheckReport",
     "ConfigIssue",
     "INIT_DFTU_FORMULATIONS",
@@ -37,6 +39,7 @@ __all__ = [
     "build_init_config",
     "build_derived_config",
     "check_config",
+    "apply_fragment",
     "derive_config",
     "load",
     "write_init_config",
@@ -106,6 +109,18 @@ class ConfigCheckReport:
             "errors": [issue.as_dict() for issue in self.errors],
             "warnings": [issue.as_dict() for issue in self.warnings],
         }
+
+
+@dataclass(frozen=True)
+class ApplyResult:
+    """Outcome of applying a simple-section fragment to an ARES TOML file."""
+
+    target: Path
+    fragment: Path
+    backup: Path | None
+    changed: bool
+    diff: str
+    warnings: tuple[str, ...] = ()
 
 
 class _AresTomlDecoder(toml.TomlDecoder):
@@ -187,6 +202,11 @@ def load(path: str | Path) -> dict[str, Any]:
     """
 
     source = Path(path)
+    text = _read_config_text(source)
+    return _parse_config_text(text, source)
+
+
+def _read_config_text(source: Path) -> str:
     try:
         text = source.read_text(encoding="utf-8")
     except UnicodeDecodeError as error:
@@ -200,6 +220,26 @@ def load(path: str | Path) -> dict[str, Any]:
             f"cannot read configuration file {source}: {detail}",
             hint="check that the path exists and is readable",
         ) from error
+    return text
+
+
+def _read_exact_text(source: Path) -> str:
+    try:
+        return source.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise InputError(
+            f"configuration file {source} is not valid UTF-8",
+            hint="save the configuration file as UTF-8",
+        ) from error
+    except OSError as error:
+        detail = error.strerror or str(error)
+        raise FileIOError(
+            f"cannot read configuration file {source}: {detail}",
+            hint="check that the path exists and is readable",
+        ) from error
+
+
+def _parse_config_text(text: str, source: Path) -> dict[str, Any]:
 
     try:
         document = toml.loads(text)
@@ -641,6 +681,310 @@ def derive_config(
     )
     write_text(output, _render_toml(document), force=force)
     return output, notices
+
+
+def apply_fragment(
+    target: str | Path,
+    fragment: str | Path,
+    *,
+    replace: bool = False,
+    dry_run: bool = False,
+) -> ApplyResult:
+    """Merge simple top-level sections into an existing ARES TOML file."""
+
+    target_path = Path(target).resolve()
+    fragment_path = Path(fragment).resolve()
+    target_text = _read_exact_text(target_path)
+    fragment_text = _read_config_text(fragment_path)
+    _parse_config_text(target_text, target_path)
+    fragment_document = _parse_config_text(fragment_text, fragment_path)
+    warnings = _validate_fragment_document(fragment_document, fragment_path)
+    sections = _fragment_sections(fragment_document)
+    merged = _merge_fragment_sections(target_text, sections, replace=replace)
+    _parse_config_text(merged, target_path)
+    diff = _unified_diff(target_text, merged, target_path)
+    changed = merged != target_text
+    backup: Path | None = None
+    if changed and not dry_run:
+        backup = backup_file(target_path)
+        write_text(target_path, merged, force=True)
+    return ApplyResult(
+        target=target_path,
+        fragment=fragment_path,
+        backup=backup,
+        changed=changed,
+        diff=diff,
+        warnings=warnings,
+    )
+
+
+@dataclass(frozen=True)
+class _FragmentSection:
+    identity: str
+    header: str
+    text: str
+
+
+@dataclass(frozen=True)
+class _TargetHeader:
+    line: int
+    kind: str
+    name: str | None
+
+
+_ROOT_CANONICALS = frozenset(canonical for _upper, canonical in vocabulary.NAME_TABLE[""])
+_ROOT_TABLE_ARRAYS = frozenset({"species"})
+
+
+def _validate_fragment_document(
+    document: Mapping[str, Any],
+    source: Path,
+) -> tuple[str, ...]:
+    if not document:
+        raise InputError(
+            f"configuration fragment {source}: no top-level table sections found",
+            hint="provide one or more simple top-level TOML sections",
+        )
+    for key, value in document.items():
+        if not isinstance(value, Mapping):
+            raise InputError(
+                f"configuration fragment {source}: root key {key!r} is not a table section",
+                hint="only simple top-level table sections are supported",
+            )
+        if key in _ROOT_TABLE_ARRAYS:
+            raise InputError(
+                f"configuration fragment {source}: section {key!r} is an array-of-tables scope",
+                hint="array-of-tables sections are not merged by config apply",
+            )
+        if any(_contains_table_structure(item) for item in value.values()):
+            raise InputError(
+                f"configuration fragment {source}: section {key!r} contains a nested, "
+                "array-of-tables or inline table",
+                hint="flatten or merge nested tables manually",
+            )
+    return tuple(
+        f"unknown fragment field {path!r} preserved" for path in vocabulary.unknown_fields(document)
+    )
+
+
+def _contains_table_structure(value: Any) -> bool:
+    if isinstance(value, Mapping):
+        return True
+    if isinstance(value, list):
+        return any(_contains_table_structure(item) for item in value)
+    return False
+
+
+def _fragment_sections(document: Mapping[str, Any]) -> list[_FragmentSection]:
+    emitted = vocabulary.emit_document(document)
+    sections: list[_FragmentSection] = []
+    for key in document:
+        known = key in _ROOT_CANONICALS
+        header = vocabulary.uppercase_name("", key) if known else key
+        emitted_section = emitted.get(header)
+        if emitted_section is None:
+            raise InputError(f"cannot render configuration fragment section {key!r}")
+        section_text = toml.dumps({header: emitted_section}).rstrip() + "\n"
+        sections.append(_FragmentSection(identity=key, header=header, text=section_text))
+    return sections
+
+
+def _parse_header_line(line: str) -> tuple[str, str | None] | None:
+    stripped = line.lstrip()
+    if not stripped.startswith("["):
+        return None
+    if stripped.startswith("[["):
+        if re.match(r"^\[\[.*\]\]\s*(?:#.*)?$", stripped):
+            return ("array", None)
+        return ("other", None)
+    match = re.match(r"^\[\s*([A-Za-z0-9_-]+)\s*\]\s*(?:#.*)?$", stripped)
+    if match:
+        return ("table", match.group(1))
+    return ("other", None)
+
+
+def _scan_toml_headers(lines: Sequence[str]) -> list[_TargetHeader]:
+    headers: list[_TargetHeader] = []
+    in_ml_basic = False
+    in_ml_literal = False
+    in_basic = False
+    in_literal = False
+    array_depth = 0
+    inline_depth = 0
+    for index, line in enumerate(lines):
+        content = line[:-1] if line.endswith("\n") else line
+        if content.endswith("\r"):
+            content = content[:-1]
+        if (
+            not in_ml_basic
+            and not in_ml_literal
+            and not in_basic
+            and not in_literal
+            and array_depth == 0
+            and inline_depth == 0
+        ):
+            parsed = _parse_header_line(content)
+            if parsed is not None:
+                headers.append(_TargetHeader(index, parsed[0], parsed[1]))
+                continue
+        position = 0
+        while position < len(content):
+            if in_ml_basic:
+                found = content.find('"""', position)
+                if found < 0:
+                    break
+                backslashes = 0
+                cursor = found - 1
+                while cursor >= 0 and content[cursor] == "\\":
+                    backslashes += 1
+                    cursor -= 1
+                if backslashes % 2:
+                    position = found + 3
+                    continue
+                in_ml_basic = False
+                position = found + 3
+                continue
+            if in_ml_literal:
+                found = content.find("'''", position)
+                if found < 0:
+                    break
+                in_ml_literal = False
+                position = found + 3
+                continue
+            if in_basic:
+                char = content[position]
+                if char == "\\":
+                    position += 2
+                elif char == '"':
+                    in_basic = False
+                    position += 1
+                else:
+                    position += 1
+                continue
+            if in_literal:
+                found = content.find("'", position)
+                if found < 0:
+                    break
+                in_literal = False
+                position = found + 1
+                continue
+            char = content[position]
+            if char == "#":
+                break
+            if content.startswith('"""', position):
+                in_ml_basic = True
+                position += 3
+                continue
+            if content.startswith("'''", position):
+                in_ml_literal = True
+                position += 3
+                continue
+            if char == '"':
+                in_basic = True
+                position += 1
+                continue
+            if char == "'":
+                in_literal = True
+                position += 1
+                continue
+            if char == "[":
+                array_depth += 1
+            elif char == "]":
+                array_depth = max(0, array_depth - 1)
+            elif char == "{":
+                inline_depth += 1
+            elif char == "}":
+                inline_depth = max(0, inline_depth - 1)
+            position += 1
+        in_basic = False
+        in_literal = False
+    return headers
+
+
+def _target_section_identity(name: str) -> str | None:
+    try:
+        canonical = vocabulary.canonical_name("", name)
+    except InputError:
+        return name
+    if canonical in _ROOT_TABLE_ARRAYS:
+        return None
+    return canonical
+
+
+def _target_simple_sections(
+    lines: Sequence[str],
+    headers: Sequence[_TargetHeader],
+) -> dict[str, tuple[int, int]]:
+    sections: dict[str, tuple[int, int]] = {}
+    for index, header in enumerate(headers):
+        if header.kind != "table" or header.name is None:
+            continue
+        identity = _target_section_identity(header.name)
+        if identity is None:
+            continue
+        if identity in sections:
+            raise InputError(
+                f"target configuration has duplicate top-level section {identity!r}",
+                hint="keep only one spelling for a section",
+            )
+        end = headers[index + 1].line if index + 1 < len(headers) else len(lines)
+        sections[identity] = (header.line, end)
+    return sections
+
+
+def _is_trivia_line(line: str) -> bool:
+    stripped = line.strip()
+    return not stripped or stripped.startswith("#")
+
+
+def _trim_section_end(lines: Sequence[str], start: int, end: int) -> int:
+    trim = end
+    while trim > start + 1 and _is_trivia_line(lines[trim - 1]):
+        trim -= 1
+    return trim
+
+
+def _merge_fragment_sections(
+    target_text: str,
+    sections: Sequence[_FragmentSection],
+    *,
+    replace: bool,
+) -> str:
+    lines = target_text.splitlines(keepends=True)
+    headers = _scan_toml_headers(lines)
+    existing = _target_simple_sections(lines, headers)
+    replacements: list[tuple[int, int, str]] = []
+    appended: list[_FragmentSection] = []
+    for section in sections:
+        if section.identity not in existing:
+            appended.append(section)
+            continue
+        if not replace:
+            raise InputError(
+                f"section [{section.header}] already exists",
+                hint="pass --replace to replace an existing simple top-level section",
+            )
+        start, end = existing[section.identity]
+        replacements.append((start, _trim_section_end(lines, start, end), section.text))
+    for start, end, text in sorted(replacements, key=lambda item: item[0], reverse=True):
+        lines[start:end] = text.splitlines(keepends=True)
+    merged = "".join(lines)
+    if appended:
+        if merged and not merged.endswith(("\n", "\r")):
+            merged += "\n"
+        merged += "".join(section.text for section in appended)
+    return merged
+
+
+def _unified_diff(original: str, updated: str, target: Path) -> str:
+    return "".join(
+        unified_diff(
+            original.splitlines(keepends=True),
+            updated.splitlines(keepends=True),
+            fromfile=f"{target} (before)",
+            tofile=f"{target} (after)",
+        )
+    )
 
 
 def check_config(path: str | Path) -> ConfigCheckReport:
