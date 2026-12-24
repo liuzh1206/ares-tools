@@ -44,39 +44,44 @@ by this project. Optional dependencies are imported only inside the code path th
 ## Architecture rules
 
 Module ownership follows the [design](docs/architecture/ARES_TOOLS_DESIGN.md#3-总体结构). The
-quick reference is:
+exact source layout, dependency direction and rules for adding new modules or subpackages are
+in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quick reference is:
 
-| Module | Responsibility |
+| Source path under `src/ares_tools/` | Responsibility |
 | --- | --- |
-| `cli` | Argument parsing, subcommands, interactive menu and exit-code mapping |
-| `errors` | Error types and exit codes |
-| `config` | Structured TOML reading, generation, derivation and safe application |
-| `kpoints` | `[kpoints]` fragments and line paths |
-| `structures` | VASP POSCAR and ARES-supported structure reading |
-| `vocabulary` | ARES block/key aliases, table scopes and enum permanent codes |
-| `artifacts` | Report and artifact discovery from the ARES report and input configuration |
-| `bands` | Band/eigenvalue reading, filtering and export |
-| `dos` | DOS/PDOS reading, filtering and export |
-| `optics` | `.optics.dat` reading and export |
-| `plotting` | Matplotlib plots over already-parsed data |
-| `schemas` | Data-file versions, columns and unit conventions |
+| `cli/` | Argument parsing, subcommands, menu and exit-code mapping |
+| `core/errors.py` | Error types and exit codes |
+| `core/fs.py` | Path resolution, atomic writes, backups and stdout/file output |
+| `core/schemas.py` | Data-file versions, columns, units and export contracts |
+| `core/export.py` | `Dataset` to CSV/TSV/JSON serialization |
+| `ares/config.py` | Structured TOML reading, generation, derivation and safe application |
+| `ares/kpoints.py` | `[kpoints]` fragments and line paths |
+| `ares/structures.py` | VASP POSCAR and ARES-supported structure reading |
+| `ares/vocabulary.py` | ARES block/key aliases, table scopes and enum permanent codes |
+| `ares/artifacts.py` | Report and artifact discovery from the ARES report and input configuration |
+| `results/bands.py` | Band/eigenvalue reading, filtering and export |
+| `results/dos.py` | DOS/PDOS reading, filtering and export |
+| `results/optics.py` | `.optics.dat` reading and export |
+| `plotting/` | Matplotlib plots over already-parsed data |
 
 Keep these boundaries:
 
 - `cli` maps arguments to one module call and maps failures to exit codes. It does not parse
   scientific files or build configuration values.
-- `artifacts` is the only module that locates run files. Other modules accept resolved paths and
+- `ares/artifacts.py` is the only module that locates run files. Other modules accept resolved paths and
   never guess filenames.
-- `config` reads, generates, derives and applies configuration; it does not reproduce ARES's
+- `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
-- `vocabulary` is the only owner of ARES input spelling: uppercase aliases, table scopes and
+- `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase aliases, table scopes and
   enum codes copied from the ARES checkout. Reading accepts ARES-accepted canonical names,
   aliases, words and numeric codes; generated TOML writes uppercase aliases and numeric enum
   codes. Business modules never hardcode aliases or codes.
-- `kpoints` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
-- `bands`, `dos` and `optics` read, filter and export data without physical correction.
-- `plotting` consumes parsed data and never parses raw files.
-- `structures` reads structures for k-point and config generation without modifying them.
+- `ares/kpoints.py` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
+- `results/bands.py`, `results/dos.py` and `results/optics.py` read, filter and export data
+  without physical correction.
+- `plotting/` consumes parsed data and never parses raw files.
+- `ares/structures.py` reads structures for k-point and config generation without modifying them.
+- `core/` is shared infrastructure and must not import `ares`, `results`, `plotting` or `cli`.
 
 ## Behavior and safety invariants
 

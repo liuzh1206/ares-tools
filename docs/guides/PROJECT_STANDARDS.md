@@ -14,7 +14,7 @@
 | 模块边界、数据流和关键决策 | [软件架构](../architecture/SOFTWARE_ARCHITECTURE.md) |
 | 包元数据、依赖、脚本、工具配置 | `pyproject.toml` |
 | 版本号 | `src/ares_tools/__init__.py` 的 `__version__`（打包时动态读取） |
-| ARES 输入别名和枚举编号 | `vocabulary` 中冻结的 ARES 表及其来源记录；不能在各模块另写一份 |
+| ARES 输入别名和枚举编号 | `ares/vocabulary.py` 中冻结的 ARES 表及其来源记录；不能在各模块另写一份 |
 | 任务范围、进度、验收证据 | `docs/implementation-notes`、`docs/testing`、`docs/open-questions` 的三件套 |
 | 开发命令和环境 | `DEVELOPMENT.md` |
 | 协作和提交流程 | `AGENTS.md` 与 [开发流程](../AI_END_TO_END_WORKFLOW.md) |
@@ -26,6 +26,8 @@
 
 - 使用 `src/` 布局：库代码在 `src/ares_tools/`，测试在 `tests/`，真实夹具在
   `tests/fixtures/ares_runs/` 和 `tests/fixtures/structures/`，文档在 `docs/`。
+- `src/ares_tools/` 按 `cli`、`core`、`ares`、`results`、`plotting` 分层；精确布局、依赖
+  方向和新增功能的放置规则见[源码架构](../architecture/SOURCE_ARCHITECTURE.md)。
 - 开发/维护脚本放 `tools/`，不进入 wheel；CI 和发布工作流放 `.github/workflows/`。
 - 生成物（`.venv/`、`__pycache__/`、构建产物、`*.egg-info`、本地上下文
   `arestools-local-notes/`、`.pypirc`、`.env`）不提交；缓存、密钥和本地路径永远不进入 Git。
@@ -76,7 +78,7 @@
 ## 5. 配置、数据与安全规则
 
 - **ARES 文本规则**：读取可接受 ARES 的规范名、大写别名、枚举词和数字；写出固定使用大写
-  别名和数字枚举（布尔值 `true`/`false`，字符串/路径保持字符串）。这套规则只由 `vocabulary`
+  别名和数字枚举（布尔值 `true`/`false`，字符串/路径保持字符串）。这套规则只由 `ares/vocabulary.py`
   实现，见[软件架构第 5 节](../architecture/SOFTWARE_ARCHITECTURE.md#5-ares-词表与别名规则)。
 - **不猜**：不猜赝势、泛函、文件名、产物路径或源态匹配。产物只从报告和配置解析，报告缺失
   或格式不支持时失败；不解析 `.log` 获取科学数据。

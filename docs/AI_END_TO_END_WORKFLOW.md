@@ -8,7 +8,8 @@ frozen before implementation.
 Follow the [coding standards](guides/CODING_STANDARDS.md) and
 [project standards](guides/PROJECT_STANDARDS.md) for code, public interfaces, data formats and
 release changes. Use the [software architecture](architecture/SOFTWARE_ARCHITECTURE.md) for
-module boundaries and the ARES alias/enum rules.
+module boundaries and the ARES alias/enum rules, and the
+[source architecture](architecture/SOURCE_ARCHITECTURE.md) for where new source code belongs.
 
 The mandatory protocol applies to a new capability, parser/schema change, configuration
 behavior or CLI-surface change. A documentation-only or typo fix may be a single commit without
@@ -28,8 +29,9 @@ the task trio. Confirmed behavior belongs in the design; chat approval alone doe
 
 ### A. Start a task
 
-1. Read this workflow, the relevant design sections and the open questions they reference.
-   Identify deliverables, explicit exclusions, module owners and acceptance rows.
+1. Read this workflow, the relevant design sections, the software/source architecture and the
+   open questions they reference. Identify deliverables, explicit exclusions, module owners and
+   acceptance rows.
 2. Run `git status --short --branch` and `git log -1 --oneline`. Identify who owns existing
    changes. Preserve staged, unstaged and untracked work; do not carry unrelated changes into
    the task.

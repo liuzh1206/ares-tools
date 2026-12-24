@@ -14,7 +14,7 @@
 | --- | --- |
 | 包骨架、`src/` 布局、`pyproject.toml`、动态版本、MIT 许可 | 已完成 |
 | 设计方案确认、软件架构、代码规范、项目规范、AI 流程 | 已完成 |
-| ARES 词表占位 `vocabulary.py` | 仅有占位，功能未实现 |
+| ARES 词表占位 `ares/vocabulary.py` | 仅有占位，功能未实现 |
 | CLI 入口 | 仅有 `main` 占位；`arestools --version` 尚未可用 |
 | 运行报告/数据解析 | 未开始 |
 | 配置生成/派生/合并、k 点生成 | 未开始 |

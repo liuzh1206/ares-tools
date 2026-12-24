@@ -4,6 +4,7 @@ ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改
 
 当前状态：**项目框架阶段**，各模块只有占位，尚未实现功能。总体设计已确认，软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
+源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
 路线图见 [docs/ROADMAP.md](docs/ROADMAP.md)；设计文档、代码规范、项目规范和开发流程入口见
 [docs/README.md](docs/README.md)。
 
@@ -58,6 +59,7 @@ ares-tools/
     ROADMAP.md
     architecture/ARES_TOOLS_DESIGN.md
     architecture/SOFTWARE_ARCHITECTURE.md
+    architecture/SOURCE_ARCHITECTURE.md
     guides/CODING_STANDARDS.md
     guides/PROJECT_STANDARDS.md
     implementation-notes/
@@ -65,18 +67,36 @@ ares-tools/
     testing/
   src/ares_tools/
     __init__.py
-    cli.py
-    errors.py
-    config.py
-    kpoints.py
-    structures.py
-    vocabulary.py
-    artifacts.py
-    bands.py
-    dos.py
-    optics.py
-    plotting.py
-    schemas.py
+    __main__.py
+    cli/
+      __init__.py
+      main.py
+      menu.py
+    core/
+      __init__.py
+      errors.py
+      fs.py
+      schemas.py
+      export.py
+    ares/
+      __init__.py
+      vocabulary.py
+      structures.py
+      config.py
+      kpoints.py
+      artifacts.py
+    results/
+      __init__.py
+      _common.py
+      bands.py
+      dos.py
+      optics.py
+    plotting/
+      __init__.py
+      _common.py
+      bands.py
+      dos.py
+      optics.py
   tests/
     fixtures/
       README.md
@@ -92,7 +112,8 @@ ares-tools/
   README.md
 ```
 
-模块职责与边界见软件架构。任务记录命名和目录约定见
+模块职责与边界见软件架构，源码分层、依赖方向和新增功能放置规则见
+[源码架构](docs/architecture/SOURCE_ARCHITECTURE.md)。任务记录命名和目录约定见
 [docs/README.md](docs/README.md)。
 
 ## 许可证

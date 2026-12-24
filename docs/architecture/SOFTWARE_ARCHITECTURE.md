@@ -31,6 +31,9 @@
 
 ## 3. 分层与模块依赖
 
+本节使用概念模块名；`src/ares_tools` 的精确包路径、层间依赖和新增功能的放置规则见
+[源码架构与扩展原则](SOURCE_ARCHITECTURE.md)。
+
 ```text
                     ┌─────────────────────────────┐
    CLI / menu ────► │ cli                         │
@@ -51,15 +54,17 @@
 
 依赖方向：
 
-- `cli` 可以依赖所有业务模块；业务模块不得反向依赖 `cli`。
-- `config` 和 `kpoints` 通过 `vocabulary` 处理 ARES 文本规则；`kpoints` 还可使用
-  `structures`。
-- `artifacts` 依赖 `config`、`vocabulary`、`schemas`，是唯一的运行产物发现入口。
-- `bands`、`dos`、`optics` 依赖 `schemas` 和 `errors`，只接收已解析的路径，不自行找文件。
-- `plotting` 依赖解析器的数据模型和 `errors`，不读取原始 ARES 文件。
-- `structures` 只负责读取结构；`seekpath` 只在 `kpoints` 的自动路径分支按需导入。
+- `cli` 可以依赖所有业务层；业务层不得反向依赖 `cli`。
+- `ares.config` 和 `ares.kpoints` 通过 `ares.vocabulary` 处理 ARES 文本规则；`ares.kpoints`
+  还可使用 `ares.structures`。
+- `ares.artifacts` 依赖 `ares.config`、`ares.vocabulary`、`core.schemas`，是唯一的运行产物
+  发现入口。
+- `results.bands`、`results.dos`、`results.optics` 依赖 `core.schemas` 和 `core.errors`，
+  只接收已解析的路径，不自行找文件。
+- `plotting` 依赖解析器的数据模型和 `core.errors`，不读取原始 ARES 文件。
+- `ares.structures` 只负责读取结构；`seekpath` 只在 `ares.kpoints` 的自动路径分支按需导入。
 
-`schemas` 与 `vocabulary` 的边界：
+`core.schemas` 与 `ares.vocabulary` 的边界：
 
 - `vocabulary` 管 ARES **输入**的名字和值：块名/键名别名、表作用域、枚举永久编号和旧别名。
 - `schemas` 管 ARES **输出**的数据契约：报告和 `.bands.dat`/`.eigen.dat`/`.dos.dat`/
@@ -69,20 +74,22 @@
 
 接口名称在实现时可以细化，以下职责和调用关系冻结。
 
-| 模块 | 职责 | 主要接口（语义） |
+| 模块（源码路径） | 职责 | 主要接口（语义） |
 | --- | --- | --- |
-| `cli` | argparse 子命令、`--menu`、TTY 判断、错误到退出码映射 | `main(argv) -> int`；每个子命令调用一个业务函数 |
-| `errors` | 错误层级、退出码常量和带有修复建议的消息 | `AresToolsError` 及输入/产物/I/O/可选依赖子类 |
-| `vocabulary` | ARES 别名与枚举编号的唯一事实源 | 规范化 TOML 表/字段；解析表作用域；别名查询；枚举词/编号互转；输出别名和编号 |
-| `config` | 读取、生成、派生和安全合并 TOML | `load`、`init_scf`、`derive_fixed_potential`、`apply_fragment`、`check` |
-| `kpoints` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
-| `structures` | 读取 POSCAR 和 ARES 结构 | `read_structure(path) -> Structure`；只读、不修改结构 |
-| `artifacts` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
-| `bands` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
-| `dos` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
-| `optics` | 读取和导出光学介电表 | `read`、`to_dataset` |
-| `plotting` | 用 matplotlib 输出图片 | `plot_bands`、`plot_dos`、`plot_optics` |
-| `schemas` | 数据文件版本、列、单位、导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
+| `cli/main.py` | argparse 子命令、`--menu`、TTY 判断、错误到退出码映射 | `main(argv) -> int`；每个子命令调用一个业务函数 |
+| `core/errors.py` | 错误层级、退出码常量和带有修复建议的消息 | `AresToolsError` 及输入/产物/I/O/可选依赖子类 |
+| `core/fs.py` | 路径解析、原子写入、备份、stdout/文件输出 | 安全的写入和替换辅助 |
+| `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
+| `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
+| `ares/vocabulary.py` | ARES 别名与枚举编号的唯一事实源 | 规范化 TOML 表/字段；解析表作用域；别名查询；枚举词/编号互转；输出别名和编号 |
+| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_scf`、`derive_fixed_potential`、`apply_fragment`、`check` |
+| `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
+| `ares/structures.py` | 读取 POSCAR 和 ARES 结构 | `read_structure(path) -> Structure`；只读、不修改结构 |
+| `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
+| `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
+| `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
+| `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
+| `plotting/` | 用 matplotlib 输出图片 | `plot_bands`、`plot_dos`、`plot_optics` |
 
 ### 数据模型
 
@@ -100,7 +107,7 @@
 
 ### 5.1 上游和快照
 
-`vocabulary` 的数据只从 ARES 的实现复制，不凭文档记忆拼写：
+`ares/vocabulary.py` 的数据只从 ARES 的实现复制，不凭文档记忆拼写：
 
 - 块名/键名及作用域：ARES `crates/ares-io/src/aliases/table.rs` 的 `SCOPES`、`LEGACY`。
 - 枚举永久编号：ARES `crates/ares-io/src/config/codes.rs` 的 `ENUM_CODES`。
@@ -336,7 +343,7 @@ KSHIFT = [0, 0, 0]
 
 ## 10. 错误、退出码和可选依赖
 
-- 期望失败使用 `errors` 的异常层级并在 CLI 边界映射为设计 4.4 节的退出码：
+- 期望失败使用 `core.errors` 的异常层级并在 CLI 边界映射为设计 4.4 节的退出码：
   `2` 用法、`3` 输入/配置、`4` 产物/格式、`5` 写冲突/权限/I/O、`6` 可选依赖。
 - 错误消息包含对象（文件、字段、任务）、期望与得到的内容、下一步命令/修改建议；不输出
   只有 `failed` 的提示。
@@ -351,8 +358,9 @@ KSHIFT = [0, 0, 0]
 - 解析器按 ARES 数据的 schema 版本和文件头判断兼容性；新 schema 明确失败或新增专用 parser，
   不猜测列含义。
 - 导出 `schema`、`kind`、列名和单位是用户契约；变更按项目规范的兼容性/弃用流程处理。
-- 新增模块必须说明分层位置和依赖方向；禁止让 `plotting` 依赖原始文件解析，禁止让业务模块
-  反向依赖 `cli`，禁止在 `config`/`kpoints` 之外硬编码 ARES 别名或编号。
+- 新增模块必须说明分层位置和依赖方向，并遵守
+  [源码架构](SOURCE_ARCHITECTURE.md)；禁止让 `plotting` 依赖原始文件解析，禁止让业务模块
+  反向依赖 `cli`，禁止在 `ares/config`/`ares/kpoints` 之外硬编码 ARES 别名或编号。
 - 真实 ARES 输出 fixture、来源版本和字段证据保存在 `tests/fixtures/` 和 `docs/testing/`；
   不使用受限 VASP 数据。
 

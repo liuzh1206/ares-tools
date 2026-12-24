@@ -4,8 +4,8 @@ Use this short contract with [DEVELOPMENT.md](DEVELOPMENT.md) for the toolchain,
 boundaries and checks. Read the [development workflow](docs/AI_END_TO_END_WORKFLOW.md) before
 starting a feature or behavior change, and read the design section that owns the behavior in
 [the design document](docs/architecture/ARES_TOOLS_DESIGN.md) and the
-[software architecture](docs/architecture/SOFTWARE_ARCHITECTURE.md). Write Python that follows
-the [coding standards](docs/guides/CODING_STANDARDS.md) and
+[software architecture](docs/architecture/SOFTWARE_ARCHITECTURE.md). Place new source code
+according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). Write Python that follows the [coding standards](docs/guides/CODING_STANDARDS.md) and
 [project standards](docs/guides/PROJECT_STANDARDS.md).
 
 ## Most Important Rules
@@ -44,10 +44,12 @@ notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-c
 - Runtime dependencies are `numpy`, `matplotlib` and `toml`. `seekpath` is the optional `kpath`
   extra. Never import `spglib` directly or make `seekpath` a base dependency. Do not add
   pandas, pymatgen, ASE, Rust or PyO3; a new dependency needs a design decision first.
-- `vocabulary` is the single source for ARES aliases, scopes and enum codes. Read and write ARES
-  TOML only through it; never hardcode an alias or numeric code in another module.
+- `ares/vocabulary.py` is the single source for ARES aliases, scopes and enum codes. Read and
+  write ARES TOML only through it; never hardcode an alias or numeric code in another module.
 - Keep the module boundaries in [DEVELOPMENT.md](DEVELOPMENT.md#architecture-rules). The CLI
   parses arguments and dispatches; it does not own business logic.
+- Follow the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md) for package
+  layout, import direction and where new modules or subpackages belong.
 - The package handles inputs, configuration, parsing, export and plotting only. It does not run
   ARES or DFT, submit jobs, read wavefunctions or PAO data, or reconstruct PAW augmentation.
 - Never overwrite data or configuration silently. Configuration writes use backups and atomic

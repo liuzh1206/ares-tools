@@ -86,33 +86,50 @@ ares-tools/
   src/
     ares_tools/
       __init__.py
-      cli.py           # argparse、子命令、菜单
-      errors.py        # 错误类型与退出码
-      config.py        # 读取、生成、派生、应用 TOML
-      kpoints.py       # k 点片段生成和 line 路径
-      structures.py    # POSCAR / ARES 结构读取
-      vocabulary.py    # ARES 大写别名与枚举编号表
-      artifacts.py     # 报告和产物发现
-      bands.py         # 能带/本征值解析与导出
-      dos.py           # DOS/PDOS 解析与导出
-      optics.py        # 光学结果解析与导出
-      plotting.py      # matplotlib 绘图
-      schemas.py       # 数据文件版本、列和单位约定
+      __main__.py
+      cli/
+        main.py        # argparse、子命令、错误到退出码
+        menu.py        # 可选交互菜单
+      core/
+        errors.py      # 错误类型与退出码
+        fs.py          # 原子写入、备份和 stdout/文件输出
+        schemas.py     # 数据契约、schema、列和单位
+        export.py      # Dataset 导出为 CSV/TSV/JSON
+      ares/
+        vocabulary.py  # ARES 大写别名与枚举编号表
+        structures.py  # POSCAR / ARES 结构读取
+        config.py      # 读取、生成、派生、应用、检查 TOML
+        kpoints.py     # k 点片段生成和 line 路径
+        artifacts.py   # 报告和产物发现
+      results/
+        _common.py     # 结果表共享解析辅助
+        bands.py       # 能带/本征值解析与导出
+        dos.py         # DOS/PDOS 解析与导出
+        optics.py      # 光学结果解析与导出
+      plotting/
+        _common.py     # 后端、保存、--show
+        bands.py       # 能带图
+        dos.py         # DOS/PDOS 图
+        optics.py      # 光学谱图
   tests/
     fixtures/
     test_*.py
+  tools/
 ```
 
 模块边界：
 
-- `config` 不负责判断 ARES 的全部物理约束；它负责结构化的读写、任务派生和格式检查。
-- `vocabulary` 是 ARES 块名/键名别名、作用域和枚举永久编号的唯一事实源；`config` 和
-  `kpoints` 通过它读写 ARES 文本，不自行拼写别名或编号。
-- `kpoints` 生成 TOML 片段，不直接写完整 `ares.toml`。
-- `artifacts` 统一根据 ARES 报告定位产物；其他模块不各自猜文件名。
-- `bands`/`dos`/`optics` 只做读取、筛选和导出，不做物理修正。
+- 源码按 `cli`、`core`、`ares`、`results`、`plotting` 分层；层间依赖只允许向下，具体规则
+  见[源码架构与扩展原则](SOURCE_ARCHITECTURE.md)。
+- `ares.config` 不负责判断 ARES 的全部物理约束；它负责结构化的读写、任务派生和格式检查。
+- `ares.vocabulary` 是 ARES 块名/键名别名、作用域和枚举永久编号的唯一事实源；`ares.config`
+  和 `ares.kpoints` 通过它读写 ARES 文本，不自行拼写别名或编号。
+- `ares.kpoints` 生成 TOML 片段，不直接写完整 `ares.toml`。
+- `ares.artifacts` 统一根据 ARES 报告定位产物；其他模块不各自猜文件名。
+- `results.bands`/`results.dos`/`results.optics` 只做读取、筛选和导出，不做物理修正。
 - `plotting` 只消费已解析的数据，不解析原始文件。
-- `cli` 只做参数解析、交互和错误转退出码；业务逻辑放在各模块。
+- `cli` 只做参数解析、交互和错误转退出码；业务逻辑放在各域模块。
+- `core` 提供跨层共享的错误、文件安全操作、数据契约和导出，不反向依赖业务层。
 
 ## 4. 命令行设计
 
@@ -213,7 +230,7 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
   `POTSRC`、`KMODE`）和枚举永久编号（如 `CALC = 2`、`POTSRC = 2`、`KMODE = 4`）；布尔值写
   `true`/`false`，路径、标签和前缀保持 TOML 字符串。
 - 别名和编号表以 ARES 源码 `crates/ares-io/src/aliases/table.rs` 和
-  `crates/ares-io/src/config/codes.rs` 为上游，在 `vocabulary.py` 保存冻结快照及 ARES 版本/
+  `crates/ares-io/src/config/codes.rs` 为上游，在 `ares/vocabulary.py` 保存冻结快照及 ARES 版本/
   提交；旧别名（如 `SMEARW`、`FILL`）只读取，不再写出。
 - `input_dft` 不是普通枚举：按 ARES 规则使用内置编号、libxc 编号或 `[exchange, correlation]`
   数字对；没有数字编码的值（如 `lda`）保留 ARES 词形，不混用两套编号空间。
@@ -222,7 +239,7 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
 
 ### 5.2 配置读取
 
-`config` 模块读取已有 `ares.toml` 后，至少能识别：
+`ares/config.py` 读取已有 `ares.toml` 后，至少能识别：
 
 - `[control]` 下的 `calculation`、`structure`、`pseudo_dir`、`prefix`、`outdir`、`startingpot`；
 - `[system]` 下的结构相关项、赝势映射、泛函/XC、`nspin`、`nbnd`、占据、截断；
