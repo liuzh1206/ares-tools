@@ -13,7 +13,7 @@
 | CFI-A3 | 任务/前缀/输出目录 | `CALC` 映射 scf=0/relax=5/vc-relax=6/md=7；默认/覆盖 `PREFIX`、`OUTDIR`；`md` 警告 | 待实现 | 待验证 |
 | CFI-A4 | 自旋/SOC/磁化 | `--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`；条件校验和写入 `NSPIN/MAG/ANGLE1/ANGLE2/LSPINORB` | 待实现 | 待验证 |
 | CFI-A5 | XC/hybrid | `--input-dft` 名称/编号/数字对、`--xc-backend`；输出 `DFT/XCBACK` 按数字/名称规则；不生成 `[ADV.EXX]` | 待实现 | 待验证 |
-| CFI-A6 | vdW | 只接受 D3/D3M recipe；输出 `VDWCORR=2..9`；不支持 D2；不生成旧 `VDW` | 待实现 | 待验证 |
+| CFI-A6 | vdW | 默认输出 `VDWCORR=0`；接受 `none` 和 D3/D3M recipe（2..9）；不支持 D2；不生成旧 `VDW` | 待实现 | 待验证 |
 | CFI-A7 | DFT+U/V | 物种/原子级 Hubbard、`U/J`、`DFTUON/FORM/UTPROJ/VPAIRS`；U/J/原子/物种校验；V file 不解析科学内容 | 待实现 | 待验证 |
 | CFI-A8 | 输出安全 | 默认 `ares.toml`、`--force`、原子写入、不覆盖源结构、失败无半成品 | 待实现 | 待验证 |
 | CFI-A9 | 质量门/ARES | 完整测试、ruff、文档；生成配置可被 ARES 解析/准备检查（能提供时） | 待实现 | 待验证 |

@@ -230,7 +230,7 @@ M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> 
   - `CFI-01` CLI/参数：`--task scf|relax|vc-relax|md`、`--structure`、重复
     `--species LABEL:PSEUDO`、`--pseudo-dir`、`--nspin 1|2|4`、`--lspinorb`、
     `--starting-magnetization`、`--spin-angle`、`--input-dft`、`--xc-backend`、
-    `--vdw-correction`（D3/D3M）、`--hubbard`/`--hubbard-atom`、
+    `--vdw-correction`（默认 none；D3/D3M）、`--hubbard`/`--hubbard-atom`、
     `--dftu-formulation`/`--dftu-projector`、`--v-pairs`、`--ecut`、`--erho`、
     `--fft-grid`、`--prefix`、`--outdir`、`-o|--output`、`--force`。
   - `CFI-02` 结构/物种校验：标签与结构一致、赝势映射完整、不自动猜赝势；磁化/自旋角与

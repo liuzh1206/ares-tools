@@ -44,7 +44,7 @@ arestools config init --task scf|relax|vc-relax|md
                       [--spin-angle LABEL:ANGLE1:ANGLE2 ...]
                       [--input-dft VALUE]
                       [--xc-backend {builtin,libxc}]
-                      [--vdw-correction RECIPE]
+                      [--vdw-correction RECIPE]       # 默认 none
                       [--hubbard SPECIES:ORBITAL:U[:J] ...]
                       [--hubbard-atom ATOM:ORBITAL:U[:J] ...]
                       [--dftu-formulation {dudarev,liechtenstein}]
@@ -101,12 +101,13 @@ arestools config init --task scf|relax|vc-relax|md
 - 不生成 `[ADV.EXX]` 的 `q_grid`、`alpha`、`screening_bohr_inv`、收敛/ACE 参数；
   这些由 ARES 默认值决定，需要高级控制时后续显式扩展或手工配置。
 
-## 5. vdW：仅 D3/D3M
+## 5. vdW：默认 none，可选 D3/D3M
 
 只生成 ARES 当前的单键 `VDWCORR`（规范字段 `vdw_correction`），不生成旧 `VDW`：
 
 | CLI 名称 | 生成值 |
 | --- | --- |
+| `none`（默认） | `VDWCORR = 0` |
 | `d3-zero` | `VDWCORR = 2` |
 | `d3-zero-atm` | `VDWCORR = 3` |
 | `d3-bj` | `VDWCORR = 4` |
@@ -116,7 +117,8 @@ arestools config init --task scf|relax|vc-relax|md
 | `d3m-bj` | `VDWCORR = 8` |
 | `d3m-bj-atm` | `VDWCORR = 9` |
 
-- 未给 `--vdw-correction` 时不在 `[SYS]` 写 vdW 字段。
+- 未给 `--vdw-correction` 时默认 `none`，始终写出 `VDWCORR = 0`；这不改变 ARES 默认
+  物理行为，但让生成配置显式可读。
 - D3/D3M 的阻尼、ATM、版本由 recipe 决定；不额外写 `DFTD3` 字段。
 - 不支持 D2：D2 需要逐物种 C6/半径经验参数，本任务不提供 CLI，不生成 `D2C6`/
   `D2RADIUS`；需要 D2 时手工配置或由后续任务扩展。
@@ -193,6 +195,6 @@ KMODE = 0
 1. 自旋：`--nspin 1|2|4`、`--lspinorb`、`--starting-magnetization`、`--spin-angle`。
 2. DFT+U/V：物种/原子级 Hubbard、`--v-pairs`、`--dftu-formulation`、
    `--dftu-projector`。
-3. vdW：只支持 D3/D3M recipe；不支持 D2 C6/半径参数。
+3. vdW：默认写 `VDWCORR = 0`（none）；可选 D3/D3M recipe；不支持 D2 C6/半径参数。
 4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
 5. 输出：默认 `ares.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
