@@ -25,7 +25,7 @@ src/ares_tools/
 ├── ares/
 │   ├── __init__.py
 │   ├── vocabulary.py        # ARES 别名、表作用域和枚举永久编号
-│   ├── structures.py        # POSCAR / ARES 结构读取
+│   ├── structures.py        # ares.cell 结构读取
 │   ├── config.py            # 配置读取、init、derive、apply、check
 │   ├── kpoints.py           # k 点片段和 line 路径
 │   └── artifacts.py         # 运行上下文、报告和产物发现
@@ -95,7 +95,7 @@ src/ares_tools/
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
 | `core/export.py` | 把 `Dataset` 渲染为 CSV/TSV/JSON，处理表头与行 | 自行解析 ARES 文件、改变物理量 |
 | `ares/vocabulary.py` | ARES 别名、作用域、枚举编号及其读写转换 | 文件格式解析、配置语法之外的业务 |
-| `ares/structures.py` | POSCAR/ARES 结构读取和结构模型 | 修改结构、写回文件 |
+| `ares/structures.py` | ares.cell 结构读取和结构模型（含运动标志） | 修改结构、写回文件 |
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告解析运行上下文与产物路径 | 无条件扫描目录、读取 `.log` 作为科学数据 |

@@ -17,7 +17,7 @@
 | --- | --- | --- | --- | --- |
 | `CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 未开始 |
 | `VOCABULARY` | M1 | — | ARES 别名/作用域/枚举编号词表 | 未开始 |
-| `STRUCTURES` | M1 | — | POSCAR/ARES 结构读取 | 未开始 |
+| `STRUCTURES` | M1 | — | ares.cell 结构读取 | 未开始 |
 | `INSPECT` | M1 | `CLI_BASELINE`、`VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
 | `EXTRACT_BANDS` | M2 | `INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
 | `EXTRACT_DOS` | M2 | `INSPECT` | `.dos.dat`/`.pdos.dat` 提取与导出 | 未开始 |
@@ -94,18 +94,21 @@ M1–M3 完成 ─> CI_MATRIX / SCHEMA_HARDENING / DOCS_GUIDES ─> RELEASE_AUTO
 
 ### `STRUCTURES`
 
-- 范围：`ares/structures.py`；只读结构模型和解析器。
-- 不做：写回结构、CIF/XYZ 等未支持格式、超胞/表面生成。
+- 范围：`ares/structures.py`；ARES 原生 `ares.cell` 格式的只读结构模型和解析器。
+- 不做：写回结构、生成超胞/表面、CIF/XYZ 等未支持格式、POSCAR 旧缩放/兼容语义。
 - 依赖：无。
 - 子任务：
-  - `STR-01` 结构模型：晶格、分数/笛卡尔坐标、物种/元素编号、单位约定；只读。
-  - `STR-02` POSCAR 读取：缩放因子、Direct/Cartesian、物种标签和计数、基本合法性校验；
-    与 ARES 兼容的异常见错误。
-  - `STR-03` ARES 结构读取：在 R0 对照 ARES 输入/结构规范确认当前直接支持的 `.cell` 格式和
-    语法，实现最小子集并记录支持边界。
-  - `STR-04` 测试与夹具：在 `tests/fixtures/structures/` 加入有效/无效结构，检查单位、坐标、
-    物种映射和错误信息；不修改源文件。
-- 验收：真实结构夹具可读；格式/坐标/离子计数错误明确退出 3；无 ARES 可执行文件依赖。
+  - `STR-01` 结构模型：晶格、分数/笛卡尔坐标、物种/元素编号、可选的逐原子逐轴运动标志；
+    单位约定；只读。
+  - `STR-02` ares.cell 语法：标题、单个正缩放、三行晶格、物种标签和原子数、Direct/Cartesian、
+    逐原子坐标；标题行后的空行和 `#` 注释；可选三个运动标志（`0/1` 或 `F/T`）；
+    为兼容接受 `Selective dynamics` 行。
+  - `STR-03` 校验与错误：单个正缩放（拒绝负体积/三分量缩放）、物种标签唯一且非空、计数匹配、
+    坐标有限、晶格非退化、运动标志合法；错误包含行号和原因。
+  - `STR-04` 测试与夹具：在 `tests/fixtures/structures/` 加入有效/无效 ares.cell，检查注释、
+    运动标志、坐标模式、单位、坐标转换和错误；不修改源文件。
+- 验收：真实 ares.cell 夹具可读并保留运动标志；格式/坐标/原子数/标志错误明确退出 3；
+  无 ARES 可执行文件依赖；不接受 POSCAR 旧缩放语义。
 - 主要文件：`src/ares_tools/ares/structures.py`、`tests/fixtures/structures/`。
 - 后续文档：`STRUCTURES_STATUS.md`、`STRUCTURES_TESTING.md`、`STRUCTURES_OPEN_QUESTIONS.md`。
 

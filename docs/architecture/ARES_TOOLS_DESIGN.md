@@ -98,7 +98,7 @@ ares-tools/
         export.py      # Dataset 导出为 CSV/TSV/JSON
       ares/
         vocabulary.py  # ARES 大写别名与枚举编号表
-        structures.py  # POSCAR / ARES 结构读取
+        structures.py  # ares.cell 结构读取
         config.py      # 读取、生成、派生、应用、检查 TOML
         kpoints.py     # k 点片段生成和 line 路径
         artifacts.py   # 报告和产物发现
@@ -262,7 +262,7 @@ ARES 输入支持按表作用域逐层生效的大写别名和枚举永久编号
 
 规则：
 
-- 结构格式第一版至少支持 VASP POSCAR 和 ARES 当前可直接读取的结构格式；
+- 结构格式第一版使用 ARES 原生 `ares.cell` 格式；
 - 不自动选择赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES 默认行为；
 - 生成的文件包含完整的最小 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[KPTS]`、`[OUT]`，其余字段由
   ARES 默认值决定；块名/键名使用大写别名，枚举写数字，`[KPTS]` 默认 `KMODE = 0`（Gamma），
@@ -332,17 +332,23 @@ ARES 的 bands/DOS/PDOS/optics/NSCF 是固定势任务，必须使用与 SCF 源
 
 ### 6.1 结构输入
 
-第一版支持：
+第一版使用 ARES 原生 `ares.cell` 格式，完整语法和与 POSCAR 的差异见
+[ares.cell 结构格式](../guides/ARES_CELL.md)。要点：
 
-- VASP POSCAR；
-- ARES 当前直接支持的结构文件格式（以 ARES 已有解析能力为准）。
+- 标题、单个正缩放值、三行晶格、物种标签、各物种原子数、`Direct`/`Cartesian` 和逐原子坐标；
+- 标题行之后允许空行和 `#` 注释；
+- 每个原子坐标行可带三个运动标志（`0`/`1` 或 `F`/`T`），省略表示三方向自由；不要求
+  `Selective dynamics` 行，为兼容 POSCAR 内容可接受该行，但 `.cell` 写出不添加；
+- 运动约束按晶格轴解释；非正交晶胞的部分轴约束仍由 TOML 的 Cartesian `ions.fix` 表达；
+- 缩放因子只接受单个正数；POSCAR 兼容路径的负体积缩放和三分量缩放不属于 `ares.cell` 规则；
+- 结构模型保留可选的逐原子逐轴运动标志，供 k 路径生成和配置生成读取。
 
 第一版不支持：
 
 - 自动解析 CIF、Material Studio xsd 等格式；
 - 自动生成超胞、表面、异质结构。
 
-结构读取只需要提供给 k 路径生成和配置生成使用；不改变结构文件。
+结构读取只提供给 k 路径生成和配置生成使用；不改变结构文件。
 
 ### 6.2 k 点模式
 

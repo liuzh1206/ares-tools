@@ -56,7 +56,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `core/export.py` | `Dataset` to CSV/TSV/JSON serialization |
 | `ares/config.py` | Structured TOML reading, generation, derivation and safe application |
 | `ares/kpoints.py` | `[kpoints]` fragments and line paths |
-| `ares/structures.py` | VASP POSCAR and ARES-supported structure reading |
+| `ares/structures.py` | ares.cell structure reading |
 | `ares/vocabulary.py` | ARES block/key aliases, table scopes and enum permanent codes |
 | `ares/artifacts.py` | Report and artifact discovery from the ARES report and input configuration |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |

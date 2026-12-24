@@ -42,7 +42,7 @@
 | --- | --- | --- |
 | `CLI_BASELINE` | argparse 子命令骨架、`--version`、无参数/TTY 行为、错误层级与退出码映射 | 非 TTY 不等待输入；`--version` 输出包版本和报告 schema；退出码 2–6 可测 |
 | `VOCABULARY` | ARES 大写别名、作用域和枚举永久编号的冻结词表；读取归一化和写出转换 | 全大写/数字输入与规范输入等价；别名冲突、越界编号报错；生成文本使用大写别名和数字枚举 |
-| `STRUCTURES` | POSCAR 与 ARES 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
+| `STRUCTURES` | ares.cell 结构格式读取 | 真实结构夹具可读；未知格式/无效坐标明确报错；不修改结构文件 |
 | `INSPECT` | 运行上下文、`<prefix>.json` schema 1 解析、产物清单、文本与 `--json` 输出 | 真实 ARES 小算例夹具；报告缺失/schema 不支持时失败；不使用 `.log` |
 
 前置要求：`VOCABULARY` 维护与 ARES 输入规范等价的 Python 词表；本项目不包含 ARES 源码。

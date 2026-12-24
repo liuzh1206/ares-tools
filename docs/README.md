@@ -17,6 +17,7 @@
 | [源码架构](architecture/SOURCE_ARCHITECTURE.md) | `src/ares_tools` 包布局、层间依赖和新增功能的放置规则 |
 | [代码规范](guides/CODING_STANDARDS.md) | Python 官方式格式、类型、错误、I/O、测试和文档约定 |
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |
+| [ares.cell 结构格式](guides/ARES_CELL.md) | ARES 原生结构格式、运动标志及与 POSCAR 的差异 |
 | [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
 
 ## 目录约定

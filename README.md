@@ -102,7 +102,7 @@ ares-tools/
     fixtures/
       README.md
       ares_runs/              # 真实 ARES 小型输出
-      structures/             # POSCAR / ARES 结构
+      structures/             # ares.cell 结构
     test_package.py
   tools/                      # 开发/维护脚本（不打包）
     README.md
