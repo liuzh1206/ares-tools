@@ -1,0 +1,9 @@
+"""错误类型与退出码。"""
+
+# 设计文档 4.4 节定义的退出码。
+EXIT_OK = 0
+EXIT_USAGE = 2
+EXIT_INPUT = 3
+EXIT_ARTIFACT = 4
+EXIT_IO = 5
+EXIT_OPTIONAL_DEPENDENCY = 6

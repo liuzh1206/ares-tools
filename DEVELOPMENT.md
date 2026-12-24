@@ -1,0 +1,140 @@
+# Development
+
+## Toolchain and source of truth
+
+- The package requires Python >= 3.9 as declared in [pyproject.toml](pyproject.toml). The
+  supported Python and CI matrix is still open in
+  [OQ-07](docs/open-questions/DESIGN_OPEN_QUESTIONS.md).
+- `pyproject.toml` owns package metadata, dependencies, the `arestools` console script, pytest
+  configuration and ruff configuration. Keep the `src/` layout.
+- Use a project-local virtual environment. Do not commit `.venv/` or local notes.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -U pip
+python -m pip install -e ".[dev]"
+# Optional: automatic 3D high-symmetry paths
+python -m pip install -e ".[dev,kpath]"
+```
+
+- Dependencies are intentionally unpinned by the design. Record installed versions in test
+  evidence when a result depends on them.
+- Do not introduce an alternative build or dependency owner. Use `pyproject.toml` and pip.
+
+### Runtime dependencies
+
+| Package | Role |
+| --- | --- |
+| `numpy` | Numeric arrays for parsed scientific data |
+| `matplotlib` | Plotting layer |
+| `toml` | Parsing and validating TOML input and fragments |
+| `seekpath` (`kpath` extra) | Automatic 3D bulk high-symmetry path generation |
+
+`seekpath` depends on `spglib`, but `spglib` is not a direct dependency and must not be imported
+by this project. Optional dependencies are imported only inside the code path that needs them.
+
+### Development dependencies
+
+| Package | Role |
+| --- | --- |
+| `pytest` | Unit, parser, CLI and plotting tests |
+| `ruff` | Lint and format gate |
+
+## Architecture rules
+
+Module ownership follows the [design](docs/architecture/ARES_TOOLS_DESIGN.md#3-总体结构). The
+quick reference is:
+
+| Module | Responsibility |
+| --- | --- |
+| `cli` | Argument parsing, subcommands, interactive menu and exit-code mapping |
+| `errors` | Error types and exit codes |
+| `config` | Structured TOML reading, generation, derivation and safe application |
+| `kpoints` | `[kpoints]` fragments and line paths |
+| `structures` | VASP POSCAR and ARES-supported structure reading |
+| `artifacts` | Report and artifact discovery from the ARES report and input configuration |
+| `bands` | Band/eigenvalue reading, filtering and export |
+| `dos` | DOS/PDOS reading, filtering and export |
+| `optics` | `.optics.dat` reading and export |
+| `plotting` | Matplotlib plots over already-parsed data |
+| `schemas` | Data-file versions, columns and unit conventions |
+
+Keep these boundaries:
+
+- `cli` maps arguments to one module call and maps failures to exit codes. It does not parse
+  scientific files or build configuration values.
+- `artifacts` is the only module that locates run files. Other modules accept resolved paths and
+  never guess filenames.
+- `config` reads, generates, derives and applies configuration; it does not reproduce ARES's
+  full scientific validation.
+- `kpoints` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
+- `bands`, `dos` and `optics` read, filter and export data without physical correction.
+- `plotting` consumes parsed data and never parses raw files.
+- `structures` reads structures for k-point and config generation without modifying them.
+
+## Behavior and safety invariants
+
+- Exit codes follow design section 4.4: `0` success, `2` usage, `3` input/configuration, `4`
+  missing or unsupported artifact, `5` write conflict/permission/I/O, `6` missing optional
+  dependency. Every nonzero exit prints an actionable remedy to stderr.
+- Configuration writes back up to `ares.toml.bak` or a non-overwriting numbered backup, write a
+  temporary file, then replace atomically. `config apply` refuses to replace an existing top-level
+  section without `--replace` and rejects unsupported nesting explicitly.
+- Data exports carry schema, kind, units, columns and spin metadata. CSV/TSV headers and JSON
+  top-level fields follow design section 7.6. Floating-point precision is preserved. A
+  malformed row or unsupported version fails; it is not skipped.
+- `config derive` copies source scientific parameters unchanged and changes only the documented
+  task fields. `bands`/`nscf` require a k-point fragment instead of silently reusing the SCF grid.
+- Use `Agg` for matplotlib by default and save files. `--show` is explicit. Plotting never
+  rewrites units or data.
+- Do not parse `.log` files for scientific data. Do not read `aresbin`, PAO, WFC or PAW
+  augmentation data in this package.
+- Out-of-scope features listed in design section 2.2 stay out of the package unless the design
+  changes first.
+
+## Testing and fixtures
+
+- Tests live under `tests/`; ARES output fixtures live under `tests/fixtures/`. Name test files
+  and tests by the behavior they check.
+- Use real, small ARES outputs as golden fixtures. Record the ARES version/commit, input,
+  units, extraction command and any checksum in the task testing document. Do not commit
+  restricted VASP material, wavefunctions or oversized binaries.
+- Cover parser units, CLI integration, config safety, k-point generation, plotting smoke tests
+  and packaging when the affected scope requires them. The required CLI properties are
+  non-TTY operation, clean stdout with `--output -`, stable `--json`, and documented exit codes.
+- Tests run offline and non-interactively. Never require an ARES executable or solver run.
+- Headless plotting uses `Agg`. When the home configuration directory is read-only, set
+  `MPLCONFIGDIR` to a writable temporary directory.
+
+## Verification
+
+Normal checks:
+
+```bash
+python -m pytest
+ruff check .
+ruff format --check .
+```
+
+For CLI changes also run `arestools --version` and the affected subcommands. For packaging or
+release changes, build and install the distribution in a clean environment and verify the base
+install and the `kpath` extra separately.
+
+Use the pre-commit sequence in
+[the workflow](docs/AI_END_TO_END_WORKFLOW.md#pre-commit-sequence). Do not weaken assertions,
+skip needed checks or claim unrun tests passed.
+
+## Documentation ownership
+
+| Location | Responsibility |
+| --- | --- |
+| [README.md](README.md) | User-facing purpose, installation and planned commands |
+| [AGENTS.md](AGENTS.md) | Short operating contract and entry points |
+| `DEVELOPMENT.md` | Toolchain, module boundaries, dependencies and verification |
+| [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages, evidence and local context |
+| [docs/architecture](docs/architecture/) | Design and task requirements |
+| [docs/guides](docs/guides/) | User and contributor guides |
+| [docs/implementation-notes](docs/implementation-notes/) | Task status, stage history and recovery point |
+| [docs/testing](docs/testing/) | Reproducible evidence and coverage gaps |
+| [docs/open-questions](docs/open-questions/) | Alternatives, decisions, unresolved questions and impact |

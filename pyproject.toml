@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ares-tools"
+version = "0.1.0"
+description = "ARES 的 Python 输入输出与配置工具"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "toml",
+]
+
+[project.optional-dependencies]
+kpath = [
+    "seekpath",
+]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[project.scripts]
+arestools = "ares_tools.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

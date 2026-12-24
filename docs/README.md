@@ -1,0 +1,45 @@
+# 文档索引
+
+本目录保存项目设计、任务记录和 AI 开发流程。开始新任务时先读 [AGENTS.md](../AGENTS.md)、
+[DEVELOPMENT.md](../DEVELOPMENT.md) 和本文件；只有需要追溯设计或实现证据时，再进入具体文档。
+
+## 入口
+
+| 文档 | 用途 |
+| --- | --- |
+| [AGENTS.md](../AGENTS.md) | AI 协作短契约、规则和命令入口 |
+| [DEVELOPMENT.md](../DEVELOPMENT.md) | 工具链、模块边界、依赖、测试与验证命令 |
+| [AI 开发流程](AI_END_TO_END_WORKFLOW.md) | 分支隔离、R0、阶段交付、验收、证据和本地上下文 |
+| [项目设计](architecture/ARES_TOOLS_DESIGN.md) | 输入生成、配置、k 点、结果解析、导出和绘图设计 |
+| [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
+
+## 目录约定
+
+| 目录 | 内容 | 命名 |
+| --- | --- | --- |
+| `docs/architecture/` | 范围和架构需求 | 设计文档及任务需求 `<TASK>.md` |
+| `docs/guides/` | 用户与贡献者指南 | 按主题命名 |
+| `docs/implementation-notes/` | 实施状态、阶段表和恢复入口 | `<TASK>_STATUS.md` |
+| `docs/testing/` | 可复现的验证矩阵和证据 | `<TASK>_TESTING.md` |
+| `docs/open-questions/` | 备选方案、决策、未决问题和影响 | `<TASK>_OPEN_QUESTIONS.md` |
+
+`<TASK>` 使用简短的大写任务名，例如 `INSPECT`、`CONFIG_DERIVE` 或 `KPOINTS_LINE`。一个任务
+对应一组三份记录，由 AI 按 [AI 开发流程](AI_END_TO_END_WORKFLOW.md) 维护。测试夹具放在
+`tests/fixtures/`，不放在 `docs/`。
+
+## 当前状态
+
+项目处于**框架阶段**：包结构、命令行入口和文档流程已建立，功能尚未实现。首个开发任务应从
+[设计文档](architecture/ARES_TOOLS_DESIGN.md)第 11 节阶段 1 第 1 项（包骨架、CLI、版本与
+错误码）开始。
+
+当前没有进行中的任务，也没有 `implementation-notes` 或 `testing` 任务记录。
+
+## 语言约定
+
+- `AGENTS.md`、`DEVELOPMENT.md` 和 `AI_END_TO_END_WORKFLOW.md` 使用英文。
+- 架构、实施、测试和待决问题任务文档默认使用中文，保留符号、路径、命令、单位和证据。
+- Git 提交主题使用英文 `type(scope): description`。
+
+设计文档原件位于仓库外的 `../ares-tools-design.md`；仓库内副本是本项目的开发依据，后续修改
+以仓库内副本为准。
