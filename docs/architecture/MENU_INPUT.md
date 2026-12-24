@@ -150,6 +150,7 @@ class PromptSpec:
     choices: tuple[str, ...] = ()
     help: str | None = None
 
+
 @dataclass(frozen=True)
 class CommandSpec:
     id: str
@@ -157,6 +158,7 @@ class CommandSpec:
     argv: tuple[str, ...]
     prompts: tuple[PromptSpec, ...] = ()
     confirm: bool = False
+
 
 @dataclass(frozen=True)
 class MenuGroup:
