@@ -1,7 +1,7 @@
 # T15-CI_MATRIX 开放问题
 
 - 任务：`T15-CI_MATRIX`
-- 当前阶段：R1（实现完成，待 R2）
+- 当前阶段：已完成（R2）
 - 设计：[T15-CI_MATRIX 设计](../architecture/T15_CI_MATRIX.md)
 
 ## 阻塞问题
