@@ -832,7 +832,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
 
     vacuum_parser = structure_subparsers.add_parser(
         "vacuum",
-        help="add vacuum along the c axis and center the atoms",
+        help="add vacuum along a cell axis and center the atoms",
     )
     add_structure_io(vacuum_parser)
     vacuum_parser.add_argument(
@@ -841,6 +841,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         required=True,
         metavar="ANGSTROM",
         help="vacuum thickness added on each side, in Angstrom",
+    )
+    vacuum_parser.add_argument(
+        "--axis",
+        choices=("a", "b", "c"),
+        default="c",
+        help="cell axis for the vacuum layer (default: c)",
     )
 
     align_parser = structure_subparsers.add_parser(
@@ -1254,7 +1260,7 @@ def _handle_structure(args: argparse.Namespace) -> int:
         parse_axes(args.axes)
         result = fix_atoms(structure, selection, args.axes)
     elif args.structure_command == "vacuum":
-        result = vacuum(structure, args.thickness)
+        result = vacuum(structure, args.thickness, axis={"a": 0, "b": 1, "c": 2}[args.axis])
     elif args.structure_command == "align-z":
         result = align_z(structure)
     else:  # pragma: no cover - argparse restricts the subcommand

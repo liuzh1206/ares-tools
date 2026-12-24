@@ -127,6 +127,18 @@ def test_vacuum_adds_thickness_on_each_side_and_centers():
     assert min(zs) + max(zs) == pytest.approx(1.0)
 
 
+def test_vacuum_can_target_another_cell_axis():
+    structure = read_structure(DIRECT)
+
+    result = vacuum(structure, 5.0, axis=0)
+
+    assert result.lattice_angstrom[0][0] == pytest.approx(14.0)
+    xs = [position[0] for position in result.positions_fractional]
+    assert min(xs) + max(xs) == pytest.approx(1.0)
+    with pytest.raises(InputError, match="axis"):
+        vacuum(structure, 5.0, axis=3)
+
+
 def test_align_z_centers_without_changing_cell():
     structure = read_structure(DIRECT)
 

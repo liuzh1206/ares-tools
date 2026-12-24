@@ -60,16 +60,35 @@ def test_structure_fix_axes_cli(tmp_path):
 def test_structure_vacuum_and_align_cli(tmp_path):
     source = _copy_fixture(tmp_path)
     vacuum_path = tmp_path / "vacuum.cell"
+    vacuum_a_path = tmp_path / "vacuum-a.cell"
     align_path = tmp_path / "align.cell"
 
     assert (
         main(["structure", "vacuum", str(source), "-o", str(vacuum_path), "--thickness", "5"]) == 0
     )
+    assert (
+        main(
+            [
+                "structure",
+                "vacuum",
+                str(source),
+                "-o",
+                str(vacuum_a_path),
+                "--thickness",
+                "5",
+                "--axis",
+                "a",
+            ]
+        )
+        == 0
+    )
     assert main(["structure", "align-z", str(source), "-o", str(align_path)]) == 0
 
     vacuumed = read_structure(vacuum_path)
+    vacuum_a = read_structure(vacuum_a_path)
     aligned = read_structure(align_path)
     assert vacuumed.lattice_angstrom[2][2] == 18.0
+    assert vacuum_a.lattice_angstrom[0][0] == 14.0
     assert aligned.lattice_bohr == read_structure(source).lattice_bohr
 
 

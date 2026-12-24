@@ -242,12 +242,15 @@ def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
         ).read_bytes()
     )
     output = tmp_path / "super.cell"
-    responses = iter(["2", "1", str(source), "2 2 1", str(output), "n"])
+    responses = iter(["2", "1", str(source), "2", "2 2 1", str(output), "n"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
+    captured = capsys.readouterr()
+    assert "1. Structure file" in captured.out
+    assert f"Structure = {source}" in captured.out
     assert calls == [
         (
             "structure",
@@ -259,6 +262,53 @@ def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
             "2",
             "2",
             "1",
+        )
+    ]
+
+
+def test_menu_structure_file_persists(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "ares.cell"
+    source.write_bytes(
+        (
+            Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+        ).read_bytes()
+    )
+    responses = iter(["2", "1", str(source), "0", "2", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out.count(f"Structure = {source}") >= 2
+    assert calls == []
+
+
+def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "ares.cell"
+    source.write_bytes(
+        (
+            Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+        ).read_bytes()
+    )
+    output = tmp_path / "slab.cell"
+    responses = iter(["2", "1", str(source), "4", "5", "a", str(output), "n"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "structure",
+            "vacuum",
+            str(source),
+            "-o",
+            str(output),
+            "--thickness",
+            "5.0",
+            "--axis",
+            "a",
         )
     ]
 

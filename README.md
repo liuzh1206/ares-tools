@@ -38,7 +38,7 @@ arestools config derive --from scf.toml --task bands \
   --kpoints kpoints.toml -o bands.toml
 
 # 编辑结构
-arestools structure vacuum ares.cell -o slab.cell --thickness 15
+arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
 
 # 生成 k 点
 arestools kpoints generate --mode automatic --grid 4 4 4 -o kpoints.toml
@@ -113,7 +113,8 @@ exit_code = main(["inspect", "--dir", "RUN"])
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
 - `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
   ARES 输入。`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数。
-- `structure`：扩胞、固定原子、加真空层、二维材料沿 z 居中，并写回 `ares.cell`。
+- `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
+  居中，并写回 `ares.cell`。
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。

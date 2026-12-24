@@ -69,13 +69,17 @@ Output path 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwr
 摘要中的默认值会直接显示并标注 `(default)`，例如 `Structure = ares.cell (default)`。
 
 选择项分行显示，用户输入从新的一行 `> ` 开始。`Input file generation` 的
-`Current settings` 块固定显示在每个子菜单和每个输入提示上方；其他功能显示动作上下文块。
+`Current settings` 块固定显示在每个子菜单和每个输入提示上方；`Structure editing` 也会持续
+显示当前结构文件。其他功能显示动作上下文块。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
 矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
 
 业务命令执行成功（返回码 0）后退出菜单；失败或取消时留在菜单并保留设置。Help/Version
 执行后返回菜单。
+
+`Structure editing` 先通过 `Structure file` 选择结构，摘要会一直显示该路径，再选择超胞、
+固定原子、真空层或沿 z 居中。操作失败或返回菜单时保留当前结构文件。
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 
@@ -151,13 +155,14 @@ arestools config derive --from scf.toml --task pao \
 ```bash
 arestools structure supercell ares.cell -o super.cell --repeat 2 2 1
 arestools structure fix ares.cell -o fixed.cell --atoms 1-3,5 --axes xz
-arestools structure vacuum ares.cell -o slab.cell --thickness 15
+arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
 arestools structure align-z ares.cell -o centered.cell
 ```
 
 - `supercell`：整数倍超胞，保留物种顺序和逐轴运动标志。
 - `fix`：1-based 全局原子编号/范围，`--axes` 支持 `x`/`y`/`z` 任意组合；默认 `xyz`。
-- `vacuum`：沿 c 轴每侧增加指定 Å 厚度并居中；`--thickness` 是每侧厚度。
+- `vacuum`：沿指定晶格矢量每侧增加指定 Å 厚度并居中；`--thickness` 是每侧厚度，`--axis`
+  可选 `a`/`b`/`c`，默认 `c`。
 - `align-z`：二维材料沿 c 轴居中，不旋转晶格、不改变晶胞。
 - 输出默认拒绝覆盖；`--force` 替换输出文件，输出不能是输入结构本身。
 

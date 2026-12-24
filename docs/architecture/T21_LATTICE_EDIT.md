@@ -14,7 +14,7 @@
 - 将 `Structure` 按 `ares.cell` 格式写回，保留物种顺序和逐轴运动标志。
 - 生成整数倍超胞。
 - 按 1-based 全局原子编号/范围固定原子，支持 `x`/`y`/`z` 任意方向组合。
-- 沿第三晶格矢量（c 轴）加真空层并居中。
+- 沿指定晶格矢量（默认 c 轴）加真空层并居中。
 - `align-z` 只表示二维材料沿 c 轴居中，不旋转晶格、不改变晶胞。
 - 为 `vc-relax` 输入提供 `cell_dofree` 晶格自由度设置。
 
@@ -45,13 +45,14 @@
 - `supercell(structure, repeats)`：整数倍超胞；保持物种分组、坐标和逐轴标志。
 - `fix_atoms(structure, atoms, axes)`：1-based 全局原子编号/范围；方向为 `x`/`y`/`z`
   的非空组合；只把选定轴置为固定。
-- `vacuum(structure, thickness)`：沿第三晶格矢量每侧增加指定 Å 厚度并居中。
+- `vacuum(structure, thickness, axis=2)`：沿指定晶格矢量每侧增加指定 Å 厚度并居中。
 - `align_z(structure)`：沿第三晶格矢量把原子居中，不改变晶胞。
 
 超胞由本模块用整数索引和分数坐标计算，不依赖 ASE 的原子重排。真空层和 `align-z`
 使用 ASE `Atoms.center` 的几何结果（按需导入 ASE），但不把 ASE `Atoms` 作为领域模型；
-物种标签、原子顺序和运动标志始终由本包维护。`axis=2` 对应第三晶格矢量；标准二维材料
-通常令 c 轴沿 Cartesian z，因此文档称其为 z 轴居中。
+物种标签、原子顺序和运动标志始终由本包维护。`axis=2` 对应第三晶格矢量（c 轴），
+`axis=0`/`1` 对应 a/b 轴；标准二维材料通常令 c 轴沿 Cartesian z，因此 `align-z` 仍固定
+使用 c 轴。
 
 ## 3. CLI 与菜单
 
@@ -60,17 +61,19 @@
 ```text
 arestools structure supercell INPUT -o OUTPUT --repeat NX NY NZ [--force]
 arestools structure fix INPUT -o OUTPUT --atoms 1-3,5 --axes xyz [--force]
-arestools structure vacuum INPUT -o OUTPUT --thickness 15 [--force]
+arestools structure vacuum INPUT -o OUTPUT --thickness 15 [--axis a|b|c] [--force]
 arestools structure align-z INPUT -o OUTPUT [--force]
 ```
 
 - `--axes` 接受 `x`/`y`/`z` 任意非空组合，默认 `xyz`。
 - `--thickness` 单位为 Å，表示每侧厚度。
+- `--axis` 选择 a/b/c 晶格矢量，默认 `c`。
 - `--atoms` 只接受 1-based 全局原子编号，支持闭区间和逗号列表。
 - 所有命令拒绝覆盖输入结构文件；输出由 `--force` 控制是否替换。
 
-菜单新增 `Structure editing` 一级入口，包含 Supercell、Fix atoms、Vacuum layer、
-Center along z 四项；每个表单打印等价命令行并调用同一个 CLI。
+菜单新增 `Structure editing` 状态化表单：先选 `Structure file`，摘要中持续显示当前结构文件，
+再选 Supercell、Fix atoms、Vacuum layer 或 Center along z。每个操作打印等价命令行并调用
+同一个 CLI；成功执行后退出菜单，失败或取消时保留当前结构文件。
 
 ## 4. vc-relax 晶格约束
 
@@ -88,7 +91,8 @@ Center along z 四项；每个表单打印等价命令行并调用同一个 CLI�
 - 写回后重新解析保持标题、晶格、物种分组、分数坐标和逐轴标志；全自由输入不额外写标志。
 - 超胞原子数、晶格和坐标正确，物种仍按标签分组。
 - `fix` 支持方向组合，未选中轴和未选中原子保持不变。
-- `vacuum` 每侧厚度和居中结果正确；`align-z` 不改变晶胞。
+- `vacuum` 默认沿 c 轴、可切换 a/b 轴，每侧厚度和居中结果正确；`align-z` 不改变晶胞。
+- 结构菜单持续显示当前结构文件，切换操作后无需重新选择。
 - 输出默认拒绝覆盖，输入文件不被写回覆盖。
 - vc-relax 的 `--cell-dofree` 在 CLI 和菜单中可用，非 vc-relax 被拒绝。
 - 真实结构夹具往返、CLI 退出码和菜单等价命令行均有测试。

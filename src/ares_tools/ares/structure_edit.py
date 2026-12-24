@@ -144,16 +144,20 @@ def fix_atoms(
     )
 
 
-def vacuum(structure: Structure, thickness: float) -> Structure:
-    """Add ``thickness`` Angstrom on each side of the c axis and center the atoms."""
+def vacuum(structure: Structure, thickness: float, axis: int = 2) -> Structure:
+    """Add ``thickness`` Angstrom on each side of a lattice axis and center the atoms."""
 
     value = float(thickness)
     if not math.isfinite(value) or value <= 0:
         raise InputError(
             "--thickness must be a positive finite number of Angstrom",
         )
-    existing = max(0.0, _current_vacuum_angstrom(structure))
-    return _ase_center(structure, vacuum=existing + value)
+    if isinstance(axis, bool) or not isinstance(axis, int) or axis not in (0, 1, 2):
+        raise InputError(
+            "vacuum axis must be 0 (a), 1 (b), or 2 (c)",
+        )
+    existing = max(0.0, _current_vacuum_angstrom(structure, axis))
+    return _ase_center(structure, vacuum=existing + value, axis=axis)
 
 
 def align_z(structure: Structure) -> Structure:
@@ -162,16 +166,17 @@ def align_z(structure: Structure) -> Structure:
     return _ase_center(structure, vacuum=None)
 
 
-def _current_vacuum_angstrom(structure: Structure) -> float:
+def _current_vacuum_angstrom(structure: Structure, axis: int = 2) -> float:
     cell = structure.lattice_angstrom
-    normal = _cross(cell[0], cell[1])
+    first, second = (index for index in range(3) if index != axis)
+    normal = _cross(cell[first], cell[second])
     length = math.sqrt(_dot(normal, normal))
     if length == 0.0:
-        raise InputError("structure lattice must have a non-zero third-axis face")
+        raise InputError("structure lattice must have a non-zero face for the chosen axis")
     normal = tuple(component / length for component in normal)
-    if _dot(normal, cell[2]) < 0.0:
+    if _dot(normal, cell[axis]) < 0.0:
         normal = tuple(-component for component in normal)
-    height = _dot(cell[2], normal)
+    height = _dot(cell[axis], normal)
     projections = [_dot(position, normal) for position in structure.positions_cartesian_angstrom]
     if not projections:
         return height / 2.0
@@ -193,7 +198,12 @@ def _dot(first: Sequence[float], second: Sequence[float]) -> float:
     return sum(left * right for left, right in zip(first, second, strict=True))
 
 
-def _ase_center(structure: Structure, *, vacuum: float | None) -> Structure:
+def _ase_center(
+    structure: Structure,
+    *,
+    vacuum: float | None,
+    axis: int = 2,
+) -> Structure:
     try:
         from ase import Atoms
     except ImportError as error:  # pragma: no cover - ASE is a base dependency
@@ -209,9 +219,9 @@ def _ase_center(structure: Structure, *, vacuum: float | None) -> Structure:
         pbc=True,
     )
     if vacuum is None:
-        atoms.center(axis=2)
+        atoms.center(axis=axis)
     else:
-        atoms.center(vacuum=vacuum, axis=2)
+        atoms.center(vacuum=vacuum, axis=axis)
     cell = atoms.get_cell().array
     lattice = tuple(tuple(float(component) * ANGSTROM_TO_BOHR for component in row) for row in cell)
     positions = tuple(

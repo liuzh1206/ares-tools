@@ -27,7 +27,7 @@
 - 写回格式按 ARES `.cell` 实际写出格式；全自由原子省略运动标志。
 - 超胞和固定原子由本包维护；ASE 只用于真空层/居中的几何中枢。
 - `align-z` 是二维材料沿 c 轴居中，不是旋转晶格。
-- 真空厚度按每侧 Å 计；固定原子方向支持任意 `xyz` 组合。
+- 真空厚度按每侧 Å 计，默认沿 c 轴，可选 a/b/c；固定原子方向支持任意 `xyz` 组合。
 - 非 vc-relax 任务拒绝 `--cell-dofree`；生成 TOML 使用词表数字编码。
 
 ## 实现结果
@@ -35,13 +35,14 @@
 - `src/ares_tools/ares/structures.py`：新增 `ANGSTROM_TO_BOHR`、`render_structure`、
   `write_structure`；保留物种分组和逐轴运动标志，默认拒绝覆盖。
 - `src/ares_tools/ares/structure_edit.py`：新增 `supercell`、`fix_atoms`、`vacuum`、
-  `align_z` 和选择器/方向解析；真空层每侧增加厚度，`align-z` 只居中。
+  `align_z` 和选择器/方向解析；真空层每侧增加厚度，`--axis` 可选 a/b/c，`align-z` 只居中。
 - `src/ares_tools/cli/main.py`：新增 `structure supercell|fix|vacuum|align-z`。
-- `src/ares_tools/cli/menu.py`：新增二级 `Structure editing`，并将菜单项顺序更新为
-  Input file generation、Structure editing、Run inspection、Bands、DOS、配置工具、Help、Version。
+- `src/ares_tools/cli/menu.py`：`Structure editing` 改为状态化菜单，先选 `Structure file`，
+  当前结构文件持续显示；菜单项顺序保持 Input file generation、Structure editing、Run
+  inspection、Bands、DOS、配置工具、Help、Version。
 - `src/ares_tools/ares/config.py`、`cli/main.py`、`cli/menu.py`：新增 vc-relax
   `--cell-dofree`，仅在 vc-relax 目标生效。
-- 测试：`tests/test_structure_edit.py` 9 passed、`tests/test_structure_cli.py` 5 passed、
-  `tests/test_cli.py` 28 passed；全量 `700 passed`；ruff 通过。
+- 测试：`tests/test_structure_edit.py` 10 passed、`tests/test_structure_cli.py` 5 passed、
+  `tests/test_cli.py` 30 passed；全量 `703 passed`；ruff 通过。
 
 任务已关闭，不再需要恢复。

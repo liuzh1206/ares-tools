@@ -19,7 +19,7 @@
 
 ## 执行证据
 
-- `tests/test_cli.py`：`28 passed`。
-- 全量测试：`700 passed`。
+- `tests/test_cli.py`：`30 passed`。
+- 全量测试：`703 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`165 files already formatted`。

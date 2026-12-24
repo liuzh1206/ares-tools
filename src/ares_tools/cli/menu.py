@@ -223,11 +223,27 @@ class ConfigInitDraft:
 
 
 @dataclass
+class StructureDraft:
+    """Currently selected structure file for the structure-editing menu."""
+
+    source: str | None = None
+
+    def current_source(self) -> str:
+        return self.source or "ares.cell"
+
+    def summary(self) -> str:
+        if self.source:
+            return self.source
+        return "ares.cell (default)"
+
+
+@dataclass
 class MenuContext:
     """Per-session menu state; it does not persist to disk."""
 
     execute: Callable[[Sequence[str]], int]
     config_init: ConfigInitDraft = field(default_factory=ConfigInitDraft)
+    structure: StructureDraft = field(default_factory=StructureDraft)
     screen: _Screen = field(default_factory=lambda: _Screen())
 
 
@@ -895,10 +911,6 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
     _execute_and_exit(ctx, argv)
 
 
-def _ask_structure_input() -> str:
-    return _ask_text("Input structure", default="ares.cell", validator=_validate_file)
-
-
 def _ask_structure_output(source: str) -> str:
     def validate(value: str) -> str:
         if Path(value).resolve() == Path(source).resolve():
@@ -912,8 +924,67 @@ def _ask_structure_force() -> bool:
     return _ask_yes_no("Overwrite existing output?", default=False)
 
 
+def _structure_header_lines(draft: StructureDraft) -> list[str]:
+    return [
+        "Structure editing",
+        "Current settings:",
+        f"  Structure = {draft.summary()}",
+    ]
+
+
+def _structure_menu_lines() -> list[str]:
+    return [
+        "1. Structure file",
+        "2. Supercell",
+        "3. Fix atoms",
+        "4. Vacuum layer",
+        "5. Center along z",
+        "0. Back",
+        "q. Quit",
+    ]
+
+
+def _edit_structure_file(ctx: MenuContext) -> None:
+    draft = ctx.structure
+    draft.source = _ask_text(
+        "Structure file",
+        default=draft.current_source(),
+        validator=_validate_file,
+    )
+
+
+def _action_structure(ctx: MenuContext) -> None:
+    screen = ctx.screen
+    draft = ctx.structure
+    screen.set_header(lambda: _structure_header_lines(draft))
+    try:
+        while True:
+            screen.draw(_structure_menu_lines(), "Select: ")
+            choice = screen.read()
+            screen.clear()
+            if choice in {"q", "quit"}:
+                raise _MenuQuit
+            if choice in {"0", "b"}:
+                return
+            if choice == "1":
+                _edit_structure_file(ctx)
+            elif choice == "2":
+                _action_structure_supercell(ctx)
+            elif choice == "3":
+                _action_structure_fix(ctx)
+            elif choice == "4":
+                _action_structure_vacuum(ctx)
+            elif choice == "5":
+                _action_structure_align_z(ctx)
+            else:
+                print(f"Invalid selection: {choice!r}", file=sys.stderr)
+    finally:
+        screen.clear_header()
+        screen.clear()
+
+
 def _action_structure_supercell(ctx: MenuContext) -> None:
-    source = _ask_structure_input()
+    source = ctx.structure.current_source()
     repeat = _ask_text(
         "Supercell repeats (NX NY NZ)",
         default="1 1 1",
@@ -927,7 +998,7 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
 
 
 def _action_structure_fix(ctx: MenuContext) -> None:
-    source = _ask_structure_input()
+    source = ctx.structure.current_source()
     try:
         structure = read_structure(source)
     except AresToolsError as error:
@@ -946,12 +1017,13 @@ def _action_structure_fix(ctx: MenuContext) -> None:
 
 
 def _action_structure_vacuum(ctx: MenuContext) -> None:
-    source = _ask_structure_input()
+    source = ctx.structure.current_source()
     thickness = _ask_text(
         "Vacuum thickness per side (Angstrom)",
         default="15.0",
         validator=_positive_float("Thickness"),
     )
+    axis = _ask_choice("Vacuum axis", ("a", "b", "c"), default="c")
     output = _ask_structure_output(source)
     argv = [
         "structure",
@@ -961,6 +1033,8 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
         output,
         "--thickness",
         thickness,
+        "--axis",
+        axis,
     ]
     if _ask_structure_force():
         argv.append("--force")
@@ -968,7 +1042,7 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
 
 
 def _action_structure_align_z(ctx: MenuContext) -> None:
-    source = _ask_structure_input()
+    source = ctx.structure.current_source()
     output = _ask_structure_output(source)
     argv = ["structure", "align-z", source, "-o", output]
     if _ask_structure_force():
@@ -1367,21 +1441,11 @@ CONFIGURATION_MENU = MenuNode(
     ),
 )
 
-STRUCTURE_MENU = MenuNode(
-    "Structure editing",
-    (
-        MenuItem("Supercell", action=_action_structure_supercell),
-        MenuItem("Fix atoms", action=_action_structure_fix),
-        MenuItem("Vacuum layer", action=_action_structure_vacuum),
-        MenuItem("Center along z", action=_action_structure_align_z),
-    ),
-)
-
 TOP_MENU = MenuNode(
     "arestools menu",
     (
         MenuItem("Input file generation", action=_action_config_init),
-        MenuItem("Structure editing", node=STRUCTURE_MENU),
+        MenuItem("Structure editing", action=_action_structure),
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
