@@ -3,7 +3,7 @@
 ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和
 matplotlib 绘图。
 
-当前状态：**M3 实现阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
+当前状态：**M4 硬化/CI/发布阶段**，CLI 基线、ARES 输入词表、`ares.cell` 结构读取、运行报告检查
 （`inspect`）、能带/本征值提取（`bands extract`）、DOS/PDOS 提取（`dos extract`）、
 能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）、配置派生
 （`config derive`）、本地配置检查（`config check`）、配置片段合并（`config apply`）和
@@ -14,6 +14,9 @@ k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
 路线图见 [docs/architecture/ROADMAP.md](docs/architecture/ROADMAP.md)；设计文档、代码规范、项目规范和开发流程入口见
 [docs/README.md](docs/README.md)。
+
+使用说明见 [docs/guides/USAGE.md](docs/guides/USAGE.md)；版本兼容、格式范围和变更规则见
+[docs/guides/RELEASE_AND_COMPATIBILITY.md](docs/guides/RELEASE_AND_COMPATIBILITY.md)。
 
 ## 名称
 

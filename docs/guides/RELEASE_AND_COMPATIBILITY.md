@@ -1,0 +1,48 @@
+# 发布与兼容说明
+
+## 版本状态
+
+- 当前包版本：`0.1.0`（骨架版本）。
+- M4 的硬化/CI/打包任务不自动提升版本号；是否发布 `1.0.0` 由 T19 和用户决定。
+- 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
+  和 ARES 报告 schema。
+
+## 运行环境
+
+- Python：最低 3.11；CI 验证 3.11、3.12、3.13（Ubuntu）。
+- 运行时依赖：`numpy`、`toml`、`ase>=3.24`、`matplotlib`；ASE 会带入 SciPy。
+- 开发依赖：`pytest`、`ruff`、`build`、`twine`。
+- 不存在运行时 optional extra；没有全局用户配置文件。
+
+## ARES 格式兼容
+
+| 输入/输出 | 当前兼容范围 | 不兼容时行为 |
+| --- | --- | --- |
+| ARES TOML 输入 | 大写官方名称、规范小写名称；枚举数字；布尔布尔写法 | 未知名称/类型/枚举报错；未知字段保留并警告 |
+| 运行报告 `<prefix>.json` | schema 1；必需字段/产物清单/状态/收敛字段 | 缺少必需字段或不支持 schema 明确失败 |
+| `.eigen.dat` | schema 1；支持 `unavailable` 明确标记 | 缺列/坏行/不支持 schema 失败 |
+| `.bands.dat` | schema 1（标量）和 schema 2（共线自旋） | 缺列/坏行/不支持 schema 失败 |
+| `.dos.dat`/`.pdos.dat` | schema 1；标量/自旋、通道标签和 `unavailable` | 缺列/坏行/不支持 schema 失败 |
+| `.optics.dat` | T07 用户跳过，当前不提供解析/导出兼容承诺 | 不提供解析器 |
+
+单位按文件声明保留；需要 eV/Ha 双列时只作为显式导出列，不静默换算。报告/产物路径以报告
+`artifacts` 和显式输入为准，不通过扫描目录猜测。
+
+## 变更与弃用
+
+- 公开 CLI 选项、退出码、JSON/CSV/TSV schema、列名和单位属于兼容契约。
+- 不支持的格式或 schema 必须明确失败，不静默降级到 legacy；若未来提供 legacy 模式，必须是
+  显式选择并附迁移说明。
+- 破坏性接口变化先在设计和开放问题中记录，再提供迁移说明和版本说明。
+- 配置文本合并保留未触及内容；新功能不改变既有 k 点/配置字段语义。
+- 光学/Wannier/PAO 等未实现范围在 README 和使用指南中持续标明，不宣称兼容。
+
+## 发布检查
+
+T18/T19 执行并在任务记录中保存：
+
+1. 版本号和 `__version__`/元数据一致；
+2. 全量 pytest、`ruff check .`、`ruff format --check .`；
+3. `python -m build`、`twine check`；
+4. 临时干净环境安装 wheel/sdist 并运行 `arestools --version`；
+5. 先 TestPyPI，再正式 PyPI；未经用户明确确认不执行上传、tag 或 push。

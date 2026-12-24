@@ -18,6 +18,8 @@
 | [代码规范](guides/CODING_STANDARDS.md) | Python 官方式格式、类型、错误、I/O、测试和文档约定 |
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |
 | [ares.cell 结构格式](guides/ARES_CELL.md) | ARES 原生结构格式、运动标志及与 POSCAR 的差异 |
+| [使用指南](guides/USAGE.md) | 安装、命令示例、输入/输出约定和当前范围 |
+| [发布与兼容说明](guides/RELEASE_AND_COMPATIBILITY.md) | 版本状态、ARES 格式兼容、变更规则和发布检查 |
 | [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
 
 ## 目录约定
@@ -128,7 +130,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T16-SCHEMA_HARDENING_STATUS.md](implementation-notes/T16-SCHEMA_HARDENING_STATUS.md)、
 [testing/T16-SCHEMA_HARDENING_TESTING.md](testing/T16-SCHEMA_HARDENING_TESTING.md) 和
 [open-questions/T16-SCHEMA_HARDENING_OPEN_QUESTIONS.md](open-questions/T16-SCHEMA_HARDENING_OPEN_QUESTIONS.md)。
-当前任务 `T17-DOCS_GUIDES`（R0），设计、状态、测试矩阵和开放问题见
+当前任务 `T17-DOCS_GUIDES`（R1），设计、状态、测试矩阵和开放问题见
 [architecture/T17_DOCS_GUIDES.md](architecture/T17_DOCS_GUIDES.md)、
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和

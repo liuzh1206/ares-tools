@@ -1,0 +1,127 @@
+# 使用指南
+
+`ares-tools`（命令 `arestools`）处理 ARES 输入/输出文件：生成配置、检查/合并配置、生成 k 点
+片段、读取运行报告、提取结果数据和绘图。它不运行 ARES、不提交作业，也不解析 `.log` 获取
+科学数据。
+
+## 安装
+
+Python 最低版本为 3.11。基础安装包含 ASE 和 matplotlib：
+
+```bash
+python -m pip install ares-tools
+```
+
+开发/测试环境：
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+## 快速开始
+
+### 查看运行
+
+```bash
+arestools inspect --dir RUN
+arestools inspect --dir RUN --json
+```
+
+`inspect` 读取 `<outdir>/<prefix>.json`（schema 1）和输入配置，报告状态、产物和 k 点/带数；
+不存在的产物显示为缺失，不扫描目录猜测。
+
+### 提取与绘图
+
+```bash
+arestools bands extract --dir RUN --format csv -o bands.csv
+arestools bands plot --dir RUN -o bands.png
+arestools dos extract --dir RUN --format json -o dos.json
+arestools dos plot --dir RUN --kind pdos -o pdos.png
+```
+
+结果默认写 stdout；`-o FILE` 写文件。覆盖已有输出需要 `--force`。图片支持 PNG/PDF/SVG，
+无显示环境默认使用 Agg；`--show` 显式显示。
+
+### 生成配置
+
+从 `ares.cell` 生成 SCF 配置：
+
+```bash
+arestools config init --task scf \
+  --structure structure.cell \
+  --species Si:Si.UPF \
+  --pseudo-dir ./pseudo \
+  -o ares.toml
+```
+
+常见任务支持 `scf`、`relax`、`vc-relax`、`md`；`config init` 不猜测赝势/泛函。固定势任务
+（`nscf`/`bands`/`dos`/`pdos`/`optics`）通过 `config derive` 从 SCF 配置派生：
+
+```bash
+arestools config derive --from scf.toml --task bands \
+  --kpoints kpoints.toml -o bands.toml
+```
+
+### 检查与合并配置
+
+```bash
+arestools config check ares.toml
+arestools config apply --target ares.toml --fragment update.toml --dry-run
+arestools config apply --target ares.toml --fragment update.toml --replace
+```
+
+`config apply` 只合并简单顶层 section；默认追加，替换已有 section 需要 `--replace`；有变化时
+先生成 `<target>.bak`，已有备份则递增编号，不覆盖旧备份。
+
+### 生成 k 点
+
+```bash
+arestools kpoints generate --mode automatic --grid 4 4 4 \
+  -o kpoints.toml
+
+arestools kpoints generate --mode reduced \
+  --generators "0,0.125,0.125;0.125,0,0.125;0.125,0.125,0" \
+  -o reduced.toml
+
+arestools kpoints generate --mode line --npoints 20 \
+  --auto-path --structure structure.cell --pbc 1 1 0 \
+  -o kpoints.toml
+```
+
+模式：
+
+- `gamma`：Gamma-only；
+- `automatic`：规则网格 `KGRID`/`KSHIFT`；
+- `spacing`：按倒空间间距 `KSPACING`；
+- `reduced`：ARES 生成格点 `KGEN`/`KSHIFT`，由 ARES 运行时按对称性约化；
+- `explicit`：显式权重点文件；
+- `line`：手动 `--path`/`--path-file` 或 ASE `--auto-path`。
+
+手动路径示例：
+
+```bash
+arestools kpoints generate --mode line --npoints 20 \
+  --path 'G:0,0,0;X:0.5,0,0;M:0.5,0.5,0' \
+  -o kpoints.toml
+```
+
+自动路径使用 ASE 的默认高对称路径；2D/1D 通过 `--pbc` 明确周期方向。ASE 默认路径有多段时
+只采用第一段并打印 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
+
+## 输入/输出约定
+
+- ARES TOML 接受大写名称和规范小写名称，但枚举必须写数字；生成片段统一用大写名称和数字
+  枚举。
+- 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
+- 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
+- 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。
+- 配置写入使用备份和原子替换；没有全局用户配置文件，也不隐式读取 `HOME` 下的配置。
+
+## 当前范围限制
+
+- 光学提取和光学绘图按用户要求暂缓；Wannier/PAO 输入生成不在范围。
+- 不运行 ARES、不做作业提交、不解析 `.log`、不重构 PAW/WFC/PAW 数据。
+- 当前版本为 `0.1.0` 骨架；版本提升和发布决策由后续发布任务决定。
+- 支持的 Python 为 3.11、3.12、3.13；CI 在 Ubuntu 上验证。
+
+更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。

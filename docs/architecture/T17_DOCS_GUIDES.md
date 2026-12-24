@@ -1,6 +1,6 @@
 # T17-DOCS_GUIDES 设计
 
-- 状态：进行中（R0）
+- 状态：进行中（R1）
 - 任务：`T17-DOCS_GUIDES`
 - 依据：[任务拆分](TASKS.md)、[总体设计](ARES_TOOLS_DESIGN.md)、
   [项目规范](../guides/PROJECT_STANDARDS.md)

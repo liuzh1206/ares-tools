@@ -1,7 +1,7 @@
 # T17-DOCS_GUIDES 开放问题
 
 - 任务：`T17-DOCS_GUIDES`
-- 当前阶段：R0（进行中）
+- 当前阶段：R1（实现完成，待 R2）
 - 设计：[T17-DOCS_GUIDES 设计](../architecture/T17_DOCS_GUIDES.md)
 
 ## 阻塞问题
