@@ -354,13 +354,20 @@ def _ask_clearable(prompt: str, current: str | None) -> str | None:
     return value or None
 
 
-def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> None:
+def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     print(f"arestools {shlex.join(argv)}")
     if confirm and not _ask_yes_no("Run this command?", default=True):
-        return
-    code = ctx.execute(argv)
+        return None
+    code = int(ctx.execute(argv))
     if code != 0:
         print(f"Command exited with code {code}.", file=sys.stderr)
+    return code
+
+
+def _execute_and_exit(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> None:
+    code = _execute(ctx, argv, confirm=confirm)
+    if code == 0:
+        raise _MenuQuit
 
 
 def _node_lines(node: MenuNode, root: bool) -> list[str]:
@@ -420,7 +427,7 @@ def _action_inspect(ctx: MenuContext) -> None:
         argv += ["--outdir", outdir]
     if as_json:
         argv.append("--json")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_bands_extract(ctx: MenuContext) -> None:
@@ -437,7 +444,7 @@ def _action_bands_extract(ctx: MenuContext) -> None:
         argv += ["-o", output]
         if _ask_yes_no("Overwrite existing output if needed?", default=False):
             argv.append("--force")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_bands_plot(ctx: MenuContext) -> None:
@@ -454,7 +461,7 @@ def _action_bands_plot(ctx: MenuContext) -> None:
             argv.append("--force")
     if show:
         argv.append("--show")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
@@ -471,7 +478,7 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
         argv += ["-o", output]
         if _ask_yes_no("Overwrite existing output if needed?", default=False):
             argv.append("--force")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
@@ -485,7 +492,7 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
             argv.append("--force")
     if show:
         argv.append("--show")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_config_derive(ctx: MenuContext) -> None:
@@ -505,7 +512,7 @@ def _action_config_derive(ctx: MenuContext) -> None:
         argv += ["-o", output]
         if _ask_yes_no("Overwrite existing output if needed?", default=False):
             argv.append("--force")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_config_check(ctx: MenuContext) -> None:
@@ -514,7 +521,7 @@ def _action_config_check(ctx: MenuContext) -> None:
     argv = ["config", "check", source]
     if as_json:
         argv.append("--json")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _action_config_apply(ctx: MenuContext) -> None:
@@ -527,7 +534,7 @@ def _action_config_apply(ctx: MenuContext) -> None:
         argv.append("--replace")
     if dry_run:
         argv.append("--dry-run")
-    _execute(ctx, argv)
+    _execute_and_exit(ctx, argv)
 
 
 def _edit_config_task(ctx: MenuContext) -> None:
@@ -672,7 +679,7 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
         + (f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"),
         "4. Advanced",
         "5. Output",
-        "6. Write configuration",
+        "6. Generate input file and exit",
         "0. Back",
         "q. Quit",
     ]
@@ -705,7 +712,7 @@ def _action_config_init(ctx: MenuContext) -> None:
                 if draft.kpoints.mode is None:
                     print("K-points are not set; choose option 3 first.", file=sys.stderr)
                     continue
-                _execute(ctx, draft.to_argv(), confirm=True)
+                _execute_and_exit(ctx, draft.to_argv(), confirm=True)
             else:
                 print(f"Invalid selection: {choice!r}", file=sys.stderr)
     finally:

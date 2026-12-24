@@ -24,7 +24,8 @@
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
 - 所有编号菜单和 `Input file generation` 摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；
   非 TTY 退化为普通重打印。
-- 菜单动作只调用 `main(argv)`；命令失败不丢失草稿。
+- 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在菜单并保留草稿。
+- Help/Version 执行后返回菜单。
 - 选择项支持数字和唯一前缀输入；必填项设置前标注 `(required)`，设置后菜单项显示当前模式；
   摘要中的默认值显示实际内容并标注 `(default)`。
 - 测试：`tests/test_cli.py` 为 `21 passed`；全量：`655 passed`；ruff 检查通过。

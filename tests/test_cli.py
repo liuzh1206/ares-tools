@@ -120,8 +120,6 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
             "r",
             "6",
             "y",
-            "0",
-            "0",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
@@ -157,7 +155,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["2", "run", "", "", "", "y", "0"])
+    responses = iter(["2", "run", "", "", "", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

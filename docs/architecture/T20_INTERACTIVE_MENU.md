@@ -10,7 +10,7 @@
 - 菜单采用编号选择，`0` 返回/退出，`q` 退出。
 - 不进入全屏刷新；在 TTY 下只刷新固定摘要区域（`ESC[nA` 清区域），不清空整个终端。
 - `Input file generation` 作为第一项，采用状态化工作流：设置 Task、结构、k 点、Advanced、
-  Output 后统一 `Write configuration`；返回上级或切换菜单时保留当前草稿。
+  Output 后统一 `Generate input file and exit`；返回上级或切换菜单时保留当前草稿。
 - 草稿只在当前菜单会话内存在，不写全局配置文件；退出后丢弃。
 - 配置初始化必须显式设置 k 点；菜单支持直接 k 点模式，不要求先执行 `kpoints generate`。
 - 选择类输入显示编号，可输入数字或唯一前缀；必填项设置前标注 `(required)`，设置后菜单项
@@ -51,7 +51,7 @@ Current settings:
 3. K-points
 4. Advanced
 5. Output
-6. Write configuration
+6. Generate input file and exit
 0. Back
 ```
 
@@ -62,7 +62,8 @@ directory 和 Prefix。只有实际选择并填写的字段才进入最终 argv�
 
 - 菜单只收集参数、打印等价命令行、调用同一个 `main(argv)`。
 - 菜单不直接写文件、不复制 ARES 校验、不改变命令退出码。
-- 命令失败时打印原错误并保留草稿，菜单不退出。
+- 业务命令成功（返回码 0）后退出菜单；失败或取消时留在菜单。
+- Help/Version 执行后仍返回菜单。
 - 路径使用 `shlex.join` 显示，执行时使用 argv 列表，不拼 shell 字符串。
 - 非 TTY 下 `--menu` 仍返回用法错误；无参数非 TTY 行为不变。
 - EOF/Ctrl-C 退出菜单且不输出 traceback。

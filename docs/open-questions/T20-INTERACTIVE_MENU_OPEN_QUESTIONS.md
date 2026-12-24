@@ -12,6 +12,7 @@
 | MENU-Q3 | k 点输入 | 菜单直接收集模式与参数，不要求先生成片段 |
 | MENU-Q4 | 菜单范围 | 一级菜单以 Input file generation 为首项，覆盖运行检查、Bands、DOS/PDOS、配置工具、Help、Version |
 | MENU-Q5 | 输入简写 | 选择项支持数字和唯一前缀；必填项设置前显示 `(required)`，设置后显示当前模式 |
+| MENU-Q6 | 执行后行为 | 业务命令成功后退出；失败/取消留在菜单；Help/Version 返回菜单 |
 
 ## 开放
 
