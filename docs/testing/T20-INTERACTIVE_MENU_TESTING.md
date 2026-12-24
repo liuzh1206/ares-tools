@@ -12,11 +12,12 @@
 | MENU-A5 | 错误边界 | 命令失败不退出菜单；无 k 点时写配置被菜单阻止 | 菜单流程的 `ctx.execute` 返回码处理与 `_action_config_init` 分支 | Passed |
 | MENU-A6 | 输入简写 | 选择项支持数字、唯一前缀；必填项设置前显示 `(required)`，设置后显示当前模式 | `test_menu_config_init_remembers_settings` 使用数字/前缀并检查标记 | Passed |
 | MENU-A7 | 执行后退出 | 业务命令成功后退出菜单；失败/取消留在菜单；Help/Version 返回 | `test_menu_config_init_remembers_settings`、`test_menu_inspect_builds_cli_argv` | Passed |
-| MENU-A8 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+| MENU-A8 | 输入校验与重试 | 三数值字段拒绝缺失项；生成矩阵等非法格式拒绝并重试；提示区覆盖旧提示 | `test_menu_retries_invalid_three_number_input`、`test_menu_retries_invalid_generators` | Passed |
+| MENU-A9 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`21 passed`。
-- 全量测试：`655 passed`。
+- `tests/test_cli.py`：`23 passed`。
+- 全量测试：`657 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`149 files already formatted`。

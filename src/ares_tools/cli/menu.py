@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import math
 import shlex
 import sys
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from ares_tools.ares.config import (
     DERIVE_TASKS,
@@ -15,8 +18,8 @@ from ares_tools.ares.config import (
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
 )
-from ares_tools.ares.kpoints import KPOINT_MODES
-from ares_tools.core.errors import EXIT_OK
+from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
+from ares_tools.core.errors import EXIT_OK, InputError
 
 
 class _MenuQuit(Exception):
@@ -228,17 +231,35 @@ class MenuNode:
 
 
 class _Screen:
-    """Small fixed menu region; it never enters a full-screen TUI mode."""
+    """Small fixed menu/prompt region; it never enters a full-screen TUI mode."""
 
     def __init__(self) -> None:
         self._lines = 0
+        self._form_lines = 0
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
 
+    def clear_form(self) -> None:
+        if self._form_lines and self._ansi:
+            sys.stdout.write(f"\033[{self._form_lines}A\r\033[J")
+            sys.stdout.flush()
+        self._form_lines = 0
+
     def clear(self) -> None:
+        self.clear_form()
         if self._lines and self._ansi:
             sys.stdout.write(f"\033[{self._lines}A\r\033[J")
             sys.stdout.flush()
         self._lines = 0
+
+    def prompt(self, prompt: str) -> str:
+        self.clear_form()
+        value = _read(prompt)
+        self._form_lines = 1
+        return value
+
+    def error(self, message: str) -> None:
+        print(message, file=sys.stderr)
+        self._form_lines += 1
 
     def draw(self, lines: Sequence[str], prompt: str = "Select: ") -> None:
         self.clear()
@@ -251,6 +272,24 @@ class _Screen:
         return _read("")
 
 
+_ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
+
+
+def _prompt_read(prompt: str) -> str:
+    screen = _ACTIVE_SCREEN.get()
+    if screen is not None:
+        return screen.prompt(prompt)
+    return _read(prompt)
+
+
+def _prompt_error(message: str) -> None:
+    screen = _ACTIVE_SCREEN.get()
+    if screen is not None:
+        screen.error(message)
+    else:
+        print(message, file=sys.stderr)
+
+
 def _read(prompt: str = "") -> str:
     try:
         return input(prompt).strip()
@@ -259,23 +298,185 @@ def _read(prompt: str = "") -> str:
         raise _MenuQuit from error
 
 
+def _finite_float(value: str, what: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as error:
+        raise ValueError(f"{what} must be a number") from error
+    if not math.isfinite(number):
+        raise ValueError(f"{what} must be finite")
+    return number
+
+
+def _int_triplet(
+    what: str,
+    *,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if len(parts) != 3:
+            raise ValueError(f"{what} must contain exactly 3 integers")
+        numbers: list[int] = []
+        for part in parts:
+            try:
+                number = int(part)
+            except ValueError as error:
+                raise ValueError(f"{what} must contain only integers") from error
+            if minimum is not None and number < minimum:
+                raise ValueError(f"{what} values must be >= {minimum}")
+            if maximum is not None and number > maximum:
+                raise ValueError(f"{what} values must be <= {maximum}")
+            numbers.append(number)
+        return " ".join(str(number) for number in numbers)
+
+    return validate
+
+
+def _float_triplet(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if len(parts) != 3:
+            raise ValueError(f"{what} must contain exactly 3 numbers")
+        numbers = [_finite_float(part, what) for part in parts]
+        return " ".join(str(number) for number in numbers)
+
+    return validate
+
+
+def _positive_int(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        try:
+            number = int(value)
+        except ValueError as error:
+            raise ValueError(f"{what} must be an integer") from error
+        if number < 1:
+            raise ValueError(f"{what} must be >= 1")
+        return str(number)
+
+    return validate
+
+
+def _positive_float(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        number = _finite_float(value, what)
+        if number <= 0:
+            raise ValueError(f"{what} must be > 0")
+        return str(number)
+
+    return validate
+
+
+def _nonnegative_float(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        number = _finite_float(value, what)
+        if number < 0:
+            raise ValueError(f"{what} must be >= 0")
+        return str(number)
+
+    return validate
+
+
+def _validate_file(value: str) -> str:
+    if not Path(value).is_file():
+        raise ValueError(f"file not found: {value}")
+    return value
+
+
+def _validate_generators(value: str) -> str:
+    try:
+        parse_generators(value)
+    except InputError as error:
+        raise ValueError(error.message) from error
+    return value
+
+
+def _validate_manual_path(value: str) -> str:
+    try:
+        parse_manual_path(value)
+    except InputError as error:
+        raise ValueError(error.message) from error
+    return value
+
+
+def _entry(value: str, what: str, count: int) -> list[str]:
+    parts = [part.strip() for part in value.split(":")]
+    if len(parts) != count or any(not part for part in parts):
+        raise ValueError(f"{what} must contain {count} non-empty ':'-separated fields")
+    return parts
+
+
+def _validate_magnetization_entry(value: str) -> str:
+    _label, raw = _entry(value, "starting magnetization", 2)
+    _finite_float(raw, "starting magnetization value")
+    return value
+
+
+def _validate_spin_angle_entry(value: str) -> str:
+    _label, angle1, angle2 = _entry(value, "spin angle", 3)
+    _finite_float(angle1, "spin angle")
+    _finite_float(angle2, "spin angle")
+    return value
+
+
+def _validate_species_entry(value: str) -> str:
+    _label, _pseudo = _entry(value, "species entry", 2)
+    return value
+
+
+def _validate_hubbard_entry(value: str) -> str:
+    parts = [part.strip() for part in value.split(":")]
+    if len(parts) not in (3, 4) or any(not part for part in parts):
+        raise ValueError("Hubbard entry must be TARGET:ORBITAL:U[:J]")
+    u = float(_finite_float(parts[2], "Hubbard U"))
+    j = float(_finite_float(parts[3], "Hubbard J")) if len(parts) == 4 else 0.0
+    if u < 0 or j < 0 or j > u:
+        raise ValueError("Hubbard U/J must satisfy 0 <= J <= U")
+    return value
+
+
+def _validate_atom_hubbard_entry(value: str) -> str:
+    parts = [part.strip() for part in value.split(":")]
+    if len(parts) not in (3, 4) or any(not part for part in parts):
+        raise ValueError("Hubbard atom entry must be ATOM:ORBITAL:U[:J]")
+    target = parts[0]
+    if not target.isdigit() or int(target) < 1:
+        raise ValueError("Hubbard atom target must be a positive integer")
+    return _validate_hubbard_entry(value)
+
+
+def _validate_nspin(value: str) -> str:
+    if value not in {"1", "2", "4"}:
+        raise ValueError("NSPIN must be 1, 2, or 4")
+    return value
+
+
 def _ask_text(
     prompt: str,
     default: str | None = None,
     *,
     allow_empty: bool = False,
+    validator: Callable[[str], str] | None = None,
 ) -> str:
     suffix = f" [{default}]" if default is not None else ""
     required = " (required)" if default is None and not allow_empty else ""
     while True:
-        value = _read(f"{prompt}{required}{suffix}: ")
-        if value:
+        value = _prompt_read(f"{prompt}{required}{suffix}: ")
+        if not value:
+            if default is not None:
+                value = default
+            elif allow_empty:
+                return ""
+            else:
+                _prompt_error("Input is required.")
+                continue
+        if validator is None:
             return value
-        if default is not None:
-            return default
-        if allow_empty:
-            return ""
-        print("Input is required.", file=sys.stderr)
+        try:
+            return validator(value)
+        except ValueError as error:
+            _prompt_error(str(error))
 
 
 def _ask_optional(prompt: str, default: str | None = None) -> str:
@@ -293,13 +494,13 @@ def _ask_choice(
     options = " ".join(f"{index}={choice}" for index, choice in enumerate(choices, 1))
     required = " (required)" if default is None and not allow_empty else ""
     while True:
-        value = _read(f"{prompt}{required} ({options}){suffix}: ")
+        value = _prompt_read(f"{prompt}{required} ({options}){suffix}: ")
         if not value:
             if default is not None:
                 return default
             if allow_empty:
                 return ""
-            print(f"Choose a number or one of: {', '.join(choices)}", file=sys.stderr)
+            _prompt_error(f"Choose a number or one of: {', '.join(choices)}")
             continue
         if value.isdigit():
             index = int(value)
@@ -313,51 +514,81 @@ def _ask_choice(
         if len(prefix) == 1:
             return prefix[0]
         if len(prefix) > 1:
-            print(f"Ambiguous choice {value!r}: {', '.join(prefix)}", file=sys.stderr)
+            _prompt_error(f"Ambiguous choice {value!r}: {', '.join(prefix)}")
         else:
-            print(f"Invalid choice. Use a number or one of: {', '.join(choices)}", file=sys.stderr)
+            _prompt_error(f"Invalid choice. Use a number or one of: {', '.join(choices)}")
 
 
 def _ask_yes_no(prompt: str, default: bool = False) -> bool:
     suffix = " [Y/n]" if default else " [y/N]"
     while True:
-        value = _read(f"{prompt}{suffix}: ").lower()
+        value = _prompt_read(f"{prompt}{suffix}: ").lower()
         if not value:
             return default
         if value in {"y", "yes"}:
             return True
         if value in {"n", "no"}:
             return False
-        print("Answer y or n.", file=sys.stderr)
+        _prompt_error("Answer y or n.")
 
 
-def _ask_list(prompt: str, current: Sequence[str]) -> list[str]:
+def _ask_list(
+    prompt: str,
+    current: Sequence[str],
+    validator: Callable[[str], str] | None = None,
+) -> list[str]:
     default = ",".join(current) if current else None
-    value = _ask_text(
-        f"{prompt} (comma-separated; '-' clears)",
-        default=default,
-        allow_empty=True,
-    )
-    if value == "-":
-        return []
-    return [part.strip() for part in value.split(",") if part.strip()]
+    while True:
+        value = _ask_text(
+            f"{prompt} (comma-separated; '-' clears)",
+            default=default,
+            allow_empty=True,
+        )
+        if value == "-":
+            return []
+        entries = [part.strip() for part in value.split(",") if part.strip()]
+        if validator is None:
+            return entries
+        try:
+            for entry in entries:
+                validator(entry)
+        except ValueError as error:
+            _prompt_error(str(error))
+            continue
+        return entries
 
 
-def _ask_clearable(prompt: str, current: str | None) -> str | None:
-    value = _ask_text(
-        f"{prompt} ('-' clears; blank keeps)",
-        default=current,
-        allow_empty=True,
-    )
-    if value == "-":
-        return None
-    return value or None
+def _ask_clearable(
+    prompt: str,
+    current: str | None,
+    validator: Callable[[str], str] | None = None,
+) -> str | None:
+    while True:
+        value = _ask_text(
+            f"{prompt} ('-' clears; blank keeps)",
+            default=current,
+            allow_empty=True,
+        )
+        if value == "-":
+            return None
+        if not value:
+            return None
+        if validator is None:
+            return value
+        try:
+            return validator(value)
+        except ValueError as error:
+            _prompt_error(str(error))
 
 
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
+    ctx.screen.clear_form()
     print(f"arestools {shlex.join(argv)}")
     if confirm and not _ask_yes_no("Run this command?", default=True):
+        ctx.screen.clear_form()
         return None
+    if confirm:
+        ctx.screen.clear_form()
     code = int(ctx.execute(argv))
     if code != 0:
         print(f"Command exited with code {code}.", file=sys.stderr)
@@ -543,7 +774,7 @@ def _edit_config_task(ctx: MenuContext) -> None:
 
 def _edit_config_structure(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.structure = _ask_clearable("Structure file", draft.structure)
+    draft.structure = _ask_clearable("Structure file", draft.structure, _validate_file)
     draft.outdir = _ask_clearable("Outdir", draft.outdir)
 
 
@@ -552,37 +783,66 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
     mode = _ask_choice("K-point mode", KPOINT_MODES)
     draft.reset(mode)
     if mode == "automatic":
-        draft.grid = _ask_text("Grid (NX NY NZ)", default="4 4 4")
-        draft.shift = _ask_optional("Shift (SX SY SZ)")
+        draft.grid = _ask_text(
+            "Grid (NX NY NZ)",
+            default="4 4 4",
+            validator=_int_triplet("Grid", minimum=1),
+        )
+        draft.shift = _ask_text(
+            "Shift (SX SY SZ)",
+            allow_empty=True,
+            validator=_int_triplet("Shift", minimum=0, maximum=1),
+        )
     elif mode == "spacing":
-        draft.spacing = _ask_text("Spacing", default="0.2")
-        draft.shift = _ask_optional("Shift (SX SY SZ)")
+        draft.spacing = _ask_text(
+            "Spacing",
+            default="0.2",
+            validator=_positive_float("Spacing"),
+        )
+        draft.shift = _ask_text(
+            "Shift (SX SY SZ)",
+            allow_empty=True,
+            validator=_float_triplet("Shift"),
+        )
     elif mode == "reduced":
-        draft.generators = _ask_text("Generators (three rows, semicolon-separated)")
+        draft.generators = _ask_text(
+            "Generators (three rows, semicolon-separated)",
+            validator=_validate_generators,
+        )
         draft.shift = _ask_optional("Shift (SX SY SZ)")
     elif mode == "explicit":
-        draft.points = _ask_text("Points file")
+        draft.points = _ask_text("Points file", validator=_validate_file)
     elif mode == "line":
-        draft.npoints = _ask_text("Points per segment", default="20")
+        draft.npoints = _ask_text(
+            "Points per segment",
+            default="20",
+            validator=_positive_int("npoints"),
+        )
         source = _ask_choice("Path source", ("text", "file", "auto"), default="text")
         if source == "text":
-            draft.path = _ask_text("Path text")
+            draft.path = _ask_text("Path text", validator=_validate_manual_path)
         elif source == "file":
-            draft.path_file = _ask_text("Path file")
+            draft.path_file = _ask_text("Path file", validator=_validate_file)
         else:
             draft.auto_path = True
-            draft.pbc = _ask_optional("PBC (PX PY PZ)")
+            draft.pbc = _ask_text(
+                "PBC (PX PY PZ)",
+                allow_empty=True,
+                validator=_int_triplet("PBC", minimum=0, maximum=1),
+            )
 
 
 def _edit_config_advanced_spin(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    nspin = _ask_clearable("NSPIN (1/2/4)", draft.nspin)
+    nspin = _ask_clearable("NSPIN (1/2/4)", draft.nspin, _validate_nspin)
     draft.nspin = nspin
     draft.lspinorb = _ask_yes_no("Enable LSPINORB?", default=draft.lspinorb)
     draft.starting_magnetization = _ask_list(
-        "Starting magnetization entries", draft.starting_magnetization
+        "Starting magnetization entries",
+        draft.starting_magnetization,
+        _validate_magnetization_entry,
     )
-    draft.spin_angle = _ask_list("Spin angle entries", draft.spin_angle)
+    draft.spin_angle = _ask_list("Spin angle entries", draft.spin_angle, _validate_spin_angle_entry)
 
 
 def _edit_config_advanced_xc(ctx: MenuContext) -> None:
@@ -613,8 +873,10 @@ def _edit_config_advanced_vdw(ctx: MenuContext) -> None:
 
 def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.hubbard = _ask_list("Hubbard entries", draft.hubbard)
-    draft.hubbard_atom = _ask_list("Hubbard atom entries", draft.hubbard_atom)
+    draft.hubbard = _ask_list("Hubbard entries", draft.hubbard, _validate_hubbard_entry)
+    draft.hubbard_atom = _ask_list(
+        "Hubbard atom entries", draft.hubbard_atom, _validate_atom_hubbard_entry
+    )
     draft.dftu_formulation = (
         _ask_choice(
             "DFT+U formulation",
@@ -633,19 +895,23 @@ def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
         )
         or None
     )
-    draft.v_pairs = _ask_clearable("V-pairs file", draft.v_pairs)
+    draft.v_pairs = _ask_clearable("V-pairs file", draft.v_pairs, _validate_file)
 
 
 def _edit_config_advanced_cutoff(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.ecut = _ask_clearable("ECUT (Ha)", draft.ecut)
-    draft.erho = _ask_clearable("ERHO (Ha)", draft.erho)
-    draft.fft_grid = _ask_clearable("FFT grid (N1 N2 N3)", draft.fft_grid)
+    draft.ecut = _ask_clearable("ECUT (Ha)", draft.ecut, _nonnegative_float("ECUT"))
+    draft.erho = _ask_clearable("ERHO (Ha)", draft.erho, _nonnegative_float("ERHO"))
+    draft.fft_grid = _ask_clearable(
+        "FFT grid (N1 N2 N3)", draft.fft_grid, _int_triplet("FFT grid", minimum=1)
+    )
 
 
 def _edit_config_advanced_species(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.species = _ask_list("Species entries (LABEL:PSEUDO)", draft.species)
+    draft.species = _ask_list(
+        "Species entries (LABEL:PSEUDO)", draft.species, _validate_species_entry
+    )
     pseudo_dir = _ask_clearable("Pseudo directory", draft.pseudo_dir)
     draft.pseudo_dir = pseudo_dir or "."
 
@@ -792,9 +1058,12 @@ TOP_MENU = MenuNode(
 def run(execute: Callable[[Sequence[str]], int]) -> int:
     """Run the menu until exit; every action calls the same CLI entry point."""
     ctx = MenuContext(execute=execute)
+    token = _ACTIVE_SCREEN.set(ctx.screen)
     try:
         _run_node(TOP_MENU, ctx, root=True)
     except _MenuQuit:
         ctx.screen.clear()
         return EXIT_OK
+    finally:
+        _ACTIVE_SCREEN.reset(token)
     return EXIT_OK

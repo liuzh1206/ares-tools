@@ -166,6 +166,47 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     assert "arestools inspect --dir run --json" in captured.out
 
 
+def test_menu_retries_invalid_three_number_input(monkeypatch, capsys):
+    responses = iter(["1", "3", "2", "2", "2 2 2", "", "6", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Grid must contain exactly 3 integers" in captured.err
+    assert calls[0][calls[0].index("--grid") : calls[0].index("--grid") + 4] == (
+        "--grid",
+        "2",
+        "2",
+        "2",
+    )
+
+
+def test_menu_retries_invalid_generators(monkeypatch, capsys):
+    responses = iter(
+        [
+            "1",
+            "3",
+            "4",
+            "q",
+            "0,0.125,0.125;0.125,0,0.125;0.125,0.125,0",
+            "",
+            "6",
+            "y",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err
+    assert calls
+    assert "q" not in calls[0]
+
+
 def test_menu_invalid_selection(monkeypatch, capsys):
     responses = iter(["9", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))

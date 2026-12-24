@@ -66,6 +66,9 @@ Output，返回菜单后保留这些值，最后用 `Generate input file and exi
 参数在设置前标注 `(required)`，设置后菜单项显示当前模式（如 `3. K-points (automatic)`）。
 摘要中的默认值会直接显示并标注 `(default)`，例如 `Structure = ares.cell (default)`。
 
+菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
+矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
+
 业务命令执行成功（返回码 0）后退出菜单；失败或取消时留在菜单并保留设置。Help/Version
 执行后返回菜单。
 
