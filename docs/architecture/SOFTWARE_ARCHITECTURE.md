@@ -30,7 +30,7 @@
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
 | A-10 | `matplotlib` 是基础依赖；绘图入口按需导入，无显示环境使用 `Agg`。缺失 matplotlib 属于基础安装损坏，不映射为可选依赖退出码 6；解析、导出、配置和 k 点模块不在导入时强制加载绘图。 |
-| A-11 | 当前输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告；PAO 输入生成由后续 `T23`/`T24` 规划。 |
+| A-11 | 当前输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告；PAO 投影/ACBN0 输入和 PAO 性质计算输入由后续 `T23`/`T24` 规划。 |
 | A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
 
 ## 3. 分层与模块依赖

@@ -21,6 +21,9 @@ from ares_tools.ares.config import (
     OPTICS_BROADENING_DEFAULT,
     OPTICS_NPOINTS_DEFAULT,
     OPTICS_OMEGA_MAX_DEFAULT,
+    PAO_ACBN0_RESTART_OPTIONS,
+    PAO_BASIS_OPTIONS,
+    PAO_SHIFT_OPTIONS,
 )
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
@@ -399,6 +402,102 @@ def _int_at_least(what: str, minimum: int) -> Callable[[str], str]:
         return str(number)
 
     return validate
+
+
+def _int_in_range(what: str, minimum: int, maximum: int) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        try:
+            number = int(value)
+        except ValueError as error:
+            raise ValueError(f"{what} must be an integer") from error
+        if not minimum <= number <= maximum:
+            raise ValueError(f"{what} must be in {minimum}..={maximum}")
+        return str(number)
+
+    return validate
+
+
+def _unit_interval(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        try:
+            number = float(value)
+        except ValueError as error:
+            raise ValueError(f"{what} must be a number") from error
+        if not 0.0 <= number <= 1.0:
+            raise ValueError(f"{what} must be in [0, 1]")
+        return str(number)
+
+    return validate
+
+
+def _ask_pao_args() -> list[str]:
+    args: list[str] = []
+    basis = _ask_choice("PAO basis", PAO_BASIS_OPTIONS, default="auto")
+    threshold = _ask_text(
+        "PAO threshold",
+        default="0.95",
+        validator=_unit_interval("PAO threshold"),
+    )
+    shift = _ask_choice("PAO shift", PAO_SHIFT_OPTIONS, default="overlap")
+    nspinor = _ask_choice("PAO nspinor", ("1", "2"), default="1")
+    interp = _ask_yes_no("Enable PAO interpolation?", default=True)
+    acbn0 = _ask_yes_no("Enable ACBN0 U iteration?", default=False)
+    args += [
+        "--pao-basis",
+        basis,
+        "--pao-threshold",
+        threshold,
+        "--pao-shift",
+        shift,
+        "--pao-nspinor",
+        nspinor,
+    ]
+    if interp:
+        args.append("--pao-interp")
+    if not acbn0:
+        return args
+    args.append("--pao-acbn0")
+    max_iter = _ask_text(
+        "ACBN0 max iterations",
+        default="1",
+        validator=_int_in_range("ACBN0 max iterations", 1, 100),
+    )
+    restart = _ask_choice(
+        "PAO ACBN0 restart",
+        PAO_ACBN0_RESTART_OPTIONS,
+        default="off",
+    )
+    restart_dir = ""
+    if restart != "off":
+        restart_dir = _ask_text("ACBN0 restart directory")
+        if restart == "load":
+            max_iter = "1"
+    args += ["--pao-acbn0-max-iter", max_iter]
+    if restart != "off":
+        args += ["--pao-acbn0-restart", restart, "--pao-acbn0-restart-dir", restart_dir]
+    eacbn0 = _ask_yes_no("Enable eACBN0 U/V iteration?", default=False)
+    if eacbn0:
+        args.append("--pao-eacbn0")
+        eacbn0_max_iter = _ask_text(
+            "eACBN0 max iterations",
+            default="50",
+            validator=_int_in_range("eACBN0 max iterations", 1, 100),
+        )
+        if restart == "load":
+            eacbn0_max_iter = "1"
+        args += ["--pao-eacbn0-max-iter", eacbn0_max_iter]
+        v_cutoff = _ask_text(
+            "eACBN0 V cutoff (Angstrom)",
+            default="2.6",
+            validator=_positive_float("eACBN0 V cutoff"),
+        )
+        args += ["--pao-eacbn0-v-cutoff", v_cutoff]
+        pairs = _ask_optional("eACBN0 pairs file")
+        if pairs:
+            args += ["--pao-eacbn0-pairs", pairs]
+    if _ask_yes_no("Write Hubbard card?", default=False):
+        args.append("--pao-hubbard-card")
+    return args
 
 
 def _positive_float(what: str) -> Callable[[str], str]:
@@ -890,6 +989,11 @@ def _action_config_derive(ctx: MenuContext) -> None:
         argv += ["--structure", structure]
     if kpoints:
         argv += ["--kpoints", kpoints]
+    pao_argv: list[str] = []
+    if task == "pao":
+        pao_argv = _ask_pao_args()
+    elif task == "nscf" and _ask_yes_no("Attach PAO projection block?", default=False):
+        pao_argv = ["--attach-pao", *_ask_pao_args()]
     optics_argv: list[str] = []
     if task == "optics":
         optics_mode = _ask_choice(
@@ -938,6 +1042,7 @@ def _action_config_derive(ctx: MenuContext) -> None:
     if cell_dofree is not None:
         argv += ["--cell-dofree", cell_dofree]
     argv += optics_argv
+    argv += pao_argv
     _execute_and_exit(ctx, argv)
 
 

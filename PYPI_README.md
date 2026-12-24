@@ -10,7 +10,7 @@ ARES 的 Python 输入输出与配置工具：配置生成与修改、k 点片�
 - `bands extract` / `bands plot`：提取能带/本征值并导出或绘图。
 - `dos extract` / `dos plot`：提取总 DOS/PDOS 并导出或绘图。
 - `config init`：从 `ares.cell`（或 `--outdir` 中的最终结构）生成 `scf`、`relax`、`vc-relax`、`md` 初始配置；`--kpoints` 可直接写模式或片段文件；默认用 `<元素>.upf` 和当前目录作为赝势目录，并带基础收敛/优化参数和 `OUT` 控制，生成的字段带对齐的英文注释；默认不写 vdW 字段。
-- `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束；optics 支持片段或直接 Hartree 参数。
+- `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束；optics 支持片段或直接 Hartree 参数；PAO 支持投影和 ACBN0/EACBN0 迭代输入。
 - `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性。
 - `config apply`：将简单 section 片段合并进已有配置，保留未触及文本并备份。
 - `structure`：扩胞、按方向组合固定原子、加真空层、二维材料 z 居中，并写回 `ares.cell`。
@@ -18,7 +18,7 @@ ARES 的 Python 输入输出与配置工具：配置生成与修改、k 点片�
 - 交互菜单：`arestools --menu` 或在 TTY 下直接运行 `arestools`；`Input file generation`、
   `Structure editing` 等编号菜单可直接执行常用操作。
 
-支持 CSV/TSV/JSON 导出，以及 PNG/PDF/SVG 绘图。工具不运行 ARES，不解析 `.log` 获取科学数据；光学提取/绘图等暂未实现。
+支持 CSV/TSV/JSON 导出，以及 PNG/PDF/SVG 绘图。工具不运行 ARES，不解析 `.log` 获取科学数据；光学提取/绘图、PAO 性质计算等暂未实现。
 
 ## 简单使用
 
@@ -49,6 +49,16 @@ arestools bands plot --dir RUN -o bands.png
 
 arestools dos extract --dir RUN --kind pdos --format json -o dos.json
 arestools dos plot --dir RUN --kind total -o dos.png
+```
+
+PAO 投影：
+
+```bash
+arestools config derive --from scf.toml --task pao --pao-interp -o pao.toml
+arestools config derive --from scf.toml --task nscf \
+  --kpoints kpoints.toml --attach-pao --pao-interp -o nscf-pao.toml
+arestools config derive --from scf.toml --task pao \
+  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao-uv.toml
 ```
 
 结构：

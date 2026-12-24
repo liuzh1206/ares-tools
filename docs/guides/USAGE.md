@@ -78,6 +78,29 @@ Output，返回菜单后保留这些值，最后用 `Generate input file and exi
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 
+### PAO 投影与 ACBN0/EACBN0
+
+```bash
+# SCF 后生成 PAO 投影/模型输入
+arestools config derive --from scf.toml --task pao --pao-interp -o pao.toml
+
+# 在 NSCF 输入中附加 PAO 投影块
+arestools config derive --from scf.toml --task nscf \
+  --kpoints kpoints.toml --attach-pao --pao-interp -o nscf-pao.toml
+
+# ACBN0/EACBN0 迭代求 U/V
+arestools config derive --from scf.toml --task pao \
+  --pao-acbn0 --pao-acbn0-max-iter 15 \
+  --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao-uv.toml
+```
+
+- `--task pao` 从 SCF 生成 `CALC = 10` 的投影/模型输入，不接受 k 点覆盖。
+- `--task nscf --attach-pao` 保持 NSCF 目标，在输入中追加 `[PAO]`；任意 `--pao-*` 选项也
+  隐含附加。
+- `--pao-acbn0`/`--pao-eacbn0` 控制 U 和 U/V 迭代；eACBN0 还需要
+  `--pao-eacbn0-v-cutoff` 或 `--pao-eacbn0-pairs`。
+- PAO 性质计算（包括 PAO optics/transport/DOS/H(k)）和独立 `ares-pao` 文件模式暂不实现。
+
 ### 结构编辑
 
 ```bash
@@ -193,7 +216,8 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ## 当前范围限制
 
-- 光学提取和光学绘图按用户要求暂缓；Wannier/PAO 输入生成不在范围。
+- ARES 原生光学提取和光学绘图按用户要求暂缓；PAO 投影/ACBN0 输入已支持，PAO 性质计算仍暂缓；
+  Wannier 输入生成不在范围。
 - 不运行 ARES、不做作业提交、不解析 `.log`、不重构 PAW/WFC/PAW 数据。
 - 当前已发布版本为 `0.1.1`；后续版本提升和发布决策由发布任务决定。
 - 支持的 Python 为 3.11、3.12、3.13；CI 在 Ubuntu 上验证。

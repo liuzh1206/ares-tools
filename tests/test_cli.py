@@ -170,6 +170,32 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     assert "arestools inspect --dir run --json" in captured.out
 
 
+def test_menu_derive_pao_defaults(monkeypatch, capsys):
+    responses = iter(["6", "1", "", "pao", "", "", "", "", "", "", "", "", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "config",
+            "derive",
+            "--task",
+            "pao",
+            "--pao-basis",
+            "auto",
+            "--pao-threshold",
+            "0.95",
+            "--pao-shift",
+            "overlap",
+            "--pao-nspinor",
+            "1",
+            "--pao-interp",
+        )
+    ]
+
+
 def test_menu_derive_optics_direct(monkeypatch, capsys):
     responses = iter(["6", "1", "", "optics", "", "", "", "direct", "1.5", "800", "0.01"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))

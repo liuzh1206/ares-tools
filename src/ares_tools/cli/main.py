@@ -24,6 +24,9 @@ from ares_tools.ares.config import (
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    PAO_ACBN0_RESTART_OPTIONS,
+    PAO_BASIS_OPTIONS,
+    PAO_SHIFT_OPTIONS,
     ConfigCheckReport,
     apply_fragment,
     check_config,
@@ -664,6 +667,35 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="vc-relax lattice degrees of freedom (vc-relax target only)",
     )
     derive_parser.add_argument(
+        "--attach-pao",
+        action="store_true",
+        help="attach a PAO projection block to an NSCF input",
+    )
+    derive_parser.add_argument("--pao-basis", choices=PAO_BASIS_OPTIONS, default=None)
+    derive_parser.add_argument("--pao-threshold", type=float, default=None)
+    derive_parser.add_argument("--pao-shift", choices=PAO_SHIFT_OPTIONS, default=None)
+    derive_parser.add_argument("--pao-nspinor", type=int, default=None)
+    derive_parser.add_argument("--pao-interp", action="store_true")
+    derive_parser.add_argument("--pao-output", default=None)
+    derive_parser.add_argument("--pao-acbn0", action="store_true")
+    derive_parser.add_argument("--pao-acbn0-max-iter", type=int, default=None)
+    derive_parser.add_argument("--pao-acbn0-tol", type=float, default=None)
+    derive_parser.add_argument("--pao-acbn0-mixing", type=float, default=None)
+    derive_parser.add_argument(
+        "--pao-acbn0-restart",
+        choices=PAO_ACBN0_RESTART_OPTIONS,
+        default=None,
+    )
+    derive_parser.add_argument("--pao-acbn0-restart-dir", default=None)
+    derive_parser.add_argument("--pao-eacbn0", action="store_true")
+    derive_parser.add_argument("--pao-eacbn0-max-iter", type=int, default=None)
+    derive_parser.add_argument("--pao-eacbn0-tol", type=float, default=None)
+    derive_parser.add_argument("--pao-eacbn0-mixing", type=float, default=None)
+    derive_parser.add_argument("--pao-eacbn0-v-cutoff", type=float, default=None)
+    derive_parser.add_argument("--pao-eacbn0-v-init", type=float, default=None)
+    derive_parser.add_argument("--pao-eacbn0-pairs", default=None)
+    derive_parser.add_argument("--pao-hubbard-card", action="store_true")
+    derive_parser.add_argument(
         "--nbnd",
         type=int,
         default=None,
@@ -1297,6 +1329,31 @@ def _handle_config_init(args: argparse.Namespace) -> int:
 
 
 def _handle_config_derive(args: argparse.Namespace) -> int:
+    pao_options = {
+        f"pao_{key}": getattr(args, f"pao_{key}")
+        for key in (
+            "basis",
+            "threshold",
+            "shift",
+            "nspinor",
+            "output",
+            "acbn0_max_iter",
+            "acbn0_tol",
+            "acbn0_mixing",
+            "acbn0_restart",
+            "acbn0_restart_dir",
+            "eacbn0_max_iter",
+            "eacbn0_tol",
+            "eacbn0_mixing",
+            "eacbn0_v_cutoff",
+            "eacbn0_v_init",
+            "eacbn0_pairs",
+        )
+        if getattr(args, f"pao_{key}") is not None
+    }
+    for key in ("interp", "acbn0", "eacbn0", "hubbard_card"):
+        if getattr(args, f"pao_{key}"):
+            pao_options[f"pao_{key}"] = True
     _path, notices = derive_config(
         source_path=args.source,
         task=args.task,
@@ -1317,6 +1374,8 @@ def _handle_config_derive(args: argparse.Namespace) -> int:
         optics_npoints=args.optics_npoints,
         optics_broadening=args.optics_broadening,
         cell_dofree=args.cell_dofree,
+        pao_options=pao_options or None,
+        attach_pao=args.attach_pao,
         force=args.force,
     )
     for notice in notices:

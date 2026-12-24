@@ -59,8 +59,9 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T21-LATTICE_EDIT`：已完成，含 `ares.cell` 写回、超胞、固定原子方向组合、真空层、二维
   材料 z 居中和 vc-relax 晶格约束；
 - `T22-OPTICS_INPUT`：已完成，optics 直接参数/菜单输入，保留 fragment 方式；
-- `T23-PAO_PROJECTION`：SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入，未开始；
-- `T24-PAO_STANDALONE`：独立 `ares-pao` 文件模式输入；按用户要求暂不实现。
+- `T23-PAO_PROJECTION`：已完成，含 SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入；
+- `T24-PAO_PROPERTIES`：PAO 性质计算（包括 PAO optics/transport/DOS/H(k)）与独立
+  `ares-pao` 文件模式输入；按用户要求暂不实现。
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，

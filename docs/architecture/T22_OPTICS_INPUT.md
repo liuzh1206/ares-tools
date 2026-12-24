@@ -5,7 +5,8 @@
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   [ARES 输入规范](../../../ARES2026/docs/guides/INPUT_REFERENCE.md)（外部基线）
 - 范围：`config derive --task optics` 的直接光学输入参数、菜单输入和 fragment 兼容
-- 非目标：光学结果提取/绘图（T07/T08 仍跳过）、重算介电函数、把 optics 加入 `config init`
+- 非目标：光学结果提取/绘图（T07/T08 仍跳过）、重算介电函数、把 optics 加入 `config init`；
+  本任务是 ARES 原生 `[OPT]` optics，不是 PAO 性质计算（后者在 T24）
 
 ## 1. 目标
 

@@ -71,6 +71,10 @@ Current settings:
 Cell constraints (vc-relax)、Species/pseudo directory 和 Prefix。只有实际选择并填写的字段才进入
 最终 argv。
 
+Derive configuration 在 target 为 optics 时询问直接光学参数或片段；target 为 pao 或
+NSCF 附加 PAO 时询问 PAO 投影/ACBN0/EACBN0 参数。PAO 性质计算（PAO optics 等）与 ARES
+原生 optics 是两套输入，分别属于 T24 和 T22。
+
 ## 3. 执行边界
 
 - 菜单只收集参数、打印等价命令行、调用同一个 `main(argv)`。

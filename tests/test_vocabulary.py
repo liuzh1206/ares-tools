@@ -13,16 +13,25 @@ from ares_tools.core.errors import InputError
 
 
 def test_table_coverage():
-    assert len(vocabulary.NAME_TABLE) == 29
-    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 254
-    assert len(vocabulary.ENUM_TABLES) == 53
-    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 189
-    assert len(vocabulary.BOOLEAN_PATHS) == 34
+    assert len(vocabulary.NAME_TABLE) == 30
+    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 276
+    assert len(vocabulary.ENUM_TABLES) == 57
+    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 201
+    assert len(vocabulary.BOOLEAN_PATHS) == 38
     assert vocabulary.ARRAY_ENUM_PATHS == {
         "output.rho_formats",
         "output.electrostatic.quantities",
         "output.electrostatic.formats",
     }
+
+
+def test_pao_names_and_enums_are_registered():
+    assert vocabulary.canonical_name("pao", "PAOMOD") == "pao_mode"
+    assert vocabulary.uppercase_name("pao", "pao_mode") == "PAOMOD"
+    assert vocabulary.enum_code("pao.pao_mode", "run") == 1
+    assert vocabulary.enum_code("pao.pao_basis", "upf") == 1
+    assert vocabulary.enum_code("pao.pao_shift", "projector") == 0
+    assert vocabulary.enum_code("pao.pao_acbn0_restart", "save") == 1
 
 
 def test_all_names_resolve_from_both_spellings():

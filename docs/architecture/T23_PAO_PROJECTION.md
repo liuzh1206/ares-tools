@@ -1,22 +1,24 @@
 # T23-PAO_PROJECTION 设计
 
-- 状态：R0
+- 状态：已完成（R2）
 - 任务：`T23-PAO_PROJECTION`
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   ARES `[PAO]` 输入规范
 - 范围：主 `ares` 程序的 PAO 投影/模型组装和 ACBN0/EACBN0 迭代求 U/V 的输入生成
-- 非目标：独立 `ares-pao` 文件模式（T24 暂不实现）、运行 ARES、读取/绘制 PAO 结果
+- 非目标：PAO 性质计算（包括 `pao_optics`、transport、DOS/H(k) 等）和独立 `ares-pao`
+  文件模式（T24 暂不实现）、运行 ARES、读取/绘制 PAO 结果；ARES 原生 optics 是 T22，
+  与 PAO optics 不同
 
 ## 1. 目标
 
 在主程序已有的 SCF/NSCF 流程上生成 PAO 输入：
 
 1. `config derive --from SCF --task pao`：从匹配 SCF 生成主程序 PAO 模型输入，
-   `CALC = 10`，`[PAO] pao_mode = "run"`。
+   `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做光学等后处理。
 2. `config derive --from SCF --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中
    附加 `[PAO] pao_mode = "run"`，NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含
    附加该块。
-3. 直接设置 PAO 投影输出和 ACBN0/EACBN0 U/V 参数，不必手写 TOML 片段。
+3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML 片段。
 
 ## 2. 输入字段与词表
 
@@ -31,8 +33,6 @@
 | shift | `PAOSHF` | `pao_shift` | `projector`/`overlap`/`none` |
 | spinor | `PAONSP` | `pao_nspinor` | 1/2 |
 | 插值 | `PAOINT` | `pao_interp` | 布尔 |
-| DOS/hk | `PAODOS`、`PAOHK` | `pao_dos`、`pao_hk` | 布尔；需要插值时自动置 `pao_interp=true` |
-| DOS 网格 | `PAODSG` | `pao_dos_grid` | 三个正整数 |
 | 输出 | `PAOOUT` | `pao_output` | 输出子目录 |
 | ACBN0 | `PAOACB`、`PAOABI`、`PAOABT`、`PAOABM` | `pao_acbn0`、`pao_acbn0_max_iter`、`pao_acbn0_tol`、`pao_acbn0_mixing` | U 迭代 |
 | restart | `PAORST`、`PAORDI` | `pao_acbn0_restart`、`pao_acbn0_restart_dir` | `off`/`save`/`load` |
@@ -43,7 +43,6 @@
   `pao_eacbn0_v_cutoff > 0`。
 - 直接参数的 tol/mixing 与 `pao_acbn0_tol`/`pao_eacbn0_tol` 按 ARES 输入单位原样写入，
   不做 eV/Ha 自动换算；范围按 ARES 的 (0,1] 等基本约束校验。
-- `pao_dos`/`pao_hk` 请求时自动设置 `pao_interp=true`（`run` 模式的要求）。
 
 ## 3. 来源与输出约束
 
@@ -62,7 +61,7 @@
 
 - `config derive` 增加 `--task pao` 和：
   - `--pao-basis`、`--pao-threshold`、`--pao-shift`、`--pao-nspinor`
-  - `--pao-interp`、`--pao-hk`、`--pao-dos`、`--pao-dos-grid NX NY NZ`
+  - `--pao-interp`
   - `--pao-output`
   - `--pao-acbn0`、`--pao-acbn0-max-iter`、`--pao-acbn0-tol`、`--pao-acbn0-mixing`
   - `--pao-acbn0-restart`、`--pao-acbn0-restart-dir`
@@ -82,4 +81,4 @@
 - U/V：ACBN0/EACBN0 参数、restart、pair/cutoff、eACBN0 前置约束和范围校验。
 - 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。
 - 菜单等价 argv 和全量质量门。
-- 本任务不实现 T24 的 `pao_mode="files"` 或独立 `ares-pao` 输入。
+- 本任务不实现 T24 的 PAO 性质计算、`pao_mode="files"` 或独立 `ares-pao` 输入。

@@ -41,6 +41,9 @@ __all__ = [
     "OPTICS_BROADENING_DEFAULT",
     "OPTICS_NPOINTS_DEFAULT",
     "OPTICS_OMEGA_MAX_DEFAULT",
+    "PAO_ACBN0_RESTART_OPTIONS",
+    "PAO_BASIS_OPTIONS",
+    "PAO_SHIFT_OPTIONS",
     "build_init_config",
     "build_derived_config",
     "check_config",
@@ -61,15 +64,50 @@ DERIVE_TASKS = (
     "dos",
     "pdos",
     "optics",
+    "pao",
 )
 DERIVE_SELF_CONTAINED = ("scf", "relax", "vc-relax", "md")
-DERIVE_FIXED_POTENTIAL = ("nscf", "bands", "dos", "pdos", "optics")
+DERIVE_FIXED_POTENTIAL = ("nscf", "bands", "dos", "pdos", "optics", "pao")
 INIT_TASKS = ("scf", "relax", "vc-relax", "md")
 INIT_NSPIN = (1, 2, 4)
 INIT_CELL_DOFREE = tuple(word for _code, word in vocabulary.ENUM_TABLES["cell.cell_dofree"])
 OPTICS_OMEGA_MAX_DEFAULT = 1.102479665270
 OPTICS_NPOINTS_DEFAULT = 600
 OPTICS_BROADENING_DEFAULT = 0.004997907816
+PAO_BASIS_OPTIONS = tuple(word for _code, word in vocabulary.ENUM_TABLES["pao.pao_basis"])
+PAO_SHIFT_OPTIONS = tuple(word for _code, word in vocabulary.ENUM_TABLES["pao.pao_shift"])
+PAO_ACBN0_RESTART_OPTIONS = tuple(
+    word for _code, word in vocabulary.ENUM_TABLES["pao.pao_acbn0_restart"]
+)
+_PAO_BOOLEAN_KEYS = frozenset(
+    {
+        "pao_interp",
+        "pao_acbn0",
+        "pao_eacbn0",
+        "pao_hubbard_card",
+    }
+)
+_PAO_OPTION_KEYS = frozenset(
+    _PAO_BOOLEAN_KEYS
+    | {
+        "pao_basis",
+        "pao_threshold",
+        "pao_shift",
+        "pao_nspinor",
+        "pao_output",
+        "pao_acbn0_max_iter",
+        "pao_acbn0_tol",
+        "pao_acbn0_mixing",
+        "pao_acbn0_restart",
+        "pao_acbn0_restart_dir",
+        "pao_eacbn0_max_iter",
+        "pao_eacbn0_tol",
+        "pao_eacbn0_mixing",
+        "pao_eacbn0_v_cutoff",
+        "pao_eacbn0_v_init",
+        "pao_eacbn0_pairs",
+    }
+)
 INIT_XC_BACKENDS = tuple(word for _code, word in vocabulary.ENUM_TABLES["system.xc_backend"])
 INIT_DFTU_FORMULATIONS = tuple(
     word for _code, word in vocabulary.ENUM_TABLES["advanced.dftu.formulation"]
@@ -665,6 +703,8 @@ def build_derived_config(
     optics_npoints: int | None = None,
     optics_broadening: float | None = None,
     cell_dofree: str | None = None,
+    pao_options: Mapping[str, Any] | None = None,
+    attach_pao: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a target-task ARES document from an existing input."""
 
@@ -694,6 +734,40 @@ def build_derived_config(
         )
 
     notices: list[str] = []
+    pao_attached = task == "pao" or (task == "nscf" and (attach_pao or bool(pao_options)))
+    if task == "pao" and kpoints_path is not None:
+        raise InputError(
+            "--kpoints is not supported with --task pao",
+            hint="PAO uses the source SCF k-point sampling",
+        )
+    if task not in {"pao", "nscf"} and (attach_pao or bool(pao_options)):
+        raise InputError(
+            "PAO options are only valid with --task pao or --task nscf --attach-pao",
+            hint="generate a PAO target or attach the PAO block to an NSCF input",
+        )
+    if attach_pao and task == "pao":
+        # The PAO target always includes the block; accept the redundant flag.
+        pass
+    if pao_attached:
+        source_control = source.get("control")
+        if isinstance(source_control, Mapping) and source_control.get("disk_io") == "none":
+            raise InputError(
+                "PAO input requires source disk_io other than none",
+                hint="set disk_io to low or another file-writing mode",
+            )
+        if task == "pao":
+            source_output = source.get("output")
+            if isinstance(source_output, Mapping):
+                if source_output.get("save_wfc") is False:
+                    raise InputError(
+                        "PAO target requires the source SCF to save wavefunctions",
+                        hint="drop [OUT] save_wfc = false and rerun SCF",
+                    )
+                if source_output.get("save_eigen") is False:
+                    raise InputError(
+                        "PAO target requires the source SCF to save eigenvalues",
+                        hint="drop [OUT] save_eigen = false and rerun SCF",
+                    )
     if source.get("output"):
         notices.append(
             "the source [OUT] section is not inherited; the target uses ARES task-default outputs"
@@ -869,6 +943,17 @@ def build_derived_config(
     if cell_dofree is not None:
         _ensure_table(document, "cell")["cell_dofree"] = cell_dofree
 
+    if pao_attached:
+        pao_document = document.get("pao")
+        merged_pao = dict(pao_document) if isinstance(pao_document, Mapping) else {}
+        normalized_pao = _rebase_pao_paths(
+            _normalize_pao_options(pao_options),
+            output.parent,
+        )
+        merged_pao.update(normalized_pao)
+        merged_pao["pao_mode"] = "run"
+        _validate_pao_dependencies(merged_pao)
+        document["pao"] = merged_pao
     if task == "md":
         notices.append("current ARES rejects the md task; the generated template is not runnable")
     if task in DERIVE_FIXED_POTENTIAL and nbnd is None:
@@ -913,6 +998,8 @@ def derive_config(
     optics_npoints: int | None = None,
     optics_broadening: float | None = None,
     cell_dofree: str | None = None,
+    pao_options: Mapping[str, Any] | None = None,
+    attach_pao: bool = False,
     force: bool = False,
 ) -> tuple[Path, list[str]]:
     """Write a derived ARES configuration atomically and return its notices."""
@@ -955,6 +1042,8 @@ def derive_config(
         optics_npoints=optics_npoints,
         optics_broadening=optics_broadening,
         cell_dofree=cell_dofree,
+        pao_options=pao_options,
+        attach_pao=attach_pao,
     )
     write_text(output, _render_toml(document), force=force)
     return output, notices
@@ -2606,6 +2695,148 @@ def _parse_hubbard(
         entry["j"] = j
         entries.append(entry)
     return entries
+
+
+def _normalize_pao_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
+    if options is None:
+        return {}
+    if not isinstance(options, Mapping):
+        raise InputError("PAO options must be a mapping")
+    unknown = sorted(set(options) - _PAO_OPTION_KEYS)
+    if unknown:
+        raise InputError(
+            "unknown PAO option(s): " + ", ".join(unknown),
+        )
+    result: dict[str, Any] = {}
+    for key, value in options.items():
+        if key in _PAO_BOOLEAN_KEYS:
+            if not isinstance(value, bool):
+                raise InputError(f"{key} must be true or false")
+            result[key] = value
+        elif key in {"pao_basis", "pao_shift", "pao_acbn0_restart"}:
+            allowed = {
+                "pao_basis": PAO_BASIS_OPTIONS,
+                "pao_shift": PAO_SHIFT_OPTIONS,
+                "pao_acbn0_restart": PAO_ACBN0_RESTART_OPTIONS,
+            }[key]
+            if value not in allowed:
+                raise InputError(f"unsupported {key} value {value!r}")
+            result[key] = value
+        elif key == "pao_threshold":
+            result[key] = _require_interval(value, key, 0.0, 1.0)
+        elif key == "pao_nspinor":
+            if isinstance(value, bool) or not isinstance(value, int) or value not in (1, 2):
+                raise InputError("pao_nspinor must be 1 or 2")
+            result[key] = value
+        elif key in {
+            "pao_acbn0_max_iter",
+            "pao_eacbn0_max_iter",
+        }:
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
+                raise InputError(f"{key} must be an integer in 1..=100")
+            result[key] = value
+        elif key in {
+            "pao_acbn0_tol",
+            "pao_acbn0_mixing",
+            "pao_eacbn0_tol",
+            "pao_eacbn0_mixing",
+        }:
+            result[key] = _require_interval(value, key, 0.0, 1.0, exclusive_min=True)
+        elif key in {"pao_eacbn0_v_cutoff", "pao_eacbn0_v_init"}:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise InputError(f"{key} must be a finite number")
+            number = float(value)
+            if not math.isfinite(number) or (key.endswith("cutoff") and number < 0.0):
+                expected = "finite non-negative" if key.endswith("cutoff") else "finite"
+                raise InputError(f"{key} must be a {expected} number")
+            result[key] = number
+        elif key in {"pao_output", "pao_eacbn0_pairs", "pao_acbn0_restart_dir"}:
+            if not isinstance(value, (str, Path)) or not str(value):
+                raise InputError(f"{key} must be a non-empty path or string")
+            result[key] = str(value)
+    return result
+
+
+def _require_interval(
+    value: Any,
+    option: str,
+    minimum: float,
+    maximum: float,
+    *,
+    exclusive_min: bool = False,
+) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InputError(f"{option} must be a finite number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise InputError(f"{option} must be finite")
+    lower_ok = number > minimum if exclusive_min else number >= minimum
+    if not lower_ok or number > maximum:
+        boundary = f"({minimum}, {maximum}]" if exclusive_min else f"[{minimum}, {maximum}]"
+        raise InputError(f"{option} must be in {boundary}")
+    return number
+
+
+def _rebase_pao_paths(options: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
+    result = dict(options)
+    pairs = result.get("pao_eacbn0_pairs")
+    if isinstance(pairs, str):
+        path = Path(pairs).resolve()
+        _ensure_readable_file(path, "--pao-eacbn0-pairs")
+        result["pao_eacbn0_pairs"] = _relative_path(path, output_dir)
+    restart_dir = result.get("pao_acbn0_restart_dir")
+    if isinstance(restart_dir, str):
+        result["pao_acbn0_restart_dir"] = _relative_path(
+            Path(restart_dir).resolve(),
+            output_dir,
+        )
+    return result
+
+
+def _validate_pao_dependencies(pao: dict[str, Any]) -> None:
+    acbn0 = bool(pao.get("pao_acbn0", False))
+    eacbn0 = bool(pao.get("pao_eacbn0", False))
+    v_source = "pao_eacbn0_pairs" in pao or float(pao.get("pao_eacbn0_v_cutoff", 0.0)) > 0.0
+    if eacbn0:
+        if not acbn0:
+            raise InputError(
+                "pao_eacbn0 requires pao_acbn0=true",
+                hint="enable ACBN0 U iteration before enabling joint eACBN0 U/V iteration",
+            )
+        if not v_source:
+            raise InputError(
+                "pao_eacbn0 requires pao_eacbn0_pairs or a positive pao_eacbn0_v_cutoff",
+            )
+    else:
+        for key in ("pao_eacbn0_max_iter", "pao_eacbn0_tol", "pao_eacbn0_mixing"):
+            if key in pao:
+                raise InputError(f"{key} requires pao_eacbn0=true")
+        if v_source and not pao.get("pao_hubbard_card", False):
+            raise InputError(
+                "a fixed V pair source requires pao_hubbard_card=true when eACBN0 is off",
+            )
+        if "pao_eacbn0_v_init" in pao and not v_source:
+            raise InputError("pao_eacbn0_v_init requires a V pair source")
+    if not acbn0:
+        for key in ("pao_acbn0_max_iter", "pao_acbn0_tol", "pao_acbn0_mixing"):
+            if key in pao:
+                raise InputError(f"{key} requires pao_acbn0=true")
+        if pao.get("pao_acbn0_restart", "off") != "off" or "pao_acbn0_restart_dir" in pao:
+            raise InputError("pao_acbn0_restart requires pao_acbn0=true")
+    restart = pao.get("pao_acbn0_restart", "off")
+    if restart != "off":
+        if "pao_acbn0_restart_dir" not in pao:
+            raise InputError("pao_acbn0_restart requires pao_acbn0_restart_dir")
+        if restart == "load":
+            if int(pao.get("pao_acbn0_max_iter", 1)) != 1:
+                raise InputError("pao_acbn0_restart=load requires pao_acbn0_max_iter=1")
+            if eacbn0:
+                if "pao_eacbn0_max_iter" not in pao:
+                    pao["pao_eacbn0_max_iter"] = 1
+                elif int(pao["pao_eacbn0_max_iter"]) != 1:
+                    raise InputError("pao_acbn0_restart=load requires pao_eacbn0_max_iter=1")
+    elif "pao_acbn0_restart_dir" in pao:
+        raise InputError("pao_acbn0_restart_dir requires save or load restart mode")
 
 
 def _finite_float(value: str, option: str) -> float:

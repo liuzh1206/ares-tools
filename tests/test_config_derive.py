@@ -23,8 +23,9 @@ CALC_CODES = {
     "dos": 3,
     "pdos": 4,
     "optics": 11,
+    "pao": 10,
 }
-FIXED_TASKS = {"nscf", "bands", "dos", "pdos", "optics"}
+FIXED_TASKS = {"nscf", "bands", "dos", "pdos", "optics", "pao"}
 
 
 def _copy_scf(tmp_path: Path, name: str = "source.toml", *, calculation: int | None = None):

@@ -9,8 +9,8 @@
   `T09-CONFIG_INIT` 已完成；`T07-EXTRACT_OPTICS` 按用户要求跳过；
   `T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 已完成；
   `T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO`、`T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` 已完成；
-  `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`
-  已完成；后续扩展 `T23-PAO_PROJECTION` 尚未开始；`T24-PAO_STANDALONE` 按用户要求暂不实现；
+  `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
+  `T23-PAO_PROJECTION` 已完成；`T24-PAO_PROPERTIES` 按用户要求暂不实现；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -46,8 +46,8 @@
 | `T20-INTERACTIVE_MENU` | 后续 | `T01-CLI_BASELINE`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE` | 编号交互菜单、状态化 `Input file generation`、固定摘要区域 | 已完成 |
 | `T21-LATTICE_EDIT` | M5 | `T02-VOCABULARY`、`T03-STRUCTURES`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | `ares.cell` 写回；超胞、固定原子方向组合、真空层、二维材料沿 z 居中；vc-relax 晶格约束 | 已完成 |
 | `T22-OPTICS_INPUT` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | optics 直接输入参数与菜单输入；保留 fragment 方式 | 已完成 |
-| `T23-PAO_PROJECTION` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入生成 | 未开始 |
-| `T24-PAO_STANDALONE` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | 单独 `ares-pao` 文件模式输入块；与 SCF/NSCF 后的 PAO 流程分开 | 暂缓（T24 暂不实现） |
+| `T23-PAO_PROJECTION` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入生成 | 已完成 |
+| `T24-PAO_PROPERTIES` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | PAO 性质计算（含 PAO optics/transport/DOS/H(k)）与独立 `ares-pao` 文件模式输入；与 T23 投影/U-V 分开 | 暂缓（T24 暂不实现） |
 
 依赖关系：
 
@@ -60,7 +60,7 @@ T01-CLI_BASELINE, T02-VOCABULARY, T03-STRUCTURES, T11-CONFIG_CHECK -> T13-KPOINT
 M1–M3 完成 ─> T15-CI_MATRIX / T16-SCHEMA_HARDENING / T17-DOCS_GUIDES ─> T18-RELEASE_AUTOMATION ─> T19-FINAL_ACCEPTANCE
 T02-VOCABULARY, T03-STRUCTURES, T09-CONFIG_INIT, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T21-LATTICE_EDIT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T22-OPTICS_INPUT
-T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION -> T24-PAO_STANDALONE
+T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION -> T24-PAO_PROPERTIES
 ```
 
 ## M1：核心基础与 `inspect`（目标版本 `0.2.0`）
@@ -473,19 +473,20 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 范围：主 `ares` 程序在 SCF/NSCF 之后的 PAO 投影/模型组装和 ACBN0/EACBN0 迭代求 U/V
   所需输入生成；补齐 `[PAO]` 词表和相应枚举/校验。
 - 依赖：`T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`。
-- 不做：独立 `ares-pao` 文件模式（由 `T24-PAO_STANDALONE` 单独实现）；不运行 ARES；
-  不解析 PAO 输出/不绘图。
+- 不做：PAO 性质计算（包括 PAO optics、transport、DOS/H(k)）和独立 `ares-pao` 文件模式
+  （均由 T24 单独实现）；不运行 ARES；不解析 PAO 输出/不绘图。
 - 子任务：
   - `PAO-01` 词表：按 ARES 输入规范补齐 `[PAO]` 及投影、ACBN0/EACBN0、restart、配对文件、
     cutoff、mixing、迭代上限等所需名称和枚举；生成继续使用大写名称/数字枚举。
   - `PAO-02` SCF 后投影：从匹配 SCF 配置生成 PAO 投影/模型输入，保留源态参数和波函数/
     本征值所需输出约束，设置主程序侧的 PAO 任务入口。
   - `PAO-03` NSCF 后投影：支持把 `[PAO]` 投影块加入匹配 NSCF 输入或在 NSCF 完成后生成
-    对应 PAO 输入；显式禁用 WFC/本征值或 `disk_io="none"` 时拒绝。
+    对应 PAO 输入；源 `disk_io="none"` 拒绝；NSCF 附加路径不继承源 `[OUT]` 禁用，由 ARES
+    自动保存本次 WFC/本征值。
   - `PAO-04` U/V 迭代：支持 ACBN0/EACBN0 的迭代参数、restart、配对文件/搜索截断，
     区分投影组装与迭代求参的输入；不生成 `ares-pao` 文件模式入口。
   - `PAO-05` CLI/菜单/测试：SCF/NSCF 两种来源、U/V 参数组合、固定势源约束、非法输出
-    开关拒绝和 T24 模式隔离测试。
+    开关拒绝和与 T24 性质计算/文件模式的隔离测试。
 - 验收：能从 SCF/NSCF 源生成合法主程序 PAO 输入，投影路径和 U/V 迭代路径可区分；
   不把独立 `ares-pao` 文件模式混入本任务。
 - 主要文件：`src/ares_tools/ares/vocabulary.py`、`src/ares_tools/ares/config.py`、
@@ -493,29 +494,32 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T23-PAO_PROJECTION_STATUS.md`、`T23-PAO_PROJECTION_TESTING.md`、
   `T23-PAO_PROJECTION_OPEN_QUESTIONS.md`。
 
-### `T24-PAO_STANDALONE`
+### `T24-PAO_PROPERTIES`
 
-- 范围：独立 `ares-pao` 文件模式输入生成；从已有 PAO 模型读取并执行后处理/导出。
+- 范围：PAO 性质计算（包括 PAO optics、transport、DOS/H(k) 等）和独立 `ares-pao` 文件模式
+  输入生成；从已有 PAO 模型读取并执行后处理/导出。
 - 依赖：`T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、
   `T23-PAO_PROJECTION`（共享 PAO 词表和输入模型）。
-- 不做：SCF/NSCF 投影、ACBN0/EACBN0 迭代求 U/V、运行 `ares-pao`、解析 PAO 结果。
+- 不做：SCF/NSCF 投影、ACBN0/EACBN0 迭代求 U/V（T23）、运行 `ares-pao`、解析 PAO 结果。
 - 子任务：
-  - `PAOS-01` 文件模式契约：生成 `pao_mode="files"` 的独立 `ares-pao` 输入；不包含
-    SCF/NSCF 计算和投影步骤；要求至少一个后处理/导出任务。
-  - `PAOS-02` 入口与隔离：提供与 T23 分开的 CLI/菜单入口，复用 PAO 词表但不复用
-    SCF/NSCF 路径；明确缺失模型和非法组合的报错。
-  - `PAOS-03` 测试：文件模式字段、无 SCF/NSCF、后处理任务约束、与 T23 输入的隔离。
-- 验收：独立 `ares-pao` 输入可单独生成和识别；不产生 SCF/NSCF 侧任务；不把文件模式
-  和投影/U-V 迭代流程合并成一个入口。
+  - `PAOP-01` 性质输入契约：PAO optics、transport、DOS/H(k) 等性质计算字段和单位按 ARES
+    输入规范；不把 ARES 原生 optics 字段混入 PAO。
+  - `PAOP-02` 文件模式契约：生成 `pao_mode="files"` 的独立 `ares-pao` 输入；不包含
+    SCF/NSCF 计算和投影步骤；要求至少一个性质计算/后处理任务。
+  - `PAOP-03` 入口与隔离：提供与 T23 分开的 CLI/菜单入口，复用 PAO 词表但不复用
+    SCF/NSCF 投影路径；明确缺失模型和非法组合的报错。
+  - `PAOP-04` 测试：PAO 性质字段、文件模式、无 SCF/NSCF、后处理任务约束、与 T23 输入的隔离。
+- 验收：PAO optics/transport/DOS/H(k) 等性质输入与 ARES 原生 optics 分开；独立 `ares-pao`
+  输入可单独生成和识别；不产生 SCF/NSCF 侧任务；不把文件模式和投影/U-V 流程合并。
 - 主要文件：`src/ares_tools/ares/config.py`、PAO 输入模块、`src/ares_tools/cli/main.py`、
   `src/ares_tools/cli/menu.py`。
-- 后续文档：`T24-PAO_STANDALONE_STATUS.md`、`T24-PAO_STANDALONE_TESTING.md`、
-  `T24-PAO_STANDALONE_OPEN_QUESTIONS.md`。
+- 后续文档：`T24-PAO_PROPERTIES_STATUS.md`、`T24-PAO_PROPERTIES_TESTING.md`、
+  `T24-PAO_PROPERTIES_OPEN_QUESTIONS.md`。
 
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
-`T22-OPTICS_INPUT` 已完成。下一任务为 `T23-PAO_PROJECTION`；`T24-PAO_STANDALONE` 按用户
+`T23-PAO_PROJECTION` 已完成；`T24-PAO_PROPERTIES`（PAO 性质计算与独立 `ares-pao`）按用户
 要求暂不实现。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
 
 ## 不在本拆分内

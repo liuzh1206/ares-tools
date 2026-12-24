@@ -23,7 +23,7 @@
 
 ```text
 arestools config derive [--from SOURCE_TOML]
-                        --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
+                        --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics|pao
                         [--structure FILE]
                         [--species LABEL:PSEUDO ...]
                         [--pseudo-dir DIR]
@@ -36,6 +36,13 @@ arestools config derive [--from SOURCE_TOML]
                         [--optics-file FILE]
                         [--optics-omega-max HA] [--optics-npoints N]
                         [--optics-broadening HA]
+                        [--pao-basis auto|upf|generated] [--pao-threshold V]
+                        [--pao-shift projector|overlap|none] [--pao-nspinor 1|2]
+                        [--pao-interp] [--pao-acbn0] [--pao-eacbn0]
+                        [--pao-acbn0-max-iter N] [--pao-acbn0-restart off|save|load]
+                        [--pao-acbn0-restart-dir DIR] [--pao-eacbn0-v-cutoff A]
+                        [--pao-eacbn0-pairs FILE] [--pao-hubbard-card]
+                        [--attach-pao]
                         [-o|--output FILE] [--force]
 ```
 
@@ -93,7 +100,8 @@ arestools config derive [--from SOURCE_TOML]
 
 固定势目标出现 `--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、
 `--nspin`、`--ecut`、`--erho`、`--fft-grid` 中任一项时直接报错，提示先生成并运行新的
-SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file`/直接光学参数仍可用。
+SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光学参数和 PAO 直接
+参数仍可用。`--task pao` 不允许 `--kpoints` 覆盖。
 
 ## 5. k 点与光学片段
 
@@ -111,6 +119,8 @@ SCF；任务级的 `--kpoints`、`--nbnd` 和 optics 的 `--optics-file`/直接�
 ## 6. 输出、警告和安全
 
 - 目标文件使用大写名称、数字枚举和 `true`/`false`；已知节和源未知字段都保留。
+- PAO 目标要求源 SCF 未显式禁用 WFC/eigen；PAO 目标或 NSCF 附加路径拒绝源
+  `disk_io="none"`；NSCF 附加不继承源 `[OUT]`，由 ARES 自动保存本次 WFC/eigen。
 - 默认 `<task>.toml`；已有输出需 `--force`；原子写入；失败不留下半成品。
 - 拒绝将输出写到源配置、目标结构、`VPAIRS`、k 点片段或 optics 片段文件上。
 - 源配置不被修改；派生文件的所有输入路径从源目录按输出目录重写。

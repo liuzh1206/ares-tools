@@ -1,6 +1,6 @@
 # T23-PAO_PROJECTION 开放问题
 
-- 阶段：R0
+- 阶段：任务已完成（R2）
 - 结论：R1 前无阻塞项。
 
 ## 已决定
@@ -13,13 +13,15 @@
 
 ### T23-OQ-02：`pao_mode`
 
-- 决定：T23 只生成 `pao_mode="run"`；`files` 由用户要求暂不实现的 T24 处理。
+- 决定：T23 只生成 `pao_mode="run"`；`files` 和 PAO 性质计算由用户要求暂不实现的 T24 处理。
 - 影响：不在 T23 暴露 `pao_mode` 选项，避免混入独立 `ares-pao` 文件模式。
 
-### T23-OQ-03：投影输出依赖
+### T23-OQ-03：PAO 后处理范围
 
-- 决定：显式请求 `pao_hk` 或 `pao_dos` 时自动置 `pao_interp=true`；`PAOINT` 可单独设置。
-- 影响：不生成 ARES 校验会在 `run` 模式拒绝的“后处理但无插值”输入。
+- 决定：T23 只生成投影/模型组装和 ACBN0/EACBN0 的输入；不生成 PAO 性质计算，包括
+  `pao_optics`、`pao_transport`、DOS/H(k) 等（这些属于 T24）。
+- 说明：ARES 原生 optics 是 T22，与 PAO optics 不是同一套输入。
+- 影响：`pao_interp` 仍可单独设置，但不会自动为其他后处理输出打开。
 
 ### T23-OQ-04：来源输出检查
 
