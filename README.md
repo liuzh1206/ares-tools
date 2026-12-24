@@ -3,8 +3,8 @@
 ARES 的 Python 输入输出与配置工具：输入生成、配置生成/修改、结果解析、数据导出和可选的
 matplotlib 绘图。
 
-当前状态：**M1 实现阶段**，CLI 基线（`--version`、最小菜单、退出码和非 TTY 行为）已实现；
-ARES 配置、解析和生成功能尚未实现。总体设计已确认，软件架构见
+当前状态：**M1 实现阶段**，CLI 基线（`--version`、最小菜单、退出码和非 TTY 行为）与 ARES
+输入词表已实现；ARES 配置、解析和生成功能尚未实现。总体设计已确认，软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
 路线图见 [docs/architecture/ROADMAP.md](docs/architecture/ROADMAP.md)；设计文档、代码规范、项目规范和开发流程入口见

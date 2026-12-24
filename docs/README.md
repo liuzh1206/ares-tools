@@ -37,21 +37,21 @@
 
 ## 当前状态
 
-项目处于 **M1 实现阶段**：`T01-CLI_BASELINE` 已完成（CLI 入口、`--version`、最小菜单、
-退出码和非 TTY 行为）；`T02-VOCABULARY` 正在 R0 设计阶段，等待确认；ARES 配置、解析和生成
-功能尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0`
-骨架已发布到 PyPI 与 TestPyPI。
+项目处于 **M1 实现阶段**：`T01-CLI_BASELINE` 和 `T02-VOCABULARY` 已完成（CLI 入口、
+`--version`、最小菜单、退出码、非 TTY 行为和 ARES 输入词表）；ARES 配置、解析和生成功能
+尚未实现。总体设计已于 2026-12-24 确认，OQ-01～OQ-06 已解决（OQ-07 开放）；`0.1.0` 骨架已
+发布到 PyPI 与 TestPyPI。
 
-当前任务：`T02-VOCABULARY` R0 设计待确认。设计见
+当前无进行中任务；下一任务为 `T03-STRUCTURES`。已完成任务的设计见
+[T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md) 和
 [T02-VOCABULARY 设计](architecture/T02_VOCABULARY.md)，状态、测试矩阵和开放问题见
+[implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
+[testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
+[open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)，
+以及
 [implementation-notes/T02-VOCABULARY_STATUS.md](implementation-notes/T02-VOCABULARY_STATUS.md)、
 [testing/T02-VOCABULARY_TESTING.md](testing/T02-VOCABULARY_TESTING.md) 和
 [open-questions/T02-VOCABULARY_OPEN_QUESTIONS.md](open-questions/T02-VOCABULARY_OPEN_QUESTIONS.md)。
-已完成任务的设计见 [T01-CLI_BASELINE 设计](architecture/T01_CLI_BASELINE.md)，状态、测试矩阵和
-开放问题见
-[implementation-notes/T01-CLI_BASELINE_STATUS.md](implementation-notes/T01-CLI_BASELINE_STATUS.md)、
-[testing/T01-CLI_BASELINE_TESTING.md](testing/T01-CLI_BASELINE_TESTING.md) 和
-[open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md](open-questions/T01-CLI_BASELINE_OPEN_QUESTIONS.md)。
 详细顺序见[路线图](architecture/ROADMAP.md)。
 
 ## 语言约定
