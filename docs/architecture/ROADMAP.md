@@ -15,14 +15,14 @@
 | --- | --- |
 | 包骨架、`src/` 布局、`pyproject.toml`、动态版本、MIT 许可 | 已完成 |
 | 设计方案确认、软件架构、代码规范、项目规范、AI 流程 | 已完成 |
-| ARES 词表占位 `ares/vocabulary.py` | 仅有占位，功能未实现 |
-| CLI 入口 | 仅有 `main` 占位；`arestools --version` 尚未可用 |
+| ARES 词表 `ares/vocabulary.py` | `T02-VOCABULARY` R0 设计待确认，功能尚未实现 |
+| CLI 入口 | 已完成（`T01-CLI_BASELINE`） |
 | 运行报告/数据解析 | 未开始 |
 | 配置生成/派生/合并、k 点生成 | 未开始 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前无进行中任务；`T01-CLI_BASELINE` 已完成，下一任务为 `T02-VOCABULARY`。
+当前进行中：`T02-VOCABULARY`（R0 设计待确认）。
 
 ## 里程碑
 

@@ -4,7 +4,8 @@
 - 来源：[路线图](ROADMAP.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)
-- 状态：`T01-CLI_BASELINE` 已完成，其余任务尚未开始；本文件是任务拆分与依赖索引，
+- 状态：`T01-CLI_BASELINE` 已完成，`T02-VOCABULARY` 进行中（R0），其余任务尚未开始；
+  本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
   在 R0 阶段提交后再修改生产代码：
@@ -18,7 +19,7 @@
 | 任务 | 里程碑 | 依赖 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | `T01-CLI_BASELINE` | M1 | — | CLI 入口、版本、退出码、非 TTY 行为 | 已完成 |
-| `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 未开始 |
+| `T02-VOCABULARY` | M1 | — | ARES 名称/作用域/枚举编号词表 | 进行中（R0 设计待确认） |
 | `T03-STRUCTURES` | M1 | — | ares.cell 结构读取 | 未开始 |
 | `T04-INSPECT` | M1 | `T01-CLI_BASELINE`、`T02-VOCABULARY` | 运行上下文、报告和产物检查 | 未开始 |
 | `T05-EXTRACT_BANDS` | M2 | `T04-INSPECT` | `.eigen.dat`/`.bands.dat` 提取与导出 | 未开始 |
