@@ -75,7 +75,8 @@ Keep these boundaries:
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names with numeric enum values and
-  `true`/`false` booleans; generated TOML always writes uppercase names and numeric enum codes.
+  `true`/`false` or `1`/`0` booleans; generated TOML always writes uppercase names, numeric enum
+  codes and `true`/`false`.
   Business modules never hardcode names or codes.
 - `ares/kpoints.py` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
 - `results/bands.py`, `results/dos.py` and `results/optics.py` read, filter and export data
