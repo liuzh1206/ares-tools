@@ -13,7 +13,8 @@
 | MENU-A6 | 输入简写 | 选择项支持数字、唯一前缀；必填项设置前显示 `(required)`，设置后显示当前模式 | `test_menu_config_init_remembers_settings` 使用数字/前缀并检查标记 | Passed |
 | MENU-A7 | 执行后退出 | 业务命令成功后退出菜单；失败/取消留在菜单；Help/Version 返回 | `test_menu_config_init_remembers_settings`、`test_menu_inspect_builds_cli_argv` | Passed |
 | MENU-A8 | 输入校验与重试 | 三数值字段拒绝缺失项；生成矩阵等非法格式拒绝并重试；提示区覆盖旧提示 | `test_menu_retries_invalid_three_number_input`、`test_menu_retries_invalid_generators` | Passed |
-| MENU-A9 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+| MENU-A9 | 提示布局 | 选择项分行显示；k 点提示显示当前值；输入从新行 `> ` 开始 | `test_menu_config_init_remembers_settings` 的提示输出断言 | Passed |
+| MENU-A10 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
 

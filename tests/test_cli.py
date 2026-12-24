@@ -133,6 +133,9 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert "Outdir    = out (default)" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
     assert "(required)" in captured.out
+    assert "Current: <not set>" in captured.out
+    assert "K-point mode (required):" in captured.out
+    assert "1=gamma 2=automatic" in captured.out
     lines = [line.strip() for line in captured.out.splitlines()]
     assert "3. K-points (required)" in lines
     assert "3. K-points (automatic)" in lines

@@ -253,8 +253,11 @@ class _Screen:
 
     def prompt(self, prompt: str) -> str:
         self.clear_form()
-        value = _read(prompt)
-        self._form_lines = 1
+        lines = prompt.splitlines()
+        for line in lines:
+            print(line)
+        value = _read("> ")
+        self._form_lines = len(lines) + 1
         return value
 
     def error(self, message: str) -> None:
@@ -265,11 +268,11 @@ class _Screen:
         self.clear()
         for line in lines:
             print(line)
-        print(prompt, end="", flush=True)
-        self._lines = len(lines) + 1
+        print(prompt)
+        self._lines = len(lines) + 2
 
     def read(self) -> str:
-        return _read("")
+        return _read("> ")
 
 
 _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
@@ -462,7 +465,7 @@ def _ask_text(
     suffix = f" [{default}]" if default is not None else ""
     required = " (required)" if default is None and not allow_empty else ""
     while True:
-        value = _prompt_read(f"{prompt}{required}{suffix}: ")
+        value = _prompt_read(f"{prompt}{required}{suffix}:")
         if not value:
             if default is not None:
                 value = default
@@ -489,12 +492,17 @@ def _ask_choice(
     default: str | None = None,
     *,
     allow_empty: bool = False,
+    context: str | None = None,
 ) -> str:
     suffix = f" [{default}]" if default is not None else ""
     options = " ".join(f"{index}={choice}" for index, choice in enumerate(choices, 1))
     required = " (required)" if default is None and not allow_empty else ""
+    preamble = f"{prompt}{required}{suffix}:"
+    if context is not None:
+        preamble = f"Current: {context}\n{preamble}"
+    preamble += f"\n  {options}"
     while True:
-        value = _prompt_read(f"{prompt}{required} ({options}){suffix}: ")
+        value = _prompt_read(preamble)
         if not value:
             if default is not None:
                 return default
@@ -522,7 +530,7 @@ def _ask_choice(
 def _ask_yes_no(prompt: str, default: bool = False) -> bool:
     suffix = " [Y/n]" if default else " [y/N]"
     while True:
-        value = _prompt_read(f"{prompt}{suffix}: ").lower()
+        value = _prompt_read(f"{prompt}{suffix}:").lower()
         if not value:
             return default
         if value in {"y", "yes"}:
@@ -780,7 +788,11 @@ def _edit_config_structure(ctx: MenuContext) -> None:
 
 def _edit_config_kpoints(ctx: MenuContext) -> None:
     draft = ctx.config_init.kpoints
-    mode = _ask_choice("K-point mode", KPOINT_MODES)
+    mode = _ask_choice(
+        "K-point mode",
+        KPOINT_MODES,
+        context=draft.summary(),
+    )
     draft.reset(mode)
     if mode == "automatic":
         draft.grid = _ask_text(

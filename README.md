@@ -76,6 +76,8 @@ Help 和 Version。`Input file generation` 会保留已设置的 Task、Structur
 模式，例如 `3. K-points (automatic)`。摘要中的默认值会显示实际内容并标注 `(default)`，
 例如 `Structure = ares.cell (default)`、`Outdir = out (default)`。
 
+选择项会分行显示，k 点设置会在上方显示当前值；用户输入统一从新的一行 `> ` 开始。
+
 菜单输入会立即校验：三数值字段必须恰好三个数，数值、文件路径、生成矩阵和路径文本等
 输入不合法会拒绝并重试；重新设置时覆盖旧提示和旧模式参数。
 
