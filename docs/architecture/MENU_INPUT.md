@@ -79,13 +79,8 @@ arestools menu
 - 组装 `argv`；
 - 打印预览并调用 `execute(argv)`。
 
-建议的内部表示：
-
-- `Menu`：标题、子菜单或叶子条目；
-- `MenuAction`：目标命令 argv 前缀和字段列表；
-- `MenuField`：CLI 选项名、输入类型、是否必填、默认值、重复次数、可选值。
-
-`MenuField` 的选项名必须与 argparse 一致；不从菜单单独发明新的参数名或业务校验。
+菜单树的具体模型和模块划分见第 8 节：`MenuGroup`、`CommandSpec` 和 `PromptSpec`。
+`PromptSpec.option` 必须与 argparse 一致；不从菜单单独发明新的参数名或业务校验。
 业务校验、词表校验和文件安全由目标命令执行。这样测试可以断言“菜单输入 → 等价 argv”，
 不需要测试两套业务逻辑。
 
@@ -116,7 +111,89 @@ arestools menu
 - 菜单不直接调用 `ares.config`/`ares.kpoints` 业务函数。
 - 不增加依赖，不改变现有 CLI 的 stdout/stderr 和退出码契约。
 
-## 8. 待确认
+## 8. 整体架构与扩展点
+
+目标是让菜单**引擎稳定、菜单内容数据化**：以后新增业务命令时，只需在命令目录中追加条目，
+不改菜单导航、输入循环和退出逻辑。
+
+### 8.1 三层结构
+
+```text
+cli/main.py            参数解析、业务分派、退出码
+        ▲
+        │ execute(argv)
+cli/menu.py            菜单引擎：菜单遍历、提示、预览、导航
+        │
+        ▼
+cli/menu_catalog.py    数据目录：MenuGroup/CommandSpec/PromptSpec 和当前菜单树
+```
+
+- `cli/menu.py`：只负责菜单 UI 和交互状态，不包含任何业务命令名、参数语义、文件处理或
+  `ares.config`/`ares.kpoints` 调用。
+- `cli/menu_catalog.py`：只定义菜单数据模型和当前菜单树；不导入业务模块，不执行 I/O。
+- `cli/main.py`：仍然是唯一执行入口。菜单叶子只调用 `execute(argv)`，最终进入同一个
+  argparse 分派和业务层。
+
+依赖方向固定为 `main -> menu -> menu_catalog`；`menu_catalog` 只依赖标准库和自身数据模型，
+避免菜单与业务模块或解析器形成循环依赖。
+
+### 8.2 数据模型草案
+
+```python
+@dataclass(frozen=True)
+class PromptSpec:
+    option: str
+    label: str
+    kind: Literal["text", "path", "choice", "integer", "float", "bool", "repeat"]
+    required: bool = False
+    default: str | None = None
+    choices: tuple[str, ...] = ()
+    help: str | None = None
+
+@dataclass(frozen=True)
+class CommandSpec:
+    id: str
+    label: str
+    argv: tuple[str, ...]
+    prompts: tuple[PromptSpec, ...] = ()
+    confirm: bool = False
+
+@dataclass(frozen=True)
+class MenuGroup:
+    id: str
+    title: str
+    entries: tuple[MenuGroup | CommandSpec, ...]
+```
+
+- `MenuGroup` 可以嵌套，形成任意层级的分组；`CommandSpec` 是最小执行叶子。
+- `argv` 保存目标命令前缀（如 `("config", "init")`），`PromptSpec.option` 保存该命令实际
+  使用的 CLI 选项（如 `"--task"`、`"--structure"`）。
+- 菜单引擎根据 `kind` 读取输入，把非空值按 `option` 顺序追加到 `argv`，再由 `execute` 执行。
+- 重复输入类字段空行结束；布尔/确认类字段接受 `y`/`n`、`yes`/`no` 和空行默认。
+- `confirm=True` 的条目在预览后额外要求确认；不把确认逻辑写进业务模块。
+
+### 8.3 新增功能时怎么加
+
+1. 先完成对应 CLI 命令和业务实现。
+2. 在 `menu_catalog.py` 的合适分组追加一个 `CommandSpec`；只有需要逐项询问的参数才写
+   `PromptSpec`，其余参数由用户在执行后的命令行中补充或后续扩展。
+3. 新分组作为 `MenuGroup` 加入根菜单；已有分组内追加条目不需要改 `menu.py`。
+4. 如果现有 `kind` 不能表达某种输入，才在菜单引擎增加一种 `PromptSpec.kind` 类型；仍只
+   负责构造 argv，不调用业务函数。
+
+这样未来新增 `inspect`、绘图参数、k 点自动路径选项等，只需扩充菜单目录，不需要重新设计
+导航引擎。当前未实现的光学命令/Wannier/PAO 不预先放入目录，避免出现不可执行的菜单项。
+
+### 8.4 一致性与校验
+
+- 所有 `CommandSpec.id`、`MenuGroup.id` 在整棵树中唯一；`argv` 前缀必须能从当前 CLI
+  parser 执行；`PromptSpec.option` 必须是目标命令声明的选项。
+- 菜单目录是 UI 的单一入口；不要在其他模块再维护一份命令列表。
+- 菜单条目的显示顺序即目录顺序，不动态按当前目录内容增删条目。
+- 命令是否可用完全由命令自身决定；可选依赖缺失仍由命令返回退出码 6，菜单不预判。
+- 测试可以展开目录并验证每个叶子的 `argv` 和选项，确保新增条目不会悄悄与 CLI 偏离。
+
+## 9. 待确认
 
 1. 第一版是否按第 3 节的“配置/k 点完整向导 + 其他命令简化向导”范围实现？
 2. 是否要求所有命令都在菜单中提供完整参数输入，还是允许部分命令只提供常用参数？
