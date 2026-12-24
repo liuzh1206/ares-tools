@@ -19,13 +19,13 @@
 | ares.cell 结构读取 `ares/structures.py` | `T03-STRUCTURES` 已完成 |
 | CLI 入口 | 已完成（`T01-CLI_BASELINE`） |
 | 运行上下文、报告和产物检查 `ares/artifacts.py` | `T04-INSPECT` 已完成 |
-| 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` 已完成；`T07` 光学按用户要求跳过；`T08` 能带/DOS 绘图进行中 |
+| 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过 |
 | 配置生成/派生/合并、k 点生成 | 未开始 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0` 骨架已发布 |
 | 设计待确认项 | OQ-01～OQ-06 已决；OQ-07（Python/CI 矩阵）开放 |
 
-当前进行中任务为 `T08-PLOTTING`（能带/DOS；光学按用户要求暂缓）；`T07-EXTRACT_OPTICS`
-已跳过。
+当前无进行中任务；`T08-PLOTTING`（能带/DOS；光学按用户要求暂缓）已完成，下一任务为
+`T09-CONFIG_INIT`。
 
 ## 里程碑
 

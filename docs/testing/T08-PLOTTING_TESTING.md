@@ -1,6 +1,6 @@
 # T08-PLOTTING 测试矩阵
 
-- 当前阶段：R2
+- 当前阶段：已完成（R2；能带/DOS，光学暂缓）
 - 设计：[T08-PLOTTING 设计](../architecture/T08_PLOTTING.md)
 - 状态：[T08-PLOTTING 状态](../implementation-notes/T08-PLOTTING_STATUS.md)
 - 用户决定：跳过 T07 光学；本轮只验能带和 DOS/PDOS 绘图。

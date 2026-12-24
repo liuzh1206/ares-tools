@@ -3,8 +3,8 @@
 - 任务：`T08-PLOTTING`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`ea03117`
-- 当前阶段：R2
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2；能带/DOS，光学按用户要求暂缓）
+- 第一个未完成阶段：无
 - 设计：[T08-PLOTTING 设计](../architecture/T08_PLOTTING.md)
 - 测试矩阵：[T08-PLOTTING 测试](../testing/T08-PLOTTING_TESTING.md)
 - 开放问题：[T08-PLOTTING 开放问题](../open-questions/T08-PLOTTING_OPEN_QUESTIONS.md)
@@ -16,7 +16,7 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、范围、绘图契约、CLI 和测试计划 | `main` 基线 | 设计冻结 | 已完成 |
 | R1 | 公共绘图、能带图、DOS/PDOS 图、CLI 和测试 | R0 | 目标测试通过，任务文档同步 | 已完成 |
-| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 进行中 |
+| R2 | 契约文档同步、完整检查、验收记录 | R1 | 全部验收行有证据，工作树干净 | 已完成 |
 
 ## 依赖
 
@@ -54,7 +54,8 @@
 - 真实 T05/T06 夹具用于 Agg smoke tests；PNG/PDF/SVG 和无显示/缺失依赖路径已覆盖。
 - T08 目标测试：`48 passed`；全量：`332 passed`。
 - R0 提交：`00d8fa5 docs(plotting): record T08 bands and DOS plotting contract`。
+- R1 提交：`53c3dba feat(plotting): plot bands and DOS with optional matplotlib`。
 
 ## 下一步
 
-R2：复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T09-CONFIG_INIT`。T07/T08 光学部分继续按用户要求暂缓。

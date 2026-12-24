@@ -1,6 +1,6 @@
 # T08-PLOTTING 设计
 
-- 状态：进行中（R2）
+- 状态：已完成（R2；能带/DOS，光学按用户要求暂缓）
 - 任务：`T08-PLOTTING`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 8 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8.3 节、[源码架构](SOURCE_ARCHITECTURE.md)、
@@ -161,7 +161,7 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 | --- | --- | --- |
 | R0 | 本设计、T08 三件套、范围/CLI 契约和 entry 文档 | 已完成 |
 | R1 | 公共绘图、能带图、DOS/PDOS 图、CLI 和测试 | 目标测试通过，任务文档同步（已完成） |
-| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（进行中） |
+| R2 | 契约/文档/测试证据复核 | 全部验收行有证据，工作树干净（已完成） |
 
 ## 10. 已决定事项
 
