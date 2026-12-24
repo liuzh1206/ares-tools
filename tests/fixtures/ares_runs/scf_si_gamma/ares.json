@@ -1,0 +1,386 @@
+{
+  "schema": 1,
+  "calculation": "scf",
+  "input": "ares.toml",
+  "system": {
+    "natoms": 2,
+    "electrons": 8.0,
+    "bands": 8,
+    "flavor": "ncpp",
+    "species": [
+      {
+        "label": "Si",
+        "atoms": 2,
+        "atomic_mass_amu": 28.0855,
+        "z_valence": 4.0,
+        "pseudo": {
+          "file": "Si.pw-mt_fhi.UPF",
+          "sha256": "6af85a098ae3dbc4b76c3995bda941d2b67950df43d4a4c3dc7db41bae27e35c",
+          "type": "nc",
+          "functional": "SLA-PW",
+          "suggested_wfc_cutoff_ha": 0.0,
+          "suggested_rho_cutoff_ha": 0.0,
+          "l_max": 3,
+          "projectors": 3,
+          "atomic_wavefunctions": 4,
+          "nlcc": false,
+          "relativistic": "scalar",
+          "has_so": false,
+          "generated": "Generated using FHI98PP, converted with fhi2upf.x v.5.0.1",
+          "author": "Abinit web site",
+          "date": "10-Jul-2012, PG",
+          "comment": "silicon, fhi98PP : Trouiller-Martins-type, LDA Ceperley/Alder Perdew/Wang (1992)",
+          "total_pseudo_energy_ha": 0.0
+        }
+      }
+    ],
+    "structure": {
+      "lattice_bohr": [
+        [
+          0.030599999999999995,
+          5.0949,
+          5.1306
+        ],
+        [
+          5.151,
+          0.051,
+          5.1102
+        ],
+        [
+          5.1815999999999995,
+          5.1051,
+          0.0204
+        ]
+      ],
+      "atom_positions_cryst": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.25,
+          0.25
+        ]
+      ],
+      "species_labels": [
+        "Si"
+      ],
+      "atom_types": [
+        0,
+        0
+      ]
+    },
+    "basis": {
+      "cutoff_wfc_ha": 10.0,
+      "cutoff_rho_ha": 40.0,
+      "wavefunction_fft": [
+        24,
+        24,
+        24
+      ],
+      "density_fft": [
+        24,
+        24,
+        24
+      ],
+      "volume_bohr3": 267.134618135736,
+      "gamma_only": true,
+      "kpoint_mode": "gamma",
+      "kpoints": 1,
+      "plane_waves": [
+        206
+      ],
+      "plane_waves_total": 206
+    },
+    "electronic": {
+      "nspin": 1,
+      "noncollinear": false,
+      "spin_orbit": false,
+      "occupations": "smearing",
+      "smearing": "gaussian",
+      "degauss_ha": 0.005,
+      "tot_charge": 0.0,
+      "diagonalization": "davidson",
+      "electron_maxstep": 80,
+      "conv_thr_ha": 5e-11,
+      "mixing_mode": "modified-broyden",
+      "mixing_beta": 0.3,
+      "mixing_ndim": 8,
+      "dispersion": false
+    },
+    "neighbors": [
+      {
+        "atom": 0,
+        "species": "Si",
+        "nearest": [
+          {
+            "atom": 1,
+            "image": [
+              0,
+              -1,
+              0
+            ],
+            "distance_bohr": 4.397729881711699
+          },
+          {
+            "atom": 1,
+            "image": [
+              -1,
+              0,
+              0
+            ],
+            "distance_bohr": 4.421218356120856
+          },
+          {
+            "atom": 1,
+            "image": [
+              0,
+              0,
+              -1
+            ],
+            "distance_bohr": 4.433091942707708
+          },
+          {
+            "atom": 1,
+            "image": [
+              0,
+              0,
+              0
+            ],
+            "distance_bohr": 4.456534112121212
+          }
+        ]
+      },
+      {
+        "atom": 1,
+        "species": "Si",
+        "nearest": [
+          {
+            "atom": 0,
+            "image": [
+              0,
+              1,
+              0
+            ],
+            "distance_bohr": 4.397729881711699
+          },
+          {
+            "atom": 0,
+            "image": [
+              1,
+              0,
+              0
+            ],
+            "distance_bohr": 4.421218356120856
+          },
+          {
+            "atom": 0,
+            "image": [
+              0,
+              0,
+              1
+            ],
+            "distance_bohr": 4.433091942707708
+          },
+          {
+            "atom": 0,
+            "image": [
+              0,
+              0,
+              0
+            ],
+            "distance_bohr": 4.456534112121212
+          }
+        ]
+      }
+    ]
+  },
+  "topology_pool_band_g_threads": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "band_mode": "owned",
+  "status": "completed",
+  "error": null,
+  "summary": {
+    "projector_radial_quadrature": "qe75",
+    "scf_rows": 11,
+    "ionic_evaluations": 0,
+    "converged": true,
+    "final_energy_ha": -7.300454891306725,
+    "internal_energy_ha": -7.300454891306725,
+    "entropy_energy_ha": -1.6171821965219397e-17,
+    "enthalpy_ha": -7.300454891306725,
+    "fermi_energy_ha": 0.29305229735446225,
+    "internal_rank_max_s": 0.193017769,
+    "forces_ha_per_bohr": [
+      [
+        0.0014392795470493625,
+        -0.00020151493272232672,
+        0.0022673451935771045
+      ],
+      [
+        -0.0014392795470493625,
+        0.00020151493272232672,
+        -0.0022673451935771045
+      ]
+    ],
+    "stress_ha_per_bohr3": [
+      [
+        0.001320961577253102,
+        2.7510864908804854e-06,
+        -6.045944745339225e-07
+      ],
+      [
+        2.7510864908804854e-06,
+        0.001343820998608726,
+        1.3724397788918375e-06
+      ],
+      [
+        -6.045944745339225e-07,
+        1.3724397788918375e-06,
+        0.001332232666413304
+      ]
+    ],
+    "pressure_ha_per_bohr3": 0.0013323384140917105
+  },
+  "initial_guesses": [
+    {
+      "context": "scf",
+      "evaluation": null,
+      "density": "atomic",
+      "wavefunctions": "generated",
+      "paw_auxiliary": "not-applicable",
+      "density_fallback": "no-compatible-source",
+      "wavefunction_fallback": "no-compatible-source",
+      "terminal_checkpoint": false,
+      "first_solve_retries": 0,
+      "last_retry_threshold_ha": null
+    }
+  ],
+  "xc": {
+    "backend": "builtin",
+    "functional": "lda-slater-pw92",
+    "signature": "XcConfig { backend: Lda, functionals: XcFunctionalKind { exchange: SlaterX, correlation: Pw92C } }"
+  },
+  "artifacts": [
+    "ares.log",
+    "ares.json",
+    "ares.steps",
+    ".",
+    "ares.eigen.dat",
+    "ares.wfc/manifest.json"
+  ],
+  "initial_sampling": {
+    "lattice_bohr": [
+      [
+        0.030599999999999995,
+        5.0949,
+        5.1306
+      ],
+      [
+        5.151,
+        0.051,
+        5.1102
+      ],
+      [
+        5.1815999999999995,
+        5.1051,
+        0.0204
+      ]
+    ],
+    "positions_cryst": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        0.25,
+        0.25
+      ]
+    ],
+    "uses_irreducible_kpoints": false,
+    "symmetry": {
+      "use_symmetry": false,
+      "time_reversal_requested": true,
+      "time_reversal_used_for_k_reduction": false,
+      "convention": "QE crystal axes: x_mapped = x_row * rotation - translation (mod integers); k_column' = rotation * k_column, optionally negated for time reversal. Keep only images in the specified grid; deduplicate modulo integers (tolerance 1e-5).",
+      "atom_index_base": 0,
+      "operations": [
+        {
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "translation_cryst": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "atom_map": [
+            0,
+            1
+          ],
+          "info": {
+            "name": "identity",
+            "kind": "crystal_symmetry",
+            "time_reversal": false,
+            "determinant": 1,
+            "proper_rotation_angle_degrees": 0
+          }
+        }
+      ],
+      "nsym": 1,
+      "nrot": null,
+      "nrot_status": "symmetry_disabled",
+      "lattice_detection_algorithm": null,
+      "lattice_only_operations": [],
+      "space_group": null,
+      "space_group_status": "not_identified",
+      "colin_mag": null,
+      "colin_mag_status": "not_applicable",
+      "magnetic_mode": "nonmagnetic"
+    },
+    "kpoints": {
+      "mode": "gamma",
+      "coordinate_convention": "fractional reciprocal coordinates; Cartesian k = sum_i k_cryst[i] * reciprocal_vector[i] (including 2*pi)",
+      "weight_convention": "sum=1; excludes spin degeneracy and band occupation; line weights describe sampled path only",
+      "full_point_count": 1,
+      "reduction": {
+        "requested": "auto",
+        "selected": null,
+        "cartesian_points": null,
+        "metric_points": null
+      },
+      "points": [
+        {
+          "k_cryst": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "weight": 1.0
+        }
+      ]
+    }
+  }
+}

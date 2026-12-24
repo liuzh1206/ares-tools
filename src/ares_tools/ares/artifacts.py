@@ -2,3 +2,334 @@
 
 其他模块不各自猜文件名。
 """
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, cast
+
+from ares_tools.ares import vocabulary
+from ares_tools.ares.config import load as load_config
+from ares_tools.core.errors import ArtifactError, FileIOError, InputError
+from ares_tools.core.schemas import ARES_REPORT_SCHEMA, INSPECT_SCHEMA
+
+__all__ = [
+    "Artifact",
+    "ArtifactKind",
+    "ReportStatus",
+    "RunContext",
+    "inspect_payload",
+    "inspect_run",
+]
+
+ReportStatus = Literal["running", "completed", "failed", "stopped"]
+ArtifactKind = Literal[
+    "report",
+    "log",
+    "steps",
+    "eigen",
+    "bands",
+    "bands_projection",
+    "dos",
+    "pdos",
+    "optics",
+    "other",
+]
+
+_REPORT_STATUSES = frozenset({"running", "completed", "failed", "stopped"})
+_SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = (
+    (".bands.proj.dat", "bands_projection"),
+    (".eigen.dat", "eigen"),
+    (".bands.dat", "bands"),
+    (".dos.dat", "dos"),
+    (".pdos.dat", "pdos"),
+    (".optics.dat", "optics"),
+    (".steps", "steps"),
+    (".log", "log"),
+)
+
+_CONTROL = vocabulary.canonical_name("", "CTRL")
+_PREFIX = vocabulary.canonical_name(_CONTROL, "PREFIX")
+_OUTDIR = vocabulary.canonical_name(_CONTROL, "OUTDIR")
+
+
+@dataclass(frozen=True)
+class Artifact:
+    """One artifact declared by an ARES report."""
+
+    kind: ArtifactKind
+    path: Path
+    exists: bool
+
+
+@dataclass(frozen=True)
+class RunContext:
+    """Resolved location and report facts for an ARES run."""
+
+    directory: Path
+    config: Path
+    report: Path
+    prefix: str
+    outdir: Path
+    calculation: str
+    status: ReportStatus
+    converged: bool | None
+    artifacts: tuple[Artifact, ...]
+    nkpoints: int | None
+    nbands: int | None
+    nspin: int | None
+
+
+def inspect_run(
+    directory: str | Path = ".",
+    *,
+    config: str | Path | None = None,
+    prefix: str | None = None,
+    outdir: str | None = None,
+) -> RunContext:
+    """Resolve a run directory, read its ARES report, and discover artifacts."""
+
+    directory_path = Path(directory).resolve()
+    config_path = (
+        (directory_path / "ares.toml").resolve() if config is None else Path(config).resolve()
+    )
+    document = load_config(config_path)
+    control = document.get(_CONTROL, {})
+    if not isinstance(control, Mapping):
+        raise InputError(f"configuration file {config_path}: field {_CONTROL!r} must be a table")
+
+    prefix_value = (
+        _nonempty_override("prefix", prefix)
+        if prefix is not None
+        else _config_text(control, _PREFIX, "ares", config_path)
+    )
+    outdir_value = (
+        _nonempty_override("outdir", outdir)
+        if outdir is not None
+        else _config_text(control, _OUTDIR, "./", config_path)
+    )
+    outdir_path = _resolve_relative(outdir_value, config_path.parent)
+    report_path = (outdir_path / f"{prefix_value}.json").resolve()
+
+    report = _read_report(report_path)
+    calculation, status, converged, raw_artifacts = _validate_report(report, report_path)
+    nkpoints, nbands, nspin = _report_counts(report)
+    artifacts = _discover_artifacts(raw_artifacts, config_path.parent, report_path)
+
+    return RunContext(
+        directory=directory_path,
+        config=config_path,
+        report=report_path,
+        prefix=prefix_value,
+        outdir=outdir_path,
+        calculation=calculation,
+        status=status,
+        converged=converged,
+        artifacts=artifacts,
+        nkpoints=nkpoints,
+        nbands=nbands,
+        nspin=nspin,
+    )
+
+
+def inspect_payload(context: RunContext) -> dict[str, object]:
+    """Return the stable JSON schema 1 document for ``inspect``."""
+
+    return {
+        "schema": INSPECT_SCHEMA,
+        "directory": str(context.directory),
+        "config": str(context.config),
+        "report": str(context.report),
+        "calculation": context.calculation,
+        "status": context.status,
+        "converged": context.converged,
+        "prefix": context.prefix,
+        "outdir": str(context.outdir),
+        "nkpoints": context.nkpoints,
+        "nbands": context.nbands,
+        "nspin": context.nspin,
+        "artifacts": [
+            {
+                "kind": artifact.kind,
+                "path": str(artifact.path),
+                "exists": artifact.exists,
+            }
+            for artifact in context.artifacts
+        ],
+    }
+
+
+def _config_text(
+    control: Mapping[str, object],
+    key: str,
+    default: str,
+    config_path: Path,
+) -> str:
+    value = control.get(key, default)
+    if not isinstance(value, str) or not value:
+        field = f"{_CONTROL}.{key}"
+        raise InputError(
+            f"configuration file {config_path}: field {field!r} must be a non-empty string"
+        )
+    return value
+
+
+def _nonempty_override(name: str, value: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise InputError(f"{name} override must be a non-empty string")
+    return value
+
+
+def _resolve_relative(value: str, base: Path) -> Path:
+    candidate = Path(value)
+    return candidate.resolve() if candidate.is_absolute() else (base / candidate).resolve()
+
+
+def _read_report(path: Path) -> Mapping[str, object]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise ArtifactError(
+            f"ARES report not found: {path}",
+            hint="check --dir, --config, --prefix, and --outdir",
+        ) from error
+    except UnicodeDecodeError as error:
+        raise ArtifactError(
+            f"ARES report {path} is not valid UTF-8",
+            hint="check that the report was written by ARES as UTF-8 JSON",
+        ) from error
+    except OSError as error:
+        detail = error.strerror or str(error)
+        raise FileIOError(
+            f"cannot read ARES report {path}: {detail}",
+            hint="check that the report is readable",
+        ) from error
+
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise _report_error(path, f"invalid JSON: {error}") from error
+    if not isinstance(document, dict):
+        raise _report_error(path, "expected a JSON object")
+    return document
+
+
+def _validate_report(
+    document: Mapping[str, object],
+    path: Path,
+) -> tuple[str, ReportStatus, bool | None, list[str]]:
+    if "schema" not in document:
+        raise _report_error(path, "missing required field 'schema'")
+    schema = document["schema"]
+    if isinstance(schema, bool) or not isinstance(schema, int):
+        raise _report_error(path, "field 'schema' must be an integer")
+    if schema != ARES_REPORT_SCHEMA:
+        raise _report_error(
+            path,
+            f"unsupported schema {schema}; supported schema is {ARES_REPORT_SCHEMA}",
+        )
+
+    if "calculation" not in document:
+        raise _report_error(path, "missing required field 'calculation'")
+    calculation = document["calculation"]
+    if not isinstance(calculation, str) or not calculation:
+        raise _report_error(path, "field 'calculation' must be a non-empty string")
+
+    if "status" not in document:
+        raise _report_error(path, "missing required field 'status'")
+    status_value = document["status"]
+    if not isinstance(status_value, str) or status_value not in _REPORT_STATUSES:
+        allowed = ", ".join(sorted(_REPORT_STATUSES))
+        raise _report_error(path, f"field 'status' must be one of: {allowed}")
+    status = cast(ReportStatus, status_value)
+
+    if "summary" not in document:
+        raise _report_error(path, "missing required field 'summary'")
+    summary = document["summary"]
+    if not isinstance(summary, Mapping):
+        raise _report_error(path, "field 'summary' must be an object")
+    if "converged" not in summary:
+        raise _report_error(path, "missing required field 'summary.converged'")
+    converged = summary["converged"]
+    if converged is not None and not isinstance(converged, bool):
+        raise _report_error(path, "field 'summary.converged' must be a boolean or null")
+
+    if "artifacts" not in document:
+        raise _report_error(path, "missing required field 'artifacts'")
+    raw_artifacts = document["artifacts"]
+    if not isinstance(raw_artifacts, list):
+        raise _report_error(path, "field 'artifacts' must be an array of path strings")
+    artifacts: list[str] = []
+    for index, raw in enumerate(raw_artifacts):
+        if not isinstance(raw, str) or not raw:
+            raise _report_error(
+                path,
+                f"field 'artifacts[{index}]' must be a non-empty path string",
+            )
+        artifacts.append(raw)
+
+    return calculation, status, converged, artifacts
+
+
+def _report_error(path: Path, message: str) -> ArtifactError:
+    return ArtifactError(f"ARES report {path}: {message}")
+
+
+def _report_counts(
+    document: Mapping[str, object],
+) -> tuple[int | None, int | None, int | None]:
+    system = document.get("system")
+    if not isinstance(system, Mapping):
+        return None, None, None
+
+    nkpoints = None
+    basis = system.get("basis")
+    if isinstance(basis, Mapping):
+        nkpoints = _optional_count(basis.get("kpoints"))
+
+    nbands = _optional_count(system.get("bands"))
+
+    nspin = None
+    electronic = system.get("electronic")
+    if isinstance(electronic, Mapping):
+        nspin = _optional_count(electronic.get("nspin"))
+
+    return nkpoints, nbands, nspin
+
+
+def _optional_count(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _discover_artifacts(
+    raw_artifacts: list[str],
+    base: Path,
+    report_path: Path,
+) -> tuple[Artifact, ...]:
+    artifacts: list[Artifact] = []
+    for raw in raw_artifacts:
+        candidate = Path(raw)
+        path = candidate.resolve() if candidate.is_absolute() else (base / candidate).resolve()
+        artifacts.append(
+            Artifact(
+                kind=_artifact_kind(path, report_path),
+                path=path,
+                exists=path.exists(),
+            )
+        )
+    return tuple(artifacts)
+
+
+def _artifact_kind(path: Path, report_path: Path) -> ArtifactKind:
+    if path == report_path:
+        return "report"
+    name = path.name.lower()
+    for suffix, kind in _SUFFIX_KINDS:
+        if name.endswith(suffix):
+            return kind
+    return "other"

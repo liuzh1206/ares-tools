@@ -1,6 +1,6 @@
 # T04-INSPECT 设计
 
-- 状态：进行中（R1）
+- 状态：进行中（R2）
 - 任务：`T04-INSPECT`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 7 节、
   [源码架构](SOURCE_ARCHITECTURE.md)、[任务拆分](TASKS.md)
@@ -159,6 +159,14 @@ arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 - `artifacts` 为对象数组，保持报告顺序；`exists` 为布尔；
 - 成功时 stdout 只包含 JSON，诊断/错误只写 stderr。
 
+实现接口：
+
+- `ares.config.load(path) -> dict[str, Any]`：读取并规范化输入 TOML；
+- `ares.artifacts.inspect_run(directory=".", *, config=None, prefix=None, outdir=None) -> RunContext`：
+  解析运行上下文、报告、产物和计数；
+- `ares.artifacts.inspect_payload(context) -> dict[str, object]`：生成稳定 `--json` schema 1
+  文档。
+
 ## 7. 错误与退出码
 
 | 情况 | 异常 | 退出码 |
@@ -186,8 +194,8 @@ arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 | 阶段 | 交付 | 退出条件 |
 | --- | --- | --- |
 | R0 | 本设计、T04 三件套、设计和入口文档同步 | 已完成 |
-| R1 | `config.load`、`inspect_run`、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（进行中） |
-| R2 | 合同同步、完整检查、验收记录 | 全部验收行有证据，工作树干净 |
+| R1 | `config.load`、`inspect_run`、CLI、真实夹具和测试 | 目标测试通过，任务文档同步（已完成） |
+| R2 | 合同同步、完整检查、验收记录 | 全部验收行有证据，工作树干净（进行中） |
 
 ## 10. 已决定事项
 

@@ -7,10 +7,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 
 from ares_tools import __version__
+from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
 from ares_tools.core.errors import (
     EXIT_USAGE,
     AresToolsError,
@@ -55,6 +57,64 @@ def add_run_location_options(parser: argparse.ArgumentParser) -> None:
 
 def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     """Register subcommands; later tasks add their parsers here."""
+
+    inspect_parser = subparsers.add_parser(
+        "inspect",
+        help="inspect an ARES run directory and report",
+        description="Inspect an ARES run directory, its report, and declared artifacts.",
+    )
+    add_run_location_options(inspect_parser)
+    inspect_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print the stable JSON schema 1 output",
+    )
+    inspect_parser.set_defaults(handler=_handle_inspect)
+
+
+def _inspect_text(context: RunContext) -> str:
+    def scalar(value: object) -> str:
+        if value is None:
+            return "unavailable"
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        return str(value)
+
+    lines = [
+        f"directory: {context.directory}",
+        f"config: {context.config}",
+        f"report: {context.report}",
+        f"calculation: {context.calculation}",
+        f"status: {context.status}",
+        f"converged: {scalar(context.converged)}",
+        f"prefix: {context.prefix}",
+        f"outdir: {context.outdir}",
+        f"nkpoints: {scalar(context.nkpoints)}",
+        f"nbands: {scalar(context.nbands)}",
+        f"nspin: {scalar(context.nspin)}",
+    ]
+    if context.artifacts:
+        lines.append("artifacts:")
+        for artifact in context.artifacts:
+            state = "exists" if artifact.exists else "missing"
+            lines.append(f"  {artifact.kind} {state} {artifact.path}")
+    else:
+        lines.append("artifacts: (none)")
+    return "\n".join(lines)
+
+
+def _handle_inspect(args: argparse.Namespace) -> int:
+    context = inspect_run(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    if args.json:
+        print(json.dumps(inspect_payload(context), indent=2, ensure_ascii=False))
+    else:
+        print(_inspect_text(context))
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
