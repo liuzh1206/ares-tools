@@ -8,7 +8,7 @@ matplotlib 绘图。
 能带/DOS 绘图（`bands plot`/`dos plot`）、初始配置生成（`config init`）、配置派生
 （`config derive`）、本地配置检查（`config check`）、配置片段合并（`config apply`）和
 k 点片段生成（`kpoints generate`）已实现；光学提取和光学绘图按用户要求暂缓，ASE 自动
-1D/2D/3D 路径尚未实现。总体设计已确认，
+1D/2D/3D 路径也已实现。总体设计已确认，
 软件架构见
 [docs/architecture/SOFTWARE_ARCHITECTURE.md](docs/architecture/SOFTWARE_ARCHITECTURE.md)；
 源码架构见 [docs/architecture/SOURCE_ARCHITECTURE.md](docs/architecture/SOURCE_ARCHITECTURE.md)；
@@ -38,6 +38,9 @@ python -m pip install -e ".[dev]"
 当前已实现 `inspect`、`bands extract`、`bands plot`、`dos extract`、`dos plot`、
 `config init`、`config derive`、`config check`、`config apply` 和 `kpoints generate`；
 光学命令按用户要求暂缓，其余命令为后续计划。
+
+`kpoints generate --mode line --auto-path --structure FILE [--pbc PX PY PZ]` 使用 ASE
+生成自动高对称路径；`reduced` 模式写 ARES `KGEN`/`KSHIFT`。
 
 `config derive` 默认从当前目录的 `scf.toml`（否则 `ares.toml`）读取，默认输出
 `<task>.toml`；固定势任务要求源配置是 SCF。

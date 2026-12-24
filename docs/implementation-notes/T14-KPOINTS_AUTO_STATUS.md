@@ -3,8 +3,8 @@
 - 任务：`T14-KPOINTS_AUTO`
 - 分支：`main`（按用户要求直接在主分支完成）
 - 基线：`512fe30`
-- 当前阶段：R1（实现完成，待 R2）
-- 第一个未完成阶段：R2
+- 当前阶段：已完成（R2）
+- 第一个未完成阶段：无
 - 设计：[T14-KPOINTS_AUTO 设计](../architecture/T14_KPOINTS_AUTO.md)
 - 测试矩阵：[T14-KPOINTS_AUTO 测试](../testing/T14-KPOINTS_AUTO_TESTING.md)
 - 开放问题：[T14-KPOINTS_AUTO 开放问题](../open-questions/T14-KPOINTS_AUTO_OPEN_QUESTIONS.md)
@@ -47,7 +47,8 @@
 - T14 目标测试：`tests/test_kpoints_auto.py` 和 `tests/test_kpoints_auto_cli.py` 共
   `14 passed`；全量：`629 passed`。
 - R0 提交：`ab000da docs(kpoints): record T14 ASE automatic path design`。
+- R1 提交：`d7775fc feat(kpoints): derive automatic paths with ASE`。
 
 ## 下一步
 
-R2 复核契约/文档/测试证据并运行完整检查。
+任务已关闭；下一任务为 `T15-CI_MATRIX`。
