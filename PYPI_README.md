@@ -1,101 +1,103 @@
 # ares-tools
 
-[GitHub](https://github.com/liuzh1206/ares-tools)
+[![PyPI](https://img.shields.io/pypi/v/ares-tools)](https://pypi.org/project/ares-tools/)
+[![Python](https://img.shields.io/pypi/pyversions/ares-tools)](https://pypi.org/project/ares-tools/)
+[![CI](https://img.shields.io/github/actions/workflow/status/liuzh1206/ares-tools/ci.yml?branch=main)](https://github.com/liuzh1206/ares-tools/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](https://github.com/liuzh1206/ares-tools/blob/main/LICENSE)
 
-ARES 的 Python 输入输出与配置工具：配置生成与修改、k 点片段、运行报告检查、结果提取和绘图。
+[GitHub](https://github.com/liuzh1206/ares-tools) ·
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md) ·
+[问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
-## 功能
+这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
+`ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画基础图。它不运行 ARES，也不从
+`.log` 里读科学数据。
 
-- `inspect`：读取 ARES 运行报告和配置，检查状态、产物、k 点和带数。
-- `bands extract` / `bands plot`：提取能带/本征值并导出或绘图。
-- `dos extract` / `dos plot`：提取总 DOS/PDOS 并导出或绘图。
-- `config init`：从 `ares.cell`（或 `--outdir` 中的最终结构）生成 `scf`、`relax`、`vc-relax`、`md` 初始配置；`--kpoints` 可直接写模式或片段文件；默认用 `<元素>.upf` 和当前目录作为赝势目录，并带基础收敛/优化参数和 `OUT` 控制，生成的字段带对齐的英文注释；默认不写 vdW 字段。
-- `config derive`：从现有 ARES 配置派生目标任务，固定势任务保留 SCF 源约束；optics 支持片段或直接 Hartree 参数；PAO 支持投影和 ACBN0/EACBN0 迭代输入。
-- `config check`：本地检查 TOML、ARES 名称/枚举、必填字段和任务一致性。
-- `config apply`：将简单 section 片段合并进已有配置，保留未触及文本并备份。
-- `structure`：扩胞、按方向组合固定原子、加真空层、二维材料 z 居中，并写回 `ares.cell`。
-- `kpoints generate`：生成 `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/`line` k 点片段；`line --auto-path` 使用 ASE 生成 1D/2D/3D 高对称路径。
-- 交互菜单：`arestools --menu` 或在 TTY 下直接运行 `arestools`；`Input file generation`、
-  `Structure editing` 等编号菜单可直接执行常用操作。
+## 安装
 
-支持 CSV/TSV/JSON 导出，以及 PNG/PDF/SVG 绘图。工具不运行 ARES，不解析 `.log` 获取科学数据；光学提取/绘图、PAO 性质计算等暂未实现。
-
-## 简单使用
-
-安装：
+需要 Python 3.11 或更高版本。
 
 ```bash
 python -m pip install ares-tools
 ```
 
-交互菜单：
+## 使用
+
+### 命令行
+
+```bash
+# 检查运行目录
+arestools inspect --dir RUN
+
+# 生成配置
+arestools config init --task scf --kpoints automatic --grid 4 4 4 -o ares.toml
+
+# 派生固定势任务
+arestools config derive --from scf.toml --task bands \
+  --kpoints kpoints.toml -o bands.toml
+
+# 编辑结构
+arestools structure vacuum ares.cell -o slab.cell --thickness 15
+
+# 生成 k 点
+arestools kpoints generate --mode automatic --grid 4 4 4 -o kpoints.toml
+
+# 提取结果
+arestools bands extract --dir RUN --format csv -o bands.csv
+arestools dos plot --dir RUN -o dos.png
+```
+
+结果默认写到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。完整参数和更多示例见
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+
+### 交互菜单
 
 ```bash
 arestools --menu
 ```
 
-检查运行：
+在交互终端直接运行 `arestools` 也会进入菜单。菜单第一项是 `Input file generation`，
+后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
+Version。菜单会记住已设置项；选项可以写数字或唯一前缀，业务命令执行成功后退出。
 
-```bash
-arestools inspect --dir RUN
-arestools inspect --dir RUN --json
+### Python 导入（import）
+
+包顶层提供 `__version__`、`main`、`read_structure`、`render_structure`、`write_structure`、`supercell`、
+`fix_atoms`、`vacuum`、`align_z`、`build_init_config`、`build_derived_config`、
+`check_config` 和 `inspect_run`。
+
+```python
+from ares_tools import check_config, main, read_structure, supercell, write_structure
+
+structure = read_structure("ares.cell")
+write_structure(supercell(structure, (2, 2, 1)), "super.cell")
+
+report = check_config("ares.toml")
+if not report.ok:
+    print(report.errors)
+
+exit_code = main(["inspect", "--dir", "RUN"])
 ```
 
-提取和绘图：
+`main(argv)` 和 `arestools` 使用同一套参数解析，返回退出码。
 
-```bash
-arestools bands extract --dir RUN --format csv -o bands.csv
-arestools bands plot --dir RUN -o bands.png
+## 功能
 
-arestools dos extract --dir RUN --kind pdos --format json -o dos.json
-arestools dos plot --dir RUN --kind total -o dos.png
-```
+- `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
+- `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
+  ARES 输入；`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数。
+- `structure`：扩胞、固定原子、加真空层、二维材料沿 z 居中，并写回 `ares.cell`。
+- `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
+  以及 ASE 自动路径。
+- `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
+- 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
-PAO 投影：
+## 文档与支持
 
-```bash
-arestools config derive --from scf.toml --task pao --pao-interp -o pao.toml
-arestools config derive --from scf.toml --task nscf \
-  --kpoints kpoints.toml --attach-pao --pao-interp -o nscf-pao.toml
-arestools config derive --from scf.toml --task pao \
-  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao-uv.toml
-```
+- [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)
+- [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md)
+- [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
-结构：
+## 许可证
 
-```bash
-arestools structure supercell ares.cell -o super.cell --repeat 2 2 1
-arestools structure fix ares.cell -o fixed.cell --atoms 1-3,5 --axes xz
-arestools structure vacuum ares.cell -o slab.cell --thickness 15
-arestools structure align-z ares.cell -o centered.cell
-```
-
-配置：
-
-```bash
-arestools config init --task scf --kpoints gamma -o ares.toml
-arestools config init --task scf --kpoints automatic --grid 4 4 4 -o ares.toml
-
-arestools config derive --from scf.toml --task bands \
-  --kpoints kpoints.toml -o bands.toml
-
-arestools config check ares.toml
-arestools config apply --target ares.toml --fragment update.toml --replace
-```
-
-k 点：
-
-```bash
-arestools kpoints generate --mode automatic --grid 4 4 4
-
-arestools kpoints generate --mode reduced \
-  --generators "0,0.125,0.125;0.125,0,0.125;0.125,0.125,0"
-
-arestools kpoints generate --mode line --npoints 20 \
-  --path "G:0,0,0;X:0.5,0,0;M:0.5,0.5,0"
-
-arestools kpoints generate --mode line --npoints 20 \
-  --auto-path --structure structure.cell --pbc 1 1 0
-```
-
-`--pbc` 默认 `1 1 1`，2D 可用 `1 1 0`，1D 可用 `1 0 0`。输出文件默认拒绝覆盖，覆盖已有文件需要 `--force`。
+MIT，见 [LICENSE](https://github.com/liuzh1206/ares-tools/blob/main/LICENSE)。

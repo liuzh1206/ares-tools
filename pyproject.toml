@@ -28,6 +28,8 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/liuzh1206/ares-tools"
 Repository = "https://github.com/liuzh1206/ares-tools"
+Issues = "https://github.com/liuzh1206/ares-tools/issues"
+Documentation = "https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md"
 "PyPI" = "https://pypi.org/project/ares-tools/"
 
 [project.scripts]

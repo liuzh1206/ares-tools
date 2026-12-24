@@ -79,6 +79,50 @@ Output path 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwr
 
 `kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
 
+### Python 导入（import）
+
+包顶层提供一组稳定接口（`__version__` 也在其中）：
+
+```python
+from ares_tools import (
+    __version__,
+    align_z,
+    build_derived_config,
+    build_init_config,
+    check_config,
+    fix_atoms,
+    inspect_run,
+    main,
+    read_structure,
+    render_structure,
+    supercell,
+    vacuum,
+    write_structure,
+)
+```
+
+结构编辑示例：
+
+```python
+from ares_tools import read_structure, supercell, write_structure
+
+structure = read_structure("ares.cell")
+write_structure(supercell(structure, (2, 2, 1)), "super.cell")
+```
+
+`write_structure` 默认拒绝覆盖，需要覆盖时传 `force=True`。命令行入口也可以从 Python
+调用：
+
+```python
+from ares_tools import main
+
+exit_code = main(["inspect", "--dir", "RUN"])
+```
+
+`main(argv)` 接收显式参数时不会读取 `sys.argv`，返回退出码，不会直接退出 Python 进程。
+`build_init_config` 和 `build_derived_config` 返回内部配置字典，不直接写文件；需要写文件时
+可以沿用 `main(["config", ...])` 或 CLI。
+
 ### PAO 投影与 ACBN0/EACBN0
 
 ```bash
