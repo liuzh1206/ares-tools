@@ -40,7 +40,7 @@
   generation 提供 Attach PAO。生成前确认、warning 预检和字段/摘要状态颜色沿用 T20。
 - 测试：`tests/test_pao_input.py`（11 passed）覆盖词表、SCF/NSCF 输入、U/V 依赖、NBND、
   来源约束和菜单等价 argv；`tests/test_cli.py` 覆盖 PAO 表单确认与预检 warning。全量
-  `753 passed`。
+  `755 passed`。
 - T24 另提供 `pao projection`、`pao uv` 直接入口，并实现 PAO 性质计算和独立 `ares-pao`
   性质输入；主程序不再承担投影之后的性质计算。
 

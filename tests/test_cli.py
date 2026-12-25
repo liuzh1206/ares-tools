@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -859,6 +860,39 @@ def test_menu_numbered_functional_and_xc_choices(monkeypatch, capsys):
     assert "Advanced  = dft=pbe0, xc=builtin" in captured.out
 
 
+def test_menu_clears_wrapped_command_diagnostic(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(
+        menu.shutil,
+        "get_terminal_size",
+        lambda fallback=(80, 24): os.terminal_size((40, 24)),
+    )
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    message = "x" * 130
+
+    def execute(argv):
+        print(f"arestools: {message}", file=sys.stderr)
+        return 5
+
+    screen = menu._Screen()
+    ctx = menu.MenuContext(execute=execute, screen=screen)
+
+    menu._execute(ctx, ["config", "init"])
+    expected = sum(menu._line_rows(line) for line in menu._command_preview(["config", "init"]))
+    expected += menu._line_rows(f"!!! ERROR arestools: {message}")
+    assert screen._command_lines == expected
+
+    menu._execute(ctx, ["config", "init"])
+
+    assert f"\033[{expected}A" in out.getvalue()
+
+
 def test_menu_clears_previous_command_and_error_block(monkeypatch):
     for key in ("NO_COLOR", "CLICOLOR"):
         monkeypatch.delenv(key, raising=False)
@@ -960,6 +994,17 @@ def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "!!! ERROR K-points are not set." in output
     assert "    HINT choose option 3 (K-points)." in output
+
+
+def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
+    responses = iter(["8", "3", "1", str(SCF_INPUT), "2", "1", "5", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0, preflight=main) == 0
+
+    captured = capsys.readouterr()
+    assert "PAO properties require an existing PAO model input" in captured.err
+    assert "edit option 1 (Source PAO projection input)" in captured.err
 
 
 def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):

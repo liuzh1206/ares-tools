@@ -7,7 +7,9 @@ import math
 import os
 import re
 import shlex
+import shutil
 import sys
+import unicodedata
 from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr
 from contextvars import ContextVar
@@ -41,6 +43,19 @@ _COLOR_COMMAND = "36"
 _COLOR_ERROR = "31"
 _COLOR_WARNING = "33"
 _COLOR_SUCCESS = "32"
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+
+def _line_rows(text: str) -> int:
+    """Return how many terminal rows one printed line occupies."""
+    visible = _ANSI_ESCAPE.sub("", text)
+    width = 0
+    for character in visible:
+        if unicodedata.combining(character):
+            continue
+        width += 2 if unicodedata.east_asian_width(character) in "WF" else 1
+    columns = max(1, shutil.get_terminal_size(fallback=(80, 24)).columns)
+    return max(1, (width + columns - 1) // columns)
 
 
 def _color_enabled(stream: object) -> bool:
@@ -1049,7 +1064,7 @@ class _Screen:
         for line in lines:
             print(line)
         value = _read("> ")
-        self._form_lines = len(lines) + 1
+        self._form_lines = sum(_line_rows(line) for line in lines) + _line_rows("> " + value)
         return value
 
     def error(self, message: str, hint: str | None = None) -> None:
@@ -1061,10 +1076,12 @@ class _Screen:
         for line in full_lines:
             print(line)
         print(prompt)
-        self._lines = len(full_lines) + 2
+        self._lines = sum(_line_rows(line) for line in full_lines) + _line_rows(prompt) + 1
 
     def read(self) -> str:
-        return _read("> ")
+        value = _read("> ")
+        self._lines += _line_rows("> " + value) - 1
+        return value
 
 
 _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
@@ -1655,6 +1672,8 @@ _HINT_KEYWORD_OPTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("vacuum axis", ("Vacuum axis",)),
     ("replace", ("Replace existing section",)),
     ("dry run", ("Dry run",)),
+    ("calculation = pao", ("Source PAO projection input", "Source config")),
+    ("existing pao model", ("Source PAO projection input", "Source config")),
     ("pao", ("PAO settings", "Attach PAO block")),
     ("optics", ("Optics settings",)),
     ("cell degrees", ("Cell degrees", "Advanced settings")),
@@ -1787,29 +1806,35 @@ def _warning_option_hint(screen: _Screen, text: str) -> str:
     return f"{_menu_option_hint(screen, text, text)} Press y to continue without changing it."
 
 
-def _emit_command_diagnostics(ctx: MenuContext, code: int, diagnostics: str) -> list[str]:
+def _emit_command_diagnostics(ctx: MenuContext, code: int, diagnostics: str) -> int:
     color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
-    lines = diagnostics.splitlines()
-    for line in lines:
+    rows = 0
+    for line in diagnostics.splitlines():
         if line.startswith("Hint:"):
             hint = _menu_option_hint(
                 ctx.screen,
                 line[len("Hint:") :].strip(),
                 diagnostics,
             )
+            text = f"    HINT {hint}"
             print(
-                _color_line(f"    HINT {hint}", color, sys.stderr),
+                _color_line(text, color, sys.stderr),
                 file=sys.stderr,
             )
+            rows += _line_rows(text)
         elif code != 0:
-            print(_color_line(f"!!! ERROR {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
+            text = f"!!! ERROR {line}"
+            print(_color_line(text, _COLOR_ERROR, sys.stderr), file=sys.stderr)
+            rows += _line_rows(text)
         else:
+            text = f"*** WARNING {line}"
             print(
-                _color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr),
+                _color_line(text, _COLOR_WARNING, sys.stderr),
                 file=sys.stderr,
             )
+            rows += _line_rows(text)
     sys.stderr.flush()
-    return lines
+    return rows
 
 
 def _execute(
@@ -1831,9 +1856,10 @@ def _execute(
             command_lines = _command_preview(argv)
             for line in command_lines:
                 print(_color_line(line, _COLOR_COMMAND, sys.stdout))
-            ctx.screen.set_command_lines(len(command_lines))
-            lines = _emit_command_diagnostics(ctx, preflight_code, preflight_diagnostics)
-            ctx.screen.set_command_lines(len(command_lines) + len(lines))
+            command_rows = sum(_line_rows(line) for line in command_lines)
+            ctx.screen.set_command_lines(command_rows)
+            rows = _emit_command_diagnostics(ctx, preflight_code, preflight_diagnostics)
+            ctx.screen.set_command_lines(command_rows + rows)
             return preflight_code
         log_prefix = "arestools: warning: "
         preflight_warnings = [
@@ -1842,19 +1868,22 @@ def _execute(
     command_lines = _command_preview(argv)
     for line in command_lines:
         print(_color_line(line, _COLOR_COMMAND, sys.stdout))
-    ctx.screen.set_command_lines(len(command_lines))
+    command_rows = sum(_line_rows(line) for line in command_lines)
+    ctx.screen.set_command_lines(command_rows)
     warning_output_lines = 0
     if preflight_warnings:
         for line in preflight_warnings:
             text = line.removeprefix("arestools: warning: ")
-            print(_color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr), file=sys.stderr)
-            warning_output_lines += 1
+            warning_text = f"*** WARNING {line}"
+            print(_color_line(warning_text, _COLOR_WARNING, sys.stderr), file=sys.stderr)
+            warning_output_lines += _line_rows(warning_text)
             hint = _warning_option_hint(ctx.screen, text)
             if hint:
-                print(_color_line(f"    HINT {hint}", _COLOR_WARNING, sys.stderr), file=sys.stderr)
-                warning_output_lines += 1
+                hint_text = f"    HINT {hint}"
+                print(_color_line(hint_text, _COLOR_WARNING, sys.stderr), file=sys.stderr)
+                warning_output_lines += _line_rows(hint_text)
         sys.stderr.flush()
-        ctx.screen.set_command_lines(len(command_lines) + warning_output_lines)
+        ctx.screen.set_command_lines(command_rows + warning_output_lines)
     if preflight_warnings or confirm:
         if not _ask_yes_no("Run this command?", default=not preflight_warnings):
             ctx.screen.clear_form()
@@ -1871,8 +1900,8 @@ def _execute(
         shown = set(preflight_warnings)
         post_lines = [line for line in post_lines if line not in shown]
     if post_lines:
-        _emit_command_diagnostics(ctx, code, "\n".join(post_lines))
-        ctx.screen.set_command_lines(len(command_lines) + warning_output_lines + len(post_lines))
+        rows = _emit_command_diagnostics(ctx, code, "\n".join(post_lines))
+        ctx.screen.set_command_lines(command_rows + warning_output_lines + rows)
     return code
 
 

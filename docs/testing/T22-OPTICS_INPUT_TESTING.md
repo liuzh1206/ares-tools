@@ -18,7 +18,7 @@
 - `tests/test_config_derive.py`：`51 passed`（内部光学语义）。
 - `tests/test_nscf_input.py`：`13 passed`。
 - `tests/test_config_check.py`：`64 passed`。
-- `tests/test_cli.py`：`68 passed`。
-- 全量测试：`753 passed`。
+- `tests/test_cli.py`：`70 passed`。
+- 全量测试：`755 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`175 files already formatted`。

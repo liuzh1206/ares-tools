@@ -19,9 +19,9 @@
 ## 执行证据
 
 - `tests/test_nscf_input.py`：`13 passed`。
-- `tests/test_cli.py`：`68 passed`。
+- `tests/test_cli.py`：`70 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
 - `tests/test_pao_properties.py`：`12 passed`。
 - `tests/test_config_derive.py`：`51 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`753 passed`。
+- 全量测试：`755 passed`。
