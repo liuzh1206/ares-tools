@@ -400,10 +400,10 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
   PAO 投影/ACBN0、性质计算和独立 `ares-pao` 输入生成已经支持；Wannier 输入生成不在
   范围内。
 - ARES-EPC 控制输入生成由 T38 支持；当前覆盖 `dftCode=ares` 的 `phonon`/`elph`/
-  `superconductor`，不读取已有 EPC 输入，也不运行 ARES-EPC。
+  `superconductor`，支持读取已有 EPC 输入后修改，也不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
-- 当前发布版本是 `0.3.2`。
+- 当前发布版本是 `0.4.0`。
 - 支持 Python 3.11、3.12 和 3.13，CI 在 Ubuntu 上验证。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。

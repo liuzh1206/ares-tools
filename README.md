@@ -283,6 +283,21 @@ python -m twine check dist/*
 
 ## 版本变化
 
+### 0.4.0
+
+- 新增原生光学、`ares-pao` 与 ARES-EPC 文本/YAML 结果后处理：`optics extract/plot`、
+  `pao extract/plot`、`epc extract/plot`；PAO 绘图覆盖 23 个注册类型并支持输入配置驱动的
+  `cond_*`/`linresp.*`，EPC 绘图覆盖 14 个类型。
+- 新增 `epc input`：从 ARES TOML 生成 ARES-EPC `phonon`/`elph`/`superconductor` 控制
+  输入，支持 89 个注册键、状态化菜单和覆盖保护。
+- 新增 `EpcInput` Python API：支持已有输入读取、ARES 模板构造、超导模板、类型化修改和
+  原子写出；支持 ARES-EPC 原生写法的加载。
+- `optics`、`pao`、`epc` 提取支持 `--format dat`；ARES/PAO/EPC 生成输入带字段注释，
+  PAO/ARES TOML 用行内注释，ARES-EPC 用整行注释，枚举字段在注释中解释数值码。
+- PAO 投影/U/V/性质输入补常用 ARES 默认参数；EPC 功能/方法开关开启后补缺失基础参数，
+  显式值始终优先。
+- 交互菜单把输入生成和结果后处理分组，EPC 输入入口移到第 3 项、EPC 结果入口移到第 10 项。
+
 ### 0.3.2
 
 - `bands`/`dos` 增加 Origin 友好宽表（`--wide`）和相对 Fermi 选项；宽表可导出

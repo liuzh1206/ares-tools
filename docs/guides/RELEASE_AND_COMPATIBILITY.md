@@ -2,10 +2,35 @@
 
 ## 版本状态
 
-- 当前包版本：`0.3.2`（已发布到 PyPI）。
+- 当前包版本：`0.4.0`。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
+
+## 0.4.0 主要变化
+
+- 新增原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果后处理：
+  `optics extract/plot`、`pao extract/plot`、`epc extract/plot`。PAO 绘图覆盖 23 个
+  注册类型并支持输入配置驱动的 `cond_*`/`linresp.*`；EPC 绘图覆盖 14 个类型。
+- 新增 `epc input`：从 ARES TOML 生成 `phonon`/`elph`/`superconductor` 控制输入，
+  覆盖 89 个注册键、专用选项、状态化菜单和覆盖保护；`superconductor` 不需要结构源。
+- 新增 `EpcInput` Python API，支持 `load`、`from_ares`、`from_superconductor`、`set`
+  和 `write`；`load` 接受 ARES-EPC 原生写法（无引号标量、无方括号数组、
+  `#`/`!`/`/` 整行注释和续行）。
+- `optics`、`pao`、`epc` 提取支持 `--format dat`（空格分隔宽表）；`bands`/`dos` 已有的
+  Origin 宽表行为保持不变。
+- 生成的 ARES/PAO/EPC 输入带字段注释：ARES TOML 使用行内注释，ARES-EPC 使用整行注释
+  （其解析器不支持行内注释）；枚举字段说明数值码含义。
+- PAO 投影/U/V 输入补常用 ARES 默认参数，性质输入按所选任务补默认参数；EPC 功能/方法
+  开关补缺失基础参数。显式来源、CLI 和菜单值优先。
+- 交互菜单把输入生成和结果后处理分组：ARES-EPC 输入入口为第 3 项，ARES-EPC 结果入口为
+  第 10 项，Configuration 为第 11 项。
+
+### 兼容性提示
+
+- 顶层菜单编号发生变化；脚本/文档如果记录旧编号，请按当前菜单更新。
+- ARES-EPC 输入文件中的字段注释必须是整行注释；不要添加行内 `#` 注释。
+- 现有 `inspect`、`config`、`nscf`、PAO 输入生成和结果提取命令的参数语义保持不变。
 
 ## 0.3.2 主要变化
 

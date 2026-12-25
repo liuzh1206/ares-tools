@@ -100,26 +100,26 @@ arestools
 
 ```text
 1. SCF/relax input generation
-2. NSCF input generation
-3. Structure editing
-4. Run inspection
-5. Bands extraction / plotting
-6. DOS/PDOS extraction / plotting
-7. PAO result extraction / plotting
-8. Optics extraction / plotting
-9. Configuration check / apply
-10. EPC input generation
-11. Help
-12. Version
-13. Other results
+2. NSCF / PAO input generation
+3. ARES-EPC input generation
+4. Structure editing
+5. Run inspection
+6. Bands extraction / plotting
+7. DOS/PDOS extraction / plotting
+8. PAO results extraction / plotting
+9. Optics extraction / plotting
+10. ARES-EPC results
+11. Configuration check / apply
+12. Help
+13. Version
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
-`7. PAO result extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF input generation` 子菜单的 `PAO input generation` 里。`8. Optics` 与
-Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. EPC input generation` 从
-ARES TOML 源生成 ARES-EPC 控制输入；`13. Other results` 目前提供 ARES-EPC 文本/YAML
+`8. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
+`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`9. Optics` 与
+Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC input generation` 从
+ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
 
 Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
@@ -145,7 +145,7 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 
 **生成 NSCF/bands/DOS 输入**
 
-1. 选 `2. NSCF input generation`。
+1. 选 `2. NSCF / PAO input generation`。
 2. 在 `Calculation` 里选 `nscf`、`bands`、`dos`、`pdos` 或 `optics`，设置
    `Source SCF input`。
 3. 选定 Source SCF 后，菜单会从源配置读入 `K-points` 和 `NBND`。自动读到的值保持默认
@@ -158,10 +158,11 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 菜单里不显示的结构、赝势、XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF
 保留下来，并在生成输入时写成大写。
 
-PAO 输入在 `2. NSCF input generation` → `2. PAO input generation` 里：先做 projection，
+PAO 输入在 `2. NSCF / PAO input generation` 里直接选择 `2. Generate PAO projection input`、
+`3. Generate PAO U/V solve input` 或 `4. Generate PAO properties input`：先做 projection，
 再用投影文件做 properties；properties 的 `Function parameters` 可以设置各功能的参数。
 完整字段说明见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。PAO 结果提取/绘图是第 7 项
-`PAO result extraction / plotting`。
+`PAO results extraction / plotting`。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -219,14 +220,17 @@ cfg.write("ares.toml", force=True)
 - `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；k 点和 optics 都可直接
   生成，片段文件是补充入口；`nscf` 支持附加 PAO。
 - `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
-  `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
-  ARES 默认值。
-- `pao extract`、`pao plot`：提取 `ares-pao` 文本结果；bands、DOS 和介电分量可以先画图。
+  `ares-pao` 性质计算输入；投影/U/V 补常用投影和 ACBN0/eACBN0 默认参数，`properties`
+  读取投影输入，菜单支持按功能设置参数并补入 ARES 默认值。
+- `pao extract`、`pao plot`：提取和绘制 `ares-pao` 文本结果；`plot` 覆盖 23 个注册类型，
+  另支持输入配置驱动的 `cond_*`/`linresp.*`；`(T, mu)` 网格默认热图，可用 `--column`、
+  `--temperature`、`--mu` 选择列或切片。
 - `epc extract`、`epc plot`：提取 ARES-EPC 文本和 YAML 结果；声子谱、DOS、热力学和
   alpha2F 可以先画图。
 - `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
   不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
-  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内。
+  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
+  默认 `calcType` 为 `phonon`；功能开关的缺失基础参数按 ARES-EPC 默认值补齐。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。
@@ -234,10 +238,14 @@ cfg.write("ares.toml", force=True)
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
   也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
-- `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON，或画六个介电分量。
+- `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
+- `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
 - 交互菜单：常用操作都在编号菜单里。
-- Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
+- Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
+- Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
+- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 使用 ARES-EPC 兼容的整行注释，枚举字段
+  在注释中说明数值码含义。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
 `ares-pao` 文本结果、ARES-EPC 文本/YAML 后处理以及 ARES-EPC 控制输入生成已经支持。
@@ -274,6 +282,21 @@ python -m twine check dist/*
 ```
 
 ## 版本变化
+
+### 0.4.0
+
+- 新增原生光学、`ares-pao` 与 ARES-EPC 文本/YAML 结果后处理：`optics extract/plot`、
+  `pao extract/plot`、`epc extract/plot`；PAO 绘图覆盖 23 个注册类型并支持输入配置驱动的
+  `cond_*`/`linresp.*`，EPC 绘图覆盖 14 个类型。
+- 新增 `epc input`：从 ARES TOML 生成 ARES-EPC `phonon`/`elph`/`superconductor` 控制
+  输入，支持 89 个注册键、状态化菜单和覆盖保护。
+- 新增 `EpcInput` Python API：支持已有输入读取、ARES 模板构造、超导模板、类型化修改和
+  原子写出；支持 ARES-EPC 原生写法的加载。
+- `optics`、`pao`、`epc` 提取支持 `--format dat`；ARES/PAO/EPC 生成输入带字段注释，
+  PAO/ARES TOML 用行内注释，ARES-EPC 用整行注释，枚举字段在注释中解释数值码。
+- PAO 投影/U/V/性质输入补常用 ARES 默认参数；EPC 功能/方法开关开启后补缺失基础参数，
+  显式值始终优先。
+- 交互菜单把输入生成和结果后处理分组，EPC 输入入口移到第 3 项、EPC 结果入口移到第 10 项。
 
 ### 0.3.2
 
