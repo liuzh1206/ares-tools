@@ -25,7 +25,7 @@
 | A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，枚举值接受 ARES 枚举词或永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
 | A-05 | 内部 `derive_config`/`build_derived_config` 为 `nscf` 和 PAO 保留源配置复制语义；公开的 `nscf` 只接受匹配的 SCF 来源，保持结构、赝势映射、XC、nspin、cutoff 和 FFT grid 等源态参数，k 点/optics 可直接生成或用补充片段。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
-| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；`extract`/`plot` 等数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底。 |
+| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；所有现有和后续 `extract`/`plot` 数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底；新增命令必须复用同一 resolver。 |
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |

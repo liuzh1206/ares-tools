@@ -28,6 +28,10 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    summary visible, retain drafts in the menu session, return to the same form with settings
    intact when a command fails, and exit only on success. New menu features must follow this;
    stateless actions such as Help/Version are the only exceptions.
+8. Every result post-processing or plotting command resolves its input through
+   `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, unique-prefix outdir
+   search only when the prefix is unavailable (multiple prefixes are an error), and `--file` as
+   the explicit fallback. Menus expose the same fields. Do not add another path-discovery rule.
 
 ## Local context
 

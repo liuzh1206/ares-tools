@@ -580,6 +580,10 @@ arestools kpoints generate \
 不得用 `.log` 推断科学结果；找不到唯一产物、kind 不匹配或 outdir 中存在多个不同 prefix
 的候选时，明确报错。报告与 outdir/prefix 的规范文件名冲突时，优先采用报告声明的路径。
 
+该定位规则对所有结果后处理和绘图命令是长期契约。新增的后处理/绘图命令必须复用同一个
+`resolve_data_source` 入口，不得各自实现文件名搜索或 prefix 猜测；菜单表单也必须暴露
+相同的 Config/Prefix/Outdir/File 字段。
+
 ### 7.2 `inspect`
 
 输出内容：

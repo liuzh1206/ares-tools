@@ -65,7 +65,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/structures.py` | ares.cell structure reading |
 | `ares/vocabulary.py` | ARES block/key names, table scopes and enum permanent codes |
 | `ares/input.py` | Mutable `AresInput` object, template wrappers and vocabulary-aware parameter edits |
-| `ares/artifacts.py` | Report and artifact discovery from the ARES report and input configuration |
+| `ares/artifacts.py` | Run context, report/artifact discovery and resolved data-source location |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |
 | `results/optics.py` | `.optics.dat` reading and export |
@@ -75,8 +75,11 @@ Keep these boundaries:
 
 - `cli` maps arguments to one module call and maps failures to exit codes. It does not parse
   scientific files or build configuration values.
-- `ares/artifacts.py` is the only module that locates run files. Other modules accept resolved paths and
-  never guess filenames.
+- `ares/artifacts.py` is the only module that locates run files. Other modules accept resolved
+  paths and never guess filenames. Every result post-processing/plotting command and menu form
+  must use `resolve_data_source`: input-config outdir/prefix first, unique-prefix outdir search
+  when the prefix is unavailable, multiple prefixes are an error, and `--file` is the explicit
+  fallback. Do not add a second locator.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
