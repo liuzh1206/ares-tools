@@ -215,3 +215,7 @@ from ares_tools import main, read_structure, supercell, write_structure
 write_structure(supercell(read_structure("ares.cell"), (2, 2, 1)), "super.cell")
 exit_code = main(["inspect", "--dir", "RUN"])
 ```
+
+开发环境、模块边界和测试要求见 [DEVELOPMENT.md](../../DEVELOPMENT.md)；代码规范见
+[CODING_STANDARDS.md](CODING_STANDARDS.md)；项目规范和发布规则见
+[PROJECT_STANDARDS.md](PROJECT_STANDARDS.md)。

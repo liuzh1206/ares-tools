@@ -62,8 +62,9 @@
 - CLI 子命令名、参数语义、stdout/stderr 分工和退出码；
 - ARES TOML 的大写名称、枚举编号和生成的配置结构；
 - 报告的解析字段、数据文件 schema/列/单位、CSV/TSV/JSON 导出的顶层字段和列；
-- Python 包顶层稳定导出：`main`、结构读写与编辑、配置构建/检查、`inspect_run` 和
-  `__version__`；内部模块不承诺稳定。
+- Python 包顶层稳定导出：`AresInput`、`main`、结构读写与编辑、配置构建/检查
+  （`build_init_config`、`build_derived_config`、`build_pao_config`、`check_config`）、
+  `inspect_run` 和 `__version__`；内部模块不承诺稳定。
 
 规则：
 
@@ -117,8 +118,8 @@
 - 测试必须离线、非交互，不依赖真实 ARES 可执行文件；真正需要求解器的验证单独记录，不伪装
   成单元测试。
 - 正常检查为 `python -m pytest`、`ruff check .`、`ruff format --check .`；CLI 变更还要
-  运行 `arestools --version` 和受影响子命令；打包变更还要在干净环境中安装基础包以及
-  `plot`/`kpath` extra 验证。
+  运行 `arestools --version` 和受影响子命令；打包变更还要在干净环境中安装基础包并验证
+  基本运行。
 - 未运行、跳过或阻塞的验收项必须在任务测试记录中写明原因；不能把未验证范围写成通过。
 - 断言只能因为经过确认的契约改变而改变；不得为让当前实现通过而放宽真实科学容差或删除
   必要测试。

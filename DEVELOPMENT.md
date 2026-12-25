@@ -91,6 +91,28 @@ Keep these boundaries:
 - `ares/structures.py` reads structures for k-point and config generation without modifying them.
 - `core/` is shared infrastructure and must not import `ares`, `results`, `plotting` or `cli`.
 
+## Development standards
+
+- [Coding standards](docs/guides/CODING_STANDARDS.md) cover Python style, typing, errors,
+  public interfaces, tests and comments.
+- [Project standards](docs/guides/PROJECT_STANDARDS.md) cover package structure, compatibility,
+  dependencies, documentation, Git and release rules.
+- [The design](docs/architecture/ARES_TOOLS_DESIGN.md) is the behavior contract; the
+  [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md) owns module placement.
+
+## Public interfaces
+
+- CLI: the `arestools` console script and `ares_tools.cli:main(argv) -> int`; exit codes
+  `0`–`6` follow design section 4.4.
+- Python: `AresInput` for editable ARES inputs; `build_init_config`,
+  `build_derived_config`, `build_pao_config`, `check_config`, `inspect_run`, `main` and
+  `__version__`; structure functions `read_structure`, `render_structure`,
+  `write_structure`, `supercell`, `fix_atoms`, `vacuum` and `align_z`.
+- File contracts: ARES TOML input spelling and emitted form, report schema 1, result data
+  schemas, CSV/TSV/JSON exports, and plotting outputs.
+- Internal modules and private helpers are not stable. Changing a public name, argument,
+  exit code, schema or format needs a design/open-question record and a migration note.
+
 ## Behavior and safety invariants
 
 - Exit codes follow design section 4.4: `0` success, `2` usage, `3` input/configuration, `4`
@@ -102,10 +124,10 @@ Keep these boundaries:
 - Data exports carry schema, kind, units, columns and spin metadata. CSV/TSV headers and JSON
   top-level fields follow design section 7.6. Floating-point precision is preserved. A
   malformed row or unsupported version fails; it is not skipped.
-- `config derive` defaults to copying source fields. For self-contained target tasks it accepts
-  explicit overrides for structure, pseudopotential mapping, XC, spin, cutoffs and FFT grid;
-  for fixed-potential targets it requires an existing SCF source and preserves source-state
-  fields. `bands`/`nscf` require a k-point fragment instead of silently reusing the SCF grid.
+- The internal derived-config builder follows T10/T25. Fixed-potential targets require an SCF
+  source and preserve source-state fields; `bands`/`nscf` require line or explicit k-points
+  (direct values or a fragment). Public fixed-potential generation uses `nscf`; the
+  `config derive` CLI no longer exists.
 - Use `Agg` for matplotlib by default and save files. `--show` is explicit. Plotting never
   rewrites units or data.
 - Do not parse `.log` files for scientific data. Do not read `aresbin`, PAO, WFC or PAW
@@ -132,8 +154,8 @@ Keep these boundaries:
   non-TTY operation, clean stdout with `--output -`, stable `--json`, and documented exit codes.
 - Tests run offline and non-interactively. Never require an ARES executable or solver run.
 - Headless plotting uses `Agg`. When the home configuration directory is read-only, set
-  `MPLCONFIGDIR` to a writable temporary directory. These rules apply only when the `plot`
-  extra is installed.
+  `MPLCONFIGDIR` to a writable temporary directory. Matplotlib is a base dependency, so
+  this applies to normal installs.
 
 ## Verification
 
@@ -145,9 +167,9 @@ ruff check .
 ruff format --check .
 ```
 
-For CLI changes also run `arestools --version` and the affected subcommands. For packaging or
-release changes, build and install the distribution in a clean environment and verify the base
-install, the `plot` extra and the `kpath` extra separately.
+For CLI changes also run `arestools --version` and the affected subcommands. For input API
+changes run `tests/test_python_input.py`. For packaging or release changes, build and install
+the distribution in a clean environment and verify `arestools --version` there.
 
 Use the pre-commit sequence in
 [the workflow](docs/AI_END_TO_END_WORKFLOW.md#pre-commit-sequence). Do not weaken assertions,

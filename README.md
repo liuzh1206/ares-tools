@@ -57,8 +57,8 @@ arestools kpoints generate --mode line --npoints 20 \
   --auto-path --structure slab.cell --pbc 1 1 0 -o kpoints.toml
 ```
 
-自动路径通过 ASE `Cell.bandpath(pbc=...)` 生成默认高对称路径；如果 ASE 返回多段，只使用第一
-段并打印 warning，其余段用 `--path` 手动提供。
+自动路径会根据 `ares.cell` 和 `--pbc` 生成默认高对称路径；有多段时只采用第一段并给出
+warning，其余段用 `--path` 手动提供。
 
 结果默认写到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。完整参数和其他示例见
 [使用指南](docs/guides/USAGE.md)。
@@ -202,8 +202,10 @@ cfg.write("ares.toml", force=True)
 
 ## 开发者文档
 
-开发环境、模块边界、测试和贡献流程见 [DEVELOPMENT.md](DEVELOPMENT.md)；Python 脚本生成
-和修改输入的专门说明见 [Python 输入 API](docs/guides/PYTHON_API.md)。
+- [开发环境、模块边界、测试和贡献流程](DEVELOPMENT.md)
+- [Python 输入 API](docs/guides/PYTHON_API.md)
+- [代码规范](docs/guides/CODING_STANDARDS.md)
+- [项目规范](docs/guides/PROJECT_STANDARDS.md)
 
 ```bash
 python -m pip install -e ".[dev]"

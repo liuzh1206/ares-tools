@@ -147,8 +147,8 @@ arestools pao properties --from pao_projection.toml \
 
 - `projection` 不允许 U/V 或性质任务字段。
 - `uv` 要求 `--pao-acbn0` 或 `--pao-eacbn0`，不允许性质任务字段。
-- `properties` 至少需要一个性质任务；它移除投影输入中的组装、U/V、restart、Hubbard-card
-  和 sparse 字段。常见任务包括 `--pao-hk`、`--pao-z2pack`、`--pao-bands`、`--pao-dos`、
+- `properties` 至少需要一个性质任务；它根据投影输入生成独立 `ares-pao` 性质输入，只保留
+  性质计算需要的设置。常见任务包括 `--pao-hk`、`--pao-z2pack`、`--pao-bands`、`--pao-dos`、
   `--pao-optics`、`--pao-transport`、`--pao-topology`、`--pao-band-occ`、
   `--pao-effective-mass`、`--pao-density`、`--pao-ipr`、`--pao-kappa`、`--pao-hall`、
   `--pao-mobility`、`--pao-emissivity`、`--pao-conductivity`。
@@ -157,7 +157,7 @@ arestools pao properties --from pao_projection.toml \
   `--pao-topology-mode`、`--pao-topology-grid`、`--pao-adaptive`、`--pao-fermi-surface`、
   `--pao-doping` 等。
 - `properties` 菜单的 `Function parameters` 子菜单按 DOS、光学、输运、拓扑、电导、
-  Fermi surface/doping 和任务文件分组设置直接参数；选中功能里没设置的参数由生成器按 ARES
+  Fermi surface/doping 和任务文件分组设置直接参数；选中功能里没设置的参数会按 ARES
   默认值补入，显式参数优先。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
@@ -194,8 +194,6 @@ arestools config init --task scf \
 `config init` 不提供默认 k 点；`--kpoints` 可接受 `gamma`/`automatic`/`spacing`/`reduced`/
 `explicit`/`line` 模式，也可接受一个 `[KPTS]` 片段文件（片段只是补充入口）。直接模式使用与
 `kpoints generate` 相同的采样参数（如 `--grid`、`--path`、`--points`、`--auto-path` 等）。
-生成的字段默认带英文行尾注释，注释内容集中维护；可选字段出现时才写对应注释。
-
 常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成
 `<元素>.upf` 映射，`PPDIR` 默认 `.`；需要其他赝势时用 `--species`/`--pseudo-dir` 覆盖，
 工具不会检查赝势文件是否存在，也不会猜其他文件名。固定势任务（`nscf`/`bands`/`dos`/
@@ -224,10 +222,9 @@ arestools nscf --from scf.toml --task optics \
 打印 warning，不写目标文件。`--attach-pao` 与直接 PAO 选项仅用于 `--task nscf`。
 `config derive` 已移除。
 
-生成的模板默认写入 SCF 收敛阈值/最大步数、relax 的基础离子/晶胞参数和 `[OUT]` 基础控制；
-未指定 `--vdw-correction` 时不写 `VDWCORR`。可选自旋、vdW、DFT+U/V 等参数打开时，会同时
-写出对应的基础配置。`vc-relax` 可用 `--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy`
-设置晶格自由度。
+生成的模板会带上任务需要的基础 SCF/relax 参数和 `[OUT]` 设置；打开自旋、vdW、DFT+U/V
+等选项时，对应设置也会一起写入。`vc-relax` 可用
+`--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy` 设置晶格自由度。
 
 ### 检查与合并配置
 
@@ -262,7 +259,7 @@ arestools kpoints generate --mode line --npoints 20 \
 - `spacing`：按倒空间间距 `KSPACING`；
 - `reduced`：ARES 生成格点 `KGEN`/`KSHIFT`，由 ARES 运行时按对称性约化；
 - `explicit`：显式权重点文件；
-- `line`：手动 `--path`/`--path-file` 或 ASE `--auto-path`。
+- `line`：手动 `--path`/`--path-file`，或用 `--auto-path` 自动生成。
 
 手动路径示例：
 
@@ -272,8 +269,8 @@ arestools kpoints generate --mode line --npoints 20 \
   -o kpoints.toml
 ```
 
-自动路径使用 ASE 的默认高对称路径：读取 `ares.cell` 的晶格后构造 ASE `Cell`，调用
-`Cell.bandpath(pbc=...)`，再取默认路径的第一个高对称段。PBC 是 periodic boundary conditions，
+自动路径会根据 `ares.cell` 和 `--pbc` 生成默认高对称路径，只采用第一段。PBC 是
+periodic boundary conditions，
 三个数分别对应晶格矢量 a/b/c：`1` 表示该方向周期重复，`0` 表示该方向隔离；至少一个方向必须为
 `1`，默认 `1 1 1`。例如：
 
@@ -282,8 +279,8 @@ arestools kpoints generate --mode line --npoints 20 \
 - 1D 链：`--pbc 1 0 0`
 
 菜单路径是 `SCF/relax input generation` → `K-points` → mode `line` → Path source `auto`，随后会
-询问 PBC 并显示 `a, b periodic; c isolated` 这样的摘要。ASE 默认路径有多段时只采用第一段并
-打印 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
+询问 PBC 并显示 `a, b periodic; c isolated` 这样的摘要。自动路径有多段时只采用第一段并打印
+warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 ## 输入/输出约定
 
@@ -292,7 +289,7 @@ arestools kpoints generate --mode line --npoints 20 \
 - 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。
-- 配置写入使用备份和原子替换；没有全局用户配置文件，也不隐式读取 `HOME` 下的配置。
+- 改写配置前会先备份；没有全局用户配置文件，也不读取 `HOME` 下的配置。
 
 ## 当前范围限制
 

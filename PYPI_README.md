@@ -190,6 +190,8 @@ cfg.write("ares.toml", force=True)
 - [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)
 - [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)
 - [开发文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md)
+- [代码规范](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/CODING_STANDARDS.md)
+- [项目规范](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PROJECT_STANDARDS.md)
 - [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md)
 - [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 

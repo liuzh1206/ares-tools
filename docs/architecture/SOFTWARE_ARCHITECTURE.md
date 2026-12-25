@@ -89,7 +89,8 @@
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
 | `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
-| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_config`、`apply_fragment`、`check` |
+| `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`build_init_config`、`build_derived_config`、`build_pao_config`、`generate_pao_config`、`apply_fragment`、`check_config_document`、`render_toml` |
+| `ares/input.py` | 可写的 ARES 输入对象、模板包装和参数路径编辑 | `AresInput`、`set`/`get`/`append`/`remove`、自动建块、写出前本地检查 |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/pao.py` | PAO 三阶段字段分类、模型来源检查和性质输入合并 | `merge_pao_properties`、`check_pao_model_source`、`validate_pao_model_intent` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
@@ -98,12 +99,14 @@
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
 | `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
-| `plotting/` | 安装 `plot` extra 时用 matplotlib 输出图片；缺失时退出码 6 | `plot_bands`、`plot_dos`、`plot_optics` |
+| `plotting/` | 用 matplotlib 输出图片；matplotlib 是基础依赖 | `plot_bands`、`plot_dos`、`plot_optics` |
 
 ### 数据模型
 
 - `Structure`：标题、Bohr 晶格、物种标签/物种下标、分数坐标、逐原子逐轴运动标志（缺省全部
   自由）和可选来源路径；提供 Å/Cartesian 只读派生属性，读取后不写回。
+- `AresInput`：可写的 ARES 输入；内部保存规范化模型，按路径修改参数并自动建块，写出时转成
+  ARES 大写名称、数字枚举和布尔形式。
 - `RunContext`：运行目录、输入配置路径、报告路径、`prefix`、`outdir`、`calculation`、`status`、
   是否存在报告和产物清单。
 - `Artifact`：`kind`、路径、是否存在、所属报告/显式来源；`kind` 使用稳定的内部标识，不把

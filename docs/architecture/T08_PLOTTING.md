@@ -2,6 +2,8 @@
 
 - 状态：已完成（R2；能带/DOS，光学按用户要求暂缓）
 - 任务：`T08-PLOTTING`
+- 后续依赖决定：ASE 与 matplotlib 已改为基础依赖，不再提供 `plot`/`kpath` extra；本文
+  关于 optional extra 和退出码 6 的描述只保留为当时设计记录。见 OQ-07。
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 8 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8.3 节、[源码架构](SOURCE_ARCHITECTURE.md)、
   [任务拆分](TASKS.md)
@@ -169,4 +171,5 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 - 能带和 DOS 横纵轴使用文件中的 eV/状态密度列；只有 Ha 的 Fermi 头按标准常量换算为
   eV 参考线，不回写数据。
 - PDOS 只画通道，不画 total PDOS；自旋通道按 `s_z` 分图，无 `s_z` 时单轴显示。
-- 绘图函数只消费数据模型，matplotlib 惰性导入；缺失时退出 6 并提示安装 `plot` extra。
+- 绘图函数只消费数据模型，matplotlib 按需导入；ASE 和 matplotlib 都是基础依赖，缺失按基础
+  安装损坏处理。
