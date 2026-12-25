@@ -74,7 +74,8 @@ arestools structure align-z INPUT -o OUTPUT [--force]
 菜单新增 `Structure editing` 状态化表单：先选 `Structure file`，摘要中持续显示当前结构文件，
 再选 Supercell、Fix atoms、Vacuum layer 或 Center along z。每个操作打开自己的状态化表单，
 保留参数、output 和 overwrite 设置；命令失败时留在该操作表单并显示 CLI 诊断，成功执行后
-退出菜单。每个操作打印等价命令行并调用同一个 CLI。
+退出菜单。每个操作打印等价命令行并调用同一个 CLI。菜单默认输出名为
+`supercell.cell`、`fix.cell`、`vacuum.cell`、`center.cell`；CLI 仍由 `-o` 显式指定输出。
 
 ## 4. vc-relax 晶格约束
 

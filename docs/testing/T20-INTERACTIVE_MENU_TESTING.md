@@ -15,13 +15,13 @@
 | MENU-A8 | 输入校验与重试 | 三数值字段拒绝缺失项；生成矩阵等非法格式拒绝并重试；提示区覆盖旧提示 | `test_menu_retries_invalid_three_number_input`、`test_menu_retries_invalid_generators` | Passed |
 | MENU-A9 | 提示布局 | 选择项分行显示；当前上下文块持续显示；输入从新行 `> ` 开始 | `test_menu_config_init_remembers_settings` 的提示输出断言 | Passed |
 | MENU-A10 | 覆盖输出开关 | 独立 Overwrite 菜单项；摘要显示 yes/no；开启后 argv 含 --force | `test_menu_overwrite_is_a_separate_option` | Passed |
-| MENU-A11 | 所有多步骤表单摘要 | inspection、bands/DOS、derive、结构操作显示 Current settings；nscf/PAO 设置可见 | `test_menu_inspect_builds_cli_argv`、`test_menu_bands_extract_form`、`test_menu_derive_pao_defaults`、`test_menu_derive_nscf_pao_settings`、`test_menu_config_check_form`、`test_menu_config_apply_form`、`test_menu_structure_supercell` | Passed |
+| MENU-A11 | 所有多步骤表单摘要 | inspection、bands/DOS、derive、结构操作显示 Current settings；nscf/PAO 设置可见 | `test_menu_inspect_builds_cli_argv`、`test_menu_bands_extract_form`、`test_menu_derive_pao_defaults`、`test_menu_derive_nscf_pao_settings`、`test_menu_config_check_form`、`test_menu_config_apply_form`、`test_menu_structure_supercell`、`test_menu_kpoint_auto_path_explains_pbc`、`test_menu_kpoint_pbc_summary_explains_periodicity`、`test_menu_advanced_dftu_form_does_not_crash` | Passed |
 | MENU-A12 | 执行失败保留设置 | 命令失败后留在当前表单，设置不丢；覆盖和文件缺失错误可见 | `test_menu_structure_failure_keeps_form_settings`、`test_menu_inspect_missing_file_keeps_form_settings` | Passed |
 | MENU-A13 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`36 passed`。
-- 全量测试：`709 passed`。
+- `tests/test_cli.py`：`40 passed`。
+- 全量测试：`713 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`165 files already formatted`。

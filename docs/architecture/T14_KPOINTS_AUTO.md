@@ -22,8 +22,9 @@ arestools kpoints generate --mode line --npoints N --auto-path
 
 - `--auto-path` 只允许和 `--mode line` 一起使用，且不能与 `--path`/`--path-file` 同时出现。
 - `--structure FILE` 和 `--npoints N` 在 `--auto-path` 时必填；结构必须是可读的 `ares.cell`。
-- `--pbc` 为三个 `0/1` 值，默认 `1 1 1`；只有 `--auto-path` 接受它，且至少一个方向为周期。
-  2D 示例为 `--pbc 1 1 0`，1D 示例为 `--pbc 1 0 0`。
+- `--pbc` 是 periodic boundary conditions，三个 `0/1` 值分别对应晶格矢量 a/b/c；`1` 表示周期，
+  `0` 表示隔离，至少一个方向为周期，默认 `1 1 1`。只有 `--auto-path` 接受它；2D 示例为
+  `--pbc 1 1 0`，1D 示例为 `--pbc 1 0 0`。
 - 输出片段和覆盖/源文件保护沿用 T13；结构文件也是受保护的输入源。
 - 自动路径的 warning 写 stderr，stdout 仍只输出 `[KPTS]` 片段。
 

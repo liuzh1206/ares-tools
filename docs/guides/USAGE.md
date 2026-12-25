@@ -164,7 +164,8 @@ arestools structure align-z ares.cell -o centered.cell
 - `supercell`：整数倍超胞，保留物种顺序和逐轴运动标志。
 - `fix`：1-based 全局原子编号/范围，`--axes` 支持 `x`/`y`/`z` 任意组合；默认 `xyz`。
 - `vacuum`：沿指定晶格矢量每侧增加指定 Å 厚度并居中；`--thickness` 是每侧厚度，`--axis`
-  可选 `a`/`b`/`c`，默认 `c`。
+  可选 `a`/`b`/`c`，默认 `c`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
+  `vacuum.cell`、`center.cell`。
 - `align-z`：二维材料沿 c 轴居中，不旋转晶格、不改变晶胞。
 - 输出默认拒绝覆盖；`--force` 替换输出文件，输出不能是输入结构本身。
 
@@ -254,8 +255,18 @@ arestools kpoints generate --mode line --npoints 20 \
   -o kpoints.toml
 ```
 
-自动路径使用 ASE 的默认高对称路径；2D/1D 通过 `--pbc` 明确周期方向。ASE 默认路径有多段时
-只采用第一段并打印 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
+自动路径使用 ASE 的默认高对称路径：读取 `ares.cell` 的晶格后构造 ASE `Cell`，调用
+`Cell.bandpath(pbc=...)`，再取默认路径的第一个高对称段。PBC 是 periodic boundary conditions，
+三个数分别对应晶格矢量 a/b/c：`1` 表示该方向周期重复，`0` 表示该方向隔离；至少一个方向必须为
+`1`，默认 `1 1 1`。例如：
+
+- 3D 晶体：`--pbc 1 1 1`
+- 2D 片层（c 轴为真空）：`--pbc 1 1 0`
+- 1D 链：`--pbc 1 0 0`
+
+菜单路径是 `Input file generation` → `K-points` → mode `line` → Path source `auto`，随后会
+询问 PBC 并显示 `a, b periodic; c isolated` 这样的摘要。ASE 默认路径有多段时只采用第一段并
+打印 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 ## 输入/输出约定
 

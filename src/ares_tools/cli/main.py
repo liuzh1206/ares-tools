@@ -407,7 +407,10 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         nargs=3,
         metavar=("PX", "PY", "PZ"),
         default=None,
-        help="periodic directions for --auto-path (default: 1 1 1)",
+        help=(
+            "periodic boundary conditions for cell axes a b c: 1=periodic, 0=isolated; "
+            "only with --auto-path (default: 1 1 1; 2D sheet: 1 1 0)"
+        ),
     )
     init_parser.add_argument(
         "--species",
@@ -938,7 +941,10 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         nargs=3,
         metavar=("PX", "PY", "PZ"),
         default=[1, 1, 1],
-        help="periodic directions for --auto-path (default: 1 1 1)",
+        help=(
+            "periodic boundary conditions for cell axes a b c: 1=periodic, 0=isolated; "
+            "only with --auto-path (default: 1 1 1; 2D sheet: 1 1 0)"
+        ),
     )
     generate_parser.add_argument(
         "-o",

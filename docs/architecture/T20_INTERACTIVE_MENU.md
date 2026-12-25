@@ -39,11 +39,11 @@ arestools menu
   1. Input file generation
   2. Structure editing
        Current settings: Structure = ...
-       1. Structure file
-       2. Supercell
-       3. Fix atoms
-       4. Vacuum layer
-       5. Center along z
+       1. Structure file (ares.cell)
+       2. Supercell (repeat the cell)
+       3. Fix atoms (constrain selected atoms)
+       4. Add vacuum layer
+       5. Center atoms along z
   3. Run inspection
   4. Bands extraction / plotting
        1. Extract bands/eigenvalues
@@ -69,19 +69,20 @@ Current settings:
   Task / Structure / Outdir / K-points / Advanced / Output
   Overwrite = no
 
-1. Task
-2. Structure / outdir
+1. Task (scf/relax/vc-relax/md)
+2. Structure / output directory
 3. K-points
-4. Advanced
+4. Advanced settings (spin, XC, cutoffs, ...)
 5. Output path
 6. Overwrite output (no)
 7. Generate input file and exit
 0. Back
 ```
 
-`Advanced` 子菜单包含 Spin/SOC、XC/hybrid、vdW、DFT+U/V、Cutoff/FFT、
-Cell constraints (vc-relax)、Species/pseudo directory 和 Prefix。只有实际选择并填写的字段才进入
-最终 argv。
+`Advanced` 子菜单包含 Spin and SOC、XC and hybrid functional、vdW correction、DFT+U and V
+corrections、Cutoff and FFT grid、Cell constraints (vc-relax only)、Species mapping and
+pseudopotential directory、Output prefix。只有实际选择并填写的字段才进入最终 argv；每个提示
+说明缩写含义和输入示例（如 PBC 的 3D/2D/1D 例子）。
 
 Create new input 在 target 为 optics 时询问直接光学参数或片段；target 为 pao 或
 NSCF 附加 PAO 时询问 PAO 投影/ACBN0/EACBN0 参数。PAO 性质计算（PAO optics 等）与 ARES
@@ -96,7 +97,8 @@ Current settings:
 ```
 
 先选 `Structure file`，之后一直显示在当前结构文件摘要中；Supercell、Fix atoms、Vacuum layer
-和 Center along z 都使用该结构，操作表单失败时保留当前结构文件和参数。
+和 Center along z 都使用该结构，操作表单失败时保留当前结构文件和参数。菜单默认输出分别为
+`supercell.cell`、`fix.cell`、`vacuum.cell`、`center.cell`。
 
 
 ## 3. 表单行为

@@ -137,9 +137,9 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert "Outdir    = out (default)" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
     assert "(required)" in captured.out
-    assert "K-point mode (required):" in captured.out
+    assert "K-point mode (gamma: Gamma only" in captured.out
     assert "1=gamma 2=automatic" in captured.out
-    assert "Grid (NX NY NZ) [4 4 4]:" in captured.out
+    assert "Grid (NX NY NZ; k-point mesh, e.g. 4 4 4) [4 4 4]:" in captured.out
     assert "Overwrite = no" in captured.out
     lines = [line.strip() for line in captured.out.splitlines()]
     assert "5. Output path" in lines
@@ -543,6 +543,43 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
     captured = capsys.readouterr()
     assert "Command exited with code 5." in captured.err
     assert f"Directory = {run_dir}" in captured.out
+
+
+def test_menu_kpoint_pbc_summary_explains_periodicity():
+    draft = menu.KPointDraft(mode="line", auto_path=True, npoints="20", pbc="1 1 0")
+
+    assert draft.summary() == "line auto-path npoints=20 pbc=1 1 0 (a, b periodic; c isolated)"
+
+
+def test_structure_operation_default_output_names():
+    draft = menu.StructureDraft()
+
+    assert draft.supercell.output == "supercell.cell"
+    assert draft.fix.output == "fix.cell"
+    assert draft.vacuum.output == "vacuum.cell"
+    assert draft.center.output == "center.cell"
+
+
+def test_menu_kpoint_auto_path_explains_pbc(monkeypatch, capsys):
+    responses = iter(["1", "3", "line", "", "3", "", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    captured = capsys.readouterr()
+    assert "PBC (periodic boundary conditions" in captured.out
+    assert "2D sheet 1 1 0" in captured.out
+    assert "pbc=1 1 1 (a, b, c periodic)" in captured.out
+
+
+def test_menu_advanced_dftu_form_does_not_crash(monkeypatch, capsys):
+    responses = iter(["1", "4", "4", "", "", "", "", "", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    captured = capsys.readouterr()
+    assert "DFT+U formulation" in captured.out
 
 
 def test_menu_invalid_selection(monkeypatch, capsys):

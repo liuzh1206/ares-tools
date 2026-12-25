@@ -31,4 +31,4 @@
   下一个提示时覆盖。
 - 选择项分行显示，用户输入从新的一行 `> ` 开始；所有多步骤表单都显示固定的
   `Current settings` 块，命令失败时保留设置并留在当前表单。
-- 测试：`tests/test_cli.py` 为 `36 passed`；全量：`709 passed`；ruff 检查通过。
+- 测试：`tests/test_cli.py` 为 `40 passed`；全量：`713 passed`；ruff 检查通过。

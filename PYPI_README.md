@@ -47,6 +47,15 @@ arestools bands extract --dir RUN --format csv -o bands.csv
 arestools dos plot --dir RUN -o dos.png
 ```
 
+二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions）是 a/b/c
+三个方向的周期开关：`1` 表示周期，`0` 表示隔离；2D 片层用 `1 1 0`，1D 链用 `1 0 0`，
+3D 用 `1 1 1`（默认 `1 1 1`）。例如：
+
+```bash
+arestools kpoints generate --mode line --npoints 20 \
+  --auto-path --structure slab.cell --pbc 1 1 0 -o kpoints.toml
+```
+
 结果默认写到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。完整参数和更多示例见
 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
@@ -89,7 +98,8 @@ exit_code = main(["inspect", "--dir", "RUN"])
 - `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
   ARES 输入；`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
-  居中，并写回 `ares.cell`。
+  居中，并写回 `ares.cell`。菜单默认输出分别为 `supercell.cell`、`fix.cell`、`vacuum.cell`、
+  `center.cell`。
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。

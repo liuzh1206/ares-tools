@@ -113,8 +113,21 @@ class KPointDraft:
         if self.shift:
             parts.append(f"shift={self.shift}")
         if self.pbc:
-            parts.append(f"pbc={self.pbc}")
+            parts.append(f"pbc={self.pbc} ({_pbc_summary(self.pbc)})")
         return " ".join(parts)
+
+
+def _pbc_summary(value: str) -> str:
+    parts = value.split()
+    if len(parts) != 3:
+        return value
+    periodic = [axis for axis, flag in zip("abc", parts, strict=True) if flag == "1"]
+    isolated = [axis for axis, flag in zip("abc", parts, strict=True) if flag == "0"]
+    if not isolated:
+        return "a, b, c periodic"
+    if not periodic:
+        return "a, b, c isolated"
+    return f"{', '.join(periodic)} periodic; {', '.join(isolated)} isolated"
 
 
 @dataclass
@@ -227,7 +240,7 @@ class SupercellDraft:
     """Settings for one supercell menu form."""
 
     repeat: str = "1 1 1"
-    output: str = "edited.cell"
+    output: str = "supercell.cell"
     force: bool = False
 
 
@@ -237,7 +250,7 @@ class FixAtomsDraft:
 
     atoms: str = ""
     axes: str = "xyz"
-    output: str = "edited.cell"
+    output: str = "fix.cell"
     force: bool = False
 
 
@@ -247,7 +260,7 @@ class VacuumDraft:
 
     thickness: str = "15.0"
     axis: str = "c"
-    output: str = "edited.cell"
+    output: str = "vacuum.cell"
     force: bool = False
 
 
@@ -255,7 +268,7 @@ class VacuumDraft:
 class CenterDraft:
     """Settings for one center-along-z menu form."""
 
-    output: str = "edited.cell"
+    output: str = "center.cell"
     force: bool = False
 
 
@@ -910,14 +923,27 @@ def _unit_interval(what: str) -> Callable[[str], str]:
 
 
 def _ask_pao_args(draft: PaoDraft) -> list[str]:
-    draft.basis = _ask_choice("PAO basis", PAO_BASIS_OPTIONS, default=draft.basis)
+    draft.basis = _ask_choice(
+        "PAO basis (auto: choose automatically; upf: use UPF projectors; "
+        "generated: generate projectors)",
+        PAO_BASIS_OPTIONS,
+        default=draft.basis,
+    )
     draft.threshold = _ask_text(
-        "PAO threshold",
+        "PAO threshold (0-1; e.g. 0.95)",
         default=draft.threshold,
         validator=_unit_interval("PAO threshold"),
     )
-    draft.shift = _ask_choice("PAO shift", PAO_SHIFT_OPTIONS, default=draft.shift)
-    draft.nspinor = _ask_choice("PAO nspinor", ("1", "2"), default=draft.nspinor)
+    draft.shift = _ask_choice(
+        "PAO shift (projector/overlap/none)",
+        PAO_SHIFT_OPTIONS,
+        default=draft.shift,
+    )
+    draft.nspinor = _ask_choice(
+        "PAO nspinor (1=scalar, 2=spinor)",
+        ("1", "2"),
+        default=draft.nspinor,
+    )
     draft.interp = _ask_yes_no("Enable PAO interpolation?", default=draft.interp)
     draft.acbn0 = _ask_yes_no("Enable ACBN0 U iteration?", default=draft.acbn0)
     if not draft.acbn0:
@@ -928,13 +954,13 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
         validator=_int_in_range("ACBN0 max iterations", 1, 100),
     )
     draft.acbn0_restart = _ask_choice(
-        "PAO ACBN0 restart",
+        "PAO ACBN0 restart (off/save/load)",
         PAO_ACBN0_RESTART_OPTIONS,
         default=draft.acbn0_restart,
     )
     if draft.acbn0_restart != "off":
         draft.acbn0_restart_dir = _ask_text(
-            "ACBN0 restart directory",
+            "ACBN0 restart directory (save/load path)",
             default=draft.acbn0_restart_dir,
         )
         if draft.acbn0_restart == "load":
@@ -942,7 +968,7 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
     draft.eacbn0 = _ask_yes_no("Enable eACBN0 U/V iteration?", default=draft.eacbn0)
     if not draft.eacbn0:
         draft.hubbard_card = _ask_yes_no(
-            "Write Hubbard card?",
+            "Write Hubbard card file?",
             default=draft.hubbard_card,
         )
         return draft.argv()
@@ -954,40 +980,40 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
     if draft.acbn0_restart == "load":
         draft.eacbn0_max_iter = "1"
     draft.eacbn0_v_cutoff = _ask_text(
-        "eACBN0 V cutoff (Angstrom)",
+        "eACBN0 V cutoff (Angstrom; e.g. 2.6)",
         default=draft.eacbn0_v_cutoff,
         validator=_positive_float("eACBN0 V cutoff"),
     )
-    draft.eacbn0_pairs = _ask_clearable("eACBN0 pairs file", draft.eacbn0_pairs)
-    draft.hubbard_card = _ask_yes_no("Write Hubbard card?", default=draft.hubbard_card)
+    draft.eacbn0_pairs = _ask_clearable("eACBN0 pairs file (optional)", draft.eacbn0_pairs)
+    draft.hubbard_card = _ask_yes_no("Write Hubbard card file?", default=draft.hubbard_card)
     return draft.argv()
 
 
 def _ask_optics_args(draft: OpticsDraft) -> list[str]:
     draft.mode = _ask_choice(
-        "Optics input",
+        "Optics input (direct: enter frequency window here; fragment: read [OPT] from a file)",
         ("direct", "fragment"),
         default=draft.mode,
     )
     if draft.mode == "fragment":
         draft.fragment = _ask_text(
-            "Optics fragment file",
+            "Optics fragment file ([OPT] TOML section)",
             default=draft.fragment,
             validator=_validate_file,
         )
     else:
         draft.omega_max = _ask_text(
-            "Optics omega_max (Ha)",
+            "Optics omega_max (Ha; upper energy window)",
             default=draft.omega_max,
             validator=_positive_float("omega_max"),
         )
         draft.npoints = _ask_text(
-            "Optics npoints",
+            "Optics npoints (number of frequency points)",
             default=draft.npoints,
             validator=_int_at_least("npoints", 2),
         )
         draft.broadening = _ask_text(
-            "Optics broadening (Ha)",
+            "Optics broadening (Ha; smearing width)",
             default=draft.broadening,
             validator=_positive_float("broadening"),
         )
@@ -1351,29 +1377,31 @@ def _action_inspect(ctx: MenuContext) -> None:
     draft = ctx.inspect
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Run directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
     def edit_config(_: MenuContext) -> None:
-        draft.config = _ask_clearable("Config file", draft.config)
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
 
     def edit_prefix(_: MenuContext) -> None:
-        draft.prefix = _ask_clearable("Prefix override", draft.prefix)
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
 
     def edit_outdir(_: MenuContext) -> None:
-        draft.outdir = _ask_clearable("Outdir override", draft.outdir)
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
 
     def edit_json(_: MenuContext) -> None:
-        draft.json_output = _ask_yes_no("JSON output?", default=draft.json_output)
+        draft.json_output = _ask_yes_no(
+            "JSON output (machine-readable)?", default=draft.json_output
+        )
 
     _run_form(
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Run directory", edit_directory),
-            _FormField("Config file", edit_config),
-            _FormField("Prefix override", edit_prefix),
-            _FormField("Outdir override", edit_outdir),
-            _FormField("JSON output", edit_json),
+            _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("Config file (optional; default ares.toml)", edit_config),
+            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField("Outdir override (optional)", edit_outdir),
+            _FormField("JSON output (machine-readable)", edit_json),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
         run_label="Run inspection",
@@ -1384,17 +1412,19 @@ def _action_bands_extract(ctx: MenuContext) -> None:
     draft = ctx.bands_extract
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Run directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
     def edit_file(_: MenuContext) -> None:
-        draft.source_file = _ask_clearable("Eigen/bands file", draft.source_file)
+        draft.source_file = _ask_clearable(
+            "Eigen/bands file (optional; blank uses report artifact)", draft.source_file
+        )
 
     def edit_spin(_: MenuContext) -> None:
-        draft.spin = _ask_choice("Spin", ("all", "up", "down"), default=draft.spin)
+        draft.spin = _ask_choice("Spin (all/up/down)", ("all", "up", "down"), default=draft.spin)
 
     def edit_format(_: MenuContext) -> None:
         draft.output_format = _ask_choice(
-            "Format",
+            "Format (csv/tsv/json)",
             ("csv", "tsv", "json"),
             default=draft.output_format,
         )
@@ -1409,11 +1439,11 @@ def _action_bands_extract(ctx: MenuContext) -> None:
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Run directory", edit_directory),
-            _FormField("Eigen/bands file", edit_file),
-            _FormField("Spin", edit_spin),
-            _FormField("Format", edit_format),
-            _FormField("Output file", edit_output),
+            _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("Eigen/bands file (optional; blank uses report artifact)", edit_file),
+            _FormField("Spin (all/up/down)", edit_spin),
+            _FormField("Format (csv/tsv/json)", edit_format),
+            _FormField("Output file (blank for stdout)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
@@ -1425,29 +1455,31 @@ def _action_bands_plot(ctx: MenuContext) -> None:
     draft = ctx.bands_plot
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Run directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
     def edit_file(_: MenuContext) -> None:
-        draft.source_file = _ask_clearable("Eigen/bands file", draft.source_file)
+        draft.source_file = _ask_clearable(
+            "Eigen/bands file (optional; blank uses report artifact)", draft.source_file
+        )
 
     def edit_output(_: MenuContext) -> None:
-        draft.output = _ask_clearable("Output image", draft.output)
+        draft.output = _ask_clearable("Output image (blank for bands.png)", draft.output)
 
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
 
     def edit_show(_: MenuContext) -> None:
-        draft.show = _ask_yes_no("Show figure?", default=draft.show)
+        draft.show = _ask_yes_no("Show figure interactively?", default=draft.show)
 
     _run_form(
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Run directory", edit_directory),
-            _FormField("Eigen/bands file", edit_file),
-            _FormField("Output image", edit_output),
+            _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("Eigen/bands file (optional; blank uses report artifact)", edit_file),
+            _FormField("Output image (blank for bands.png)", edit_output),
             _FormField("Overwrite output", edit_force),
-            _FormField("Show figure", edit_show),
+            _FormField("Show figure interactively", edit_show),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
         run_label="Plot bands",
@@ -1458,17 +1490,19 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
     draft = ctx.dos_extract_total if kind == "total" else ctx.dos_extract_pdos
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Run directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
     def edit_file(_: MenuContext) -> None:
-        draft.source_file = _ask_clearable("DOS/PDOS file", draft.source_file)
+        draft.source_file = _ask_clearable(
+            "DOS/PDOS file (optional; blank uses report artifact)", draft.source_file
+        )
 
     def edit_spin(_: MenuContext) -> None:
-        draft.spin = _ask_choice("Spin", ("all", "up", "down"), default=draft.spin)
+        draft.spin = _ask_choice("Spin (all/up/down)", ("all", "up", "down"), default=draft.spin)
 
     def edit_format(_: MenuContext) -> None:
         draft.output_format = _ask_choice(
-            "Format",
+            "Format (csv/tsv/json)",
             ("csv", "tsv", "json"),
             default=draft.output_format,
         )
@@ -1483,11 +1517,11 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
         ctx,
         header=lambda: draft.header_lines(kind),
         fields=lambda: (
-            _FormField("Run directory", edit_directory),
-            _FormField("DOS/PDOS file", edit_file),
-            _FormField("Spin", edit_spin),
-            _FormField("Format", edit_format),
-            _FormField("Output file", edit_output),
+            _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("DOS/PDOS file (optional; blank uses report artifact)", edit_file),
+            _FormField("Spin (all/up/down)", edit_spin),
+            _FormField("Format (csv/tsv/json)", edit_format),
+            _FormField("Output file (blank for stdout)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
@@ -1499,32 +1533,32 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
     draft = ctx.dos_plot_total if kind == "total" else ctx.dos_plot_pdos
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Run directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
     def edit_output(_: MenuContext) -> None:
-        draft.output = _ask_clearable("Output image", draft.output)
+        draft.output = _ask_clearable("Output image (blank for dos.png)", draft.output)
 
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
 
     def edit_show(_: MenuContext) -> None:
-        draft.show = _ask_yes_no("Show figure?", default=draft.show)
+        draft.show = _ask_yes_no("Show figure interactively?", default=draft.show)
 
     _run_form(
         ctx,
         header=lambda: draft.header_lines(kind),
         fields=lambda: (
-            _FormField("Run directory", edit_directory),
-            _FormField("Output image", edit_output),
+            _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("Output image (blank for dos.png)", edit_output),
             _FormField("Overwrite output", edit_force),
-            _FormField("Show figure", edit_show),
+            _FormField("Show figure interactively", edit_show),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
         run_label=f"Plot {kind} DOS",
     )
 
 
-def _ask_structure_output(source: str, default: str = "edited.cell") -> str:
+def _ask_structure_output(source: str, default: str) -> str:
     def validate(value: str) -> str:
         if Path(value).resolve() == Path(source).resolve():
             raise ValueError("output structure must differ from the input structure")
@@ -1547,11 +1581,11 @@ def _structure_header_lines(draft: StructureDraft) -> list[str]:
 
 def _structure_menu_lines() -> list[str]:
     return [
-        "1. Structure file",
-        "2. Supercell",
-        "3. Fix atoms",
-        "4. Vacuum layer",
-        "5. Center along z",
+        "1. Structure file (ares.cell)",
+        "2. Supercell (repeat the cell)",
+        "3. Fix atoms (constrain selected atoms)",
+        "4. Add vacuum layer",
+        "5. Center atoms along z",
         "0. Back",
         "q. Quit",
     ]
@@ -1560,7 +1594,7 @@ def _structure_menu_lines() -> list[str]:
 def _edit_structure_file(ctx: MenuContext) -> None:
     draft = ctx.structure
     draft.source = _ask_text(
-        "Structure file",
+        "Structure file (ares.cell)",
         default=draft.current_source(),
         validator=_validate_file,
     )
@@ -1603,7 +1637,7 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
 
     def edit_repeat(_: MenuContext) -> None:
         draft.repeat = _ask_text(
-            "Supercell repeats (NX NY NZ)",
+            "Supercell repeats (NX NY NZ; e.g. 2 2 1)",
             default=draft.repeat,
             validator=_int_triplet("Supercell repeats", minimum=1),
         )
@@ -1643,8 +1677,8 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
             f"  Overwrite = {'yes' if draft.force else 'no'}",
         ],
         fields=lambda: (
-            _FormField("Supercell repeats", edit_repeat),
-            _FormField("Output structure", edit_output),
+            _FormField("Supercell repeats (NX NY NZ; e.g. 2 2 1)", edit_repeat),
+            _FormField("Output structure (ares.cell)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
@@ -1663,14 +1697,14 @@ def _action_structure_fix(ctx: MenuContext) -> None:
             print(error, file=sys.stderr)
             return
         draft.atoms = _ask_text(
-            "Atoms (1-based indices/ranges)",
+            "Atoms (1-based; e.g. 1-3,5)",
             default=draft.atoms or None,
             validator=_atom_selector_validator(structure.natoms),
         )
 
     def edit_axes(_: MenuContext) -> None:
         draft.axes = _ask_text(
-            "Axes (x/y/z combination)",
+            "Axes to fix (x/y/z; e.g. xz)",
             default=draft.axes,
             validator=_validate_axes,
         )
@@ -1716,9 +1750,9 @@ def _action_structure_fix(ctx: MenuContext) -> None:
             f"  Overwrite = {'yes' if draft.force else 'no'}",
         ],
         fields=lambda: (
-            _FormField("Atoms (1-based indices/ranges)", edit_atoms),
-            _FormField("Axes (x/y/z combination)", edit_axes),
-            _FormField("Output structure", edit_output),
+            _FormField("Atoms (1-based; e.g. 1-3,5)", edit_atoms),
+            _FormField("Axes to fix (x/y/z; e.g. xz)", edit_axes),
+            _FormField("Output structure (ares.cell)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
@@ -1732,13 +1766,17 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
 
     def edit_thickness(_: MenuContext) -> None:
         draft.thickness = _ask_text(
-            "Vacuum thickness per side (Angstrom)",
+            "Vacuum thickness per side (Angstrom; e.g. 15)",
             default=draft.thickness,
             validator=_positive_float("Thickness"),
         )
 
     def edit_axis(_: MenuContext) -> None:
-        draft.axis = _ask_choice("Vacuum axis", ("a", "b", "c"), default=draft.axis)
+        draft.axis = _ask_choice(
+            "Vacuum axis (a/b/c lattice vector; c is usually vacuum)",
+            ("a", "b", "c"),
+            default=draft.axis,
+        )
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_structure_output(outer.current_source(), draft.output)
@@ -1778,9 +1816,9 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
             f"  Overwrite = {'yes' if draft.force else 'no'}",
         ],
         fields=lambda: (
-            _FormField("Vacuum thickness per side (Angstrom)", edit_thickness),
-            _FormField("Vacuum axis (a/b/c)", edit_axis),
-            _FormField("Output structure", edit_output),
+            _FormField("Vacuum thickness per side (Angstrom; e.g. 15)", edit_thickness),
+            _FormField("Vacuum axis (a/b/c lattice vector; c is usually vacuum)", edit_axis),
+            _FormField("Output structure (ares.cell)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
@@ -1818,7 +1856,7 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
             f"  Overwrite = {'yes' if draft.force else 'no'}",
         ],
         fields=lambda: (
-            _FormField("Output structure", edit_output),
+            _FormField("Output structure (ares.cell)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
@@ -1830,26 +1868,38 @@ def _action_config_derive(ctx: MenuContext) -> None:
     draft = ctx.config_derive
 
     def edit_source(_: MenuContext) -> None:
-        draft.source = _ask_clearable("Source config", draft.source)
+        draft.source = _ask_clearable(
+            "Source config (default scf.toml, otherwise ares.toml)", draft.source
+        )
 
     def edit_task(_: MenuContext) -> None:
-        draft.task = _ask_choice("Target task", DERIVE_TASKS, default=draft.task)
+        draft.task = _ask_choice(
+            "Target task (scf/relax/vc-relax/md: self-contained; "
+            "nscf/bands/dos/pdos/optics/pao: derived from an SCF source)",
+            DERIVE_TASKS,
+            default=draft.task,
+        )
 
     def edit_structure(_: MenuContext) -> None:
-        draft.structure = _ask_clearable("Structure override", draft.structure)
+        draft.structure = _ask_clearable(
+            "Structure override (optional; ares.cell)", draft.structure
+        )
 
     def edit_kpoints(_: MenuContext) -> None:
-        draft.kpoints = _ask_clearable("K-point fragment file", draft.kpoints)
+        draft.kpoints = _ask_clearable(
+            "K-point fragment file (required for nscf/bands)",
+            draft.kpoints,
+        )
 
     def edit_output(_: MenuContext) -> None:
-        draft.output = _ask_clearable("Output config", draft.output)
+        draft.output = _ask_clearable("Output config (default <task>.toml)", draft.output)
 
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
 
     def edit_attach_pao(_: MenuContext) -> None:
         draft.attach_pao = _ask_yes_no(
-            "Attach PAO projection block?",
+            "Attach PAO projection block to this NSCF input?",
             default=draft.attach_pao,
         )
 
@@ -1861,28 +1911,30 @@ def _action_config_derive(ctx: MenuContext) -> None:
 
     def edit_cell_dofree(_: MenuContext) -> None:
         draft.cell_dofree = _ask_choice(
-            "Cell degrees of freedom",
+            "Cell degrees of freedom (vc-relax only; e.g. 2dxy for a 2D sheet)",
             INIT_CELL_DOFREE,
             default=draft.cell_dofree,
         )
 
     def fields() -> list[_FormField]:
         current = [
-            _FormField("Source config", edit_source),
-            _FormField("Target task", edit_task),
-            _FormField("Structure override", edit_structure),
-            _FormField("K-point fragment file", edit_kpoints),
-            _FormField("Output config", edit_output),
+            _FormField("Source config (default scf.toml, otherwise ares.toml)", edit_source),
+            _FormField("Target task (calculation type)", edit_task),
+            _FormField("Structure override (optional; ares.cell)", edit_structure),
+            _FormField("K-point fragment file (required for nscf/bands)", edit_kpoints),
+            _FormField("Output config (default <task>.toml)", edit_output),
             _FormField("Overwrite output", edit_force),
         ]
         if draft.task == "nscf":
-            current.append(_FormField("Attach PAO block", edit_attach_pao))
+            current.append(_FormField("Attach PAO block (NSCF only)", edit_attach_pao))
         if draft.task == "pao" or (draft.task == "nscf" and draft.attach_pao):
-            current.append(_FormField("PAO settings", edit_pao))
+            current.append(_FormField("PAO settings (projection / ACBN0)", edit_pao))
         if draft.task == "optics":
-            current.append(_FormField("Optics settings", edit_optics))
+            current.append(
+                _FormField("Optics settings (omega_max / npoints / broadening)", edit_optics)
+            )
         if draft.task == "vc-relax":
-            current.append(_FormField("Cell degrees of freedom", edit_cell_dofree))
+            current.append(_FormField("Cell degrees of freedom (vc-relax only)", edit_cell_dofree))
         return current
 
     def execute() -> None:
@@ -1910,17 +1962,19 @@ def _action_config_check(ctx: MenuContext) -> None:
     draft = ctx.config_check
 
     def edit_config(_: MenuContext) -> None:
-        draft.config = _ask_text("Configuration file", default=draft.config)
+        draft.config = _ask_text("Configuration file (ARES TOML)", default=draft.config)
 
     def edit_json(_: MenuContext) -> None:
-        draft.json_output = _ask_yes_no("JSON output?", default=draft.json_output)
+        draft.json_output = _ask_yes_no(
+            "JSON output (machine-readable)?", default=draft.json_output
+        )
 
     _run_form(
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Configuration file", edit_config),
-            _FormField("JSON output", edit_json),
+            _FormField("Configuration file (ARES TOML)", edit_config),
+            _FormField("JSON output (machine-readable)", edit_json),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
         run_label="Check configuration",
@@ -1931,16 +1985,18 @@ def _action_config_apply(ctx: MenuContext) -> None:
     draft = ctx.config_apply
 
     def edit_target(_: MenuContext) -> None:
-        draft.target = _ask_text("Target config", default=draft.target)
+        draft.target = _ask_text("Target config (ARES TOML)", default=draft.target)
 
     def edit_fragment(_: MenuContext) -> None:
-        draft.fragment = _ask_clearable("Fragment file", draft.fragment)
+        draft.fragment = _ask_clearable(
+            "Fragment file (TOML with one top-level section)", draft.fragment
+        )
 
     def edit_replace(_: MenuContext) -> None:
-        draft.replace = _ask_yes_no("Replace existing section?", default=draft.replace)
+        draft.replace = _ask_yes_no("Replace existing section if present?", default=draft.replace)
 
     def edit_dry_run(_: MenuContext) -> None:
-        draft.dry_run = _ask_yes_no("Dry run only?", default=draft.dry_run)
+        draft.dry_run = _ask_yes_no("Dry run (show changes only)?", default=draft.dry_run)
 
     def execute() -> None:
         if not draft.fragment:
@@ -1952,10 +2008,10 @@ def _action_config_apply(ctx: MenuContext) -> None:
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Target config", edit_target),
-            _FormField("Fragment file", edit_fragment),
+            _FormField("Target config (ARES TOML)", edit_target),
+            _FormField("Fragment file (TOML with one top-level section)", edit_fragment),
             _FormField("Replace existing section", edit_replace),
-            _FormField("Dry run", edit_dry_run),
+            _FormField("Dry run (show changes only)", edit_dry_run),
         ),
         execute=execute,
         run_label="Apply fragment",
@@ -1963,88 +2019,124 @@ def _action_config_apply(ctx: MenuContext) -> None:
 
 
 def _edit_config_task(ctx: MenuContext) -> None:
-    ctx.config_init.task = _ask_choice("Task", INIT_TASKS, default=ctx.config_init.task)
+    ctx.config_init.task = _ask_choice(
+        "Task (scf: single-point SCF; relax: atomic positions; vc-relax: cell and atoms; "
+        "md: molecular dynamics)",
+        INIT_TASKS,
+        default=ctx.config_init.task,
+    )
 
 
 def _edit_config_structure(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.structure = _ask_clearable("Structure file", draft.structure, _validate_file)
-    draft.outdir = _ask_clearable("Outdir", draft.outdir)
+    draft.structure = _ask_clearable(
+        "Structure file (ares.cell; optional)", draft.structure, _validate_file
+    )
+    draft.outdir = _ask_clearable("Outdir (ARES output directory; optional)", draft.outdir)
 
 
 def _edit_config_kpoints(ctx: MenuContext) -> None:
     draft = ctx.config_init.kpoints
-    mode = _ask_choice("K-point mode", KPOINT_MODES)
+    mode = _ask_choice(
+        "K-point mode (gamma: Gamma only; automatic: regular grid; "
+        "spacing: reciprocal-space spacing; reduced: ARES KGEN/KSHIFT; "
+        "explicit: weighted points file; line: band path)",
+        KPOINT_MODES,
+    )
     draft.reset(mode)
     if mode == "automatic":
         draft.grid = _ask_text(
-            "Grid (NX NY NZ)",
+            "Grid (NX NY NZ; k-point mesh, e.g. 4 4 4)",
             default="4 4 4",
             validator=_int_triplet("Grid", minimum=1),
         )
         draft.shift = _ask_text(
-            "Shift (SX SY SZ)",
+            "Shift (SX SY SZ; 0 or 1 per direction, e.g. 0 0 0)",
             allow_empty=True,
             validator=_int_triplet("Shift", minimum=0, maximum=1),
         )
     elif mode == "spacing":
         draft.spacing = _ask_text(
-            "Spacing",
+            "Spacing (reciprocal-space spacing in 1/Angstrom, e.g. 0.2)",
             default="0.2",
             validator=_positive_float("Spacing"),
         )
         draft.shift = _ask_text(
-            "Shift (SX SY SZ)",
+            "Shift (SX SY SZ; 0 or 1 per direction, e.g. 0 0 0)",
             allow_empty=True,
             validator=_float_triplet("Shift"),
         )
     elif mode == "reduced":
         draft.generators = _ask_text(
-            "Generators (three rows, semicolon-separated)",
+            "Generators (a;b;c rows, semicolon-separated, "
+            "e.g. 0,0,0.125;0.125,0,0.125;0.125,0.125,0)",
             validator=_validate_generators,
         )
-        draft.shift = _ask_optional("Shift (SX SY SZ)")
+        draft.shift = _ask_optional("Shift (SX SY SZ; 0 or 1 per direction)")
     elif mode == "explicit":
-        draft.points = _ask_text("Points file", validator=_validate_file)
+        draft.points = _ask_text(
+            "Points file (each line: fractional kx ky kz weight)",
+            validator=_validate_file,
+        )
     elif mode == "line":
         draft.npoints = _ask_text(
-            "Points per segment",
+            "Points per segment (k points between path nodes)",
             default="20",
             validator=_positive_int("npoints"),
         )
-        source = _ask_choice("Path source", ("text", "file", "auto"), default="text")
+        source = _ask_choice(
+            "Path source (text: enter labeled nodes here; file: read nodes from a file; "
+            "auto: ASE default high-symmetry path)",
+            ("text", "file", "auto"),
+            default="text",
+        )
         if source == "text":
-            draft.path = _ask_text("Path text", validator=_validate_manual_path)
+            draft.path = _ask_text(
+                "Path text (e.g. G:0,0,0;X:0.5,0,0;M:0.5,0.5,0)",
+                validator=_validate_manual_path,
+            )
         elif source == "file":
-            draft.path_file = _ask_text("Path file", validator=_validate_file)
+            draft.path_file = _ask_text(
+                "Path file (one node per line, e.g. X:0.5,0,0)",
+                validator=_validate_file,
+            )
         else:
             draft.auto_path = True
             draft.pbc = _ask_text(
-                "PBC (PX PY PZ)",
-                allow_empty=True,
+                "PBC (periodic boundary conditions; PX PY PZ; 1=periodic, 0=isolated; "
+                "3D example 1 1 1; 2D sheet 1 1 0; 1D chain 1 0 0)",
+                default="1 1 1",
                 validator=_int_triplet("PBC", minimum=0, maximum=1),
             )
 
 
 def _edit_config_advanced_spin(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    nspin = _ask_clearable("NSPIN (1/2/4)", draft.nspin, _validate_nspin)
+    nspin = _ask_clearable(
+        "NSPIN (1=non-spin, 2=collinear spin, 4=noncollinear/SOC)",
+        draft.nspin,
+        _validate_nspin,
+    )
     draft.nspin = nspin
-    draft.lspinorb = _ask_yes_no("Enable LSPINORB?", default=draft.lspinorb)
+    draft.lspinorb = _ask_yes_no("Enable LSPINORB (spin-orbit coupling)?", default=draft.lspinorb)
     draft.starting_magnetization = _ask_list(
-        "Starting magnetization entries",
+        "Starting magnetization entries (LABEL:VALUE; e.g. Si:1.0)",
         draft.starting_magnetization,
         _validate_magnetization_entry,
     )
-    draft.spin_angle = _ask_list("Spin angle entries", draft.spin_angle, _validate_spin_angle_entry)
+    draft.spin_angle = _ask_list(
+        "Spin angle entries (LABEL:THETA:PHI; e.g. Si:0.0:0.0)",
+        draft.spin_angle,
+        _validate_spin_angle_entry,
+    )
 
 
 def _edit_config_advanced_xc(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.input_dft = _ask_clearable("INPUT_DFT", draft.input_dft)
+    draft.input_dft = _ask_clearable("INPUT_DFT (functional name; e.g. PBE)", draft.input_dft)
     draft.xc_backend = (
         _ask_choice(
-            "XC backend",
+            "XC backend (builtin or libxc)",
             INIT_XC_BACKENDS,
             default=draft.xc_backend,
             allow_empty=True,
@@ -2057,7 +2149,7 @@ def _edit_config_advanced_vdw(ctx: MenuContext) -> None:
     draft = ctx.config_init
     current = draft.vdw_correction or "none"
     draft.vdw_correction = _ask_choice(
-        "vdW correction",
+        "vdW correction (none/d3/d3m)",
         INIT_VDW_RECIPES,
         default=current,
     )
@@ -2067,14 +2159,19 @@ def _edit_config_advanced_vdw(ctx: MenuContext) -> None:
 
 def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.hubbard = _ask_list("Hubbard entries", draft.hubbard, _validate_hubbard_entry)
+    draft.hubbard = _ask_list(
+        "Hubbard entries (TARGET:ORBITAL:U[:J]; e.g. Si:3d:4.0)",
+        draft.hubbard,
+        _validate_hubbard_entry,
+    )
     draft.hubbard_atom = _ask_list(
-        "Hubbard atom entries", draft.hubbard_atom, _validate_atom_hubbard_entry
+        "Hubbard atom entries (ATOM:ORBITAL:U[:J]; e.g. 1:3d:4.0)",
+        draft.hubbard_atom,
+        _validate_atom_hubbard_entry,
     )
     draft.dftu_formulation = (
         _ask_choice(
-            "DFT+U formulation",
-            INIT_CELL_DOFREE,
+            "DFT+U formulation (U correction form)",
             INIT_DFTU_FORMULATIONS,
             default=draft.dftu_formulation,
             allow_empty=True,
@@ -2083,37 +2180,41 @@ def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
     )
     draft.dftu_projector = (
         _ask_choice(
-            "DFT+U projector",
+            "DFT+U projector (projector type)",
             INIT_DFTU_PROJECTORS,
             default=draft.dftu_projector,
             allow_empty=True,
         )
         or None
     )
-    draft.v_pairs = _ask_clearable("V-pairs file", draft.v_pairs, _validate_file)
+    draft.v_pairs = _ask_clearable("V-pairs file (optional)", draft.v_pairs, _validate_file)
 
 
 def _edit_config_advanced_cutoff(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.ecut = _ask_clearable("ECUT (Ha)", draft.ecut, _nonnegative_float("ECUT"))
-    draft.erho = _ask_clearable("ERHO (Ha)", draft.erho, _nonnegative_float("ERHO"))
+    draft.ecut = _ask_clearable(
+        "ECUT (plane-wave cutoff in Ha; e.g. 50)", draft.ecut, _nonnegative_float("ECUT")
+    )
+    draft.erho = _ask_clearable(
+        "ERHO (density cutoff in Ha; e.g. 200)", draft.erho, _nonnegative_float("ERHO")
+    )
     draft.fft_grid = _ask_clearable(
-        "FFT grid (N1 N2 N3)", draft.fft_grid, _int_triplet("FFT grid", minimum=1)
+        "FFT grid (N1 N2 N3; e.g. 36 36 36)", draft.fft_grid, _int_triplet("FFT grid", minimum=1)
     )
 
 
 def _edit_config_advanced_species(ctx: MenuContext) -> None:
     draft = ctx.config_init
     draft.species = _ask_list(
-        "Species entries (LABEL:PSEUDO)", draft.species, _validate_species_entry
+        "Species entries (LABEL:PSEUDO; e.g. Si:Si.upf)", draft.species, _validate_species_entry
     )
-    pseudo_dir = _ask_clearable("Pseudo directory", draft.pseudo_dir)
+    pseudo_dir = _ask_clearable("Pseudo directory (UPF folder)", draft.pseudo_dir)
     draft.pseudo_dir = pseudo_dir or "."
 
 
 def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.prefix = _ask_clearable("Prefix", draft.prefix)
+    draft.prefix = _ask_clearable("Prefix (output file prefix; e.g. Si2O2)", draft.prefix)
 
 
 def _edit_config_cell_dofree(ctx: MenuContext) -> None:
@@ -2154,11 +2255,11 @@ def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
 
 def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
     return [
-        "1. Task",
-        "2. Structure / outdir",
+        "1. Task (scf/relax/vc-relax/md)",
+        "2. Structure / output directory",
         "3. K-points"
         + (f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"),
-        "4. Advanced",
+        "4. Advanced settings (spin, XC, cutoffs, ...)",
         "5. Output path",
         f"6. Overwrite output ({'yes' if draft.force else 'no'})",
         "7. Generate input file and exit",
@@ -2241,14 +2342,16 @@ DOS_MENU = MenuNode(
 _ADVANCED_INIT_MENU = MenuNode(
     "Input file generation > Advanced",
     (
-        MenuItem("Spin/SOC", action=_edit_config_advanced_spin),
-        MenuItem("XC/hybrid", action=_edit_config_advanced_xc),
-        MenuItem("vdW", action=_edit_config_advanced_vdw),
-        MenuItem("DFT+U/V", action=_edit_config_advanced_dftu),
-        MenuItem("Cutoff/FFT", action=_edit_config_advanced_cutoff),
-        MenuItem("Cell constraints (vc-relax)", action=_edit_config_cell_dofree),
-        MenuItem("Species / pseudo directory", action=_edit_config_advanced_species),
-        MenuItem("Prefix", action=_edit_config_advanced_prefix),
+        MenuItem("Spin and SOC (magnetism, spin-orbit)", action=_edit_config_advanced_spin),
+        MenuItem("XC and hybrid functional", action=_edit_config_advanced_xc),
+        MenuItem("vdW correction", action=_edit_config_advanced_vdw),
+        MenuItem("DFT+U and V corrections", action=_edit_config_advanced_dftu),
+        MenuItem("Cutoff and FFT grid", action=_edit_config_advanced_cutoff),
+        MenuItem("Cell constraints (vc-relax only)", action=_edit_config_cell_dofree),
+        MenuItem(
+            "Species mapping and pseudopotential directory", action=_edit_config_advanced_species
+        ),
+        MenuItem("Output prefix", action=_edit_config_advanced_prefix),
     ),
 )
 
