@@ -29,6 +29,7 @@ __all__ = [
     "read_projected",
     "read_total",
     "to_dataset",
+    "to_wide_dataset",
 ]
 
 _DOS_SCALAR_COLUMNS = (
@@ -156,6 +157,66 @@ def to_dataset(data: DosData | PdosData, *, spin: str = "all") -> Dataset:
     if isinstance(data, DosData):
         return _dos_to_dataset(data, spin)
     return _pdos_to_dataset(data, spin)
+
+
+def to_wide_dataset(
+    data: DosData | PdosData,
+    *,
+    spin: str = "all",
+    relative_to_fermi: bool = False,
+    fermi_energy_ev: float | None = None,
+) -> Dataset:
+    """Convert DOS/PDOS data to one row per energy with scalar DOS columns."""
+
+    long = to_dataset(data, spin=spin)
+    fermi = fermi_energy_ev if fermi_energy_ev is not None else _scalar_fermi_energy_ev(data)
+    if relative_to_fermi and fermi is None:
+        raise InputError("cannot shift DOS relative to Fermi: no Fermi energy is available")
+
+    source_columns = [column.name for column in long.columns]
+    energy_index = source_columns.index("energy_ev")
+    if isinstance(data, DosData):
+        if spin == "all" and data.nspin == 2:
+            selected = (
+                ("dos_up", "dos_up_states_per_ev"),
+                ("dos_down", "dos_down_states_per_ev"),
+            )
+        elif spin == "all":
+            selected = (("dos", "dos_states_per_ev"),)
+        elif spin == "up":
+            selected = (("dos", "dos_up_states_per_ev"),)
+        else:
+            selected = (("dos", "dos_down_states_per_ev"),)
+    else:
+        selected = tuple((name, name) for name in source_columns if name.startswith("channel_"))
+
+    columns = (ColumnSpec("energy_ev", "eV"),) + tuple(
+        ColumnSpec(name, "states/eV") for name, _source in selected
+    )
+    indices = [energy_index, *(source_columns.index(source) for _, source in selected)]
+    rows = tuple(
+        (
+            (row[energy_index] - fermi if relative_to_fermi else row[energy_index]),
+            *(row[index] for index in indices[1:]),
+        )
+        for row in long.rows
+    )
+    metadata = dict(long.metadata)
+    metadata.update(
+        {
+            "layout": "wide",
+            "energy_reference": "fermi" if relative_to_fermi else "absolute",
+            "energy_unit": "eV",
+            "fermi_energy_ev": fermi if relative_to_fermi else None,
+        }
+    )
+    return Dataset(
+        schema=DATASET_SCHEMA,
+        kind=long.kind,
+        metadata=metadata,
+        columns=columns,
+        rows=rows,
+    )
 
 
 def _read(path: str | Path, *, kind: str) -> DosData | PdosData:
@@ -723,6 +784,12 @@ def _pdos_columns(
         + (ColumnSpec("total_states_per_ev", "states/eV"),)
         + tuple(ColumnSpec(f"channel_{channel.channel}", "states/eV") for channel in channels)
     )
+
+
+def _scalar_fermi_energy_ev(data: DosData | PdosData) -> float | None:
+    if data.target_fermi_energy_ev is not None:
+        return data.target_fermi_energy_ev
+    return data.source_fermi_energy_ev
 
 
 def _energy_columns_for_channels(

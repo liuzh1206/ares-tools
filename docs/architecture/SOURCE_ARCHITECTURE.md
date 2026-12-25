@@ -21,6 +21,7 @@ src/ares_tools/
 │   ├── errors.py            # 错误层级和退出码常量
 │   ├── fs.py                # 路径、原子写入、备份和 stdout/文件输出
 │   ├── schemas.py           # 数据契约：Dataset/ColumnSpec、schema、列和单位
+│   ├── units.py             # 物理单位换算常量
 │   ├── toml_render.py       # 生成 TOML 的可读渲染
 │   └── export.py            # Dataset → CSV/TSV/JSON
 ├── ares/
@@ -98,6 +99,7 @@ src/ares_tools/
 | `core/fs.py` | 路径解析、原子写入、备份、输出到 stdout/文件 | 判断 ARES 字段、改写科学数据 |
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
 | `core/export.py` | 把 `Dataset` 渲染为 CSV/TSV/JSON，处理表头与行 | 自行解析 ARES 文件、改变物理量 |
+| `core/units.py` | Hartree/eV 等单位换算常量 | 决定物理量语义、读写数据文件 |
 | `core/toml_render.py` | 生成 TOML 的可读渲染：双层数组多行、内层数组单行 | 解释 ARES 字段、决定配置语义 |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称、作用域、枚举编号及其读写转换 | 文件格式解析、配置语法之外的业务 |
 | `ares/structures.py` | ares.cell 结构读取/写回和结构模型（含运动标志） | 超胞、固定原子、真空层等几何编辑 |

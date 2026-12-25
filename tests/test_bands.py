@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, ArtifactError, InputError
+from ares_tools.core.units import HARTREE_TO_EV
 from ares_tools.results.bands import (
     BandData,
     BandNode,
@@ -14,6 +16,7 @@ from ares_tools.results.bands import (
     filter,
     read,
     to_dataset,
+    to_wide_dataset,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ares_runs"
@@ -312,6 +315,76 @@ def test_to_dataset_bands_columns_metadata_and_spin_channels():
 def test_to_dataset_spin_channels_follow_filtered_rows():
     dataset = to_dataset(filter(read(BANDS_O2), spin=2))
     assert dataset.metadata["spin_channels"] == [2]
+
+
+def test_to_wide_dataset_bands():
+    data = read(BANDS_SI)
+
+    dataset = to_wide_dataset(data)
+
+    assert dataset.kind == "bands"
+    assert [column.name for column in dataset.columns] == ["kline"] + [
+        f"band{band}" for band in range(1, 9)
+    ]
+    assert [column.unit for column in dataset.columns] == ["crystal"] + ["eV"] * 8
+    assert dataset.metadata["layout"] == "wide"
+    assert dataset.metadata["energy_reference"] == "absolute"
+    assert len(dataset.rows) == 9
+    assert dataset.rows[0][0] == 0.0
+    assert dataset.rows[0][1] == pytest.approx(data.rows[0].eigenvalue_ev)
+
+
+def test_to_wide_dataset_bands_spin():
+    data = read(BANDS_O2)
+
+    dataset = to_wide_dataset(data)
+
+    assert [column.name for column in dataset.columns] == ["kline"] + [
+        name for band in range(1, 13) for name in (f"band{band}_up", f"band{band}_down")
+    ]
+    assert len(dataset.rows) == 9
+    up = next(
+        row for row in data.rows if row.k_index == 1 and row.band_index == 1 and row.spin == 1
+    )
+    down = next(
+        row for row in data.rows if row.k_index == 1 and row.band_index == 1 and row.spin == 2
+    )
+    assert dataset.rows[0][1] == pytest.approx(up.eigenvalue_ev)
+    assert dataset.rows[0][2] == pytest.approx(down.eigenvalue_ev)
+
+
+def test_to_wide_dataset_bands_relative_to_fermi():
+    data = read(BANDS_SI)
+    fermi = data.fermi_energy_ha * HARTREE_TO_EV
+
+    dataset = to_wide_dataset(data, relative_to_fermi=True)
+
+    assert dataset.metadata["energy_reference"] == "fermi"
+    assert dataset.metadata["fermi_energy_ev"] == pytest.approx(fermi)
+    assert dataset.rows[0][1] == pytest.approx(data.rows[0].eigenvalue_ev - fermi)
+
+
+def test_to_wide_dataset_bands_relative_requires_fermi():
+    data = replace(
+        read(BANDS_SI),
+        fermi_energy_ha=None,
+        fermi_up_ha=None,
+        fermi_down_ha=None,
+    )
+
+    with pytest.raises(InputError, match="no Fermi energy"):
+        to_wide_dataset(data, relative_to_fermi=True)
+
+
+def test_to_wide_dataset_eigen_uses_k_index():
+    data = read(SCF_EIGEN)
+
+    dataset = to_wide_dataset(data)
+
+    assert [column.name for column in dataset.columns][:3] == ["kline", "band1", "band2"]
+    assert dataset.columns[0].unit is None
+    assert dataset.rows[0][0] == 1
+    assert dataset.metadata["kline"] == "k_index"
 
 
 def test_read_missing_file_is_an_artifact_error(tmp_path):

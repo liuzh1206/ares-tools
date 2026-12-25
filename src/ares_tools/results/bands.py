@@ -15,6 +15,7 @@ from ares_tools.core.schemas import (
     ColumnSpec,
     Dataset,
 )
+from ares_tools.core.units import HARTREE_TO_EV
 from ares_tools.results._common import (
     parse_finite_float,
     parse_header_fields,
@@ -33,6 +34,7 @@ __all__ = [
     "filter",
     "read",
     "to_dataset",
+    "to_wide_dataset",
 ]
 
 _EIGEN_FILE_COLUMNS = (
@@ -332,6 +334,91 @@ def to_dataset(data: EigenData | BandData) -> Dataset:
         columns=_BANDS_COLUMNS,
         rows=rows,
     )
+
+
+def to_wide_dataset(
+    data: EigenData | BandData,
+    *,
+    relative_to_fermi: bool = False,
+    fermi_energy_ev: float | None = None,
+) -> Dataset:
+    """Convert band data to one row per k point with one column per band."""
+
+    if not data.rows:
+        raise InputError("cannot export empty band data")
+    fermi = fermi_energy_ev if fermi_energy_ev is not None else _scalar_fermi_energy_ev(data)
+    if relative_to_fermi and fermi is None:
+        raise InputError("cannot shift bands relative to Fermi: no Fermi energy is available")
+
+    spins = sorted({row.spin for row in data.rows})
+    band_ids = sorted({row.band_index for row in data.rows})
+    include_spin = len(spins) > 1
+    columns: list[ColumnSpec] = [
+        ColumnSpec("kline", "crystal" if isinstance(data, BandData) else None)
+    ]
+    for band in band_ids:
+        for spin in spins:
+            name = f"band{band}" if not include_spin else f"band{band}_{_spin_suffix(spin)}"
+            columns.append(ColumnSpec(name, "eV"))
+
+    values_by_k: dict[int, dict[str, object]] = {}
+    for row in data.rows:
+        kline: object = row.path_coordinate if isinstance(data, BandData) else row.k_index
+        group = values_by_k.setdefault(row.k_index, {"kline": kline})
+        value = row.eigenvalue_ev
+        if relative_to_fermi:
+            value -= fermi
+        name = (
+            f"band{row.band_index}"
+            if not include_spin
+            else f"band{row.band_index}_{_spin_suffix(row.spin)}"
+        )
+        group[name] = value
+
+    rows = tuple(
+        (values_by_k[k]["kline"], *(values_by_k[k].get(column.name) for column in columns[1:]))
+        for k in sorted(values_by_k)
+    )
+    long = to_dataset(data)
+    metadata = dict(long.metadata)
+    metadata.update(
+        {
+            "layout": "wide",
+            "energy_reference": "fermi" if relative_to_fermi else "absolute",
+            "energy_unit": "eV",
+            "kline": "path_coordinate" if isinstance(data, BandData) else "k_index",
+            "fermi_energy_ev": fermi if relative_to_fermi else None,
+        }
+    )
+    return Dataset(
+        schema=DATASET_SCHEMA,
+        kind=long.kind,
+        metadata=metadata,
+        columns=tuple(columns),
+        rows=rows,
+    )
+
+
+def _scalar_fermi_energy_ev(data: EigenData | BandData) -> float | None:
+    if isinstance(data, EigenData):
+        if data.fermi_energy_ev is not None:
+            return data.fermi_energy_ev
+        if data.fermi_energy_ha is not None:
+            return data.fermi_energy_ha * HARTREE_TO_EV
+        return None
+    if data.fermi_energy_ha is not None:
+        return data.fermi_energy_ha * HARTREE_TO_EV
+    if data.fermi_up_ha is not None and data.fermi_down_ha is not None:
+        return (data.fermi_up_ha + data.fermi_down_ha) / 2 * HARTREE_TO_EV
+    return None
+
+
+def _spin_suffix(spin: int) -> str:
+    if spin == 1:
+        return "up"
+    if spin == 2:
+        return "down"
+    return f"spin{spin}"
 
 
 def _parse_eigen(first: str, lines: Iterator[str], path: Path) -> EigenData:

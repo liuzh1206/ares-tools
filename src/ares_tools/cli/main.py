@@ -69,14 +69,17 @@ from ares_tools.core.errors import (
 from ares_tools.core.export import render_dataset
 from ares_tools.core.fs import write_text
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
+from ares_tools.core.units import HARTREE_TO_EV
 from ares_tools.plotting import plot_bands, plot_dos
 from ares_tools.plotting._common import resolve_image_path
 from ares_tools.results.bands import filter as filter_bands
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.bands import to_dataset
+from ares_tools.results.bands import to_wide_dataset as to_wide_bands
 from ares_tools.results.dos import read_projected as read_dos_projected
 from ares_tools.results.dos import read_total as read_dos_total
 from ares_tools.results.dos import to_dataset as to_dataset_dos
+from ares_tools.results.dos import to_wide_dataset as to_wide_dos
 
 from . import menu
 
@@ -446,6 +449,16 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="replace an existing output file",
     )
+    extract_parser.add_argument(
+        "--wide",
+        action="store_true",
+        help="emit one row per k point with one column per band",
+    )
+    extract_parser.add_argument(
+        "--relative-to-fermi",
+        action="store_true",
+        help="subtract scalar Fermi energy; requires --wide",
+    )
     extract_parser.set_defaults(handler=_handle_bands_extract)
 
     bands_plot_parser = bands_subparsers.add_parser(
@@ -535,6 +548,16 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         "--force",
         action="store_true",
         help="replace an existing output file",
+    )
+    dos_extract_parser.add_argument(
+        "--wide",
+        action="store_true",
+        help="emit one row per energy with one column per DOS/channel",
+    )
+    dos_extract_parser.add_argument(
+        "--relative-to-fermi",
+        action="store_true",
+        help="subtract scalar Fermi energy; requires --wide",
     )
     dos_extract_parser.set_defaults(handler=_handle_dos_extract)
 
@@ -1229,6 +1252,8 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
         raise UsageError("--energy-window requires --energy-unit ha|ev")
     if args.energy_unit is not None and args.energy_window is None:
         raise UsageError("--energy-unit requires --energy-window")
+    if args.relative_to_fermi and not args.wide:
+        raise UsageError("--relative-to-fermi requires --wide")
 
     context = inspect_run(
         args.dir,
@@ -1268,7 +1293,21 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
         energy_max=energy_max,
         energy_unit=energy_unit,
     )
-    text = render_dataset(to_dataset(data), args.format)
+    fermi_ev = (
+        context.fermi_energy_ha * HARTREE_TO_EV if context.fermi_energy_ha is not None else None
+    )
+    if args.wide:
+        text = render_dataset(
+            to_wide_bands(
+                data,
+                relative_to_fermi=args.relative_to_fermi,
+                fermi_energy_ev=fermi_ev,
+            ),
+            args.format,
+            include_metadata=args.format == "json",
+        )
+    else:
+        text = render_dataset(to_dataset(data), args.format)
     if args.output == "-":
         sys.stdout.write(text)
     else:
@@ -1294,6 +1333,8 @@ def _select_band_artifact(context: RunContext, *, mention_file: bool = True) -> 
 
 
 def _handle_dos_extract(args: argparse.Namespace) -> int:
+    if args.relative_to_fermi and not args.wide:
+        raise UsageError("--relative-to-fermi requires --wide")
     context = inspect_run(
         args.dir,
         config=args.config,
@@ -1313,7 +1354,22 @@ def _handle_dos_extract(args: argparse.Namespace) -> int:
         )
 
     data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
-    text = render_dataset(to_dataset_dos(data, spin=args.spin), args.format)
+    fermi_ev = (
+        context.fermi_energy_ha * HARTREE_TO_EV if context.fermi_energy_ha is not None else None
+    )
+    if args.wide:
+        text = render_dataset(
+            to_wide_dos(
+                data,
+                spin=args.spin,
+                relative_to_fermi=args.relative_to_fermi,
+                fermi_energy_ev=fermi_ev,
+            ),
+            args.format,
+            include_metadata=args.format == "json",
+        )
+    else:
+        text = render_dataset(to_dataset_dos(data, spin=args.spin), args.format)
     if args.output == "-":
         sys.stdout.write(text)
     else:

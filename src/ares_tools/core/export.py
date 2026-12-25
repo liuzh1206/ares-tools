@@ -14,7 +14,12 @@ __all__ = ["render_dataset"]
 _FORMATS = frozenset({"csv", "tsv", "json"})
 
 
-def render_dataset(dataset: Dataset, format: str) -> str:
+def render_dataset(
+    dataset: Dataset,
+    format: str,
+    *,
+    include_metadata: bool = True,
+) -> str:
     """Render a neutral Dataset as CSV, TSV, or JSON text."""
 
     if format not in _FORMATS:
@@ -25,7 +30,7 @@ def render_dataset(dataset: Dataset, format: str) -> str:
     if format == "json":
         return _render_json(dataset)
     delimiter = "," if format == "csv" else "\t"
-    return _render_delimited(dataset, delimiter)
+    return _render_delimited(dataset, delimiter, include_metadata=include_metadata)
 
 
 def _validate_dataset(dataset: Dataset) -> None:
@@ -54,20 +59,30 @@ def _render_json(dataset: Dataset) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
-def _render_delimited(dataset: Dataset, delimiter: str) -> str:
+def _render_delimited(
+    dataset: Dataset,
+    delimiter: str,
+    *,
+    include_metadata: bool,
+) -> str:
     output = io.StringIO(newline="")
-    output.write(f"# schema={dataset.schema}\n")
-    output.write(f"# kind={dataset.kind}\n")
-    output.write(
-        "# columns="
-        + json.dumps(_column_payload(dataset), ensure_ascii=False, separators=(",", ":"))
-        + "\n"
-    )
-    output.write(
-        "# metadata="
-        + json.dumps(dataset.metadata, ensure_ascii=False, separators=(",", ":"))
-        + "\n"
-    )
+    if include_metadata:
+        output.write(f"# schema={dataset.schema}\n")
+        output.write(f"# kind={dataset.kind}\n")
+        output.write(
+            "# columns="
+            + json.dumps(
+                _column_payload(dataset),
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+        output.write(
+            "# metadata="
+            + json.dumps(dataset.metadata, ensure_ascii=False, separators=(",", ":"))
+            + "\n"
+        )
     writer = csv.writer(output, delimiter=delimiter, lineterminator="\n")
     writer.writerow([column.name for column in dataset.columns])
     for row in dataset.rows:

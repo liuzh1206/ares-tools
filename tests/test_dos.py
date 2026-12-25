@@ -15,6 +15,7 @@ from ares_tools.results.dos import (
     read_projected,
     read_total,
     to_dataset,
+    to_wide_dataset,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ares_runs"
@@ -377,6 +378,79 @@ def test_to_dataset_pdos_spin_requires_matching_channels():
 def test_to_dataset_rejects_unknown_spin():
     with pytest.raises(InputError, match="spin must be"):
         to_dataset(read_total(SI_DOS), spin="left")
+
+
+def test_to_wide_dataset_dos():
+    data = read_total(SI_DOS)
+
+    dataset = to_wide_dataset(data)
+
+    assert [column.name for column in dataset.columns] == ["energy_ev", "dos"]
+    assert [column.unit for column in dataset.columns] == ["eV", "states/eV"]
+    assert dataset.metadata["layout"] == "wide"
+    assert dataset.metadata["energy_reference"] == "absolute"
+    assert len(dataset.rows) == 41
+    assert dataset.rows[0][0] == pytest.approx(data.rows[0].energy_ev)
+    assert dataset.rows[0][1] == pytest.approx(data.rows[0].dos_states_per_ev)
+
+
+def test_to_wide_dataset_dos_spin():
+    data = read_total(SPIN_DOS)
+
+    dataset = to_wide_dataset(data)
+
+    assert [column.name for column in dataset.columns] == [
+        "energy_ev",
+        "dos_up",
+        "dos_down",
+    ]
+    assert len(dataset.rows) == 61
+    assert dataset.rows[0][1] == pytest.approx(data.rows[0].dos_up_states_per_ev)
+    assert dataset.rows[0][2] == pytest.approx(data.rows[0].dos_down_states_per_ev)
+
+
+def test_to_wide_dataset_dos_spin_selection():
+    up = to_wide_dataset(read_total(SPIN_DOS), spin="up")
+
+    assert [column.name for column in up.columns] == ["energy_ev", "dos"]
+    assert up.metadata["spin_channels"] == [1]
+    assert up.rows[0][1] == pytest.approx(read_total(SPIN_DOS).rows[0].dos_up_states_per_ev)
+
+
+def test_to_wide_dataset_pdos():
+    data = read_projected(SI_PDOS)
+
+    dataset = to_wide_dataset(data)
+
+    assert dataset.kind == "pdos"
+    assert [column.name for column in dataset.columns[:3]] == [
+        "energy_ev",
+        "channel_1",
+        "channel_2",
+    ]
+    assert len(dataset.columns) == 33
+    assert len(dataset.rows) == 41
+    assert dataset.rows[0][1] == pytest.approx(data.rows[0].channel_values[0])
+
+
+def test_to_wide_dataset_pdos_spin_selection():
+    up = to_wide_dataset(read_projected(SPIN_PDOS), spin="up")
+
+    assert len(up.columns) == 9
+    assert up.columns[1].name == "channel_1"
+    assert up.columns[-1].name == "channel_8"
+    assert up.metadata["spin_channels"] == [1]
+
+
+def test_to_wide_dataset_dos_relative_to_fermi():
+    data = read_total(SI_DOS)
+    fermi = data.target_fermi_energy_ev
+
+    dataset = to_wide_dataset(data, relative_to_fermi=True)
+
+    assert dataset.metadata["energy_reference"] == "fermi"
+    assert dataset.metadata["fermi_energy_ev"] == pytest.approx(fermi)
+    assert dataset.rows[0][0] == pytest.approx(data.rows[0].energy_ev - fermi)
 
 
 def test_read_kind_mismatch(tmp_path):

@@ -12,6 +12,7 @@ import pytest
 
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, EXIT_IO, EXIT_USAGE
+from ares_tools.core.units import HARTREE_TO_EV
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ares_runs"
 SCF_RUN = FIXTURES / "scf_si_gamma"
@@ -379,3 +380,87 @@ def test_subprocess_non_tty_does_not_wait():
     assert result.returncode == 0
     assert result.stderr == ""
     assert json.loads(result.stdout)["kind"] == "bands"
+
+
+def test_bands_wide_csv_is_plain(capsys):
+    assert main(["bands", "extract", "--dir", str(BANDS_SI_RUN), "--wide"]) == 0
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+
+    assert captured.err == ""
+    assert lines[0] == "kline," + ",".join(f"band{band}" for band in range(1, 9))
+    assert not any(line.startswith("#") for line in lines)
+    assert len(lines) == 10
+
+
+def test_bands_wide_spin_columns(capsys):
+    assert main(["bands", "extract", "--dir", str(BANDS_O2_RUN), "--wide"]) == 0
+    captured = capsys.readouterr()
+    fields = captured.out.splitlines()[0].split(",")
+
+    assert fields[0] == "kline"
+    assert fields[1] == "band1_up"
+    assert fields[2] == "band1_down"
+    assert fields[-1] == "band12_down"
+
+
+def test_bands_wide_relative_to_fermi(capsys):
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--wide",
+                "--relative-to-fermi",
+            ]
+        )
+        == 0
+    )
+    rows = capsys.readouterr().out.splitlines()[1:]
+    payload = json.loads((BANDS_SI_RUN / "ares.json").read_text(encoding="utf-8"))
+    fermi = payload["summary"]["fermi_energy_ha"] * HARTREE_TO_EV
+    first = rows[0].split(",")
+
+    assert float(first[0]) == pytest.approx(0.0)
+    assert float(first[1]) == pytest.approx(-5.189570216399714 - fermi)
+
+
+def test_bands_wide_json_has_metadata(capsys):
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--wide",
+                "--format",
+                "json",
+            ]
+        )
+        == 0
+    )
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["metadata"]["layout"] == "wide"
+    assert payload["columns"][0] == {"name": "kline", "unit": "crystal"}
+    assert payload["columns"][1] == {"name": "band1", "unit": "eV"}
+
+
+def test_wide_relative_to_fermi_requires_wide(capsys):
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--relative-to-fermi",
+            ]
+        )
+        == EXIT_USAGE
+    )
+
+    assert capsys.readouterr().out == ""

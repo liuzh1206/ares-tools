@@ -12,6 +12,7 @@ import pytest
 
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, EXIT_IO, EXIT_USAGE
+from ares_tools.core.units import HARTREE_TO_EV
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ares_runs"
 SCF_RUN = FIXTURES / "scf_si_gamma"
@@ -434,3 +435,83 @@ def test_subprocess_non_tty_does_not_wait():
     payload = json.loads(result.stdout)
     assert payload["kind"] == "pdos"
     assert payload["metadata"]["spin_channels"] == [2]
+
+
+def test_dos_wide_csv_is_plain(capsys):
+    assert main(["dos", "extract", "--dir", str(SI_RUN), "--wide"]) == 0
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+
+    assert captured.err == ""
+    assert lines[0] == "energy_ev,dos"
+    assert not any(line.startswith("#") for line in lines)
+    assert len(lines) == 42
+
+
+def test_dos_wide_spin_columns(capsys):
+    assert main(["dos", "extract", "--dir", str(SPIN_RUN), "--wide"]) == 0
+    captured = capsys.readouterr()
+
+    assert captured.out.splitlines()[0] == "energy_ev,dos_up,dos_down"
+
+
+def test_dos_wide_pdos_columns(capsys):
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SI_RUN),
+                "--kind",
+                "pdos",
+                "--wide",
+            ]
+        )
+        == 0
+    )
+    fields = capsys.readouterr().out.splitlines()[0].split(",")
+
+    assert fields[0] == "energy_ev"
+    assert fields[1] == "channel_1"
+    assert fields[-1] == "channel_32"
+    assert len(fields) == 33
+
+
+def test_dos_wide_relative_to_fermi(capsys):
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SI_RUN),
+                "--wide",
+                "--relative-to-fermi",
+            ]
+        )
+        == 0
+    )
+    rows = capsys.readouterr().out.splitlines()[1:]
+    payload = json.loads((SI_RUN / "ares.json").read_text(encoding="utf-8"))
+    fermi = payload["summary"]["fermi_energy_ha"] * HARTREE_TO_EV
+    first = rows[0].split(",")
+
+    assert float(first[0]) == pytest.approx(-10.0 - fermi)
+
+
+def test_dos_wide_relative_to_fermi_requires_wide(capsys):
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SI_RUN),
+                "--relative-to-fermi",
+            ]
+        )
+        == EXIT_USAGE
+    )
+
+    assert capsys.readouterr().out == ""

@@ -87,6 +87,16 @@ def test_render_tsv_uses_tab_delimiter():
     assert len(lines[5].split("\t")) == 9
 
 
+def test_render_csv_can_omit_metadata_header():
+    dataset = to_dataset(read(BANDS_SI))
+
+    text = render_dataset(dataset, "csv", include_metadata=False)
+    lines = text.splitlines()
+
+    assert lines[0].startswith("k_index,")
+    assert not any(line.startswith("#") for line in lines)
+
+
 def test_render_preserves_value_precision():
     dataset = to_dataset(read(SCF_EIGEN))
 

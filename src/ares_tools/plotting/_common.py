@@ -14,8 +14,8 @@ from ares_tools.core.errors import (
     UsageError,
 )
 from ares_tools.core.fs import write_bytes
+from ares_tools.core.units import HARTREE_TO_EV as HARTREE_TO_EV
 
-HARTREE_TO_EV = 27.211386245988
 _IMAGE_FORMATS = {
     ".png": "png",
     ".pdf": "pdf",
