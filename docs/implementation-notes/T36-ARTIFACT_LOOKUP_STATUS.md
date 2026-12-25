@@ -14,6 +14,8 @@
   `bands plot` 和 `dos plot` 新增 `--file FILE`。
 - Bands/DOS 的菜单表单同步暴露 Config、Prefix、Outdir、File；提取菜单增加 `dat` 格式、
   宽表和相对 Fermi 开关，DOS plot 增加 File 字段。
+- 菜单在 Config/Directory 改变后自动填入可识别的 prefix；目录有多个 prefix 且未手动
+  指定时，Prefix 字段和摘要显示错误色。
 - `inspect` 保持报告中心，不扫描目录。
 - 定位失败、schema 错误和多 prefix 歧义继续映射到既有错误类别；`--file` 仍按产物
   kind/schema 校验。
@@ -23,6 +25,6 @@
 ## 验证
 
 - 相关测试：能带/DOS 提取、绘图、产物解析和导出模块全部通过。
-- 全量测试：859 passed。
+- 全量测试：865 passed。
 - `ruff check .`：通过。
 - `ruff format --check .`：通过。

@@ -60,7 +60,9 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 在交互终端直接运行 `arestools` 会进入编号菜单：
 
 Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还可选择
-`dat` 格式、宽表和相对 Fermi。输出留空时，`.dat` 使用默认文件命名。
+`dat` 格式、宽表和相对 Fermi。输出留空时，`.dat` 使用默认文件命名。设置 Config 或
+Directory 后会自动识别唯一 prefix；只有目录匹配到多个 prefix 且尚未指定时，Prefix 字段
+会以错误色提示重新指定。
 
 ```text
 1. SCF/relax input generation

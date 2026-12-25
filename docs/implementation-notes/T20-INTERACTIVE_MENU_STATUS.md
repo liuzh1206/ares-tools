@@ -55,4 +55,6 @@
   `Current settings` 块，命令失败时保留设置并留在当前表单。
 - Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还提供 `dat`
   格式、宽表和相对 Fermi 设置，DOS plot 也提供 File。
-- 测试：`tests/test_cli.py` 为 `79 passed`；全量：`859 passed`；ruff 检查通过。
+- 设置 Config/Directory 后自动填入可识别的 Prefix；目录匹配多个 Prefix 且未手动指定时，
+  Prefix 字段和摘要显示错误色。
+- 测试：`tests/test_cli.py` 为 `82 passed`；全量：`865 passed`；ruff 检查通过。

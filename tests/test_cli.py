@@ -963,6 +963,30 @@ def test_menu_dos_plot_locator_form(monkeypatch, capsys):
     ]
 
 
+def test_menu_bands_plot_autofills_prefix_from_config(monkeypatch, capsys, tmp_path):
+    (tmp_path / "scf.toml").write_text('[control]\nPREFIX = "si2"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["5", "2", "2", "scf.toml", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Prefix    = si2" in capsys.readouterr().out
+
+
+def test_menu_bands_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "si2.bands.dat").write_text("data", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["5", "2", "1", "out", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Prefix    = si2" in capsys.readouterr().out
+
+
 def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = tmp_path / "ares.cell"
     source.write_bytes(
@@ -1031,6 +1055,30 @@ class _TtyBuffer(io.StringIO):
 class _TtyInput:
     def isatty(self) -> bool:
         return True
+
+
+def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    monkeypatch.chdir(tmp_path)
+    data_dir = tmp_path / "out"
+    data_dir.mkdir()
+    (data_dir / "alpha.bands.dat").write_text("data", encoding="utf-8")
+    (data_dir / "beta.bands.dat").write_text("data", encoding="utf-8")
+    responses = iter(["5", "2", "1", "out", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[31m3. Prefix override (optional)" in output
+    assert "\033[31m  Prefix    = -" in output
 
 
 def test_menu_field_colors_show_required_and_user_set_states(monkeypatch):

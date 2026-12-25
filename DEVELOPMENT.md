@@ -80,7 +80,9 @@ Keep these boundaries:
   must use `resolve_data_source`: input-config outdir/prefix first, outdir search only when
   neither config nor CLI supplies a prefix. If multiple prefixes are then found, fail and ask
   for `--prefix`; an explicit config/CLI prefix disambiguates. `--file` is the explicit fallback.
-  Do not add a second locator.
+  Menu forms auto-fill `Prefix` from config or a unique directory match, and color the Prefix
+  field as an error when a directory-only search has multiple prefixes. Do not add a second
+  locator.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical

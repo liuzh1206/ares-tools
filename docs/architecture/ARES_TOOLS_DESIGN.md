@@ -583,7 +583,9 @@ arestools kpoints generate \
 
 该定位规则对所有结果后处理和绘图命令是长期契约。新增的后处理/绘图命令必须复用同一个
 `resolve_data_source` 入口，不得各自实现文件名搜索或 prefix 猜测；菜单表单也必须暴露
-相同的 Config/Prefix/Outdir/File 字段。
+相同的 Config/Prefix/Outdir/File 字段。菜单在设置 Config 或 Directory 后自动填入可识别的
+prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Prefix 字段标成错误色并提示
+用户重新指定。
 
 ### 7.2 `inspect`
 

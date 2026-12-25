@@ -14,7 +14,7 @@ from typing import Literal, cast
 
 from ares_tools.ares import vocabulary
 from ares_tools.ares.config import load as load_config
-from ares_tools.core.errors import ArtifactError, FileIOError, InputError
+from ares_tools.core.errors import AresToolsError, ArtifactError, FileIOError, InputError
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA, INSPECT_SCHEMA
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "ReportStatus",
     "DataSource",
     "RunContext",
+    "detect_data_prefix",
     "inspect_payload",
     "inspect_run",
     "resolve_data_source",
@@ -62,6 +63,14 @@ _KIND_SUFFIXES: dict[ArtifactKind, str] = {
     "pdos": ".pdos.dat",
     "optics": ".optics.dat",
 }
+
+_PREFIX_SUFFIXES = tuple(
+    sorted(
+        {*_KIND_SUFFIXES.values(), *(suffix for suffix, _kind in _SUFFIX_KINDS), ".json"},
+        key=len,
+        reverse=True,
+    )
+)
 
 _CONTROL = vocabulary.canonical_name("", "CTRL")
 _PREFIX = vocabulary.canonical_name(_CONTROL, "PREFIX")
@@ -161,6 +170,65 @@ def inspect_run(
         nspin=nspin,
         fermi_energy_ha=fermi_energy_ha,
     )
+
+
+def detect_data_prefix(
+    directory: str | Path = ".",
+    *,
+    config: str | Path | None = None,
+    outdir: str | Path | None = None,
+) -> tuple[str | None, tuple[str, ...]]:
+    """Detect a prefix from config first, otherwise from result files in a directory.
+
+    Returns ``(prefix, ())`` when unique, ``(None, candidates)`` when multiple
+    prefixes are present, and ``(None, ())`` when no prefix can be identified.
+    """
+
+    directory_path = Path(directory).resolve()
+    config_path = (
+        (directory_path / "ares.toml").resolve() if config is None else Path(config).resolve()
+    )
+    if config_path.is_file():
+        try:
+            document = load_config(config_path)
+        except AresToolsError:
+            pass
+        else:
+            control = document.get(_CONTROL, {})
+            if isinstance(control, Mapping):
+                try:
+                    return _config_text(control, _PREFIX, "ares", config_path), ()
+                except InputError:
+                    pass
+
+    search_dir = directory_path
+    if outdir is not None:
+        try:
+            search_dir = _resolve_relative(
+                _nonempty_override("outdir", str(outdir)),
+                directory_path,
+            )
+        except InputError:
+            return None, ()
+    if not search_dir.is_dir():
+        return None, ()
+
+    prefixes: set[str] = set()
+    for path in search_dir.iterdir():
+        if not path.is_file():
+            continue
+        name = path.name
+        for suffix in _PREFIX_SUFFIXES:
+            if name.lower().endswith(suffix.lower()):
+                prefix = name[: -len(suffix)]
+                if prefix:
+                    prefixes.add(prefix)
+                break
+    if len(prefixes) == 1:
+        return next(iter(prefixes)), ()
+    if len(prefixes) > 1:
+        return None, tuple(sorted(prefixes))
+    return None, ()
 
 
 def resolve_data_source(

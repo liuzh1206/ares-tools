@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ares_tools.ares import vocabulary
+from ares_tools.ares.artifacts import detect_data_prefix
 from ares_tools.ares.config import (
     INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
@@ -784,6 +785,7 @@ class BandsExtractDraft:
     relative_to_fermi: bool = False
     output: str | None = None
     force: bool = False
+    prefix_ambiguous: bool = False
 
     def argv(self) -> list[str]:
         argv = ["bands", "extract", "--dir", self.directory]
@@ -812,7 +814,11 @@ class BandsExtractDraft:
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
-            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(
+                f"  Prefix    = {self.prefix or '-'}",
+                required=self.prefix_ambiguous,
+                keys=("Prefix override",),
+            ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
@@ -848,6 +854,7 @@ class BandsPlotDraft:
     output: str | None = None
     force: bool = False
     show: bool = False
+    prefix_ambiguous: bool = False
 
     def argv(self) -> list[str]:
         argv = ["bands", "plot", "--dir", self.directory]
@@ -873,7 +880,11 @@ class BandsPlotDraft:
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
-            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(
+                f"  Prefix    = {self.prefix or '-'}",
+                required=self.prefix_ambiguous,
+                keys=("Prefix override",),
+            ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
             _summary_line(
@@ -906,6 +917,7 @@ class DosExtractDraft:
     relative_to_fermi: bool = False
     output: str | None = None
     force: bool = False
+    prefix_ambiguous: bool = False
 
     def argv(self, kind: str) -> list[str]:
         argv = ["dos", "extract", "--dir", self.directory, "--kind", kind]
@@ -935,7 +947,11 @@ class DosExtractDraft:
             f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
-            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(
+                f"  Prefix    = {self.prefix or '-'}",
+                required=self.prefix_ambiguous,
+                keys=("Prefix override",),
+            ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
@@ -971,6 +987,7 @@ class DosPlotDraft:
     output: str | None = None
     force: bool = False
     show: bool = False
+    prefix_ambiguous: bool = False
 
     def argv(self, kind: str) -> list[str]:
         argv = ["dos", "plot", "--dir", self.directory, "--kind", kind]
@@ -997,7 +1014,11 @@ class DosPlotDraft:
             f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
-            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(
+                f"  Prefix    = {self.prefix or '-'}",
+                required=self.prefix_ambiguous,
+                keys=("Prefix override",),
+            ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
             _summary_line(
@@ -2756,6 +2777,24 @@ def _action_version(ctx: MenuContext) -> None:
     _execute(ctx, ["--version"])
 
 
+def _sync_prefix(
+    draft: BandsExtractDraft | BandsPlotDraft | DosExtractDraft | DosPlotDraft,
+    ctx: MenuContext,
+    run_label: str,
+) -> None:
+    touched = ctx.field_touched.setdefault(run_label, set())
+    if draft.prefix and "Prefix override (optional)" in touched:
+        draft.prefix_ambiguous = False
+        return
+    prefix, candidates = detect_data_prefix(
+        draft.directory,
+        config=draft.config,
+        outdir=draft.outdir,
+    )
+    draft.prefix = prefix
+    draft.prefix_ambiguous = bool(candidates)
+
+
 def _action_inspect(ctx: MenuContext) -> None:
     draft = ctx.inspect
 
@@ -2793,18 +2832,26 @@ def _action_inspect(ctx: MenuContext) -> None:
 
 def _action_bands_extract(ctx: MenuContext) -> None:
     draft = ctx.bands_extract
+    run_label = "Extract bands"
+    _sync_prefix(draft, ctx, run_label)
 
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_prefix(_: MenuContext) -> None:
         draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+        draft.prefix_ambiguous = False
+        if not draft.prefix:
+            _sync_prefix(draft, ctx, run_label)
 
     def edit_outdir(_: MenuContext) -> None:
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
@@ -2843,7 +2890,11 @@ def _action_bands_extract(ctx: MenuContext) -> None:
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
             _FormField("Config file (optional; default ares.toml)", edit_config),
-            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField(
+                "Prefix override (optional)",
+                edit_prefix,
+                required=lambda: draft.prefix_ambiguous,
+            ),
             _FormField("Outdir override (optional)", edit_outdir),
             _FormField("Eigen/bands file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Spin (all/up/down)", edit_spin),
@@ -2854,24 +2905,32 @@ def _action_bands_extract(ctx: MenuContext) -> None:
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
-        run_label="Extract bands",
+        run_label=run_label,
     )
 
 
 def _action_bands_plot(ctx: MenuContext) -> None:
     draft = ctx.bands_plot
+    run_label = "Plot bands"
+    _sync_prefix(draft, ctx, run_label)
 
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_prefix(_: MenuContext) -> None:
         draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+        draft.prefix_ambiguous = False
+        if not draft.prefix:
+            _sync_prefix(draft, ctx, run_label)
 
     def edit_outdir(_: MenuContext) -> None:
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
@@ -2893,7 +2952,11 @@ def _action_bands_plot(ctx: MenuContext) -> None:
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
             _FormField("Config file (optional; default ares.toml)", edit_config),
-            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField(
+                "Prefix override (optional)",
+                edit_prefix,
+                required=lambda: draft.prefix_ambiguous,
+            ),
             _FormField("Outdir override (optional)", edit_outdir),
             _FormField("Eigen/bands file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Output image (blank for bands.png)", edit_output),
@@ -2901,24 +2964,32 @@ def _action_bands_plot(ctx: MenuContext) -> None:
             _FormField("Show figure interactively", edit_show),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
-        run_label="Plot bands",
+        run_label=run_label,
     )
 
 
 def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
     draft = ctx.dos_extract_total if kind == "total" else ctx.dos_extract_pdos
+    run_label = f"Extract {kind} DOS"
+    _sync_prefix(draft, ctx, run_label)
 
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_prefix(_: MenuContext) -> None:
         draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+        draft.prefix_ambiguous = False
+        if not draft.prefix:
+            _sync_prefix(draft, ctx, run_label)
 
     def edit_outdir(_: MenuContext) -> None:
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
@@ -2957,7 +3028,11 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
             _FormField("Config file (optional; default ares.toml)", edit_config),
-            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField(
+                "Prefix override (optional)",
+                edit_prefix,
+                required=lambda: draft.prefix_ambiguous,
+            ),
             _FormField("Outdir override (optional)", edit_outdir),
             _FormField("DOS/PDOS file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Spin (all/up/down)", edit_spin),
@@ -2968,24 +3043,32 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
-        run_label=f"Extract {kind} DOS",
+        run_label=run_label,
     )
 
 
 def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
     draft = ctx.dos_plot_total if kind == "total" else ctx.dos_plot_pdos
+    run_label = f"Plot {kind} DOS"
+    _sync_prefix(draft, ctx, run_label)
 
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_prefix(_: MenuContext) -> None:
         draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+        draft.prefix_ambiguous = False
+        if not draft.prefix:
+            _sync_prefix(draft, ctx, run_label)
 
     def edit_outdir(_: MenuContext) -> None:
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        _sync_prefix(draft, ctx, run_label)
 
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
@@ -3007,7 +3090,11 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
             _FormField("Config file (optional; default ares.toml)", edit_config),
-            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField(
+                "Prefix override (optional)",
+                edit_prefix,
+                required=lambda: draft.prefix_ambiguous,
+            ),
             _FormField("Outdir override (optional)", edit_outdir),
             _FormField("DOS/PDOS file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Output image (blank for dos.png)", edit_output),
@@ -3015,7 +3102,7 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
             _FormField("Show figure interactively", edit_show),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
-        run_label=f"Plot {kind} DOS",
+        run_label=run_label,
     )
 
 

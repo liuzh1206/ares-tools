@@ -18,6 +18,8 @@
   菜单会话内，摘要持续显示已设置值。
 - Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还提供 `dat`
   格式、宽表和相对 Fermi 设置，DOS plot 也提供 File。
+- 设置 Config/Directory 后自动填入可识别的 Prefix；只有目录且匹配多个 Prefix 且未手动
+  指定时，Prefix 字段显示错误色。
 - 表单执行命令失败时留在当前表单，保留设置并显示 CLI 的诊断；用户可修改后重试。成功执行
   后退出菜单。需要覆盖文件时由 Overwrite 开关控制。`NSCF input generation` 按 Calculation
   显示 PAO 附加或 optics 设置；PAO 表单项显示 PAO 设置。

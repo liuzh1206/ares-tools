@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ares_tools.ares.artifacts import inspect_payload, inspect_run
+from ares_tools.ares.artifacts import detect_data_prefix, inspect_payload, inspect_run
 from ares_tools.core.errors import (
     EXIT_ARTIFACT,
     EXIT_IO,
@@ -388,3 +388,32 @@ def test_empty_override_is_an_input_error(tmp_path):
 
     with pytest.raises(InputError, match="prefix override must be a non-empty string"):
         inspect_run(run, prefix="")
+
+
+def test_detect_data_prefix_reads_config_prefix(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ares.toml").write_text('[control]\nPREFIX = "si2"\n', encoding="utf-8")
+
+    assert detect_data_prefix(run) == ("si2", ())
+
+
+def test_detect_data_prefix_scans_directory(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "si2.bands.dat").write_text("data", encoding="utf-8")
+    (out / "si2.eigen.dat").write_text("data", encoding="utf-8")
+
+    assert detect_data_prefix(tmp_path / "run", outdir=out) == ("si2", ())
+
+
+def test_detect_data_prefix_reports_multiple_prefixes(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "alpha.bands.dat").write_text("data", encoding="utf-8")
+    (out / "beta.bands.dat").write_text("data", encoding="utf-8")
+
+    assert detect_data_prefix(tmp_path / "run", outdir=out) == (
+        None,
+        ("alpha", "beta"),
+    )

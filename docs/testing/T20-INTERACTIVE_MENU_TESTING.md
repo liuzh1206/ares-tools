@@ -29,10 +29,11 @@
 | MENU-A22 | 诊断折行对齐 | 长 ERROR/WARNING/HINT 在 TTY 下按词折行，续行与正文起始列对齐；非 TTY 保持整行 | `test_menu_wraps_long_error_and_hint_with_aligned_continuations`、`test_menu_wraps_command_diagnostic_continuations` | Passed |
 | MENU-A23 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 | MENU-A24 | Bands/DOS 表单定位字段 | Config/Prefix/Outdir/File 进入等价 argv；提取表单 dat/宽表/Fermi；plot 表单 File | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | Passed |
+| MENU-A25 | 自动 prefix 与歧义错误色 | Config/Directory 自动识别唯一 prefix；目录多 prefix 且未指定时 Prefix 字段/摘要红色 | `test_menu_bands_plot_autofills_prefix_from_config`、`test_menu_bands_plot_autofills_prefix_from_directory`、`test_menu_prefix_error_color_for_ambiguous_directory` | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`79 passed`。
-- 全量测试：`859 passed`。
+- `tests/test_cli.py`：`82 passed`。
+- 全量测试：`865 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：通过。

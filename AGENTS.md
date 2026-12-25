@@ -32,8 +32,9 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, and outdir search only
    when neither the config nor the CLI supplies a prefix. If that search still finds multiple
    prefixes, fail and tell the user to specify `--prefix`; an explicit config/CLI prefix wins.
-   `--file` is the explicit fallback. Menus expose the same fields. Do not add another
-   path-discovery rule.
+   `--file` is the explicit fallback. Menus expose the same fields, auto-fill `Prefix` from a
+   config or unique directory match, and show the Prefix field in error color when a
+   directory-only search has multiple prefixes. Do not add another path-discovery rule.
 
 ## Local context
 

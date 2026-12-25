@@ -20,12 +20,13 @@
 | LOOKUP-10 | 显式 prefix 消除 outdir 歧义 | `test_prefix_disambiguates_outdir` | 通过 |
 | LOOKUP-11 | 菜单表单暴露定位字段和绘图文件字段 | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | 通过 |
 | LOOKUP-12 | 配置 prefix 可消除 outdir 多 prefix 歧义 | `test_config_prefix_disambiguates_outdir` | 通过 |
+| LOOKUP-13 | 菜单自动识别 prefix、多 prefix 错误色 | `test_menu_bands_plot_autofills_prefix_from_config`、`test_menu_bands_plot_autofills_prefix_from_directory`、`test_menu_prefix_error_color_for_ambiguous_directory`、`test_detect_data_prefix_*` | 通过 |
 
 ## 执行证据
 
 ```text
 .venv/bin/python -m pytest -q
-859 passed
+865 passed
 .venv/bin/ruff check .
 All checks passed!
 .venv/bin/ruff format --check .
