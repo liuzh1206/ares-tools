@@ -170,8 +170,58 @@ def test_pao_properties_reads_projection_input(tmp_path):
     assert pao["pao_dos"] is True
     assert pao["pao_dos_grid"] == [2, 2, 3]
     assert pao["pao_dos_energy"] == pytest.approx([-10.0, 2.0, 101.0])
+    assert pao["pao_dos_delta"] == pytest.approx(0.01)
     assert pao["pao_temperature_k"] == pytest.approx(300.0)
     assert "pao_basis" not in pao
+
+
+def test_pao_properties_include_selected_task_defaults(tmp_path):
+    projection = _projection(tmp_path)
+    output = tmp_path / "pao_properties.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "properties",
+                "--from",
+                str(projection),
+                "--pao-dos",
+                "--pao-optics",
+                "--pao-transport",
+                "--pao-conductivity",
+                "--pao-topology",
+                "--pao-doping",
+                "1e19",
+                "--pao-kappa",
+                "--pao-emissivity",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    pao = config.load(output)["pao"]
+    assert pao["pao_dos_energy"] == pytest.approx([-10.0, 2.0, 1000.0])
+    assert pao["pao_dos_delta"] == pytest.approx(0.01)
+    assert pao["pao_optics_energy"] == pytest.approx([0.0, 10.0, 501.0])
+    assert pao["pao_optics_eta_ev"] == pytest.approx(0.1)
+    assert pao["pao_optics_intrasmear_ev"] == pytest.approx(0.05)
+    assert pao["pao_optics_degauss_ev"] == pytest.approx(0.1)
+    assert pao["pao_jdos_smeartype"] == "gauss"
+    assert pao["pao_transport_energy"] == pytest.approx([-2.0, 2.0, 500.0])
+    assert pao["pao_temperature_k"] == pytest.approx(300.0)
+    assert pao["pao_tau_fs"] == pytest.approx(10.0)
+    assert pao["pao_conductivity_energy"] == pytest.approx([-10.0, 2.0, 1000.0])
+    assert pao["pao_conductivity_delta_ev"] == pytest.approx(0.01)
+    assert pao["pao_doping_energy"] == pytest.approx([-1.0, 1.0, 1000.0])
+    assert pao["pao_topology_mode"] == "berry"
+    assert pao["pao_topology_plane"] == "xy"
+    assert pao["pao_topology_search"] == [8, 8, 8]
+    assert pao["pao_topology_k3"] == pytest.approx(0.0)
+    assert "pao_dos_grid" not in pao
+    assert "pao_optics_grid" not in pao
 
 
 def test_pao_properties_need_a_property_task(tmp_path):

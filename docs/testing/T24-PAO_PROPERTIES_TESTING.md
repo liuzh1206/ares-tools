@@ -12,14 +12,16 @@
 | PAOP-A5 | 直接参数与路径 | `test_pao_properties_accept_core_direct_flags`、`test_pao_properties_rebase_direct_paths` | Passed |
 | PAOP-A6 | 目标程序 | `test_pao_properties_do_not_accept_program_target` | Passed |
 | PAOP-A7 | 菜单 | `test_menu_pao_model_forms`、`test_menu_pao_properties_form`（含编号和范围输入）、`test_menu_pao_property_failure_keeps_form_settings`、`test_menu_pao_properties_rejects_scf_source`、`test_menu_inspect_builds_cli_argv` | Passed |
-| PAOP-A8 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
+| PAOP-A8 | 基础默认参数 | `test_pao_properties_include_selected_task_defaults`、`test_menu_pao_property_parameters_cover_cli_options` | Passed |
+| PAOP-A9 | 功能参数菜单 | `test_menu_pao_property_function_parameters`、`test_menu_pao_properties_form` | Passed |
+| PAOP-A10 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
 
 ## 执行证据
 
-- `tests/test_pao_properties.py`：`12 passed`。
+- `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
-- `tests/test_cli.py`：`70 passed`。
+- `tests/test_cli.py`：`75 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`755 passed`。
+- 全量测试：`761 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`175 files already formatted`。

@@ -33,7 +33,7 @@ from ares_tools.ares.config import (
     PAO_SHIFT_OPTIONS,
 )
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
-from ares_tools.ares.pao import PAO_PROPERTY_FLAGS
+from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS, PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
 from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import EXIT_OK, AresToolsError, InputError
@@ -46,16 +46,87 @@ _COLOR_SUCCESS = "32"
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
-def _line_rows(text: str) -> int:
-    """Return how many terminal rows one printed line occupies."""
+def _display_width(text: str) -> int:
+    """Return the terminal column width of one uncolored or colored string."""
     visible = _ANSI_ESCAPE.sub("", text)
     width = 0
     for character in visible:
         if unicodedata.combining(character):
             continue
         width += 2 if unicodedata.east_asian_width(character) in "WF" else 1
-    columns = max(1, shutil.get_terminal_size(fallback=(80, 24)).columns)
-    return max(1, (width + columns - 1) // columns)
+    return width
+
+
+def _terminal_columns() -> int:
+    return max(1, shutil.get_terminal_size(fallback=(80, 24)).columns)
+
+
+def _line_rows(text: str) -> int:
+    """Return how many terminal rows one printed line occupies."""
+    columns = _terminal_columns()
+    return max(1, (_display_width(text) + columns - 1) // columns)
+
+
+def _take_display_prefix(text: str, width: int) -> tuple[str, str]:
+    taken: list[str] = []
+    used = 0
+    for index, character in enumerate(text):
+        character_width = (
+            0
+            if unicodedata.combining(character)
+            else 2
+            if unicodedata.east_asian_width(character) in "WF"
+            else 1
+        )
+        if taken and used + character_width > width:
+            return "".join(taken), text[index:]
+        taken.append(character)
+        used += character_width
+        if used >= width:
+            return "".join(taken), text[index + 1 :]
+    return "".join(taken), ""
+
+
+def _wrap_text(text: str, width: int) -> list[str]:
+    if not text:
+        return [""]
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        while _display_width(word) > width:
+            prefix, word = _take_display_prefix(word, width)
+            if current:
+                lines.append(current)
+                current = ""
+            if prefix:
+                lines.append(prefix)
+        if not word:
+            continue
+        candidate = f"{current} {word}" if current else word
+        if _display_width(candidate) <= width:
+            current = candidate
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines or [""]
+
+
+def _wrapped_prefixed(prefix: str, text: str, *, enabled: bool = True) -> list[str]:
+    if not enabled:
+        return [f"{prefix}{text}"]
+    width = _terminal_columns()
+    prefix_width = _display_width(prefix)
+    available = max(1, width - prefix_width)
+    chunks: list[str] = []
+    for paragraph in text.splitlines() or [""]:
+        chunks.extend(_wrap_text(paragraph, available))
+    if not chunks:
+        chunks = [""]
+    indent = " " * prefix_width
+    return [prefix + chunks[0], *(indent + chunk for chunk in chunks[1:])]
 
 
 def _color_enabled(stream: object) -> bool:
@@ -440,6 +511,7 @@ class PaoPropertyDraft:
 
     source: str | None = None
     tasks: set[str] = field(default_factory=set)
+    parameters: dict[str, str] = field(default_factory=dict)
     output: str = "pao_properties.toml"
     force: bool = False
 
@@ -448,9 +520,15 @@ class PaoPropertyDraft:
         for field_name, flag in PAO_PROPERTY_FLAGS:
             if field_name in self.tasks:
                 argv.append(flag)
+        argv += _pao_parameter_argv(self.parameters)
         if self.force:
             argv.append("--force")
         return argv
+
+    def parameter_summary(self) -> str:
+        if not self.parameters:
+            return "ARES defaults"
+        return f"{len(self.parameters)} override(s) + ARES defaults"
 
     def header_lines(self) -> list[str]:
         enabled = [
@@ -470,6 +548,10 @@ class PaoPropertyDraft:
                 f"  Tasks     = {', '.join(enabled) or '(none)'}",
                 required=not self.tasks,
                 keys=("ares-pao property tasks",),
+            ),
+            _summary_line(
+                f"  Parameters = {self.parameter_summary()}",
+                keys=("Function parameters",),
             ),
             _summary_line(f"  Output    = {self.output}", keys=("Output config",)),
             _summary_line(
@@ -1021,13 +1103,15 @@ class _Screen:
     def _header_lines(self) -> list[str]:
         lines = [] if self._header is None else [*self._header()]
         if self._notice:
-            lines.append(_color_line(f"!!! ERROR {self._notice}", _COLOR_ERROR, sys.stdout))
+            lines.extend(
+                _color_line(line, _COLOR_ERROR, sys.stdout)
+                for line in _wrapped_prefixed("!!! ERROR ", self._notice, enabled=self._ansi)
+            )
             if self._notice_hint:
-                lines.append(
-                    _color_line(
-                        f"    HINT {self._notice_hint}",
-                        _COLOR_ERROR,
-                        sys.stdout,
+                lines.extend(
+                    _color_line(line, _COLOR_ERROR, sys.stdout)
+                    for line in _wrapped_prefixed(
+                        "    HINT ", self._notice_hint, enabled=self._ansi
                     )
                 )
         if lines:
@@ -1376,6 +1460,532 @@ def _validate_manual_path(value: str) -> str:
     return value
 
 
+def _int_pair(what: str, *, minimum: int | None = None) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if len(parts) != 2:
+            raise ValueError(f"{what} must contain exactly 2 integers")
+        numbers: list[int] = []
+        for part in parts:
+            try:
+                number = int(part)
+            except ValueError as error:
+                raise ValueError(f"{what} must contain only integers") from error
+            if minimum is not None and number < minimum:
+                raise ValueError(f"{what} values must be >= {minimum}")
+            numbers.append(number)
+        return " ".join(str(number) for number in numbers)
+
+    return validate
+
+
+def _finite_number(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        return str(_finite_float(value, what))
+
+    return validate
+
+
+def _float_pair(what: str, *, increasing: bool = False) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if len(parts) != 2:
+            raise ValueError(f"{what} must contain exactly 2 numbers")
+        low = _finite_float(parts[0], what)
+        high = _finite_float(parts[1], what)
+        if increasing and low >= high:
+            raise ValueError(f"{what} lower bound must be less than upper bound")
+        return f"{low} {high}"
+
+    return validate
+
+
+def _window(
+    what: str,
+    *,
+    minimum_count: int,
+    strict_order: bool,
+    positive_low: bool = False,
+) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if len(parts) != 3:
+            raise ValueError(f"{what} must contain LOW HIGH COUNT")
+        low = _finite_float(parts[0], what)
+        high = _finite_float(parts[1], what)
+        count_value = _finite_float(parts[2], what)
+        if not count_value.is_integer():
+            raise ValueError(f"{what} COUNT must be an integer")
+        count = int(count_value)
+        if count < minimum_count:
+            raise ValueError(f"{what} COUNT must be >= {minimum_count}")
+        if strict_order and low >= high:
+            raise ValueError(f"{what} lower bound must be less than upper bound")
+        if not strict_order and high < low:
+            raise ValueError(f"{what} upper bound must be >= lower bound")
+        if positive_low and low <= 0:
+            raise ValueError(f"{what} lower bound must be > 0")
+        return f"{low} {high} {count}"
+
+    return validate
+
+
+def _doping_values(what: str) -> Callable[[str], str]:
+    def validate(value: str) -> str:
+        parts = value.split()
+        if not parts:
+            raise ValueError(f"{what} must contain at least one concentration")
+        numbers: list[str] = []
+        for part in parts:
+            number = _finite_float(part, what)
+            if number == 0 or abs(number) > 1.0e23:
+                raise ValueError(f"{what} values must be non-zero and at most 1e23 cm^-3")
+            numbers.append(str(number))
+        return " ".join(numbers)
+
+    return validate
+
+
+@dataclass(frozen=True)
+class _PaoPropertyParameter:
+    key: str
+    flag: str
+    label: str
+    group: str
+    kind: str
+    prompt: str
+    validator: Callable[[str], str] | None = None
+    choices: tuple[str, ...] = ()
+
+
+_PAO_PARAMETER_DEFAULTS: dict[str, object] = {}
+for _defaults in PAO_PROPERTY_DEFAULTS.values():
+    _PAO_PARAMETER_DEFAULTS.update(_defaults)
+_PAO_TOPOLOGY_MODES = tuple(word for _code, word in vocabulary.ENUM_TABLES["pao.pao_topology_mode"])
+_PAO_TOPOLOGY_PLANES = tuple(
+    word for _code, word in vocabulary.ENUM_TABLES["pao.pao_topology_plane"]
+)
+
+
+def _default_suffix(key: str) -> str:
+    value = _PAO_PARAMETER_DEFAULTS.get(key)
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple)):
+        text = " ".join(str(item) for item in value)
+    else:
+        text = str(value)
+    return f" (ARES default: {text})"
+
+
+def _pao_spec(
+    key: str,
+    flag: str,
+    label: str,
+    group: str,
+    kind: str,
+    prompt: str,
+    *,
+    validator: Callable[[str], str] | None = None,
+    choices: tuple[str, ...] = (),
+) -> _PaoPropertyParameter:
+    return _PaoPropertyParameter(key, flag, label, group, kind, prompt, validator, choices)
+
+
+_PAO_PROPERTY_PARAMETERS: tuple[_PaoPropertyParameter, ...] = (
+    _pao_spec(
+        "pao_adaptive",
+        "--pao-adaptive",
+        "adaptive broadening",
+        "general",
+        "bool",
+        "Enable adaptive broadening? (ARES default: off)",
+    ),
+    _pao_spec(
+        "pao_adaptive_alpha",
+        "--pao-adaptive-alpha",
+        "adaptive alpha",
+        "general",
+        "value",
+        "Adaptive broadening alpha (positive; optional)",
+        validator=_positive_float("adaptive alpha"),
+    ),
+    _pao_spec(
+        "pao_adaptive_floor_ev",
+        "--pao-adaptive-floor-ev",
+        "adaptive floor",
+        "general",
+        "value",
+        "Adaptive broadening floor (eV; >= 0; optional)",
+        validator=_nonnegative_float("adaptive floor"),
+    ),
+    _pao_spec(
+        "pao_temperature_k",
+        "--pao-temperature-k",
+        "temperature",
+        "general",
+        "value",
+        "Temperature (K)" + _default_suffix("pao_temperature_k"),
+        validator=_nonnegative_float("temperature"),
+    ),
+    _pao_spec(
+        "pao_tau_fs",
+        "--pao-tau-fs",
+        "relaxation time",
+        "general",
+        "value",
+        "Relaxation time tau (fs)" + _default_suffix("pao_tau_fs"),
+        validator=_positive_float("tau"),
+    ),
+    _pao_spec(
+        "pao_dos_grid",
+        "--pao-dos-grid",
+        "DOS grid",
+        "dos",
+        "multi",
+        "DOS k-grid (NX NY NZ; optional; e.g. 4 4 4)",
+        validator=_int_triplet("DOS k-grid", minimum=1),
+    ),
+    _pao_spec(
+        "pao_dos_energy",
+        "--pao-dos-energy",
+        "DOS energy window",
+        "dos",
+        "multi",
+        "DOS energy window (EMIN EMAX N; eV)" + _default_suffix("pao_dos_energy"),
+        validator=_window("DOS energy window", minimum_count=2, strict_order=True),
+    ),
+    _pao_spec(
+        "pao_dos_delta",
+        "--pao-dos-delta",
+        "DOS broadening",
+        "dos",
+        "value",
+        "DOS fixed broadening (eV)" + _default_suffix("pao_dos_delta"),
+        validator=_positive_float("DOS broadening"),
+    ),
+    _pao_spec(
+        "pao_optics_grid",
+        "--pao-optics-grid",
+        "optics grid",
+        "optics",
+        "multi",
+        "Optics k-grid (NX NY NZ; optional; e.g. 4 4 4)",
+        validator=_int_triplet("optics k-grid", minimum=1),
+    ),
+    _pao_spec(
+        "pao_optics_energy",
+        "--pao-optics-energy",
+        "optics energy window",
+        "optics",
+        "multi",
+        "Optics energy window (EMIN EMAX N; eV)" + _default_suffix("pao_optics_energy"),
+        validator=_window("optics energy window", minimum_count=2, strict_order=True),
+    ),
+    _pao_spec(
+        "pao_optics_eta_ev",
+        "--pao-optics-eta-ev",
+        "optics eta",
+        "optics",
+        "value",
+        "Optics eta broadening (eV)" + _default_suffix("pao_optics_eta_ev"),
+        validator=_positive_float("optics eta"),
+    ),
+    _pao_spec(
+        "pao_optics_intrasmear_ev",
+        "--pao-optics-intrasmear-ev",
+        "optics intrasmear",
+        "optics",
+        "value",
+        "Optics intraband smearing (eV)" + _default_suffix("pao_optics_intrasmear_ev"),
+        validator=_positive_float("optics intrasmear"),
+    ),
+    _pao_spec(
+        "pao_optics_degauss_ev",
+        "--pao-optics-degauss-ev",
+        "optics degauss",
+        "optics",
+        "value",
+        "Optics Gaussian degauss (eV)" + _default_suffix("pao_optics_degauss_ev"),
+        validator=_positive_float("optics degauss"),
+    ),
+    _pao_spec(
+        "pao_jdos_smeartype",
+        "--pao-jdos-smeartype",
+        "JDOS smearing kernel",
+        "optics",
+        "choice",
+        "JDOS smearing kernel" + _default_suffix("pao_jdos_smeartype"),
+        choices=("gauss", "lorentz"),
+    ),
+    _pao_spec(
+        "pao_transport_t",
+        "--pao-transport-t",
+        "transport temperature scan",
+        "transport",
+        "multi",
+        "Transport temperature scan (LOW HIGH N; optional; LOW > 0)",
+        validator=_window(
+            "transport temperature scan", minimum_count=1, strict_order=False, positive_low=True
+        ),
+    ),
+    _pao_spec(
+        "pao_transport_mu",
+        "--pao-transport-mu",
+        "transport chemical-potential scan",
+        "transport",
+        "multi",
+        "Transport chemical-potential scan (LOW HIGH N; optional)",
+        validator=_window("transport chemical-potential scan", minimum_count=1, strict_order=False),
+    ),
+    _pao_spec(
+        "pao_transport_energy",
+        "--pao-transport-energy",
+        "transport energy window",
+        "transport",
+        "multi",
+        "Transport energy window (EMIN EMAX N; eV)" + _default_suffix("pao_transport_energy"),
+        validator=_window("transport energy window", minimum_count=1, strict_order=False),
+    ),
+    _pao_spec(
+        "pao_topology_mode",
+        "--pao-topology-mode",
+        "topology mode",
+        "topology",
+        "choice",
+        "Topology mode" + _default_suffix("pao_topology_mode"),
+        choices=_PAO_TOPOLOGY_MODES,
+    ),
+    _pao_spec(
+        "pao_topology_plane",
+        "--pao-topology-plane",
+        "topology plane",
+        "topology",
+        "choice",
+        "Topology plane" + _default_suffix("pao_topology_plane"),
+        choices=_PAO_TOPOLOGY_PLANES,
+    ),
+    _pao_spec(
+        "pao_topology_grid",
+        "--pao-topology-grid",
+        "topology grid",
+        "topology",
+        "multi",
+        "Topology sampling grid (N1 N2; optional)",
+        validator=_int_pair("topology grid", minimum=1),
+    ),
+    _pao_spec(
+        "pao_topology_path",
+        "--pao-topology-path",
+        "topology path file",
+        "topology",
+        "value",
+        "Topology path file (optional)",
+        validator=_validate_file,
+    ),
+    _pao_spec(
+        "pao_topology_search",
+        "--pao-topology-search",
+        "topology search box",
+        "topology",
+        "multi",
+        "Weyl search box (N1 N2 N3)" + _default_suffix("pao_topology_search"),
+        validator=_int_triplet("topology search box", minimum=1),
+    ),
+    _pao_spec(
+        "pao_topology_nocc",
+        "--pao-topology-nocc",
+        "topology occupation override",
+        "topology",
+        "value",
+        "Occupation override (positive integer; optional)",
+        validator=_positive_int("occupation override"),
+    ),
+    _pao_spec(
+        "pao_topology_k3",
+        "--pao-topology-k3",
+        "topology k3",
+        "topology",
+        "value",
+        "Topology plane k3 (crystal coordinate)" + _default_suffix("pao_topology_k3"),
+        validator=_finite_number("topology k3"),
+    ),
+    _pao_spec(
+        "pao_conductivity_energy",
+        "--pao-conductivity-energy",
+        "conductivity energy window",
+        "conductivity",
+        "multi",
+        "Conductivity energy window (EMIN EMAX N; eV)" + _default_suffix("pao_conductivity_energy"),
+        validator=_window("conductivity energy window", minimum_count=2, strict_order=True),
+    ),
+    _pao_spec(
+        "pao_conductivity_delta_ev",
+        "--pao-conductivity-delta-ev",
+        "conductivity broadening",
+        "conductivity",
+        "value",
+        "Conductivity broadening (eV)" + _default_suffix("pao_conductivity_delta_ev"),
+        validator=_positive_float("conductivity broadening"),
+    ),
+    _pao_spec(
+        "pao_fermi_surface",
+        "--pao-fermi-surface",
+        "Fermi-surface window",
+        "other",
+        "multi",
+        "Fermi-surface window (DOWN UP; eV; optional)",
+        validator=_float_pair("Fermi-surface window", increasing=True),
+    ),
+    _pao_spec(
+        "pao_doping",
+        "--pao-doping",
+        "doping concentrations",
+        "other",
+        "multi",
+        "Doping concentrations (cm^-3; one or more; e.g. 1e19 -1e19)",
+        validator=_doping_values("doping concentrations"),
+    ),
+    _pao_spec(
+        "pao_doping_energy",
+        "--pao-doping-energy",
+        "doping energy window",
+        "other",
+        "multi",
+        "Doping energy window (EMIN EMAX N; eV)" + _default_suffix("pao_doping_energy"),
+        validator=_window("doping energy window", minimum_count=2, strict_order=True),
+    ),
+    _pao_spec(
+        "pao_pbands",
+        "--pao-pbands",
+        "pbands path file",
+        "other",
+        "value",
+        "pbands path file (optional)",
+        validator=_validate_file,
+    ),
+    _pao_spec(
+        "pao_wavefunction",
+        "--pao-wavefunction",
+        "wavefunction file",
+        "other",
+        "value",
+        "Wavefunction file (optional)",
+        validator=_validate_file,
+    ),
+    _pao_spec(
+        "pao_atomic_proj",
+        "--pao-atomic-proj",
+        "atomic projection file",
+        "other",
+        "value",
+        "Atomic projection file (optional)",
+        validator=_validate_file,
+    ),
+    _pao_spec(
+        "pao_scattering",
+        "--pao-scattering",
+        "scattering file",
+        "other",
+        "value",
+        "Scattering JSON file (optional)",
+        validator=_validate_file,
+    ),
+)
+
+
+def _pao_parameter_argv(parameters: dict[str, str]) -> list[str]:
+    args: list[str] = []
+    for spec in _PAO_PROPERTY_PARAMETERS:
+        value = parameters.get(spec.key)
+        if value is None:
+            continue
+        if spec.kind == "bool":
+            args.append(spec.flag)
+        elif spec.kind == "multi":
+            args += [spec.flag, *value.split()]
+        else:
+            args += [spec.flag, value]
+    return args
+
+
+def _ask_pao_parameter(draft: PaoPropertyDraft, spec: _PaoPropertyParameter) -> None:
+    current = draft.parameters.get(spec.key)
+    if spec.kind == "bool":
+        enabled = _ask_yes_no(spec.prompt, default=current is not None)
+        if enabled:
+            draft.parameters[spec.key] = "true"
+        else:
+            draft.parameters.pop(spec.key, None)
+        return
+    if spec.kind == "choice":
+        selected = _ask_choice(
+            spec.prompt,
+            ("default", *spec.choices),
+            default=current,
+            allow_empty=True,
+        )
+        if selected in {"", "default"}:
+            draft.parameters.pop(spec.key, None)
+        else:
+            draft.parameters[spec.key] = selected
+        return
+    value = _ask_clearable(spec.prompt, current, spec.validator)
+    if value is None:
+        draft.parameters.pop(spec.key, None)
+    else:
+        draft.parameters[spec.key] = value
+
+
+def _edit_pao_parameter_group(ctx: MenuContext, group: str) -> None:
+    draft = ctx.pao_properties
+    for spec in _PAO_PROPERTY_PARAMETERS:
+        if spec.group == group:
+            _ask_pao_parameter(draft, spec)
+
+
+def _edit_pao_general_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "general")
+
+
+def _edit_pao_dos_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "dos")
+
+
+def _edit_pao_optics_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "optics")
+
+
+def _edit_pao_transport_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "transport")
+
+
+def _edit_pao_topology_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "topology")
+
+
+def _edit_pao_conductivity_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "conductivity")
+
+
+def _edit_pao_other_parameters(ctx: MenuContext) -> None:
+    _edit_pao_parameter_group(ctx, "other")
+
+
+_PAO_PARAMETER_MENU = MenuNode(
+    "PAO function parameters (unset controls use ARES defaults)",
+    (
+        MenuItem("Broadening and thermal", action=_edit_pao_general_parameters),
+        MenuItem("DOS parameters", action=_edit_pao_dos_parameters),
+        MenuItem("Optics parameters", action=_edit_pao_optics_parameters),
+        MenuItem("Transport parameters", action=_edit_pao_transport_parameters),
+        MenuItem("Topology parameters", action=_edit_pao_topology_parameters),
+        MenuItem("Conductivity parameters", action=_edit_pao_conductivity_parameters),
+        MenuItem("Fermi surface, doping, and task files", action=_edit_pao_other_parameters),
+    ),
+)
+
+
 def _entry(value: str, what: str, count: int) -> list[str]:
     parts = [part.strip() for part in value.split(":")]
     if len(parts) != count or any(not part for part in parts):
@@ -1493,7 +2103,8 @@ def _ask_choice(
     suffix = f" [{default}]" if default is not None else ""
     options = " ".join(f"{index}={choice}" for index, choice in enumerate(choices, 1))
     required = " (required)" if default is None and not allow_empty else ""
-    preamble = f"{prompt}{required}{suffix}:\n  {options}"
+    option_lines = "\n".join(_wrapped_prefixed("  ", options))
+    preamble = f"{prompt}{required}{suffix}:\n{option_lines}"
     while True:
         value = _prompt_read(preamble)
         if not value:
@@ -1816,23 +2427,17 @@ def _emit_command_diagnostics(ctx: MenuContext, code: int, diagnostics: str) -> 
                 line[len("Hint:") :].strip(),
                 diagnostics,
             )
-            text = f"    HINT {hint}"
-            print(
-                _color_line(text, color, sys.stderr),
-                file=sys.stderr,
-            )
-            rows += _line_rows(text)
+            parts = _wrapped_prefixed("    HINT ", hint, enabled=ctx.screen._ansi)
+            text_color = color
         elif code != 0:
-            text = f"!!! ERROR {line}"
-            print(_color_line(text, _COLOR_ERROR, sys.stderr), file=sys.stderr)
-            rows += _line_rows(text)
+            parts = _wrapped_prefixed("!!! ERROR ", line, enabled=ctx.screen._ansi)
+            text_color = _COLOR_ERROR
         else:
-            text = f"*** WARNING {line}"
-            print(
-                _color_line(text, _COLOR_WARNING, sys.stderr),
-                file=sys.stderr,
-            )
-            rows += _line_rows(text)
+            parts = _wrapped_prefixed("*** WARNING ", line, enabled=ctx.screen._ansi)
+            text_color = _COLOR_WARNING
+        for part in parts:
+            print(_color_line(part, text_color, sys.stderr), file=sys.stderr)
+            rows += _line_rows(part)
     sys.stderr.flush()
     return rows
 
@@ -1874,14 +2479,14 @@ def _execute(
     if preflight_warnings:
         for line in preflight_warnings:
             text = line.removeprefix("arestools: warning: ")
-            warning_text = f"*** WARNING {line}"
-            print(_color_line(warning_text, _COLOR_WARNING, sys.stderr), file=sys.stderr)
-            warning_output_lines += _line_rows(warning_text)
+            for part in _wrapped_prefixed("*** WARNING ", line, enabled=ctx.screen._ansi):
+                print(_color_line(part, _COLOR_WARNING, sys.stderr), file=sys.stderr)
+                warning_output_lines += _line_rows(part)
             hint = _warning_option_hint(ctx.screen, text)
             if hint:
-                hint_text = f"    HINT {hint}"
-                print(_color_line(hint_text, _COLOR_WARNING, sys.stderr), file=sys.stderr)
-                warning_output_lines += _line_rows(hint_text)
+                for part in _wrapped_prefixed("    HINT ", hint, enabled=ctx.screen._ansi):
+                    print(_color_line(part, _COLOR_WARNING, sys.stderr), file=sys.stderr)
+                    warning_output_lines += _line_rows(part)
         sys.stderr.flush()
         ctx.screen.set_command_lines(command_rows + warning_output_lines)
     if preflight_warnings or confirm:
@@ -2875,6 +3480,9 @@ def _action_pao_properties(ctx: MenuContext) -> None:
             PAO_PROPERTY_FLAGS[number - 1][0] for number in _parse_pao_task_numbers(selected)
         }
 
+    def edit_parameters(_: MenuContext) -> None:
+        _run_node(_PAO_PARAMETER_MENU, ctx)
+
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_text(
             "Output config",
@@ -2907,6 +3515,7 @@ def _action_pao_properties(ctx: MenuContext) -> None:
                 "Source PAO projection input", edit_source, required=lambda: not draft.source
             ),
             _FormField("ares-pao property tasks", edit_tasks, required=lambda: not draft.tasks),
+            _FormField("Function parameters", edit_parameters),
             _FormField("Output config", edit_output),
             _FormField("Overwrite output", edit_force),
         ),

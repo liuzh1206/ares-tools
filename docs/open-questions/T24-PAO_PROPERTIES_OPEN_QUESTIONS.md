@@ -33,3 +33,12 @@
 - 决定：直接给出行参数和枚举：DOS/optics 网格与能窗、adaptive、JDOS smearing、
   transport、topology、conductivity 等；菜单先提供按编号多选的常用性质任务，支持 `1 2 3` 和 `2 4-6`。
 - 理由：这些字段是当前 `ares-pao` 性质输入的组成；不引入片段文件。
+
+### T24-OQ-06：菜单参数与 ARES 默认值
+
+- 决定：`pao properties` 菜单提供 `Function parameters` 子菜单，按 DOS、optics、transport、
+  topology、conductivity、fermi/doping 和任务文件分组设置全部直接参数；未设置时生成器补入
+  ARES2026 `PaoConfig::default` 中对应任务的基础参数。
+- 来源：ARES2026 commit `762b363c3` 的 `crates/ares-io/src/config/pao.rs`。
+- 理由：每个性质功能的基础控制参数应显式出现在生成输入中，不能只保留任务开关；显式来源值、
+  命令行值和菜单值必须优先于默认值。

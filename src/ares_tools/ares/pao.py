@@ -7,13 +7,16 @@ or write files and does not run ARES.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Any
 
 from ares_tools.core.errors import InputError
 
 __all__ = [
     "PAO_ASSEMBLY_KEYS",
+    "PAO_PROPERTY_DEFAULTS",
     "PAO_PROPERTY_FLAGS",
     "PAO_RUN_ONLY_KEYS",
     "PAO_PATH_KEYS",
@@ -111,6 +114,81 @@ _PAO_PROPERTY_BOOLEANS = frozenset(
     }
 )
 
+# Defaults copied from ARES2026 `crates/ares-io/src/config/pao.rs` (PaoConfig::default),
+# commit 762b363c3. They are written only when a task in the group is selected and the
+# field is absent, so explicit source values and command-line overrides win.
+_PAO_DOS_DEFAULTS = MappingProxyType(
+    {
+        "pao_dos_energy": [-10.0, 2.0, 1000.0],
+        "pao_dos_delta": 0.01,
+    }
+)
+_PAO_OPTICS_DEFAULTS = MappingProxyType(
+    {
+        "pao_optics_energy": [0.0, 10.0, 501.0],
+        "pao_optics_eta_ev": 0.1,
+        "pao_optics_intrasmear_ev": 0.05,
+        "pao_optics_degauss_ev": 0.1,
+        "pao_jdos_smeartype": "gauss",
+    }
+)
+_PAO_TRANSPORT_DEFAULTS = MappingProxyType(
+    {
+        "pao_transport_energy": [-2.0, 2.0, 500.0],
+        "pao_temperature_k": 300.0,
+        "pao_tau_fs": 10.0,
+    }
+)
+_PAO_CONDUCTIVITY_DEFAULTS = MappingProxyType(
+    {
+        "pao_conductivity_energy": [-10.0, 2.0, 1000.0],
+        "pao_conductivity_delta_ev": 0.01,
+        "pao_temperature_k": 300.0,
+        "pao_tau_fs": 10.0,
+    }
+)
+_PAO_TOPOLOGY_DEFAULTS = MappingProxyType(
+    {
+        "pao_topology_mode": "berry",
+        "pao_topology_plane": "xy",
+        "pao_topology_search": [8, 8, 8],
+        "pao_topology_k3": 0.0,
+    }
+)
+_PAO_DOPING_DEFAULTS = MappingProxyType(
+    {
+        "pao_doping_energy": [-1.0, 1.0, 1000.0],
+        "pao_temperature_k": 300.0,
+    }
+)
+PAO_PROPERTY_DEFAULTS = MappingProxyType(
+    {
+        "pao_dos": _PAO_DOS_DEFAULTS,
+        "pao_optics": _PAO_OPTICS_DEFAULTS,
+        "pao_emissivity": _PAO_OPTICS_DEFAULTS,
+        "pao_transport": _PAO_TRANSPORT_DEFAULTS,
+        "pao_kappa": _PAO_TRANSPORT_DEFAULTS,
+        "pao_hall": _PAO_TRANSPORT_DEFAULTS,
+        "pao_mobility": _PAO_TRANSPORT_DEFAULTS,
+        "pao_conductivity": _PAO_CONDUCTIVITY_DEFAULTS,
+        "pao_topology": _PAO_TOPOLOGY_DEFAULTS,
+        "pao_doping": _PAO_DOPING_DEFAULTS,
+    }
+)
+
+
+def apply_pao_property_defaults(pao: dict[str, Any]) -> None:
+    """Fill missing basic controls for property tasks selected in ``pao``."""
+
+    for task, defaults in PAO_PROPERTY_DEFAULTS.items():
+        selected = pao.get(task) is not None if task == "pao_doping" else pao.get(task) is True
+        if not selected:
+            continue
+        for key, value in defaults.items():
+            if key not in pao:
+                pao[key] = copy.deepcopy(value)
+
+
 _PAO_PROPERTY_KEYS = frozenset(
     {
         "pao_pbands",
@@ -203,4 +281,5 @@ def merge_pao_properties(
             "PAO properties input requires at least one property task",
             hint=f"enable one of: {_PROPERTY_MESSAGE}",
         )
+    apply_pao_property_defaults(merged)
     return merged

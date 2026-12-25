@@ -86,7 +86,8 @@ K-points 直接设置 mode 和参数，片段文件是补充入口；所有生�
 要求。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
-矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
+矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。交互终端下超长的
+`ERROR`、`WARNING`、`HINT` 会按词换行，续行缩进与消息正文对齐；非 TTY 保持整行原文。
 
 业务命令执行成功（返回码 0）后退出菜单；失败或取消时留在菜单并保留设置。Help/Version
 执行后返回菜单。
@@ -176,6 +177,9 @@ arestools pao properties --from pao_projection.toml \
   `--pao-optics-grid`、`--pao-optics-energy`、`--pao-temperature-k`、`--pao-tau-fs`、
   `--pao-topology-mode`、`--pao-topology-grid`、`--pao-adaptive`、`--pao-fermi-surface`、
   `--pao-doping` 等。
+- `properties` 菜单的 `Function parameters` 子菜单按 DOS、光学、输运、拓扑、电导、
+  Fermi surface/doping 和任务文件分组设置全部直接参数；未显式设置的选中功能基础参数由
+  生成器按 ARES 默认值补入，显式参数优先。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
 ### 结构编辑

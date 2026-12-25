@@ -75,7 +75,8 @@ Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。
 
 各菜单表单都会在顶部显示 `Current settings`，命令失败时保留设置并留在当前表单；
 命令预览以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以 `*** WARNING` 开头；
-菜单校验错误和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；
+菜单校验错误和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；交互终端下超长
+`ERROR`/`WARNING`/`HINT` 会按词换行，续行与消息正文对齐；
 交互终端下用基础 ANSI 颜色给整行上色：必填未设置字段为红色、用户设置后为绿色，
 默认字段不染色，摘要值同步。SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 时默认
 `[y/N]`，无 warning 时默认 `[Y/n]`，warning 不阻止生成。下一次执行会替换上一次的命令和错误。
@@ -104,7 +105,9 @@ arestools pao properties --from pao_projection.toml \
 ```
 
 `projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数
-通过直接选项设置。`properties` 必须读取已有
+通过直接选项设置。`properties` 菜单的 `Function parameters` 可设置 DOS、光学、输运、
+拓扑、电导和掺杂等参数；未显式设置的选中功能基础参数会按 ARES 默认值写入输入文件。
+`properties` 必须读取已有
 `calculation = pao`、`pao_mode = run` 的投影输入，并只生成独立 `ares-pao` 的
 性质输入；主程序 `ares` 不再承担投影之后的性质计算。可直接设置 `--pao-hk`、`--pao-dos`、
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及

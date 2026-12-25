@@ -92,7 +92,9 @@ arestools pao properties --from pao_projection.toml \
 ```
 
 `projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数
-通过直接选项设置。`properties` 必须读取已有
+通过直接选项设置。`properties` 菜单的 `Function parameters` 可设置 DOS、光学、输运、
+拓扑、电导和掺杂等参数；未显式设置的选中功能基础参数会按 ARES 默认值写入输入文件。
+`properties` 必须读取已有
 `calculation = pao`、`pao_mode = run` 的投影输入，并只生成独立 `ares-pao` 的
 性质输入；主程序 `ares` 不再承担投影之后的性质计算。可直接设置 `--pao-hk`、`--pao-dos`、
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及

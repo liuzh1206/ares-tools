@@ -245,7 +245,7 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
 
 def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["8", "3", "1", str(source), "2", "1 2 3 5-6", "5", "y"])
+    responses = iter(["8", "3", "1", str(source), "2", "1 2 3 5-6", "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -273,9 +273,81 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     ]
 
 
+def test_menu_pao_property_parameters_cover_cli_options():
+    from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS
+
+    expected = set(cli_main._PAO_PROPERTY_VALUE_KEYS) | {"pao_adaptive"}
+    actual = {spec.key for spec in menu._PAO_PROPERTY_PARAMETERS}
+    defaults = {key for task_defaults in PAO_PROPERTY_DEFAULTS.values() for key in task_defaults}
+
+    assert actual == expected
+    assert defaults <= actual
+
+
+def test_menu_pao_property_function_parameters(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(
+        [
+            "8",
+            "3",
+            "1",
+            str(source),
+            "2",
+            "4 5 6",
+            "3",
+            "3",
+            "",
+            "0 10 501",
+            "",
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "",
+            "0 2 101",
+            "0",
+            "6",
+            "y",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Function parameters" in captured.out
+    assert "Optics parameters" in captured.out
+    assert "Transport parameters" in captured.out
+    assert "ARES default: 0.0 10.0 501.0" in captured.out
+    assert "ARES default: -2.0 2.0 500.0" in captured.out
+    assert calls == [
+        (
+            "pao",
+            "properties",
+            "--from",
+            str(source),
+            "-o",
+            "pao_properties.toml",
+            "--pao-dos",
+            "--pao-optics",
+            "--pao-transport",
+            "--pao-optics-energy",
+            "0.0",
+            "10.0",
+            "501",
+            "--pao-transport-energy",
+            "0.0",
+            "2.0",
+            "101",
+        )
+    ]
+
+
 def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["8", "3", "1", str(source), "2", "1", "5", "y", "0", "0", "0"])
+    responses = iter(["8", "3", "1", str(source), "2", "1", "6", "y", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -885,7 +957,10 @@ def test_menu_clears_wrapped_command_diagnostic(monkeypatch):
 
     menu._execute(ctx, ["config", "init"])
     expected = sum(menu._line_rows(line) for line in menu._command_preview(["config", "init"]))
-    expected += menu._line_rows(f"!!! ERROR arestools: {message}")
+    expected += sum(
+        menu._line_rows(part)
+        for part in menu._wrapped_prefixed("!!! ERROR ", f"arestools: {message}", enabled=True)
+    )
     assert screen._command_lines == expected
 
     menu._execute(ctx, ["config", "init"])
@@ -919,6 +994,77 @@ def test_menu_clears_previous_command_and_error_block(monkeypatch):
     assert "\033[2A" in output
     assert "\033[31m!!! ERROR arestools: boom" in err.getvalue()
     assert "arestools: boom" in err.getvalue()
+
+
+def test_menu_wraps_long_error_and_hint_with_aligned_continuations(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(
+        menu.shutil,
+        "get_terminal_size",
+        lambda fallback=(80, 24): os.terminal_size((40, 24)),
+    )
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+
+    screen = menu._Screen()
+    screen.error(
+        "PAO properties require an existing PAO model input with a long explanation",
+        hint=(
+            "use pao projection or pass an input with calculation = pao; "
+            "edit one of: 1 Source PAO projection input, 2 ares-pao property tasks, "
+            "3 Output config, 4 Overwrite output, 5 Create PAO properties input."
+        ),
+    )
+    screen.draw(["1. Test"])
+
+    lines = out.getvalue().splitlines()
+    error_index = next(index for index, line in enumerate(lines) if line.startswith("!!! ERROR"))
+    assert lines[error_index + 1].startswith("          ")
+    hint_index = next(index for index, line in enumerate(lines) if line.startswith("    HINT"))
+    assert lines[hint_index + 1].startswith("         ")
+    assert not lines[hint_index + 1].startswith("HINT")
+
+
+@pytest.mark.parametrize(
+    ("code", "prefix", "indent"),
+    [
+        (0, "*** WARNING ", "            "),
+        (5, "!!! ERROR ", "          "),
+    ],
+)
+def test_menu_wraps_command_diagnostic_continuations(monkeypatch, code, prefix, indent):
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(
+        menu.shutil,
+        "get_terminal_size",
+        lambda fallback=(80, 24): os.terminal_size((40, 24)),
+    )
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+
+    def execute(argv):
+        print(
+            "arestools: " + "long diagnostic text " * 5,
+            file=sys.stderr,
+        )
+        return code
+
+    menu._execute(menu.MenuContext(execute=execute, screen=menu._Screen()), ["--version"])
+
+    lines = err.getvalue().splitlines()
+    index = next(index for index, line in enumerate(lines) if line.startswith(prefix))
+    assert lines[index + 1].startswith(indent)
+    assert not lines[index + 1].startswith(prefix.strip())
 
 
 @pytest.mark.parametrize(
@@ -997,7 +1143,7 @@ def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys):
 
 
 def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
-    responses = iter(["8", "3", "1", str(SCF_INPUT), "2", "1", "5", "0", "0", "0"])
+    responses = iter(["8", "3", "1", str(SCF_INPUT), "2", "1", "6", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0, preflight=main) == 0

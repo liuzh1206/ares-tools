@@ -21,16 +21,17 @@
 | MENU-A14 | 颜色与终端兼容 | 只在交互终端使用基础 ANSI 颜色；NO_COLOR/TERM=dumb/CLICOLOR=0 关闭 | `test_menu_clears_previous_command_and_error_block`、`test_menu_disables_color_from_environment`、`test_menu_validation_error_is_red_in_tty`、`test_menu_config_init_validation_error_is_form_managed` | Passed |
 | MENU-A15 | 参数校验提示 | K 点缺失、目标任务缺失、k 点缺失、配置片段缺失、原子未选、错误的任务约束都显示为可清除的红色 `!!! ERROR` 提示，并在 `HINT` 中给出菜单编号 | `test_menu_config_init_validation_error_is_form_managed`、`test_menu_nscf_missing_kpoint_notice`、`test_menu_config_apply_missing_fragment_notice`、`test_menu_pao_properties_rejects_scf_source`、`test_menu_structure_fix_missing_atoms_notice`、`test_menu_cell_constraints_wrong_task_notice` | Passed |
 | MENU-A16 | NSCF 独立入口 | 顶层第二项 NSCF input generation 覆盖 nscf/bands/dos/pdos/optics，k 点直接生成，含 PAO 附加和 optics 设置 | `test_menu_nscf_default`、`test_menu_nscf_attach_pao`、`test_menu_nscf_optics_direct`、`test_menu_nscf_missing_kpoint_notice` | Passed |
-| MENU-A17 | PAO 独立入口 | 顶层 PAO input generation 提供 projection/U/V/properties 三个直接设置表单，properties 任务支持编号多选和范围输入，打印等价命令，失败保留设置 | `test_menu_pao_model_forms`、`test_menu_pao_properties_form`、`test_menu_pao_property_failure_keeps_form_settings` | Passed |
+| MENU-A17 | PAO 独立入口 | 顶层 PAO input generation 提供 projection/U/V/properties 三个直接设置表单，properties 任务支持编号多选和范围输入，并提供 Function parameters 子菜单；打印等价命令，失败保留设置 | `test_menu_pao_model_forms`、`test_menu_pao_properties_form`、`test_menu_pao_property_function_parameters`、`test_menu_pao_property_failure_keeps_form_settings` | Passed |
 | MENU-A18 | 输入生成确认与 warning 预检 | 生成前显示最终命令和预检 warning；有 warning 默认 `[y/N]`，无 warning 默认 `[Y/n]`；取消返回表单并保留设置；warning 不阻断 | `test_menu_nscf_preflight_warnings_force_continue`、`test_menu_nscf_preflight_warning_defaults_to_no`、`test_menu_no_warnings_defaults_to_yes`、`test_menu_pao_model_preflight_warnings` | Passed |
 | MENU-A19 | 字段与摘要状态颜色 | 必填未设置红色、已设置绿色、默认不着色；默认字段被用户设置后绿色；摘要同步；非 TTY/NO_COLOR 等关闭颜色 | `test_menu_field_colors_show_required_and_user_set_states`、`test_menu_config_init_field_colors`、`test_menu_structure_summary_colors`、`test_menu_disables_color_from_environment` | Passed |
 | MENU-A20 | 编号枚举 | 泛函/杂化泛函和 XC backend 显示编号选项，菜单输入不再使用自由文本 | `test_menu_numbered_functional_and_xc_choices` | Passed |
 | MENU-A21 | 折行清除 | 长命令行和长诊断在窄终端折行后按实际显示行数清除，不残留重复首行 | `test_menu_clears_wrapped_command_diagnostic` | Passed |
-| MENU-A22 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+| MENU-A22 | 诊断折行对齐 | 长 ERROR/WARNING/HINT 在 TTY 下按词折行，续行与正文起始列对齐；非 TTY 保持整行 | `test_menu_wraps_long_error_and_hint_with_aligned_continuations`、`test_menu_wraps_command_diagnostic_continuations` | Passed |
+| MENU-A23 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`70 passed`。
-- 全量测试：`755 passed`。
+- `tests/test_cli.py`：`75 passed`。
+- 全量测试：`761 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`175 files already formatted`。

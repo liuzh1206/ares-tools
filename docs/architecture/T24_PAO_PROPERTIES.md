@@ -49,14 +49,33 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
   温度/弛豫时间、transport 轴、topology 模式/平面/网格/路径/搜索盒、conductivity
   能窗、`--pao-fermi-surface`、`--pao-doping`、`--pao-wavefunction`、`--pao-pbands`、
   `--pao-atomic-proj` 和 `--pao-scattering`。
+- 选中的性质任务需要基础默认参数时，生成器在字段缺失时补入 ARES 默认值；显式来源值、
+  命令行值和菜单值优先。默认值来源为 ARES2026 commit `762b363c3` 的
+  `crates/ares-io/src/config/pao.rs`（`PaoConfig::default`）：
+  - `pao_dos`：`pao_dos_energy = [-10.0, 2.0, 1000.0]`、`pao_dos_delta = 0.01`；
+  - `pao_optics` / `pao_emissivity`：`pao_optics_energy = [0.0, 10.0, 501.0]`、
+    `pao_optics_eta_ev = 0.1`、`pao_optics_intrasmear_ev = 0.05`、
+    `pao_optics_degauss_ev = 0.1`、`pao_jdos_smeartype = "gauss"`；
+  - `pao_transport` / `pao_kappa` / `pao_hall` / `pao_mobility`：
+    `pao_transport_energy = [-2.0, 2.0, 500.0]`、`pao_temperature_k = 300.0`、
+    `pao_tau_fs = 10.0`；
+  - `pao_conductivity`：`pao_conductivity_energy = [-10.0, 2.0, 1000.0]`、
+    `pao_conductivity_delta_ev = 0.01`、`pao_temperature_k = 300.0`、`pao_tau_fs = 10.0`；
+  - `pao_topology`：`pao_topology_mode = "berry"`、`pao_topology_plane = "xy"`、
+    `pao_topology_search = [8, 8, 8]`、`pao_topology_k3 = 0.0`；
+  - `pao_doping`：`pao_doping_energy = [-1.0, 1.0, 1000.0]`、`pao_temperature_k = 300.0`。
+- ARES 默认值为 `None` 的字段（如 `pao_dos_grid`、`pao_optics_grid`、`pao_transport_t`、
+  `pao_transport_mu`、`pao_topology_grid`、`pao_topology_path`、`pao_topology_nocc`）不自动
+  写入，只在用户显式设置时出现。布尔任务开关不自动写 `false`。
 - `properties` 不提供 `--program`；不再生成主程序 run 性质输入。
 - 直接参数校验后统一以 ARES 大写名称、数字枚举和布尔写出。
 
 菜单顶层 `PAO input generation` 含三个状态化表单：PAO projection、PAO U/V solve、PAO
-properties。projection/U/V 表单直接编辑投影和 ACBN0/eACBN0 设置；properties 表单按编号多选 16 个 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6` 形式；
-详细数值参数通过 CLI 直接选项设置。表单保留来源、设置、
-输出和覆盖，并打印等价多行命令；生成前确认、预检 warning 和字段/摘要状态颜色沿用 T20
-规则。PAO 不提供片段文件入口。
+properties。projection/U/V 表单直接编辑投影和 ACBN0/eACBN0 设置；properties 表单按编号多选 16 个 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6` 形式，并提供
+`Function parameters` 子菜单，按功能组设置全部直接性质参数（DOS、optics、transport、topology、
+conductivity、fermi surface/doping 和任务文件）。每个参数提示显示 ARES 默认值；未设置时由
+生成器补默认值，显式设置则覆盖。表单保留来源、设置、输出和覆盖，并打印等价多行命令；生成前
+确认、预检 warning 和字段/摘要状态颜色沿用 T20 规则。PAO 不提供片段文件入口。
 
 ## 3. 阶段约束
 

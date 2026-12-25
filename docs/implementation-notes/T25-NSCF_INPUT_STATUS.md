@@ -43,9 +43,9 @@
 ## 验证
 
 - `tests/test_nscf_input.py`：`13 passed`。
-- `tests/test_cli.py`：`70 passed`。
+- `tests/test_cli.py`：`75 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
-- `tests/test_pao_properties.py`：`12 passed`。
+- `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量：`755 passed`。
+- 全量：`761 passed`。
