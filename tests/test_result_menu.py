@@ -12,20 +12,24 @@ PAO_EPS = FIXTURES / "pao" / "workflow.pao.eps.dat"
 EPC_PHONON = FIXTURES / "epc" / "phonon_spectrum.dat"
 
 
-def test_menu_lists_other_results_after_existing_items(monkeypatch, capsys):
-    responses = iter(["11", "0", "0"])
+def test_menu_lists_result_entries(monkeypatch, capsys):
+    responses = iter(["13", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert "9. Help" in output
-    assert "10. Version" in output
-    assert "11. Other results" in output
+    assert "7. Optics extraction / plotting" in output
+    assert "8. PAO result extraction / plotting" in output
+    assert "9. Configuration check / apply" in output
+    assert "10. PAO input generation" in output
+    assert "11. Help" in output
+    assert "12. Version" in output
+    assert "13. Other results" in output
 
 
 def test_menu_optics_extract_form(monkeypatch, capsys):
-    responses = iter(["11", "1", "5", str(OPTICS), "9"])
+    responses = iter(["7", "1", "5", str(OPTICS), "9"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -46,7 +50,7 @@ def test_menu_optics_extract_form(monkeypatch, capsys):
 
 
 def test_menu_pao_extract_form_carries_kind(monkeypatch, capsys):
-    responses = iter(["11", "3", "5", str(PAO_EPS), "6", "eps", "10"])
+    responses = iter(["8", "1", "5", str(PAO_EPS), "6", "eps", "10"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -69,7 +73,7 @@ def test_menu_pao_extract_form_carries_kind(monkeypatch, capsys):
 
 
 def test_menu_epc_extract_form(monkeypatch, capsys):
-    responses = iter(["11", "5", "2", str(EPC_PHONON), "7"])
+    responses = iter(["13", "1", "2", str(EPC_PHONON), "7"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -96,7 +100,7 @@ def test_menu_optics_plot_autofills_prefix_from_directory(monkeypatch, capsys, t
     out.mkdir()
     (out / "si2.optics.dat").write_text("data", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    responses = iter(["11", "2", "1", "out", "q"])
+    responses = iter(["7", "2", "1", "out", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -104,10 +108,23 @@ def test_menu_optics_plot_autofills_prefix_from_directory(monkeypatch, capsys, t
     assert "Prefix    = si2" in capsys.readouterr().out
 
 
+def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "workflow.pao.eps.dat").write_text("data", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["8", "2", "1", "out", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Prefix    = workflow" in capsys.readouterr().out
+
+
 def test_menu_optics_plot_form_carries_component_and_part(monkeypatch, capsys):
     responses = iter(
         [
-            "11",
+            "7",
             "2",
             "5",
             str(OPTICS),

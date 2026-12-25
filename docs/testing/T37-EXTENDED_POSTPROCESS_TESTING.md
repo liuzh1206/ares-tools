@@ -20,7 +20,7 @@
 | T37-A10 | EPC 固定文件定位 | `test_epc_extract_fixed_file_from_dir`、`test_epc_extract_requires_kind_without_file`、`test_epc_extract_missing_fixed_file` | 通过 |
 | T37-A11 | EPC 第一阶段绘图 | `test_epc_plot_alpha2f`、`test_epc_plot_phonon_and_thermal_from_dir` | 通过 |
 | T37-A12 | 错误路径 | 不支持 schema、坏头、坏行、缺列和非 TTY 测试 | 未执行 |
-| T37-A13 | 其他结果菜单 | `test_menu_lists_other_results_after_existing_items`、`test_menu_optics_extract_form`、`test_menu_pao_extract_form_carries_kind`、`test_menu_epc_extract_form`、`test_menu_optics_plot_autofills_prefix_from_directory` | 通过 |
+| T37-A13 | 结果菜单 | `test_menu_lists_result_entries`、`test_menu_optics_extract_form`、`test_menu_pao_extract_form_carries_kind`、`test_menu_epc_extract_form`、`test_menu_optics_plot_autofills_prefix_from_directory` | 通过 |
 
 ## 夹具来源
 
@@ -37,5 +37,5 @@
 
 ```text
 .venv/bin/python -m pytest -q
-915 passed
+916 passed
 ```

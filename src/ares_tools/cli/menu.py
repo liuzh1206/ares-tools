@@ -4686,13 +4686,25 @@ PAO_MENU = MenuNode(
     ),
 )
 
-OTHER_RESULTS_MENU = MenuNode(
-    "Other results",
+OPTICS_MENU = MenuNode(
+    "Optics extraction / plotting",
     (
         MenuItem("Optics extraction", action=_action_optics_extract),
         MenuItem("Optics plot", action=_action_optics_plot),
+    ),
+)
+
+PAO_RESULTS_MENU = MenuNode(
+    "PAO result extraction / plotting",
+    (
         MenuItem("PAO result extraction", action=_action_pao_extract),
         MenuItem("PAO result plot", action=_action_pao_plot),
+    ),
+)
+
+OTHER_RESULTS_MENU = MenuNode(
+    "Other results",
+    (
         MenuItem("EPC result extraction", action=_action_epc_extract),
         MenuItem("EPC result plot", action=_action_epc_plot),
     ),
@@ -4707,6 +4719,8 @@ TOP_MENU = MenuNode(
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
+        MenuItem("Optics extraction / plotting", node=OPTICS_MENU),
+        MenuItem("PAO result extraction / plotting", node=PAO_RESULTS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
         MenuItem("PAO input generation", node=PAO_MENU),
         MenuItem("Help", action=_action_help),
