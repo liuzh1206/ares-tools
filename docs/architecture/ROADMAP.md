@@ -28,10 +28,11 @@
 | NSCF k 点规则 | `T28-NSCF_KPOINT_RULES` 已完成 |
 | 生成 TOML 排版 | `T29-TOML_RENDERING` 已完成 |
 | config init 默认文件名 | `T30-CONFIG_INIT_OUTPUT` 已完成 |
+| 自动路径说明级别 | `T31-NOTE_SEVERITY` 进行中 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0` 和 `0.3.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
+当前 `T31-NOTE_SEVERITY` 进行中；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
 PAO 阶段规则同步 T27 已完成，见[任务拆分](TASKS.md)。
 

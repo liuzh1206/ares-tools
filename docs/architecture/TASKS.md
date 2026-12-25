@@ -12,7 +12,7 @@
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
-  `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT` 已完成；
+  `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT` 已完成；`T31-NOTE_SEVERITY` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -56,6 +56,7 @@
 | `T28-NSCF_KPOINT_RULES` | M5 | `T25-NSCF_INPUT` | 修正固定势 k 点规则：`nscf` 接受全部模式，`bands` 继续要求 line/explicit，其他任务任意模式只对 ARES 不支持的 line 给 warning | 已完成 |
 | `T29-TOML_RENDERING` | 后续 | `T09-CONFIG_INIT`、`T13-KPOINTS_GENERATE`、`T22-OPTICS_INPUT` | 双层数组多行化、共享 TOML 渲染器、派生输入和 optics 字段注释 | 已完成 |
 | `T30-CONFIG_INIT_OUTPUT` | 后续 | `T09-CONFIG_INIT` | `config init` 默认输出改为 `<task>.toml`，菜单同步 | 已完成 |
+| `T31-NOTE_SEVERITY` | 后续 | `T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU` | 自动 k 路径说明改为 note；菜单确认默认不被 note 改变 | 进行中（R0） |
 
 依赖关系：
 
@@ -612,12 +613,25 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T30-CONFIG_INIT_OUTPUT_STATUS.md`、`T30-CONFIG_INIT_OUTPUT_TESTING.md`、
   `T30-CONFIG_INIT_OUTPUT_OPEN_QUESTIONS.md`。
 
+### `T31-NOTE_SEVERITY`
+
+- 状态：进行中（R0）。
+- 范围：`ase_auto_path` 的断开段/PBC 说明改为 note；CLI 使用 `arestools: note:`；菜单显示
+  `*** NOTE`，不生成 warning HINT，不改变确认默认值。
+- 依赖：`T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU`。
+- 不做：不把 `no --nbnd`、源 `[OUT]` 不继承等其他提示降为 note。
+- 验收：k 点自动路径说明用 note；仅 note 时确认仍为 `[Y/n]`；warning 行为不变。
+- 主要文件：`src/ares_tools/ares/kpoints.py`、`src/ares_tools/cli/main.py`、
+  `src/ares_tools/cli/menu.py`、`tests/test_kpoints_auto_cli.py`、`tests/test_cli.py`。
+- 后续文档：`T31-NOTE_SEVERITY_STATUS.md`、`T31-NOTE_SEVERITY_TESTING.md`、
+  `T31-NOTE_SEVERITY_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
 `T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
-`T30-CONFIG_INIT_OUTPUT` 已完成。
+`T30-CONFIG_INIT_OUTPUT` 已完成；`T31-NOTE_SEVERITY` 进行中。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 
