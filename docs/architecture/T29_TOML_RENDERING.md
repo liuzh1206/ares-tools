@@ -1,6 +1,6 @@
 # T29-TOML_RENDERING 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T29-TOML_RENDERING`
 - 依据：[配置初始化](T09_CONFIG_INIT.md)、[光学输入](T22_OPTICS_INPUT.md)、
   [k 点生成](T13_KPOINTS_GENERATE.md)

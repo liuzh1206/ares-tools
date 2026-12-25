@@ -88,6 +88,7 @@
 | `core/fs.py` | 路径解析、原子写入、备份、stdout/文件输出 | 安全的写入和替换辅助 |
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |
 | `core/export.py` | CSV/TSV/JSON 写出 | 从 `Dataset` 渲染 CSV/TSV/JSON |
+| `core/toml_render.py` | 生成 TOML 的可读渲染 | 双层数组逐项换行、标量数组单行 |
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`build_init_config`、`build_derived_config`、`build_pao_config`、`generate_pao_config`、`apply_fragment`、`check_config_document`、`render_toml` |
 | `ares/input.py` | 可写的 ARES 输入对象、模板包装和参数路径编辑 | `AresInput`、`set`/`get`/`append`/`remove`、自动建块、写出前本地检查 |
@@ -224,7 +225,9 @@ KSHIFT = [0, 0, 0]
 - `[ION]`/`[LATT]`：`relax`/`vc-relax` 写基础优化器、步数和收敛阈值；`vc-relax` 写晶胞参数。
 - `[KPTS]`：来自必填的 `--kpoints` 模式或片段；不提供默认 Gamma。
 - `[OUT]`：写任务相关的 `SAVEWFC`/`SAVERHO`/`SAVEEIG` 及 relax 的 `TRAJ` 基础控制。
-- 生成字段带集中维护的英文行尾注释；注释只在字段存在时写出，`#` 尽量按固定列对齐。
+- 生成字段带集中维护的英文行尾注释；`config init` 和 `nscf` 派生输出使用注释渲染；
+  注释只在字段存在时写出，`#` 尽量按固定列对齐。包含子数组的列表逐项换行，内层数组保持
+  单行。
 - `md` 当前被 ARES 拒绝；生成最小模板时必须给出可见警告，不能宣称可直接运行。
 - 固定势任务（nscf/bands/dos/pdos/optics）不在本命令生成；见 6.2 节。
 

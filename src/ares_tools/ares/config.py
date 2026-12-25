@@ -21,6 +21,7 @@ import toml
 from ares_tools.ares import pao as pao_rules
 from ares_tools.ares import vocabulary
 from ares_tools.ares.structures import Structure, read_structure
+from ares_tools.core import toml_render
 from ares_tools.core.errors import FileIOError, InputError, UsageError
 from ares_tools.core.fs import backup_file, write_text
 from ares_tools.core.schemas import CONFIG_CHECK_SCHEMA
@@ -125,15 +126,20 @@ INIT_DFTU_PROJECTORS = tuple(
 )
 INIT_VDW_RECIPES = vocabulary.VDW_D3_RECIPE_NAMES
 _DERIVE_SOURCE_NAMES = ("scf.toml", "ares.toml")
-_INIT_COMMENT_COLUMN = 32
-_INIT_KEY_LINE = re.compile(r"^([A-Z][A-Z0-9_]*) = ")
-_INIT_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
+_COMMENT_COLUMN = 32
+_KEY_LINE = re.compile(r"^([A-Z][A-Z0-9_]*) = ")
+_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
     {
-        "CTRL.CALC": "task code: 0=scf, 5=relax, 6=vc-relax, 7=md",
+        "CTRL.CALC": (
+            "task code: 0=scf, 1=nscf, 2=bands, 3=dos, 4=pdos, 5=relax, "
+            "6=vc-relax, 7=md, 10=pao, 11=optics"
+        ),
         "CTRL.STRUCT": "structure file, relative to this input",
         "CTRL.PPDIR": "pseudopotential directory, relative to this input",
         "CTRL.PREFIX": "output prefix",
         "CTRL.OUTDIR": "output directory, relative to this input",
+        "CTRL.POTSRC": "starting potential source",
+        "CTRL.STRESS": "compute stress tensor",
         "SPEC.LABEL": "species label",
         "SPEC.PSEUDO": "pseudopotential file, relative to PPDIR",
         "SPEC.MAG": "initial magnetization",
@@ -146,6 +152,12 @@ _INIT_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "SYS.VDWCORR": "vdW recipe code (2-9: D3/D3M)",
         "SYS.ECUT": "wavefunction cutoff (Ha)",
         "SYS.ERHO": "density cutoff (Ha)",
+        "SYS.NBND": "number of bands",
+        "SYS.OCC": "occupations: 0=fixed, 1=smearing, 2=tetrahedra, 3=from-input",
+        "SYS.SMEAR": (
+            "smearing method: 0=gaussian, 1=methfessel-paxton, 2=marzari-vanderbilt, 3=fermi-dirac"
+        ),
+        "SYS.DEGAUSS": "smearing width (Ha)",
         "SYS.NR1": "FFT grid dimension",
         "SYS.NR2": "FFT grid dimension",
         "SYS.NR3": "FFT grid dimension",
@@ -153,6 +165,9 @@ _INIT_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "ELEC.CONV": "SCF energy convergence threshold (Ha)",
         "ELEC.MAXSCF": "maximum SCF iterations",
         "ELEC.BETA": "charge mixing factor",
+        "ELEC.DAVTHR": "Davidson diagonalization threshold",
+        "ELEC.DAVDIM": "Davidson subspace dimension",
+        "ELEC.SWFC": "starting wavefunction",
         "ION.IONDYN": "ion optimizer: 0=none, 1=bfgs, 2=damp, 3=verlet, 4=langevin",
         "ION.NSTEP": "maximum ionic steps",
         "ION.ETOTTHR": "ionic energy convergence threshold (Ha)",
@@ -171,6 +186,9 @@ _INIT_FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "KPTS.KPOINTS": "explicit k-points and weights",
         "KPTS.NKPTS": "points per path segment",
         "KPTS.KWKPATH": "k-point path nodes",
+        "OPT.OMEGAMAX": "maximum photon energy (Ha)",
+        "OPT.NEDOS": "number of frequency grid points",
+        "OPT.CSHIFT": "interband broadening (Ha)",
         "OUT.SAVEWFC": "save final wavefunction",
         "OUT.SAVERHO": "save final density",
         "OUT.SAVEEIG": "save eigenvalues",
@@ -699,7 +717,7 @@ def write_init_config(
                 hint="choose a different --output path",
             )
     document = build_init_config(output_path=output, **options)
-    write_text(output, _render_init_toml(document), force=force)
+    write_text(output, _render_commented_toml(document), force=force)
     return output
 
 
@@ -1102,7 +1120,7 @@ def derive_config(
         attach_pao=attach_pao,
     )
     if not dry_run:
-        write_text(output, _render_toml(document), force=force)
+        write_text(output, _render_commented_toml(document), force=force)
     return output, notices
 
 
@@ -2622,12 +2640,12 @@ def _render_toml(document: Mapping[str, Any]) -> str:
             and all(isinstance(item, Mapping) for item in value)
         )
         if is_table or is_table_array:
-            sections.append(toml.dumps({name: value}).strip())
+            sections.append(toml_render.dumps({name: value}).strip())
         else:
             root_scalars[name] = value
     parts: list[str] = []
     if root_scalars:
-        parts.append(toml.dumps(root_scalars).strip())
+        parts.append(toml_render.dumps(root_scalars).strip())
     parts.extend(sections)
     return "\n\n".join(parts) + "\n"
 
@@ -2638,7 +2656,7 @@ def render_toml(document: Mapping[str, Any]) -> str:
     return _render_toml(document)
 
 
-def _render_init_toml(document: Mapping[str, Any]) -> str:
+def _render_commented_toml(document: Mapping[str, Any]) -> str:
     text = _render_toml(document)
     lines: list[str] = []
     section = ""
@@ -2649,13 +2667,13 @@ def _render_init_toml(document: Mapping[str, Any]) -> str:
         elif stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
         else:
-            match = _INIT_KEY_LINE.match(line)
+            match = _KEY_LINE.match(line)
             if match is not None:
                 key = match.group(1)
                 path = f"{section}.{key}" if section else key
-                comment = _INIT_FIELD_COMMENTS.get(path)
+                comment = _FIELD_COMMENTS.get(path)
                 if comment is not None:
-                    target = max(_INIT_COMMENT_COLUMN, len(line) + 1)
+                    target = max(_COMMENT_COLUMN, len(line) + 1)
                     line = f"{line.ljust(target)}# {comment}"
         lines.append(line)
     return "\n".join(lines) + "\n"

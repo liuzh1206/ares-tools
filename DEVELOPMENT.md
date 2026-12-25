@@ -59,6 +59,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `core/fs.py` | Path resolution, atomic writes, backups and stdout/file output |
 | `core/schemas.py` | Data-file versions, columns, units and export contracts |
 | `core/export.py` | `Dataset` to CSV/TSV/JSON serialization |
+| `core/toml_render.py` | Readable TOML rendering for generated inputs and k-point fragments |
 | `ares/config.py` | Structured TOML reading, generation, derivation and safe application |
 | `ares/kpoints.py` | `[kpoints]` fragments and line paths |
 | `ares/structures.py` | ares.cell structure reading |

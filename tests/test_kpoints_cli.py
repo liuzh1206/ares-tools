@@ -6,6 +6,7 @@ from pathlib import Path
 
 import toml
 
+from ares_tools.ares import config
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
 
@@ -51,6 +52,8 @@ def test_cli_reduced_to_stdout(capsys):
 
     assert main(_generate("--mode", "reduced", "--generators", matrix)) == 0
     captured = capsys.readouterr()
+    assert "KGEN = [\n" in captured.out
+    assert "  [0.0, 0.125, 0.125],\n" in captured.out
     assert toml.loads(captured.out)["KPTS"] == {
         "KMODE": 5,
         "KGEN": [[0.0, 0.125, 0.125], [0.125, 0.0, 0.125], [0.125, 0.125, 0.0]],
@@ -63,6 +66,8 @@ def test_cli_explicit_from_file(tmp_path, capsys):
     assert main(_generate("--mode", "explicit", "--points", str(points))) == 0
     captured = capsys.readouterr()
 
+    assert "KPOINTS = [\n" in captured.out
+    assert "  [0.0, 0.0, 0.0, 0.25],\n" in captured.out
     assert toml.loads(captured.out)["KPTS"] == {
         "KMODE": 3,
         "KPOINTS": [[0.0, 0.0, 0.0, 0.25], [0.5, 0.0, 0.0, 0.75]],
@@ -83,6 +88,22 @@ def test_cli_line_from_text_and_file(tmp_path, capsys):
     assert toml.loads(capsys.readouterr().out)["KPTS"]["KWKPATH"] == [
         [0.0, 0.0, 0.0],
         [0.5, 0.0, 0.0],
+    ]
+
+
+def test_cli_line_path_renders_multiline(tmp_path, capsys):
+    assert main(_generate("--mode", "line", "--npoints", "4", "--path", "G:0,0,0;X:0.5,0,0")) == 0
+    captured = capsys.readouterr()
+
+    assert "KWKPATH = [" in captured.out
+    assert '  ["G", 0.0, 0.0, 0.0],\n' in captured.out
+    assert '  ["X", 0.5, 0.0, 0.0],\n' in captured.out
+    assert "]" in captured.out
+    output = tmp_path / "kpoints.toml"
+    output.write_text(captured.out, encoding="utf-8")
+    assert config.load(output)["kpoints"]["path"] == [
+        ["G", 0.0, 0.0, 0.0],
+        ["X", 0.5, 0.0, 0.0],
     ]
 
 

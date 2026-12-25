@@ -104,6 +104,7 @@ def test_nscf_direct_line_kpoints(tmp_path):
         "npoints": 20,
         "path": [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]],
     }
+    assert "KWKPATH = [" in output.read_text(encoding="utf-8")
 
 
 def test_nscf_accepts_gamma_kpoints(tmp_path):
@@ -129,6 +130,47 @@ def test_nscf_accepts_gamma_kpoints(tmp_path):
     parsed = config.load(output)
     assert parsed["control"]["calculation"] == "nscf"
     assert parsed["kpoints"] == {"mode": "gamma"}
+
+
+def test_nscf_optics_output_has_comments(tmp_path):
+    output = tmp_path / "optics.toml"
+
+    assert (
+        main(
+            [
+                "nscf",
+                "--from",
+                str(SCF_INPUT),
+                "--task",
+                "optics",
+                "--optics-omega-max",
+                "1.5",
+                "--optics-npoints",
+                "800",
+                "--optics-broadening",
+                "0.01",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    text = output.read_text(encoding="utf-8")
+    lines = {line.split(" = ", 1)[0]: line for line in text.splitlines() if " = " in line}
+    assert "# maximum photon energy (Ha)" in lines["OMEGAMAX"]
+    assert "# number of frequency grid points" in lines["NEDOS"]
+    assert "# interband broadening (Ha)" in lines["CSHIFT"]
+    assert "# task code:" in lines["CALC"]
+    assert "# compute stress tensor" in lines["STRESS"]
+    assert "# starting potential source" in lines["POTSRC"]
+    assert "# number of bands" in lines["NBND"]
+    assert "# occupations:" in lines["OCC"]
+    assert "# smearing method" in lines["SMEAR"]
+    assert "# smearing width (Ha)" in lines["DEGAUSS"]
+    assert "# Davidson diagonalization threshold" in lines["DAVTHR"]
+    assert "# Davidson subspace dimension" in lines["DAVDIM"]
+    assert "# starting wavefunction" in lines["SWFC"]
 
 
 def test_nscf_auto_path_uses_source_structure(tmp_path):

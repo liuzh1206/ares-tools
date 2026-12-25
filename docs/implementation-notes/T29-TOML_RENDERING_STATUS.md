@@ -1,17 +1,21 @@
 # T29-TOML_RENDERING 状态
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T29-TOML_RENDERING`
 
-## 当前结果
+## 实现结果
 
-- 已确认当前生成 TOML 使用 `toml.dumps`，双层数组被压成一行。
-- 已确认 `config init` 使用 `_INIT_FIELD_COMMENTS` 注释表，`nscf` 派生输出使用纯渲染。
-- 注释表缺少 `[OPT]` 和派生输入中出现的部分基础字段。
+- `core/toml_render.py`：新增可读 TOML 渲染器；包含子数组的列表按项换行，内层数组保持
+  单行，标量数组保持单行。
+- `ares/config.py`：配置生成使用新渲染器；`config init` 和 `nscf` 派生输出共用字段注释
+  渲染；补入 `[OPT]` 和派生基础字段注释。
+- `ares/kpoints.py`：`kpoints generate` 片段使用新渲染器，`KGEN`、`KPOINTS`、`KWKPATH`
+  双层数组均为多行。
+- 测试：新增多行数组、光学注释和基础字段注释测试；全量 `801 passed`。
 
-## 计划
+## 验证
 
-1. 提取共享 TOML 渲染器，双层数组多行输出。
-2. 将 `kpoints generate`、配置派生和初始化生成接入共享渲染器。
-3. 补齐光学及派生基础字段注释。
-4. 增加排版和注释测试，更新架构与任务文档。
+- 目标测试：`tests/test_kpoints_cli.py`、`tests/test_nscf_input.py`、
+  `tests/test_config_init.py` 相关用例通过。
+- 全量测试：801 passed。
+- `ruff check .` / `ruff format --check .`：通过；195 files already formatted。

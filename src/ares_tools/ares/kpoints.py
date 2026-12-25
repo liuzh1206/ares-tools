@@ -11,10 +11,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-import toml
-
 from ares_tools.ares import vocabulary
 from ares_tools.ares.structures import Structure
+from ares_tools.core import toml_render
 from ares_tools.core.errors import FileIOError, InputError
 
 __all__ = [
@@ -498,4 +497,4 @@ def _positive_int_vector(value: Sequence[Any], what: str) -> list[int]:
 def render_fragment(fragment: Mapping[str, Any]) -> str:
     """Render a canonical kpoints mapping as an ARES ``[KPTS]`` fragment."""
 
-    return toml.dumps(vocabulary.emit_document({"kpoints": dict(fragment)}))
+    return toml_render.dumps(vocabulary.emit_document({"kpoints": dict(fragment)}))
