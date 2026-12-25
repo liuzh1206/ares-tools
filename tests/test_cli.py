@@ -269,7 +269,7 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
 
 def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["7", "3", "1", str(source), "2", "y", "5", "y", "20"])
+    responses = iter(["7", "3", "1", str(source), "2", "1 2 3 5-6", "5"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -277,8 +277,9 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
 
     captured = capsys.readouterr()
     assert "Current settings" in captured.out
-    assert "2. ares-pao hk" in captured.out
-    assert "17. ares-pao conductivity" in captured.out
+    assert "  1. hk" in captured.out
+    assert "  16. conductivity" in captured.out
+    assert "Enter numbers or ranges (e.g. 1 2 3 or 2 4-6)" in captured.out
     assert calls == [
         (
             "pao",
@@ -288,14 +289,17 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
             "-o",
             "pao_properties.toml",
             "--pao-hk",
-            "--pao-dos",
+            "--pao-z2pack",
+            "--pao-bands",
+            "--pao-optics",
+            "--pao-transport",
         )
     ]
 
 
 def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["7", "3", "1", str(source), "2", "y", "20", "0", "0", "0"])
+    responses = iter(["7", "3", "1", str(source), "2", "1", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

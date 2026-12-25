@@ -394,6 +394,29 @@ _PAO_PROPERTY_NAME_BY_FIELD = {
 }
 
 
+def _parse_pao_task_numbers(value: str) -> tuple[int, ...]:
+    numbers: set[int] = set()
+    for raw in value.replace(",", " ").split():
+        match = re.fullmatch(r"(\d+)(?:-(\d+))?", raw)
+        if match is None:
+            raise ValueError(f"invalid task number or range {raw!r}")
+        start = int(match.group(1))
+        end = int(match.group(2) or start)
+        if start < 1 or end > len(PAO_PROPERTY_FLAGS) or start > end:
+            raise ValueError(
+                f"task numbers must be in 1..{len(PAO_PROPERTY_FLAGS)} and ranges must ascend"
+            )
+        numbers.update(range(start, end + 1))
+    return tuple(sorted(numbers))
+
+
+def _validate_pao_task_numbers(value: str) -> str:
+    numbers = _parse_pao_task_numbers(value)
+    if not numbers:
+        raise ValueError("choose at least one ares-pao property task")
+    return " ".join(str(number) for number in numbers)
+
+
 @dataclass
 class PaoPropertyDraft:
     """Persistent source/property/output settings for the ares-pao form."""
@@ -2558,15 +2581,29 @@ def _action_pao_properties(ctx: MenuContext) -> None:
             validator=_validate_file,
         )
 
-    def toggle_task(field_name: str, name: str) -> None:
-        enabled = _ask_yes_no(
-            f"Enable ares-pao {name}?",
-            default=field_name in draft.tasks,
+    def edit_tasks(_: MenuContext) -> None:
+        task_lines = [
+            f"  {index}. {_PAO_PROPERTY_NAME_BY_FIELD[field]}"
+            for index, (field, _flag) in enumerate(PAO_PROPERTY_FLAGS, start=1)
+        ]
+        current = " ".join(
+            str(index)
+            for index, (field, _flag) in enumerate(PAO_PROPERTY_FLAGS, start=1)
+            if field in draft.tasks
         )
-        if enabled:
-            draft.tasks.add(field_name)
-        else:
-            draft.tasks.discard(field_name)
+        selected = _ask_clearable(
+            "ares-pao property tasks\n"
+            + "\n".join(task_lines)
+            + "\n  Enter numbers or ranges (e.g. 1 2 3 or 2 4-6).",
+            current or None,
+            _validate_pao_task_numbers,
+        )
+        if selected is None:
+            draft.tasks.clear()
+            return
+        draft.tasks = {
+            PAO_PROPERTY_FLAGS[number - 1][0] for number in _parse_pao_task_numbers(selected)
+        }
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_text(
@@ -2587,33 +2624,20 @@ def _action_pao_properties(ctx: MenuContext) -> None:
         if not draft.tasks:
             ctx.screen.error(
                 "At least one ares-pao property task is required.",
-                hint="enable one of options 2-17 (ares-pao property tasks).",
+                hint="choose option 2 (ares-pao property tasks).",
             )
             return
         _execute_and_exit(ctx, draft.argv())
 
-    def fields() -> list[_FormField]:
-        task_fields = [
-            _FormField(
-                f"ares-pao {name} ({'yes' if field_name in draft.tasks else 'no'})",
-                lambda _ctx, field_name=field_name, name=name: toggle_task(field_name, name),
-            )
-            for field_name, name in (
-                (field_name, _PAO_PROPERTY_NAME_BY_FIELD[field_name])
-                for field_name, _flag in PAO_PROPERTY_FLAGS
-            )
-        ]
-        return [
-            _FormField("Source PAO projection input", edit_source),
-            *task_fields,
-            _FormField("Output config", edit_output),
-            _FormField("Overwrite output", edit_force),
-        ]
-
     _run_form(
         ctx,
         header=draft.header_lines,
-        fields=fields,
+        fields=lambda: (
+            _FormField("Source PAO projection input", edit_source),
+            _FormField("ares-pao property tasks", edit_tasks),
+            _FormField("Output config", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
         execute=execute,
         run_label="Create PAO properties input",
     )

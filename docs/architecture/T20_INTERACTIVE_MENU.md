@@ -91,7 +91,7 @@ pseudopotential directory、Output prefix。只有实际选择并填写的字段
 Create new input 在 target 为 optics 时询问直接光学参数或片段；target 为 pao 或
 NSCF 附加 PAO 时询问 PAO 投影/ACBN0/EACBN0 参数。PAO 性质计算（PAO optics 等）与 ARES
 原生 optics 是两套输入，分别属于 T24 和 T22。T24 菜单入口改为三个直接设置表单：
-projection/U/V 表单直接编辑 PAO 参数，properties 表单用编号字段逐个开关 ares-pao 性质任务；
+projection/U/V 表单直接编辑 PAO 参数，properties 表单按编号多选 ares-pao 性质任务，支持空格分隔和范围输入；
 直接编辑 PAO 参数，也不提供主程序性质目标。
 
 `Structure editing` 表单的固定摘要：
