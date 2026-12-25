@@ -2,7 +2,7 @@
 
 - 状态：已完成
 - 任务：`T40-FRAMEWORK_REFRESH`
-- 基线：菜单展开/字段补齐/Origin `.dat` 导出/EpcInput API 后的 974 项测试
+- 基线：菜单展开/字段补齐/Origin `.dat` 导出/EpcInput API/功能默认值后的 980 项测试
 - 对照：README、`docs/guides/USAGE.md`、TASKS、T37/T38/T39、CLI `--help`、菜单树
 
 ## 1. 结果后处理覆盖
@@ -41,6 +41,8 @@ EPC 14 个注册类型全部可绘图；`status` 等字符串列在 `.dat` 中�
   T37/T38 的旧菜单标签均已修正。
 - `cli/main.py` 拆为入口、`parser.py`、`options.py` 和 `commands/`；`cli/menu/` 拆为
   engine/state/validators/actions/tree 等模块，原测试依赖的符号通过兼容导出保留。
+- 输入生成的功能默认值规则已写入总体设计、软件架构、`AGENTS.md` 和 `DEVELOPMENT.md`；
+  PAO 性质默认值与 EPC 功能/方法默认值都按“显式值优先、只补缺失基础参数”执行。
 
 ## 4. 后续建议
 

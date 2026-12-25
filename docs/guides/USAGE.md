@@ -67,6 +67,10 @@ arestools epc input --calc-type superconductor \
 ARES-EPC 从其他工作目录运行时按 cwd 找不到源；`--set KEY=VALUE` 可设置 ARES-EPC 的
 其他注册键；`--dry-run` 只检查不写入。
 
+通过 `--set` 或 Python API 打开功能开关时，生成器会补缺失的基础默认参数（例如
+`calcElphLambda` 对应 phonon self-energy 方法和 smearing，`calcPhononThermal` 对应
+`tempRange`）；用户显式设置的值优先。
+
 这里生成的是 ARES-EPC 的原生控制输入文件；从 `phonon.in`/`elph.in` 生成
 `SUPERCELL.*/DISP.*/ares.toml` 等超胞、位移 ARES 输入是 ARES-EPC preprocess 的职责，
 本工具不执行这一步。

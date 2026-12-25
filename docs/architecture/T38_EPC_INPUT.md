@@ -9,8 +9,8 @@
   [T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md)（EPC 结果后处理）
 - 范围：生成 ARES-EPC 控制输入，覆盖 `dftCode=ares` 下的 `phonon`、`elph` 和
   `superconductor`
-- 非目标：运行 ARES-EPC；支持 VASP/QE/ACNN 的 `dftCode`；读取已有 ARES-EPC 输入；
-  完整复制 ARES-EPC 的逐键默认值和科学校验；修改 T37 的结果后处理
+- 非目标：运行 ARES-EPC；支持 VASP/QE/ACNN 的 `dftCode`；完整复制 ARES-EPC 的逐键
+  默认值和科学校验；修改 T37 的结果后处理
 - 非目标（软件边界）：从 EPC 输入生成 `SUPERCELL.*/DISP.*/ares.toml` 等 ARES
   超胞/位移输入属于 ARES-EPC preprocess，由 ARES-EPC 自己完成；本包只生成 EPC 控制
   输入文件。
@@ -27,8 +27,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   源文件用现有 `load_config` 校验。
 - `superconductor` 不读取结构源，不写 `structFile`、`dftCode`、`calcRun`、`qMesh`、
   `kMesh` 或 `superMatrix`。
-- 只写入用户显式设置或生成规则需要的键；未设置的键交给 ARES-EPC 默认值，不伪造
-  "自动"默认值。
+- 写入用户显式设置的键、流程必需键和启用功能/方法时的基础默认参数；其余键交给
+  ARES-EPC 默认值。用户显式值优先，不伪造 ARES 的 `automatic` 值。
 
 ## 2. 输入模型
 
@@ -43,7 +43,10 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   3x3 矩阵写成方括号形式；注释和空行不是必需的。
 - Python API 与 `AresInput` 对齐：`EpcInput.load()` 读取已有输入；`from_ares()`/
   `from_superconductor()` 构造模板；`set()` 接受 Python 类型；`write()` 原子写出；
-  `copy()` 返回独立副本。
+  `copy()` 返回独立副本。`load()` 按 ARES-EPC 原生行语法读取：`key = value`、可省略
+  引号/方括号的标量和数组、以 `#`/`!`/`/` 开头的注释行，以及不带 `=` 的续行。
+- 功能默认值由 `EPC_FEATURE_DEFAULTS`/`EPC_METHOD_DEFAULTS` 和 `apply_epc_defaults()`
+  承担，`build_epc_input()`、`EpcInput.set()` 和 `EpcInput.load()` 都会补齐缺失项。
 - `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
   `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
 
@@ -73,6 +76,26 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 
 `calcType` 的默认是 `phonon`，与 ARES-EPC 自身默认一致；`elph` 和
 `superconductor` 可显式选择。
+
+功能默认值（来源：ARES-EPC `7907333` 的 `input_keys.md`/`keys_*.md` 默认值）：
+
+- `calcPhononThermal`：`tempRange = [0, 1000, 10]`、`minPhononFreq = 1e-5`；存在
+  `qMesh` 时补 `qMeshFine = qMesh`。
+- `calcPhononDos`：`dosRange = [0, 0, 0]`、`minPhononFreq = 1e-5`；存在 `qMesh` 时补
+  `qMeshFine`。
+- `calcPhononSpectrum`：无非自动数值默认值，不自动写路径。
+- `calcElphLambda`/`calcElphPhononSelfEnergy`：`phononSelfEnergyMethod = "double-delta"`、
+  `phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.05, 10]`、`minPhononFreq = 1e-5`。
+- `calcElphAlpha2F`：上述电声基础参数，另加 `alpha2FRangeTHz = [0, 0, 0]`。
+- `calcElphElectronSelfEnergy`：`electronSelfEnergyEtaEV = 0.05`、
+  `elphTemperature = [50, 300, 50]`、`minPhononFreq = 1e-5`。
+- `calcMethod = Eliashberg`：补 `scEliashbergPhononCutoffFactor = 40`、
+  `scEliashbergMaxMatsubaraPoints = 40000`、`scEliashbergMaxIterations = 500`、
+  `scEliashbergTcSearch = true`、`scEliashbergMixing = 0.7`、
+  `scEliashbergTolerance = 1e-10`、`scEliashbergTcToleranceK = 0.1`。
+
+`phononDosSmearingWidthTHz`、`alpha2FSmearingWidthTHz`、高对称路径、
+`scEliashbergTemperatureRangeK` 等 `automatic` 值不自动写入。
 
 ## 4. CLI
 

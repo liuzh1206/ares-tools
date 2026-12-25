@@ -257,6 +257,12 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 
 ## 5. 输入配置生成与修改
 
+所有输入生成入口统一遵守功能默认值规则：当某个任务或功能开关打开时，生成器为该功能补齐
+缺失的基础参数；用户显式设置、来源配置值、命令行值和菜单值优先。只使用所属程序公开的
+默认值，不伪造 `automatic` 值，也不因为功能关闭而主动写 `false`。ARES 的 `config init`、
+PAO 的 `PAO_PROPERTY_DEFAULTS` 和 ARES-EPC 的 `EPC_FEATURE_DEFAULTS`/
+`EPC_METHOD_DEFAULTS` 都按此规则实现。
+
 ### 5.1 ARES 名称与枚举输入/数字输出
 
 ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官方推荐写法，小写规范写法也支持
@@ -452,10 +458,10 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 
 ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。`epc input` 从 ARES
 TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源文件的绝对路径并写
-`dftCode = "ares"`；`superconductor` 不读取结构源。生成器只写显式设置的键和流程必需
-键，其余键交给 ARES-EPC 默认值；核心参数有专用选项，其余 89 个注册键通过 `--set`
-透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC 自己完成。具体范围、默认值、
-约束和一级菜单见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
+`dftCode = "ares"`；`superconductor` 不读取结构源。生成器写显式设置的键、流程必需键
+以及启用功能/方法的缺失基础默认值，其余键交给 ARES-EPC 默认值；核心参数有专用选项，
+其余 89 个注册键通过 `--set` 透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC
+自己完成。具体范围、默认值、约束和一级菜单见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
 
 ## 6. 结构与 k 点
 

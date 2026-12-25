@@ -730,15 +730,15 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 ### `T38-EPC_INPUT`
 
 - 状态：已完成（R1 CLI/输入模型，R2 一级菜单）。
-- 范围：`ares/epc.py` 的 89 键清单、`EpcInput` 和 `build_epc_input`；`epc input`
-  CLI；顶层 `ARES-EPC input generation` 菜单；从 ARES TOML 源生成 `phonon`/`elph` 输入，
-  支持 `superconductor` 无源输入。
+- 范围：`ares/epc.py` 的 89 键清单、`EpcInput`（加载/模板生成/类型化修改/写出）、功能
+  默认值和 `build_epc_input`；`epc input` CLI；顶层 `ARES-EPC input generation` 菜单；
+  从 ARES TOML 源生成 `phonon`/`elph` 输入，支持 `superconductor` 无源输入。
 - 依赖：`T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU`。
-- 不做：运行 ARES-EPC；支持 VASP/QE/ACNN 源；读取已有 ARES-EPC 输入；复制逐键默认值
-  和完整科学校验；修改 EPC 结果后处理。
-- 主要文件：`src/ares_tools/ares/epc.py`、`src/ares_tools/cli/main.py`、
-  `src/ares_tools/cli/menu.py`、`tests/test_epc_input.py`、
-  `tests/test_epc_input_menu.py`。
+- 不做：运行 ARES-EPC；支持 VASP/QE/ACNN 源；完整复制逐键默认值和完整科学校验；
+  修改 EPC 结果后处理。
+- 主要文件：`src/ares_tools/ares/epc.py`、`src/ares_tools/cli/parser.py`、
+  `src/ares_tools/cli/commands/inputs.py`、`src/ares_tools/cli/menu/actions_epc.py`、
+  `tests/test_epc_input.py`、`tests/test_epc_input_menu.py`。
 - 后续文档：`T38-EPC_INPUT_STATUS.md`、`T38-EPC_INPUT_TESTING.md`、
   `T38-EPC_INPUT_OPEN_QUESTIONS.md`。
 

@@ -12,7 +12,9 @@
 - `calcType` 默认 `phonon`；默认方法分别为 `nondiagonal`/`MAD`；默认文件为
   `phonon.in`/`elph.in`/`superconduct.in`。
 - `structFile` 写绝对路径，避免 ARES-EPC 按进程 cwd 解析时找不到源文件。
-- 不读取已有 ARES-EPC 输入；不复制逐键默认值和完整科学校验。
+- 已有 ARES-EPC 输入可通过 `EpcInput.load()` 读取后修改；不复制完整键表默认值和完整
+  科学校验。
+- 启用 EPC 功能/方法时只补缺失的基础默认参数，显式值优先；`automatic` 默认值不伪造。
 - 一级菜单命名为 `ARES-EPC input generation`，放在 NSCF/PAO 输入之后；
   `ARES-EPC results` 只保留 EPC 结果后处理。
 

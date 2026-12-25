@@ -69,6 +69,8 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 - ARES 默认值为 `None` 的字段（如 `pao_dos_grid`、`pao_optics_grid`、`pao_transport_t`、
   `pao_transport_mu`、`pao_topology_grid`、`pao_topology_path`、`pao_topology_nocc`）不自动
   写入，只在用户显式设置时出现。布尔任务开关不自动写 `false`。
+- 这条规则与[总体设计](ARES_TOOLS_DESIGN.md#5-输入配置生成与修改)的功能默认值规则一致；
+  PAO 性质默认值是该规则在 PAO 上的实现。
 - `properties` 不提供 `--program`；不再生成主程序 run 性质输入。
 - 直接参数校验后统一以 ARES 大写名称、数字枚举和布尔写出。
 

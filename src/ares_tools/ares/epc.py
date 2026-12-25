@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
-import tomllib
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from ares_tools.ares.config import load as load_config
@@ -16,7 +17,10 @@ from ares_tools.core.fs import write_text
 
 __all__ = [
     "EPC_INPUT_KEYS",
+    "EPC_FEATURE_DEFAULTS",
+    "EPC_METHOD_DEFAULTS",
     "EpcInput",
+    "apply_epc_defaults",
     "build_epc_input",
     "default_epc_method",
     "default_epc_output",
@@ -146,6 +150,124 @@ _RESERVED_KEYS = frozenset(
     }
 )
 
+_EPC_ELPH_SELFENERGY_DEFAULTS = MappingProxyType(
+    {
+        "phononSelfEnergyMethod": "double-delta",
+        "phononSelfEnergyDoubleDeltaSmearingEV": [0.05, 0.05, 10.0],
+        "minPhononFreq": 1e-5,
+    }
+)
+EPC_FEATURE_DEFAULTS = MappingProxyType(
+    {
+        "calcPhononThermal": MappingProxyType(
+            {
+                "tempRange": [0.0, 1000.0, 10.0],
+                "minPhononFreq": 1e-5,
+            }
+        ),
+        "calcPhononDos": MappingProxyType(
+            {
+                "dosRange": [0.0, 0.0, 0.0],
+                "minPhononFreq": 1e-5,
+            }
+        ),
+        "calcPhononSpectrum": MappingProxyType({}),
+        "calcElphLambda": _EPC_ELPH_SELFENERGY_DEFAULTS,
+        "calcElphAlpha2F": MappingProxyType(
+            {
+                **_EPC_ELPH_SELFENERGY_DEFAULTS,
+                "alpha2FRangeTHz": [0.0, 0.0, 0.0],
+            }
+        ),
+        "calcElphPhononSelfEnergy": _EPC_ELPH_SELFENERGY_DEFAULTS,
+        "calcElphElectronSelfEnergy": MappingProxyType(
+            {
+                "electronSelfEnergyEtaEV": 0.05,
+                "elphTemperature": [50.0, 300.0, 50.0],
+                "minPhononFreq": 1e-5,
+            }
+        ),
+    }
+)
+EPC_METHOD_DEFAULTS = MappingProxyType(
+    {
+        "Eliashberg": MappingProxyType(
+            {
+                "scEliashbergPhononCutoffFactor": 40.0,
+                "scEliashbergMaxMatsubaraPoints": 40000,
+                "scEliashbergMaxIterations": 500,
+                "scEliashbergTcSearch": True,
+                "scEliashbergMixing": 0.7,
+                "scEliashbergTolerance": 1e-10,
+                "scEliashbergTcToleranceK": 0.1,
+            }
+        )
+    }
+)
+
+
+def _raw_scalar(value: str) -> str:
+    return value.strip().strip('"').strip("'")
+
+
+def _parse_epc_entries(text: str, source: Path) -> list[tuple[str, str]]:
+    lines: list[str] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line[0] in "#!/":
+            continue
+        lines.append(line)
+
+    entries: list[tuple[str, str]] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if "=" not in line:
+            raise InputError(
+                f"{source}: invalid ARES-EPC input: expected key = value, got {line!r}"
+            )
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key or not value:
+            raise InputError(f"{source}: invalid ARES-EPC input: empty key or value in {line!r}")
+        index += 1
+        while index < len(lines) and "=" not in lines[index]:
+            value = f"{value} {lines[index].strip()}".strip()
+            index += 1
+        entries.append((key, value))
+    return entries
+
+
+def _feature_enabled(value: str | None) -> bool:
+    return value is not None and _raw_scalar(value).lower() in {"true", "1"}
+
+
+def apply_epc_defaults(input_file: EpcInput) -> None:
+    """Fill missing basic parameters for enabled EPC features/methods."""
+
+    values = input_file.values
+    for feature, defaults in EPC_FEATURE_DEFAULTS.items():
+        if not _feature_enabled(values.get(feature)):
+            continue
+        for key, value in defaults.items():
+            if key not in values:
+                input_file._set_raw(key, _render_value(key, deepcopy(value)))
+    method = values.get("calcMethod")
+    if method is not None:
+        for key, value in EPC_METHOD_DEFAULTS.get(_raw_scalar(method), {}).items():
+            if key not in values:
+                input_file._set_raw(key, _render_value(key, deepcopy(value)))
+    if (
+        (
+            _feature_enabled(values.get("calcPhononThermal"))
+            or _feature_enabled(values.get("calcPhononDos"))
+        )
+        and "qMeshFine" not in values
+        and "qMesh" in values
+    ):
+        input_file._set_raw("qMeshFine", values["qMesh"])
+
 
 @dataclass
 class EpcInput:
@@ -162,6 +284,7 @@ class EpcInput:
                 hint="use a key from the ARES-EPC input reference",
             )
         self._set_raw(key, _render_value(key, value))
+        apply_epc_defaults(self)
 
     def _set_raw(self, key: str, value: str) -> None:
         self.values[key] = value
@@ -180,13 +303,10 @@ class EpcInput:
         except OSError as error:
             detail = error.strerror or str(error)
             raise FileIOError(f"cannot read ARES-EPC input {source}: {detail}") from error
-        try:
-            document = tomllib.loads(text)
-        except tomllib.TOMLDecodeError as error:
-            raise InputError(f"{source}: invalid ARES-EPC input: {error}") from error
         instance = cls()
-        for key, value in document.items():
-            instance._set_raw(key, _render_value(key, value))
+        for key, value in _parse_epc_entries(text, source):
+            instance._set_raw(key, value)
+        apply_epc_defaults(instance)
         return instance
 
     @classmethod
@@ -393,6 +513,7 @@ def build_epc_input(
         if "\n" in value or "\r" in value:
             raise UsageError(f"{key} value must stay on one line")
         input_file._set_raw(key, value)
+    apply_epc_defaults(input_file)
     return input_file
 
 

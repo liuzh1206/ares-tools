@@ -369,6 +369,142 @@ def test_epc_input_api_load_modify_write(tmp_path):
     assert "dispAmplitude = 0.02" in text
 
 
+def test_epc_input_feature_defaults_for_phonon(tmp_path):
+    output = tmp_path / "phonon.in"
+    assert (
+        main(
+            [
+                "epc",
+                "input",
+                "--from",
+                str(_source(tmp_path)),
+                "--calc-type",
+                "phonon",
+                "--qmesh",
+                "2",
+                "2",
+                "2",
+                "--set",
+                "calcPhononThermal=true",
+                "--set",
+                "calcPhononDos=true",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    text = output.read_text(encoding="utf-8")
+    assert "tempRange = [0.0, 1000.0, 10.0]" in text
+    assert "dosRange = [0.0, 0.0, 0.0]" in text
+    assert "minPhononFreq = 1e-05" in text
+    assert "qMeshFine = [2, 2, 2]" in text
+
+
+def test_epc_input_feature_defaults_for_elph(tmp_path):
+    output = tmp_path / "elph.in"
+    assert (
+        main(
+            [
+                "epc",
+                "input",
+                "--from",
+                str(_source(tmp_path)),
+                "--calc-type",
+                "elph",
+                "--qmesh",
+                "2",
+                "2",
+                "2",
+                "--set",
+                "calcElphLambda=true",
+                "--set",
+                "calcElphAlpha2F=true",
+                "--set",
+                "calcElphElectronSelfEnergy=true",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    text = output.read_text(encoding="utf-8")
+    assert 'phononSelfEnergyMethod = "double-delta"' in text
+    assert "phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.05, 10.0]" in text
+    assert "alpha2FRangeTHz = [0.0, 0.0, 0.0]" in text
+    assert "electronSelfEnergyEtaEV = 0.05" in text
+    assert "elphTemperature = [50.0, 300.0, 50.0]" in text
+    assert "minPhononFreq = 1e-05" in text
+
+
+def test_epc_input_feature_defaults_keep_explicit_values(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "phonon.in",
+        calc_type="phonon",
+        q_mesh=(2, 2, 2),
+        extra={
+            "calcPhononThermal": "true",
+            "tempRange": "[0, 800, 10]",
+        },
+    )
+
+    assert config.values["tempRange"] == "[0, 800, 10]"
+
+
+def test_epc_input_eliashberg_defaults(tmp_path):
+    config = EpcInput.from_superconductor(
+        output=tmp_path / "superconduct.in",
+        calc_method="Eliashberg",
+    )
+
+    assert config.values["scEliashbergPhononCutoffFactor"] == "40.0"
+    assert config.values["scEliashbergMaxMatsubaraPoints"] == "40000"
+    assert config.values["scEliashbergMaxIterations"] == "500"
+    assert config.values["scEliashbergTcSearch"] == "true"
+    assert config.values["scEliashbergMixing"] == "0.7"
+    assert config.values["scEliashbergTolerance"] == "1e-10"
+    assert config.values["scEliashbergTcToleranceK"] == "0.1"
+
+
+def test_epc_input_set_feature_fills_defaults(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+    )
+    config.set("calcElphLambda", True)
+
+    assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
+    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.05, 10.0]"
+
+
+def test_epc_input_load_native_ares_epc_syntax(tmp_path):
+    source = tmp_path / "elph.in"
+    source.write_text(
+        "# native ARES-EPC input\n"
+        "! optional comment\n"
+        "calcType = elph\n"
+        "calcMethod = nondiagonal\n"
+        "calcRun = postprocess\n"
+        "dftCode = ares\n"
+        "structFile = scf.toml\n"
+        "qMesh = 2 2 2\n"
+        "calcElphLambda = true\n",
+        encoding="utf-8",
+    )
+
+    config = EpcInput.load(source)
+
+    assert config.values["calcType"] == "elph"
+    assert config.values["qMesh"] == "2 2 2"
+    assert config.values["calcElphLambda"] == "true"
+    assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
+
+
 def test_epc_input_api_from_ares_and_superconductor(tmp_path):
     source = _source(tmp_path)
     elph = EpcInput.from_ares(

@@ -230,7 +230,7 @@ cfg.write("ares.toml", force=True)
 - `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
   不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
   超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
-  默认 `calcType` 为 `phonon`。
+  默认 `calcType` 为 `phonon`；功能开关的缺失基础参数按 ARES-EPC 默认值补齐。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。

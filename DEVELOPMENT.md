@@ -87,6 +87,11 @@ Keep these boundaries:
   locator.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
+- Input generation enables task/feature/method defaults only for selected items and only when the
+  key is missing; explicit source, CLI and menu values win. Use the owning program's documented
+  defaults, never invented `automatic` values or `false` for disabled features. PAO property
+  defaults (`PAO_PROPERTY_DEFAULTS`) and ARES-EPC defaults (`EPC_FEATURE_DEFAULTS`/
+  `EPC_METHOD_DEFAULTS`) are the reference implementations.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and

@@ -41,6 +41,10 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    config or unique directory match, and show the Prefix field in error color when a
    directory-only search has multiple prefixes. ARES-EPC results use the same resolver's
    fixed-filename mode without a prefix or report. Do not add another path-discovery rule.
+9. Input generators fill only missing basic defaults for enabled tasks, features or methods,
+   using the owning program's documented defaults. Explicit source, CLI and menu values win;
+   do not invent `automatic` values or write `false` for disabled features. PAO property
+   defaults and ARES-EPC feature/method defaults follow this rule.
 
 ## Local context
 
