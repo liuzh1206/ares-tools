@@ -1003,7 +1003,7 @@ class OtherResultsDraft:
             lines.append(
                 _summary_line(
                     f"  Format    = {self.output_format}",
-                    keys=("Format (csv/tsv/json)",),
+                    keys=("Format (csv/tsv/dat/json)",),
                 )
             )
             default_output = "stdout"

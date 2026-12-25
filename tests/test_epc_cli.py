@@ -44,6 +44,14 @@ def test_epc_extract_alpha2f_json(capsys):
     assert len(payload["rows"]) == 3010
 
 
+def test_epc_extract_dat(capsys):
+    assert main(["epc", "extract", "--file", str(ALPHA2F), "--format", "dat"]) == 0
+    captured = capsys.readouterr()
+
+    assert captured.err == ""
+    assert "broadening_ev omega_thz alpha2f lambda_cum" in captured.out
+
+
 def test_epc_extract_fixed_file_from_dir(tmp_path, capsys):
     (tmp_path / "elph_total_lambda.yaml").write_text(
         TOTAL_LAMBDA.read_text(encoding="utf-8"),

@@ -50,6 +50,27 @@ def test_optics_extract_default_csv(capsys):
     assert "energy_ev,eps1_xx,eps2_xx" in captured.out
 
 
+def test_optics_extract_dat(capsys):
+    assert (
+        main(
+            [
+                "optics",
+                "extract",
+                "--file",
+                str(FIXTURE),
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+
+    assert captured.err == ""
+    assert captured.out.startswith("# schema=1\n# kind=optics\n")
+    assert "energy_ev eps1_xx eps2_xx" in captured.out
+
+
 def test_optics_extract_uses_config_canonical_file(tmp_path, capsys):
     run = tmp_path / "run"
     run.mkdir()

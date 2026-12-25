@@ -90,7 +90,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     extract_parser = bands_subparsers.add_parser(
         "extract",
-        help="extract eigenvalues/bands to CSV, TSV, or JSON",
+        help="extract eigenvalues/bands to CSV, TSV, .dat, or JSON",
         description="Extract an ARES eigen or band table with optional filters.",
     )
     add_run_location_options(extract_parser)
@@ -209,7 +209,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     dos_extract_parser = dos_subparsers.add_parser(
         "extract",
-        help="extract total DOS or PDOS to CSV, TSV, or JSON",
+        help="extract total DOS or PDOS to CSV, TSV, .dat, or JSON",
         description="Extract ARES DOS or PDOS data with optional spin selection.",
     )
     add_run_location_options(dos_extract_parser)
@@ -324,7 +324,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     optics_extract_parser = optics_subparsers.add_parser(
         "extract",
-        help="extract an ARES optics table to CSV, TSV, or JSON",
+        help="extract an ARES optics table to CSV, TSV, .dat, or JSON",
         description="Extract the 13-column native ARES optics table.",
     )
     add_run_location_options(optics_extract_parser)
@@ -336,7 +336,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     optics_extract_parser.add_argument(
         "--format",
-        choices=("csv", "tsv", "json"),
+        choices=("csv", "tsv", "dat", "json"),
         default="csv",
         help="output format (default: csv)",
     )
@@ -411,7 +411,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     epc_extract_parser = epc_subparsers.add_parser(
         "extract",
-        help="extract an EPC result to CSV, TSV, or JSON",
+        help="extract an EPC result to CSV, TSV, .dat, or JSON",
         description="Extract a text or YAML result written by ARES-EPC.",
     )
     epc_extract_parser.add_argument(
@@ -434,7 +434,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     epc_extract_parser.add_argument(
         "--format",
-        choices=("csv", "tsv", "json"),
+        choices=("csv", "tsv", "dat", "json"),
         default="csv",
         help="output format (default: csv)",
     )
@@ -993,7 +993,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
 
     pao_extract_parser = pao_subparsers.add_parser(
         "extract",
-        help="extract a PAO text result to CSV, TSV, or JSON",
+        help="extract a PAO text result to CSV, TSV, .dat, or JSON",
         description="Extract a text result table written by ares-pao.",
     )
     add_run_location_options(pao_extract_parser)
@@ -1011,7 +1011,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     pao_extract_parser.add_argument(
         "--format",
-        choices=("csv", "tsv", "json"),
+        choices=("csv", "tsv", "dat", "json"),
         default="csv",
         help="output format (default: csv)",
     )

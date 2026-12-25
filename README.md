@@ -238,7 +238,8 @@ cfg.write("ares.toml", force=True)
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
   也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
-- `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON，或画六个介电分量。
+- `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
+- `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
 - 交互菜单：常用操作都在编号菜单里。
 - Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。

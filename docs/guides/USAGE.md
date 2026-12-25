@@ -38,12 +38,15 @@ arestools dos extract --dir RUN --wide --format csv -o dos_wide.csv
 arestools dos extract --dir RUN --wide --format dat -o dos_wide.dat
 arestools dos plot --dir RUN --kind pdos -o pdos.png
 arestools optics extract --dir RUN --format csv -o optics.csv
+arestools optics extract --dir RUN --format dat -o optics.dat
 arestools optics plot --dir RUN -o optics.png
 arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
+arestools pao extract --dir RUN --kind eps --format dat -o pao_eps.dat
 arestools pao plot --dir RUN --kind eps -o pao_eps.png
 arestools pao plot --file workflow.pao.sigma_dc.dat --kind sigma-dc \
   --column sigma_xx --temperature 300 -o pao_sigma_dc.png
 arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
+arestools epc extract --dir RUN --kind alpha2f --format dat -o alpha2f.dat
 arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
 

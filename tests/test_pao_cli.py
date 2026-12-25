@@ -60,6 +60,14 @@ def test_pao_extract_generic_table(capsys):
     assert len(payload["rows"]) == 1
 
 
+def test_pao_extract_dat(capsys):
+    assert main(["pao", "extract", "--file", str(TRANSPORT), "--format", "dat"]) == 0
+    captured = capsys.readouterr()
+
+    assert captured.err == ""
+    assert "temperature_k mu_ev sigma_xx" in captured.out
+
+
 def test_pao_extract_eps_and_pdos(capsys):
     assert main(["pao", "extract", "--file", str(EPS), "--format", "json"]) == 0
     eps = json.loads(capsys.readouterr().out)

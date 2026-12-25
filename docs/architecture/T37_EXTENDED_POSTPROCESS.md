@@ -38,8 +38,9 @@
   `InputError`（退出码 3）。
 - 结果文件只读。默认输出到 stdout，`-o FILE` 写文件，覆盖已有文件需要 `--force`；
   `--show` 只在用户明确请求时使用。绘图继续使用 `plotting/_common.py` 的后端和保存规则。
-- 导出格式为 CSV/TSV/JSON，复用 `Dataset`、`ColumnSpec` 和 `core.export`。新结果家族
-  本身已经是宽表，R1–R3 不增加 `--wide`；`.dat` 输出不作为本任务的要求。
+- 导出格式为 CSV/TSV/JSON，也支持带注释、空格分隔的 `.dat`（Origin 友好），复用
+  `Dataset`、`ColumnSpec` 和 `core.export`。新结果家族本身已经是宽表，因此不增加
+  `--wide`；`.dat` 与 CSV/TSV 一样直接写出当前宽表。
 - 数值和元数据保持原样。不重算介电函数、DOS、声子频率、电声耦合常数或超导参数，
   不做平滑、缩放或单位改写。文件头中的单位写入列定义和 `Dataset` metadata。
 - 不解析 `.log`。文件头缺少 schema、单位、列清单或出现无法识别的 schema 时明确失败。
@@ -91,7 +92,7 @@ YAML 和 frontmatter 使用只依赖标准库的受限读取器，覆盖 ARES-EP
 
 ```text
 arestools optics extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                          [--file FILE] [--format csv|tsv|json]
+                          [--file FILE] [--format csv|tsv|dat|json]
                           [-o|--output FILE] [--force]
 
 arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
@@ -131,7 +132,7 @@ bands/eigen/dos 数据模型；复用现有解析器，但仍通过新的 `pao` 
 
 ```text
 arestools pao extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                      [--file FILE] [--kind KIND] [--format csv|tsv|json]
+                      [--file FILE] [--kind KIND] [--format csv|tsv|dat|json]
                       [-o|--output FILE] [--force]
 
 arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
@@ -172,7 +173,7 @@ ARES-EPC 的结果分布在固定文件名中，没有 ARES 的 prefix/report �
 ### 6.2 CLI
 
 ```text
-arestools epc extract --dir RUN --kind KIND [--file FILE] [--format csv|tsv|json]
+arestools epc extract --dir RUN --kind KIND [--file FILE] [--format csv|tsv|dat|json]
                       [-o|--output FILE] [--force]
 arestools epc plot    --dir RUN --kind KIND [--file FILE] [-o|--output IMAGE]
                       [--force] [--show]
@@ -220,7 +221,7 @@ MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`
 
 ## 8. 验收与测试
 
-- R1：真实 `.optics.dat` fixture、13 列和表头校验、静态值/单位保留、CSV/TSV/JSON
+- R1：真实 `.optics.dat` fixture、13 列和表头校验、静态值/单位保留、CSV/TSV/JSON/`.dat`
   输出、`--component`/`--part` 绘图、T36 定位和 `--file` 兜底。
 - R2：PAO 代表结果表（bands、DOS、PDOS、eps、一项输运/拓扑表）解析和导出；
   PDOS 通道元数据；schema 负例；PAO 文件自动识别和 kind/prefix 定位；bands/DOS/eps

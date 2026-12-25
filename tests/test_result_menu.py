@@ -57,6 +57,16 @@ def test_menu_optics_extract_form(monkeypatch, capsys):
     ]
 
 
+def test_menu_optics_extract_dat_format(monkeypatch, capsys):
+    responses = iter(["9", "1", "6", "dat", "9"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [("optics", "extract", "--dir", ".", "--format", "dat")]
+
+
 def test_menu_pao_extract_form_carries_kind(monkeypatch, capsys):
     responses = iter(["8", "1", "5", str(PAO_EPS), "6", "eps", "10"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))

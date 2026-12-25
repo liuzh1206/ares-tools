@@ -423,8 +423,8 @@ def _action_other_results(
 
     def edit_format(_: MenuContext) -> None:
         draft.output_format = _ask_choice(
-            "Format (csv/tsv/json)",
-            ("csv", "tsv", "json"),
+            "Format (csv/tsv/dat/json)",
+            ("csv", "tsv", "dat", "json"),
             default=draft.output_format,
         )
 
@@ -502,7 +502,7 @@ def _action_other_results(
         if _other_kind_choices(draft.family, draft.action):
             items.append(_FormField("Result kind", edit_kind))
         if draft.action == "extract":
-            items.append(_FormField("Format (csv/tsv/json)", edit_format))
+            items.append(_FormField("Format (csv/tsv/dat/json)", edit_format))
         elif sync_prefix:
             items.extend(
                 [
