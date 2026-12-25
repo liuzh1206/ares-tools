@@ -61,10 +61,10 @@
 - 高对称点：`BandData.nodes` 的 `k_index` 映射到对应 `path_coordinate` 画竖直线；
   标签来自节点 `label`，空标签不写文字；标签直接作为横轴刻度，不再在顶部重复显示。
   `EigenData` 没有节点和路径坐标，不画节点线。
-- Fermi 参考线：有值时画在平移后的 0 处：
-  - `BandData`：标量用 `fermi_energy_ha`；自旋用 `fermi_up_ha`/`fermi_down_ha`；
-  - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；自旋用
-    `fermi_up_ha`/`fermi_down_ha`；
+- Fermi 参考线（T34 统一使用标量值）：有值时画在平移后的 0 处：
+  - `BandData`：优先标量 `fermi_energy_ha`；如果 bands 文件没有标量字段但 up/down
+    都存在，取二者算术平均作为标量平均值；
+  - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；
   - ARES 只提供 Ha 的 Fermi 值时，按标准 Hartree-to-eV 常量 `27.211386245988` 转换后
     画线；能带值始终使用文件已有 eV 列。
 - 颜色/图例：能带图不强制图例；保持 matplotlib 默认线型，不自作主张重排 k 路径或能带。
@@ -91,9 +91,9 @@
     `s_z` 的通道，则单轴显示全部通道并保留标签；
   - 通道曲线顺序保持输入通道顺序。
 - Fermi 参考线（竖直虚线）：
-  - 标量总 DOS/PDOS 优先 `target_fermi_energy_ev`，否则 `source_fermi_energy_ev`；
-  - 自旋子图使用 `target_fermi_up_ev`/`target_fermi_down_ev`；缺失时该子图不画 Fermi 线；
-  - 单轴显示自旋 PDOS（存在无 `s_z` 通道）时使用可用的标量 target/source Fermi 值。
+  - 总 DOS/PDOS 统一优先标量 `target_fermi_energy_ev`，否则 `source_fermi_energy_ev`；
+  - 不再使用 `target_fermi_up_ev`/`target_fermi_down_ev`；每张图只画一条参考线；
+  - 缺失标量 target/source Fermi 时不画 Fermi 线。
 - 能量窗：`--energy-window MIN MAX --energy-unit ha|ev`：
   - 单位必须显式给出且为 `ha`/`ev`；窗口按对应 Ha/eV 列闭区间筛选绘图行；
   - 缺少单位或只给单位不给窗口为 `UsageError`（退出码 2）；

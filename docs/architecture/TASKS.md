@@ -13,7 +13,7 @@
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
-  `T32-PLOT_AXES`、`T33-PLOT_WINDOW` 已完成；
+  `T32-PLOT_AXES`、`T33-PLOT_WINDOW` 已完成；`T34-SCALAR_FERMI` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -60,6 +60,7 @@
 | `T31-NOTE_SEVERITY` | 后续 | `T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU` | 自动 k 路径说明改为 note；菜单确认默认不被 note 改变 | 已完成 |
 | `T32-PLOT_AXES` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 能带横轴高对称点/范围、纵轴 E-E_F；DOS/PDOS 纵轴规则和 Fermi 竖线 | 已完成 |
 | `T33-PLOT_WINDOW` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 能带图可选能量窗口，默认全范围，只设置 y 轴显示范围 | 已完成 |
+| `T34-SCALAR_FERMI` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 绘图统一使用标量 Fermi 能，不画自旋通道两条 Fermi 线 | 进行中（R0） |
 
 依赖关系：
 
@@ -656,13 +657,26 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T33-PLOT_WINDOW_STATUS.md`、`T33-PLOT_WINDOW_TESTING.md`、
   `T33-PLOT_WINDOW_OPEN_QUESTIONS.md`。
 
+### `T34-SCALAR_FERMI`
+
+- 状态：进行中（R0）。
+- 范围：能带图使用标量 `E_F` 平移所有自旋子图；DOS/PDOS 使用标量目标/源 Fermi，只画
+  一条竖直参考线；bands 文件无标量字段时使用 up/down 平均。
+- 依赖：`T08-PLOTTING`、`T32-PLOT_AXES`。
+- 不做：不改变解析/导出中的自旋 Fermi 字段，不改变能量窗口和自旋布局。
+- 验收：自旋能带共享同一标量 E_F；自旋 DOS/PDOS 只有一条 Fermi 线；现有测试保持。
+- 主要文件：`src/ares_tools/plotting/bands.py`、`src/ares_tools/plotting/dos.py`、
+  `tests/test_plotting.py`。
+- 后续文档：`T34-SCALAR_FERMI_STATUS.md`、`T34-SCALAR_FERMI_TESTING.md`、
+  `T34-SCALAR_FERMI_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
 `T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
 `T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY`、`T32-PLOT_AXES` 已完成；
-`T33-PLOT_WINDOW` 已完成。
+`T33-PLOT_WINDOW` 已完成；`T34-SCALAR_FERMI` 进行中。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

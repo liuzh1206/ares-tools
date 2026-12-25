@@ -19,14 +19,16 @@ Spin up/Spin down 并排显示，没有利用 0 上下的对称布局。
 - `BandData` 的横轴范围固定为 `0` 到最大 `path_coordinate`。
 - 高对称点名称作为横轴刻度标签：只显示有 `label` 的节点，节点位置由 `k_index` 映射到
   `path_coordinate`；不再在顶部重复写标签。
-- 有 Fermi 能时，纵轴数据改为 `eigenvalue_ev - E_F`（每个自旋使用自己的 Fermi 能），
+- 有 Fermi 能时，纵轴数据改为 `eigenvalue_ev - E_F`（T34 起所有自旋使用同一个标量
+  Fermi 能），
   纵轴标题为 `E - E_F (eV)`，Fermi 参考线位于 `0`。
 - 没有 Fermi 能时保留绝对能量，纵轴标题为 `Energy (eV)`。
 - `EigenData` 仍用 `k_index` 作为横轴，但能量同样在可用时按 Fermi 平移。
 
 ### DOS/PDOS 图
 
-- 横轴仍为能量，Fermi 参考线改为竖直虚线，画在对应自旋的 Fermi 能量处。
+- 横轴仍为能量，Fermi 参考线改为竖直虚线，画在标量 Fermi 能量处；T34 起不再按自旋画
+  两条线。
 - 无自旋（`nspin == 1`）：纵轴从 0 开始。
 - 有自旋（`nspin == 2`）：Spin up 画正值、Spin down 画负值，使用单个坐标轴；纵轴
   以 0 为中心对称。
