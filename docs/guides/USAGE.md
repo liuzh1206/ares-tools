@@ -88,10 +88,18 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 8. PAO input generation
 9. Help
 10. Version
+11. Other results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
+`11. Other results` 提供原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的提取与
+绘图表单，原有 1–10 号入口保持不变。
+
+`Other results` 的 optics/PAO 表单提供 Result directory、Config、Prefix、Outdir 和
+Result file；EPC 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
+和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
+多 prefix 错误色沿用能带/DOS 表单的规则。
 
 先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
 `q` 退出，顶层菜单的 `0` 退出。

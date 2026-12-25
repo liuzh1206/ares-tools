@@ -39,6 +39,9 @@ from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS, PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
 from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import EXIT_OK, AresToolsError, InputError
+from ares_tools.results.epc import EPC_KIND_ARTIFACTS, EPC_PLOT_KINDS
+from ares_tools.results.optics import OPTICS_COMPONENTS
+from ares_tools.results.pao import PAO_KIND_ARTIFACTS, PAO_PLOT_KINDS
 
 _COLOR_RESET = "\033[0m"
 _COLOR_COMMAND = "36"
@@ -1040,6 +1043,149 @@ class DosPlotDraft:
 
 
 @dataclass
+class OtherResultsDraft:
+    """Persistent settings for one optics/PAO/EPC result form."""
+
+    family: str
+    action: str
+    directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
+    source_file: str | None = None
+    kind: str | None = None
+    output_format: str = "csv"
+    component: str = "all"
+    part: str = "both"
+    output: str | None = None
+    force: bool = False
+    show: bool = False
+    prefix_ambiguous: bool = False
+
+    def argv(self) -> list[str]:
+        argv = [self.family, self.action, "--dir", self.directory]
+        if self.family in {"optics", "pao"}:
+            if self.config:
+                argv += ["--config", self.config]
+            if self.prefix:
+                argv += ["--prefix", self.prefix]
+            if self.outdir:
+                argv += ["--outdir", self.outdir]
+        if self.source_file:
+            argv += ["--file", self.source_file]
+        if self.family in {"pao", "epc"} and self.kind:
+            argv += ["--kind", self.kind]
+        if self.action == "extract":
+            argv += ["--format", self.output_format]
+        elif self.family in {"optics", "pao"}:
+            argv += ["--component", self.component, "--part", self.part]
+        if self.output:
+            argv += ["-o", self.output]
+            if self.force:
+                argv.append("--force")
+        if self.action == "plot" and self.show:
+            argv.append("--show")
+        return argv
+
+    def header_lines(self) -> list[str]:
+        effective_family = _OTHER_FAMILY_LABELS[self.family]
+        lines = [
+            f"Other results — {effective_family} {self.action}",
+            "Current settings:",
+            _summary_line(f"  Directory = {self.directory}", keys=("Result directory",)),
+        ]
+        if self.family in {"optics", "pao"}:
+            lines.extend(
+                [
+                    _summary_line(
+                        f"  Config    = {self.config or '-'}",
+                        keys=("Config file (optional; default ares.toml)",),
+                    ),
+                    _summary_line(
+                        f"  Prefix    = {self.prefix or '-'}",
+                        required=self.prefix_ambiguous,
+                        keys=("Prefix override (optional)",),
+                    ),
+                    _summary_line(
+                        f"  Outdir    = {self.outdir or '-'}",
+                        keys=("Outdir override (optional)",),
+                    ),
+                ]
+            )
+        lines.append(
+            _summary_line(
+                f"  File      = {self.source_file or '-'}",
+                keys=("Result file (optional; blank uses directory lookup)",),
+            )
+        )
+        if self.family in {"pao", "epc"}:
+            lines.append(
+                _summary_line(
+                    f"  Kind      = {self.kind or '-'}",
+                    keys=("Result kind",),
+                )
+            )
+        if self.action == "extract":
+            lines.append(
+                _summary_line(
+                    f"  Format    = {self.output_format}",
+                    keys=("Format (csv/tsv/json)",),
+                )
+            )
+            default_output = "stdout"
+        else:
+            if self.family in {"optics", "pao"}:
+                lines.extend(
+                    [
+                        _summary_line(
+                            f"  Component = {self.component}",
+                            keys=("Component (all/xx/yy/zz/xy/xz/yz)",),
+                        ),
+                        _summary_line(
+                            f"  Part      = {self.part}",
+                            keys=("Part (real/imag/both)",),
+                        ),
+                    ]
+                )
+            default_output = (
+                "optics.png"
+                if self.family == "optics"
+                else f"{self.family}_{(self.kind or 'result').replace('-', '_')}.png"
+            )
+        lines.append(
+            _summary_line(
+                f"  Output    = {self.output or default_output}",
+                keys=(
+                    "Output file (blank for stdout)"
+                    if self.action == "extract"
+                    else "Output image (blank for default name)",
+                ),
+            )
+        )
+        lines.append(
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            )
+        )
+        if self.action == "plot":
+            lines.append(
+                _summary_line(
+                    f"  Show      = {'yes' if self.show else 'no'}",
+                    keys=("Show figure",),
+                )
+            )
+        return lines
+
+
+_OTHER_FAMILY_LABELS = {
+    "optics": "ARES optics",
+    "pao": "ares-pao",
+    "epc": "ARES-EPC",
+}
+
+
+@dataclass
 class ConfigCheckDraft:
     """Persistent settings for the config-check menu form."""
 
@@ -1139,6 +1285,24 @@ class MenuContext:
     dos_extract_pdos: DosExtractDraft = field(default_factory=DosExtractDraft)
     dos_plot_total: DosPlotDraft = field(default_factory=DosPlotDraft)
     dos_plot_pdos: DosPlotDraft = field(default_factory=DosPlotDraft)
+    other_optics_extract: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("optics", "extract")
+    )
+    other_optics_plot: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("optics", "plot")
+    )
+    other_pao_extract: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("pao", "extract", kind="bands")
+    )
+    other_pao_plot: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("pao", "plot", kind="bands")
+    )
+    other_epc_extract: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("epc", "extract", kind="phonon-spectrum")
+    )
+    other_epc_plot: OtherResultsDraft = field(
+        default_factory=lambda: OtherResultsDraft("epc", "plot", kind="phonon-spectrum")
+    )
     nscf: NscfDraft = field(default_factory=NscfDraft)
     config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
     config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
@@ -2792,7 +2956,7 @@ def _action_version(ctx: MenuContext) -> None:
 
 
 def _sync_prefix(
-    draft: BandsExtractDraft | BandsPlotDraft | DosExtractDraft | DosPlotDraft,
+    draft: BandsExtractDraft | BandsPlotDraft | DosExtractDraft | DosPlotDraft | OtherResultsDraft,
     ctx: MenuContext,
     run_label: str,
 ) -> None:
@@ -4318,6 +4482,159 @@ def _action_dos_plot_pdos(ctx: MenuContext) -> None:
     _action_dos_plot(ctx, "pdos")
 
 
+def _other_kind_choices(family: str, action: str) -> tuple[str, ...]:
+    if family == "pao":
+        return tuple(PAO_KIND_ARTIFACTS) if action == "extract" else PAO_PLOT_KINDS
+    if family == "epc":
+        return tuple(EPC_KIND_ARTIFACTS) if action == "extract" else EPC_PLOT_KINDS
+    return ()
+
+
+def _action_other_results(
+    ctx: MenuContext,
+    draft: OtherResultsDraft,
+    run_label: str,
+) -> None:
+    sync_prefix = draft.family in {"optics", "pao"}
+
+    def edit_directory(_: MenuContext) -> None:
+        draft.directory = _ask_text("Result directory", default=draft.directory)
+        if sync_prefix:
+            _sync_prefix(draft, ctx, run_label)
+
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        if sync_prefix:
+            _sync_prefix(draft, ctx, run_label)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+        draft.prefix_ambiguous = False
+        if sync_prefix and not draft.prefix:
+            _sync_prefix(draft, ctx, run_label)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if sync_prefix:
+            _sync_prefix(draft, ctx, run_label)
+
+    def edit_file(_: MenuContext) -> None:
+        draft.source_file = _ask_clearable(
+            "Result file (optional; blank uses directory lookup)", draft.source_file
+        )
+
+    def edit_kind(_: MenuContext) -> None:
+        choices = _other_kind_choices(draft.family, draft.action)
+        draft.kind = _ask_choice(
+            "Result kind",
+            choices,
+            default=draft.kind if draft.kind in choices else choices[0],
+        )
+
+    def edit_format(_: MenuContext) -> None:
+        draft.output_format = _ask_choice(
+            "Format (csv/tsv/json)",
+            ("csv", "tsv", "json"),
+            default=draft.output_format,
+        )
+
+    def edit_component(_: MenuContext) -> None:
+        draft.component = _ask_choice(
+            "Component (all/xx/yy/zz/xy/xz/yz)",
+            ("all", *OPTICS_COMPONENTS),
+            default=draft.component,
+        )
+
+    def edit_part(_: MenuContext) -> None:
+        draft.part = _ask_choice(
+            "Part (real/imag/both)",
+            ("real", "imag", "both"),
+            default=draft.part,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        if draft.action == "extract":
+            prompt = "Output file (blank for stdout)"
+        else:
+            prompt = "Output image (blank for default name)"
+        draft.output = _ask_clearable(prompt, draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+
+    def edit_show(_: MenuContext) -> None:
+        draft.show = _ask_yes_no("Show figure interactively?", default=draft.show)
+
+    def fields() -> tuple[_FormField, ...]:
+        items: list[_FormField] = [
+            _FormField("Result directory", edit_directory),
+        ]
+        if sync_prefix:
+            items.extend(
+                [
+                    _FormField("Config file (optional; default ares.toml)", edit_config),
+                    _FormField(
+                        "Prefix override (optional)",
+                        edit_prefix,
+                        required=lambda: draft.prefix_ambiguous,
+                    ),
+                    _FormField("Outdir override (optional)", edit_outdir),
+                ]
+            )
+        items.append(_FormField("Result file (optional; blank uses directory lookup)", edit_file))
+        if _other_kind_choices(draft.family, draft.action):
+            items.append(_FormField("Result kind", edit_kind))
+        if draft.action == "extract":
+            items.append(_FormField("Format (csv/tsv/json)", edit_format))
+        elif sync_prefix:
+            items.extend(
+                [
+                    _FormField("Component (all/xx/yy/zz/xy/xz/yz)", edit_component),
+                    _FormField("Part (real/imag/both)", edit_part),
+                ]
+            )
+        if draft.action == "extract":
+            items.append(_FormField("Output file (blank for stdout)", edit_output))
+        else:
+            items.append(_FormField("Output image (blank for default name)", edit_output))
+        items.append(_FormField("Overwrite output", edit_force))
+        if draft.action == "plot":
+            items.append(_FormField("Show figure", edit_show))
+        return tuple(items)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=fields,
+        execute=lambda: _execute_and_exit(ctx, draft.argv()),
+        run_label=run_label,
+    )
+
+
+def _action_optics_extract(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_optics_extract, "Optics extract")
+
+
+def _action_optics_plot(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_optics_plot, "Optics plot")
+
+
+def _action_pao_extract(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_pao_extract, "PAO extract")
+
+
+def _action_pao_plot(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_pao_plot, "PAO plot")
+
+
+def _action_epc_extract(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_epc_extract, "EPC extract")
+
+
+def _action_epc_plot(ctx: MenuContext) -> None:
+    _action_other_results(ctx, ctx.other_epc_plot, "EPC plot")
+
+
 BANDS_MENU = MenuNode(
     "Bands extraction / plotting",
     (
@@ -4369,6 +4686,18 @@ PAO_MENU = MenuNode(
     ),
 )
 
+OTHER_RESULTS_MENU = MenuNode(
+    "Other results",
+    (
+        MenuItem("Optics extraction", action=_action_optics_extract),
+        MenuItem("Optics plot", action=_action_optics_plot),
+        MenuItem("PAO result extraction", action=_action_pao_extract),
+        MenuItem("PAO result plot", action=_action_pao_plot),
+        MenuItem("EPC result extraction", action=_action_epc_extract),
+        MenuItem("EPC result plot", action=_action_epc_plot),
+    ),
+)
+
 TOP_MENU = MenuNode(
     "arestools menu",
     (
@@ -4382,6 +4711,7 @@ TOP_MENU = MenuNode(
         MenuItem("PAO input generation", node=PAO_MENU),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
+        MenuItem("Other results", node=OTHER_RESULTS_MENU),
     ),
 )
 

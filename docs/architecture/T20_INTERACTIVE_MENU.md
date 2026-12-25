@@ -81,6 +81,13 @@ arestools menu
        3. Generate PAO properties input
   9. Help
   10. Version
+  11. Other results
+       1. Optics extraction
+       2. Optics plot
+       3. PAO result extraction
+       4. PAO result plot
+       5. EPC result extraction
+       6. EPC result plot
   0. Exit
 ```
 

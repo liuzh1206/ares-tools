@@ -1690,7 +1690,7 @@ def test_menu_advanced_dftu_form_does_not_crash(monkeypatch, capsys):
 
 
 def test_menu_invalid_selection(monkeypatch, capsys):
-    responses = iter(["11", "0"])
+    responses = iter(["99", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

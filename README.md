@@ -105,10 +105,13 @@ arestools
 8. PAO input generation
 9. Help
 10. Version
+11. Other results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
+`11. Other results` 提供原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的提取与
+绘图表单，原有 1–10 号入口保持不变。
 
 Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
 后，菜单会自动识别唯一的 prefix。目录里有多个 prefix 且还没有指定时，Prefix 字段会显示

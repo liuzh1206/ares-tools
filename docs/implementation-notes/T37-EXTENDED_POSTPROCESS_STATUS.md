@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 实现状态
 
-- 状态：进行中（R1–R3 已完成；R4 菜单和其余绘图待实现）
+- 状态：进行中（R1–R3 和 R4 菜单入口已完成；剩余 PAO/EPC 绘图待实现）
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -14,6 +14,8 @@
   `pao plot`；`pao` 顶层命令保留原有 projection/uv/properties 输入子命令。
 - R3 已实现 ARES-EPC 的文本 frontmatter 和 YAML 解析、`epc extract`，以及 phonon
   spectrum/DOS、thermal 和 alpha2F 的 `epc plot`。使用固定文件名定位，不读取 HDF5。
+- R4 菜单入口已实现：顶层第 11 项 `Other results`，包含 optics/PAO/EPC 的提取和绘图
+  状态化表单；原有 1–10 号入口不变。
 
 ## 阶段
 
@@ -23,7 +25,7 @@
 | R1 | 原生光学 `.optics.dat`：解析、导出、`optics extract/plot` | 已完成 |
 | R2 | `ares-pao` 文本结果：解析、导出、bands/DOS/eps 绘图 | 已完成 |
 | R3 | ARES-EPC 文本/YAML：解析、导出和第一阶段绘图 | 已完成 |
-| R4 | 菜单入口、其余 PAO/EPC 绘图和可选扩展 | 未开始 |
+| R4 | 菜单入口、其余 PAO/EPC 绘图和可选扩展 | 部分完成（菜单入口） |
 
 ## 边界
 

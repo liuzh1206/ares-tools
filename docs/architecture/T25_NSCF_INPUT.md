@@ -39,6 +39,7 @@ arestools nscf --from SCF.toml
 8. PAO input generation
 9. Help
 10. Version
+11. Other results
 
 第 1 项保留 `scf`/`relax`/`vc-relax`/`md` 的 `config init` 流程；第 2 项用
 Calculation 选择 `nscf`/`bands`/`dos`/`pdos`/`optics`。`config derive` 的 CLI 和菜单
