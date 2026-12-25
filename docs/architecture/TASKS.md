@@ -48,6 +48,7 @@
 | `T22-OPTICS_INPUT` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | optics 直接输入参数与菜单输入；保留 fragment 方式 | 已完成 |
 | `T23-PAO_PROJECTION` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入生成 | 已完成 |
 | `T24-PAO_PROPERTIES` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入；使用直接选项 | 已完成 |
+| `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF 输入生成独立为顶层命令和菜单第二项；重命名菜单第 1/2 项；保留 `config derive --task nscf` 兼容 | 进行中 |
 
 依赖关系：
 
@@ -516,6 +517,14 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
   `src/ares_tools/cli/main.py`、`src/ares_tools/cli/menu.py`。
 - 后续文档：`T24-PAO_PROPERTIES_STATUS.md`、`T24-PAO_PROPERTIES_TESTING.md`、
   `T24-PAO_PROPERTIES_OPEN_QUESTIONS.md`。
+
+### `T25-NSCF_INPUT`
+
+- 状态：进行中（R0）。
+- 范围：把 NSCF 输入生成独立为顶层 `arestools nscf` 命令和菜单第二项；菜单第 1/2 项改名。
+- 依赖：`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION`。
+- 不做：移除 `config derive --task nscf` 兼容路径、运行 ARES、解析结果、扩展其他计算任务。
+- 验收：SCF→NSCF 的独立命令和状态化菜单表单可用；原 NSCF 约束、PAO 附加和兼容路径保持。
 
 ## 当前下一步
 

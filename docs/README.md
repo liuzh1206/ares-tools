@@ -62,6 +62,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T23-PAO_PROJECTION`：已完成，含 SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入；
 - `T24-PAO_PROPERTIES`：已完成，含 PAO 投影/U-V/性质三阶段直接入口与独立 `ares-pao`
   性质输入；
+- `T25-NSCF_INPUT`：进行中，NSCF 输入生成的独立命令和菜单第二项；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
