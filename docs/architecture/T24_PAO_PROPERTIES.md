@@ -71,6 +71,8 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
   写入，只在用户显式设置时出现。布尔任务开关不自动写 `false`。
 - 这条规则与[总体设计](ARES_TOOLS_DESIGN.md#5-输入配置生成与修改)的功能默认值规则一致；
   PAO 性质默认值是该规则在 PAO 上的实现。
+- 投影和 U/V 阶段的常用默认参数由 T23 的 `PAO_PROJECTION_DEFAULTS`/`PAO_ACBN0_DEFAULTS`/
+  `PAO_EACBN0_DEFAULTS` 补齐；性质阶段使用 `PAO_PROPERTY_DEFAULTS`。
 - 生成的 PAO 输入使用带字段注释的 TOML 渲染；PAO 字段注释来自 ARES2026 `PaoConfig`
   的公开说明，由 `ares/input_comments.py` 提供。
 - `properties` 不提供 `--program`；不再生成主程序 run 性质输入。

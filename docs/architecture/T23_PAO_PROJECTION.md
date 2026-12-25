@@ -44,6 +44,16 @@
   `pao_eacbn0_v_cutoff > 0`。
 - 直接参数的 tol/mixing 与 `pao_acbn0_tol`/`pao_eacbn0_tol` 按 ARES 输入单位原样写入，
   不做 eV/Ha 自动换算；范围按 ARES 的 (0,1] 等基本约束校验。
+- 投影和 U/V 输入补齐常用基础参数（仅在字段缺失时，显式值优先），来源为 ARES2026
+  commit `d9745854e` 的 `PaoConfig::default`：
+  - projection/uv：`pao_basis = "auto"`、`pao_threshold = 0.95`、
+    `pao_shift = "overlap"`、`pao_nspinor = 1`；
+  - uv 且 `pao_acbn0 = true`：`pao_acbn0_max_iter = 1`、
+    `pao_acbn0_tol = 0.0003674932217565499`、`pao_acbn0_mixing = 1.0`；
+  - uv 且 `pao_eacbn0 = true`：`pao_eacbn0_max_iter = 50`、
+    `pao_eacbn0_tol = 0.0003674932217565499`、`pao_eacbn0_mixing = 1.0`、
+    `pao_eacbn0_v_cutoff = 0.0`、`pao_eacbn0_v_init = 0.0003674932217565499`。
+  - `nscf --attach-pao` 不补这些投影默认值；它只附上 `pao_mode = "run"`。
 
 ## 3. 来源与输出约束
 

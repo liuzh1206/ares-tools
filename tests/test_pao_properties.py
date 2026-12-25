@@ -69,6 +69,32 @@ def test_pao_projection_generates_from_scf(tmp_path):
     assert not any(key.startswith(("pao_acbn0", "pao_eacbn0", "pao_hk", "pao_dos")) for key in pao)
 
 
+def test_pao_projection_adds_common_defaults(tmp_path):
+    output = tmp_path / "projection.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "projection",
+                "--from",
+                str(SCF_INPUT),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    pao = config.load(output)["pao"]
+    assert pao["pao_basis"] == "auto"
+    assert pao["pao_threshold"] == pytest.approx(0.95)
+    assert pao["pao_shift"] == "overlap"
+    assert pao["pao_nspinor"] == 1
+    text = output.read_text(encoding="utf-8")
+    assert "# PAO basis source" in text
+
+
 def test_pao_projection_rejects_uv_and_property_fields(tmp_path):
     with pytest.raises(InputError, match="use pao uv"):
         config.derive_config(
@@ -120,8 +146,19 @@ def test_pao_uv_generates_u_v_stage(tmp_path):
     pao = config.load(output)["pao"]
     assert pao["pao_mode"] == "run"
     assert pao["pao_acbn0"] is True
+    assert pao["pao_acbn0_max_iter"] == 1
+    assert pao["pao_acbn0_tol"] == pytest.approx(0.0003674932217565499)
+    assert pao["pao_acbn0_mixing"] == 1.0
     assert pao["pao_eacbn0"] is True
+    assert pao["pao_eacbn0_max_iter"] == 50
+    assert pao["pao_eacbn0_tol"] == pytest.approx(0.0003674932217565499)
+    assert pao["pao_eacbn0_mixing"] == 1.0
     assert pao["pao_eacbn0_v_cutoff"] == pytest.approx(2.6)
+    assert pao["pao_eacbn0_v_init"] == pytest.approx(0.0003674932217565499)
+    assert pao["pao_basis"] == "upf"
+    assert pao["pao_threshold"] == pytest.approx(0.95)
+    assert pao["pao_shift"] == "overlap"
+    assert pao["pao_nspinor"] == 1
     assert pao["pao_interp"] is True
 
 

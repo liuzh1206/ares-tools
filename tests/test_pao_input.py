@@ -255,10 +255,21 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     assert parsed["control"]["calculation"] == "pao"
     assert parsed["pao"] == {
         "pao_mode": "run",
+        "pao_basis": "auto",
+        "pao_threshold": pytest.approx(0.95),
+        "pao_shift": "overlap",
+        "pao_nspinor": 1,
         "pao_interp": True,
         "pao_acbn0": True,
+        "pao_acbn0_max_iter": 1,
+        "pao_acbn0_tol": pytest.approx(0.0003674932217565499),
+        "pao_acbn0_mixing": 1.0,
         "pao_eacbn0": True,
+        "pao_eacbn0_max_iter": 50,
+        "pao_eacbn0_tol": pytest.approx(0.0003674932217565499),
+        "pao_eacbn0_mixing": 1.0,
         "pao_eacbn0_v_cutoff": 2.6,
+        "pao_eacbn0_v_init": pytest.approx(0.0003674932217565499),
     }
 
     nscf_output = tmp_path / "nscf.toml"

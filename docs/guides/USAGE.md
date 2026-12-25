@@ -236,6 +236,10 @@ arestools pao properties --from pao_projection.toml \
 这份投影，只生成独立 `ares-pao` 的性质输入；投影之后的性质计算由 `ares-pao` 完成，运行
 方式是 `ares-pao pao_properties.toml`。
 
+`projection`/`uv` 会补缺失的常用 ARES PAO 默认参数（基组、阈值、shift、spinor），`uv`
+在启用 ACBN0/eACBN0 时补迭代上限、容差和 mixing 等默认值；`nscf --attach-pao` 只附加
+`pao_mode = "run"`。
+
 - `projection` 不允许 U/V、性质任务，以及由独立 `ares-pao` 处理的后续设置（文件模式、
   `pao_sparse`、模型变换、`pao_adaptive`、`pao_position_dipoles`）。
 - `uv` 要求 `--pao-acbn0` 或 `--pao-eacbn0`，也不允许性质任务和上述后续设置。

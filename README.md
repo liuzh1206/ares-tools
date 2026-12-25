@@ -220,8 +220,8 @@ cfg.write("ares.toml", force=True)
 - `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；k 点和 optics 都可直接
   生成，片段文件是补充入口；`nscf` 支持附加 PAO。
 - `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
-  `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
-  ARES 默认值。
+  `ares-pao` 性质计算输入；投影/U/V 补常用投影和 ACBN0/eACBN0 默认参数，`properties`
+  读取投影输入，菜单支持按功能设置参数并补入 ARES 默认值。
 - `pao extract`、`pao plot`：提取和绘制 `ares-pao` 文本结果；`plot` 覆盖 23 个注册类型，
   另支持输入配置驱动的 `cond_*`/`linresp.*`；`(T, mu)` 网格默认热图，可用 `--column`、
   `--temperature`、`--mu` 选择列或切片。

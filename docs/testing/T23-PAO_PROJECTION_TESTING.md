@@ -12,6 +12,7 @@
 | PAO-A5 | 来源/输出约束 | `test_pao_rejects_non_scf_source`、`test_pao_rejects_disk_io_none_and_disabled_source_outputs` | Passed |
 | PAO-A6 | 菜单 | `test_menu_pao_model_forms`、`test_menu_pao_properties_form`、`test_menu_pao_model_preflight_warnings` | Passed |
 | PAO-A7 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
+| PAO-A8 | 投影/U/V 常用默认值 | `test_pao_projection_adds_common_defaults`、`test_pao_uv_generates_u_v_stage`、`test_cli_pao_target_and_nscf_attach` | Passed |
 
 ## 执行证据
 

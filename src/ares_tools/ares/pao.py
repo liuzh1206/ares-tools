@@ -16,6 +16,9 @@ from ares_tools.core.errors import InputError
 
 __all__ = [
     "PAO_ASSEMBLY_KEYS",
+    "PAO_ACBN0_DEFAULTS",
+    "PAO_EACBN0_DEFAULTS",
+    "PAO_PROJECTION_DEFAULTS",
     "PAO_MODEL_TRANSFORM_KEYS",
     "PAO_PROPERTY_DEFAULTS",
     "PAO_PROPERTY_FLAGS",
@@ -23,6 +26,7 @@ __all__ = [
     "PAO_PATH_KEYS",
     "PAO_UV_KEYS",
     "check_pao_model_source",
+    "apply_pao_model_defaults",
     "merge_pao_properties",
     "pao_has_property_tasks",
     "validate_pao_model_intent",
@@ -136,6 +140,30 @@ _PAO_PROPERTY_BOOLEANS = frozenset(
 # Defaults copied from ARES2026 `crates/ares-io/src/config/pao.rs` (PaoConfig::default),
 # commit d9745854e. They are written only when a task in the group is selected and the
 # field is absent, so explicit source values and command-line overrides win.
+PAO_PROJECTION_DEFAULTS = MappingProxyType(
+    {
+        "pao_basis": "auto",
+        "pao_threshold": 0.95,
+        "pao_shift": "overlap",
+        "pao_nspinor": 1,
+    }
+)
+PAO_ACBN0_DEFAULTS = MappingProxyType(
+    {
+        "pao_acbn0_max_iter": 1,
+        "pao_acbn0_tol": 0.0003674932217565499,
+        "pao_acbn0_mixing": 1.0,
+    }
+)
+PAO_EACBN0_DEFAULTS = MappingProxyType(
+    {
+        "pao_eacbn0_max_iter": 50,
+        "pao_eacbn0_tol": 0.0003674932217565499,
+        "pao_eacbn0_mixing": 1.0,
+        "pao_eacbn0_v_cutoff": 0.0,
+        "pao_eacbn0_v_init": 0.0003674932217565499,
+    }
+)
 _PAO_DOS_DEFAULTS = MappingProxyType(
     {
         "pao_dos_energy": [-10.0, 2.0, 1000.0],
@@ -194,6 +222,30 @@ PAO_PROPERTY_DEFAULTS = MappingProxyType(
         "pao_doping": _PAO_DOPING_DEFAULTS,
     }
 )
+
+
+def apply_pao_model_defaults(
+    pao: dict[str, Any],
+    *,
+    intent: str | None = None,
+) -> None:
+    """Fill missing common PAO model parameters for projection/U/V inputs."""
+
+    if intent not in {"projection", "uv"}:
+        return
+    for key, value in PAO_PROJECTION_DEFAULTS.items():
+        if key not in pao:
+            pao[key] = copy.deepcopy(value)
+    if intent != "uv":
+        return
+    if pao.get("pao_acbn0") is True:
+        for key, value in PAO_ACBN0_DEFAULTS.items():
+            if key not in pao:
+                pao[key] = copy.deepcopy(value)
+    if pao.get("pao_eacbn0") is True:
+        for key, value in PAO_EACBN0_DEFAULTS.items():
+            if key not in pao:
+                pao[key] = copy.deepcopy(value)
 
 
 def apply_pao_property_defaults(pao: dict[str, Any]) -> None:

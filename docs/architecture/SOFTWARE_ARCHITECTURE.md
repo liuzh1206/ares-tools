@@ -95,7 +95,7 @@
 | `ares/input.py` | 可写的 ARES 输入对象、模板包装和参数路径编辑 | `AresInput`、`set`/`get`/`append`/`remove`、自动建块、写出前本地检查 |
 | `ares/epc.py` | ARES-EPC 控制输入模型、键清单、生成和可写对象 | `EpcInput`（`load`/`from_ares`/`from_superconductor`/`set`/`write`）、`build_epc_input`、`EPC_INPUT_KEYS`、默认方法和默认文件名 |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
-| `ares/pao.py` | PAO 三阶段字段分类、模型来源检查和性质输入合并 | `merge_pao_properties`、`check_pao_model_source`、`validate_pao_model_intent` |
+| `ares/pao.py` | PAO 三阶段字段分类、模型来源检查、常用默认值和性质输入合并 | `merge_pao_properties`、`apply_pao_model_defaults`、`check_pao_model_source`、`validate_pao_model_intent` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
 | `ares/structure_edit.py` | 结构几何编辑 | `supercell`、`fix_atoms`、`vacuum`、`align_z`；不改变 `Structure` 模型语义 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |

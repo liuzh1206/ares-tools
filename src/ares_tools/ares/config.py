@@ -1014,6 +1014,7 @@ def build_derived_config(
         )
         merged_pao.update(normalized_pao)
         merged_pao["pao_mode"] = "run"
+        pao_rules.apply_pao_model_defaults(merged_pao, intent=pao_intent)
         _validate_pao_dependencies(merged_pao)
         if pao_intent is not None:
             pao_rules.validate_pao_model_intent(merged_pao, pao_intent)
