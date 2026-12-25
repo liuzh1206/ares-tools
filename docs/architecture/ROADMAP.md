@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-25
-- 当前发布版本：`0.4.0`（PyPI）
+- 当前发布版本：`0.4.1`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -38,7 +38,7 @@
 | ARES-EPC 控制输入生成 | `T38-EPC_INPUT` 已完成：`epc input` 和一级菜单 |
 | PAO 独立结果绘图 | `T39-PAO_PLOTS` 已完成 |
 | 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 已完成 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2` 和 `0.4.0` 已发布 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0` 和 `0.4.1` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、

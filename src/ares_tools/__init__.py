@@ -87,7 +87,7 @@ from ares_tools.results.pao import read_dataset as read_pao_dataset
 from ares_tools.results.pao import read_table as read_pao_table
 from ares_tools.run import AresRun, ResultReader
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

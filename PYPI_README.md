@@ -751,7 +751,7 @@ python -m twine check dist/*
 
 ## 版本变化
 
-### Unreleased
+### 0.4.1
 
 - 新增 `AresRun`/`ResultReader` 位置绑定类：统一绑定 `config`/`prefix`/`outdir` 并提供
   `inspect`、PAO/EPC/bands/DOS/optics 结果读取方法。

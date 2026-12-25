@@ -2,12 +2,12 @@
 
 ## 版本状态
 
-- 当前包版本：`0.4.0`。
+- 当前包版本：`0.4.1`。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
-## 未发布变化
+## 0.4.1 主要变化
 
 - 新增 `AresRun`/`ResultReader` 位置绑定类，统一绑定 `directory`/`config`/`prefix`/`outdir`
   并转发 `inspect` 和结果读取；不缓存数据、不写文件、不改变定位规则。
