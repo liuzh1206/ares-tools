@@ -34,6 +34,13 @@ from ares_tools.ares.config import (
     PAO_SHIFT_OPTIONS,
 )
 from ares_tools.ares.config import load as load_config
+from ares_tools.ares.epc import (
+    EPC_CALC_RUNS,
+    EPC_CALC_TYPES,
+    EPC_METHODS,
+    default_epc_method,
+    default_epc_output,
+)
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
 from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS, PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
@@ -1186,6 +1193,119 @@ _OTHER_FAMILY_LABELS = {
 
 
 @dataclass
+class EpcInputDraft:
+    """Persistent settings for the ARES-EPC input-generation form."""
+
+    source: str | None = None
+    calc_type: str = "elph"
+    calc_method: str = "nondiagonal"
+    calc_run: str = "preprocess"
+    q_mesh: str = ""
+    k_mesh: str = ""
+    super_matrix: str = ""
+    extra: str = ""
+    output: str | None = None
+    force: bool = False
+
+    def argv(self) -> list[str]:
+        argv = ["epc", "input", "--calc-type", self.calc_type]
+        if self.source and self.calc_type != "superconductor":
+            argv += ["--from", self.source]
+        if self.calc_method:
+            argv += ["--calc-method", self.calc_method]
+        if self.calc_type != "superconductor":
+            argv += ["--calc-run", self.calc_run]
+            if self.calc_method == "diagonal":
+                if self.super_matrix:
+                    argv += ["--supermatrix", *self.super_matrix.split()]
+            elif self.q_mesh:
+                argv += ["--qmesh", *self.q_mesh.split()]
+            if self.calc_type == "elph" and self.k_mesh:
+                argv += ["--kmesh", *self.k_mesh.split()]
+        for item in self.extra.split(";"):
+            if item.strip():
+                argv += ["--set", item.strip()]
+        if self.output:
+            argv += ["-o", self.output]
+        if self.force:
+            argv.append("--force")
+        return argv
+
+    def resolved_output(self) -> str:
+        return self.output or default_epc_output(self.calc_type)
+
+    def header_lines(self) -> list[str]:
+        lines = ["EPC input generation", "Current settings:"]
+        if self.calc_type != "superconductor":
+            lines.append(
+                _summary_line(
+                    f"  Source    = {self.source or '-'}",
+                    required=not self.source,
+                    keys=("Source ARES input",),
+                )
+            )
+        lines.extend(
+            [
+                _summary_line(
+                    f"  Calculation = {self.calc_type}",
+                    keys=("Calculation",),
+                ),
+                _summary_line(
+                    f"  Method    = {self.calc_method}",
+                    keys=("Method",),
+                ),
+            ]
+        )
+        if self.calc_type != "superconductor":
+            lines.append(
+                _summary_line(
+                    f"  Run       = {self.calc_run}",
+                    keys=("Run stage",),
+                )
+            )
+            if self.calc_method == "diagonal":
+                lines.append(
+                    _summary_line(
+                        f"  SuperMatrix = {self.super_matrix or '-'}",
+                        required=not self.super_matrix,
+                        keys=("SuperMatrix (9 integers)",),
+                    )
+                )
+            else:
+                lines.append(
+                    _summary_line(
+                        f"  qMesh     = {self.q_mesh or '-'}",
+                        required=not self.q_mesh,
+                        keys=("q mesh (NX NY NZ)",),
+                    )
+                )
+            if self.calc_type == "elph":
+                lines.append(
+                    _summary_line(
+                        f"  kMesh     = {self.k_mesh or '-'}",
+                        keys=("k mesh (NX NY NZ)",),
+                    )
+                )
+        lines.extend(
+            [
+                _summary_line(
+                    f"  Extra     = {self.extra or '-'}",
+                    keys=("Extra settings (key=value; ...)",),
+                ),
+                _summary_line(
+                    f"  Output    = {self.resolved_output()}",
+                    keys=("Output config",),
+                ),
+                _summary_line(
+                    f"  Overwrite = {'yes' if self.force else 'no'}",
+                    keys=("Overwrite output",),
+                ),
+            ]
+        )
+        return lines
+
+
+@dataclass
 class ConfigCheckDraft:
     """Persistent settings for the config-check menu form."""
 
@@ -1303,6 +1423,7 @@ class MenuContext:
     other_epc_plot: OtherResultsDraft = field(
         default_factory=lambda: OtherResultsDraft("epc", "plot", kind="phonon-spectrum")
     )
+    epc_input: EpcInputDraft = field(default_factory=EpcInputDraft)
     nscf: NscfDraft = field(default_factory=NscfDraft)
     config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
     config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
@@ -4611,6 +4732,108 @@ def _action_other_results(
     )
 
 
+def _action_epc_input(ctx: MenuContext) -> None:
+    draft = ctx.epc_input
+
+    def edit_source(_: MenuContext) -> None:
+        draft.source = _ask_clearable("Source ARES input", draft.source)
+
+    def edit_calc_type(_: MenuContext) -> None:
+        draft.calc_type = _ask_choice(
+            "Calculation",
+            EPC_CALC_TYPES,
+            default=draft.calc_type,
+        )
+        if draft.calc_method not in EPC_METHODS[draft.calc_type]:
+            draft.calc_method = default_epc_method(draft.calc_type)
+
+    def edit_method(_: MenuContext) -> None:
+        choices = EPC_METHODS[draft.calc_type]
+        draft.calc_method = _ask_choice(
+            "Method",
+            choices,
+            default=(
+                draft.calc_method
+                if draft.calc_method in choices
+                else default_epc_method(draft.calc_type)
+            ),
+        )
+
+    def edit_run(_: MenuContext) -> None:
+        draft.calc_run = _ask_choice(
+            "Run stage",
+            EPC_CALC_RUNS,
+            default=draft.calc_run,
+        )
+
+    def edit_q_mesh(_: MenuContext) -> None:
+        draft.q_mesh = _ask_clearable("q mesh (NX NY NZ)", draft.q_mesh)
+
+    def edit_k_mesh(_: MenuContext) -> None:
+        draft.k_mesh = _ask_clearable("k mesh (NX NY NZ)", draft.k_mesh)
+
+    def edit_super_matrix(_: MenuContext) -> None:
+        draft.super_matrix = _ask_clearable("SuperMatrix (9 integers)", draft.super_matrix)
+
+    def edit_extra(_: MenuContext) -> None:
+        draft.extra = _ask_clearable("Extra settings (key=value; ...)", draft.extra)
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_clearable("Output config (blank for default)", draft.output)
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+
+    def fields() -> tuple[_FormField, ...]:
+        items: list[_FormField] = []
+        if draft.calc_type != "superconductor":
+            items.append(
+                _FormField(
+                    "Source ARES input",
+                    edit_source,
+                    required=lambda: not draft.source,
+                )
+            )
+        items.append(_FormField("Calculation", edit_calc_type))
+        items.append(_FormField("Method", edit_method))
+        if draft.calc_type != "superconductor":
+            items.append(_FormField("Run stage", edit_run))
+            if draft.calc_method == "diagonal":
+                items.append(
+                    _FormField(
+                        "SuperMatrix (9 integers)",
+                        edit_super_matrix,
+                        required=lambda: not draft.super_matrix,
+                    )
+                )
+            else:
+                items.append(
+                    _FormField(
+                        "q mesh (NX NY NZ)",
+                        edit_q_mesh,
+                        required=lambda: not draft.q_mesh,
+                    )
+                )
+            if draft.calc_type == "elph":
+                items.append(_FormField("k mesh (NX NY NZ)", edit_k_mesh))
+        items.extend(
+            [
+                _FormField("Extra settings (key=value; ...)", edit_extra),
+                _FormField("Output config", edit_output),
+                _FormField("Overwrite output", edit_force),
+            ]
+        )
+        return tuple(items)
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=fields,
+        execute=lambda: _execute_and_exit(ctx, draft.argv(), confirm=True, preflight=True),
+        run_label="EPC input generation",
+    )
+
+
 def _action_optics_extract(ctx: MenuContext) -> None:
     _action_other_results(ctx, ctx.other_optics_extract, "Optics extract")
 
@@ -4723,6 +4946,7 @@ TOP_MENU = MenuNode(
         MenuItem("PAO result extraction / plotting", node=PAO_RESULTS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
         MenuItem("PAO input generation", node=PAO_MENU),
+        MenuItem("EPC input generation", action=_action_epc_input),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
         MenuItem("Other results", node=OTHER_RESULTS_MENU),

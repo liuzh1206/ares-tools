@@ -32,6 +32,7 @@ src/ares_tools/
 │   ├── config.py            # 配置读取、init、derive、apply、check
 │   ├── pao.py               # PAO 三阶段字段与性质模型规则
 │   ├── input.py             # 可写的 AresInput 对象、模板构造和参数树编辑
+│   ├── epc.py               # ARES-EPC 控制输入的 89 键清单和生成
 │   ├── kpoints.py           # k 点片段和 line 路径
 │   └── artifacts.py         # 运行上下文、报告和产物发现
 ├── results/
@@ -111,6 +112,7 @@ src/ares_tools/
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
 | `ares/pao.py` | PAO 三阶段字段分类、来源模型检查和性质输入合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
 | `ares/input.py` | 可写的 ARES 输入对象、参数路径、自动建块、模板包装和写出前本地检查 | 新 ARES 名称/枚举、CLI 解析、运行 ARES、完整科学校验 |
+| `ares/epc.py` | ARES-EPC 控制输入的键清单、值和生成约束 | 运行 ARES-EPC、读取 EPC 结果或 HDF5、复制逐键科学校验 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告/outdir 解析运行上下文、定位数据产物 | 读取 `.log` 作为科学数据、各自实现第二套搜索 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |
@@ -129,6 +131,7 @@ src/ares_tools/
 | --- | --- | --- |
 | `Structure` | `ares/structures.py` | 只读结构；不修改源结构 |
 | `AresInput` | `ares/input.py` | 可写的 ARES 输入文档；内部保存规范模型，写出时转为 ARES 形式 |
+| `EpcInput` | `ares/epc.py` | 有序 ARES-EPC `key = value` 控制输入；`render` 生成文本 |
 | `RunContext`、`Artifact`、`DataSource` | `ares/artifacts.py` | 运行目录、报告/配置解析结果、产物状态和后处理数据源 |
 | `BandData`、`EigenData` | `results/bands.py` | 保留 ARES 自旋编号、1-based k/band 索引和 Ha/eV 单位 |
 | `DosData`、`PdosData` | `results/dos.py` | 总 DOS、投影通道和自旋信息 |
@@ -150,6 +153,7 @@ src/ares_tools/
 | 新需求 | 放置位置 | 注意 |
 | --- | --- | --- |
 | 新 ARES 名称、作用域或枚举编号 | `ares/vocabulary.py` | 只追加名称/编号；附来源和测试；其他模块不硬编码 |
+| 新 ARES-EPC 控制键或生成约束 | `ares/epc.py` | 附 ARES-EPC 来源；键清单和默认值不散落在 CLI |
 | 新配置任务/模板/派生规则 | `ares/config.py` | 不改结构、XC、截断、自旋等科学参数 |
 | 新 k 点模式或路径解析 | `ares/kpoints.py` | 输出 `[KPTS]` 片段，使用数字 `KMODE` |
 | 新结构格式 | `ares/structures.py` | 新格式若需重依赖，在该模块按需导入 |

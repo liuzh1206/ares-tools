@@ -81,6 +81,7 @@
 | `.optics.dat` | schema 1，13 列，当前提供解析和 CSV/TSV/JSON 导出；缺少当前 `momentum_unit`/`normalization` 头时明确失败 | 缺头/坏行/不支持 schema 失败 |
 | `ares-pao` 文本结果 | 提供 `pao extract`；bands/DOS/eps 提供 `pao plot`；模型/基组表不在结果范围内 | 不支持或损坏的表明确失败 |
 | ARES-EPC 文本/YAML | 提供 `epc extract`；phonon spectrum/DOS、thermal 和 alpha2F 提供 `epc plot`；HDF5 不在范围内 | 不支持或损坏的结果明确失败 |
+| ARES-EPC 控制输入 | `epc input` 从 ARES TOML 生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 输入；支持 89 个注册键的 `--set` | 未知键/非法流程约束明确失败 |
 
 单位按文件里的声明保留；需要 eV/Ha 双列时只作为显式导出列，不做自动换算。`inspect` 以
 报告和 `artifacts` 为准；数据后处理按总体设计 7.1.1 的输入配置 outdir/prefix、outdir

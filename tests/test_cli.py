@@ -88,7 +88,7 @@ def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
 
 def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["11", "0"])
+    responses = iter(["12", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main([]) == 0
@@ -101,7 +101,7 @@ def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["12", "0"])
+    responses = iter(["13", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

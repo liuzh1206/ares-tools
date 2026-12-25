@@ -35,13 +35,15 @@
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
 | 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
 | 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` R1–R3 和 R4 菜单入口已完成；剩余绘图待实现 |
+| ARES-EPC 控制输入生成 | `T38-EPC_INPUT` 已完成：`epc input` 和一级菜单 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1` 和 `0.3.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
 PAO 阶段规则同步 T27 已完成，T37 的原生光学、PAO 文本结果、EPC 文本/YAML 后处理和
-R4 菜单入口已完成，剩余 PAO/EPC 绘图待实现，见[任务拆分](TASKS.md)。
+R4 菜单入口已完成，剩余 PAO/EPC 绘图待实现；T38 已增加 ARES-EPC 控制输入生成和一级
+菜单，见[任务拆分](TASKS.md)。
 
 ## 里程碑
 
@@ -182,4 +184,4 @@ post-processing；projection/U-V 拒绝这些设置。
 
 PAO 输入生成已拆分为 `T23-PAO_PROJECTION`（投影/ACBN0）和 `T24-PAO_PROPERTIES`
 （三阶段入口和独立 `ares-pao` 性质输入）；ARES 原生 optics 输入属于 T22，光学提取/绘图
-仍按 `T07`/`T08` 跳过；后续由 `T37-EXTENDED_POSTPROCESS` 设计覆盖。
+由 `T37-EXTENDED_POSTPROCESS` R1 支持。

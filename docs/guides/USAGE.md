@@ -45,6 +45,22 @@ arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
 arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
 
+生成 ARES-EPC 控制输入：
+
+```bash
+arestools epc input --from scf.toml --calc-type elph \
+  --qmesh 2 2 2 --kmesh 4 4 4 -o elph.in
+
+arestools epc input --calc-type superconductor \
+  --set scAlpha2FFile=elph_alpha2f.dat \
+  --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
+```
+
+`phonon`/`elph` 需要 `--from` 源 ARES TOML，生成的输入把 `structFile` 指向该源并写
+`dftCode = "ares"`；`superconductor` 不使用源。默认输出分别是 `phonon.in`、`elph.in`
+和 `superconduct.in`。`--set KEY=VALUE` 可设置 ARES-EPC 的其他注册键；`--dry-run`
+只检查不写入。
+
 结果默认写 stdout；`-o FILE` 写文件。`--format dat` 省略 `-o` 时按
 `<prefix>.arestools.<kind>.dat` 写文件，双自旋拆成 `.up.dat`/`.down.dat`；覆盖已有输出
 需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
@@ -88,21 +104,27 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 8. PAO result extraction / plotting
 9. Configuration check / apply
 10. PAO input generation
-11. Help
-12. Version
-13. Other results
+11. EPC input generation
+12. Help
+13. Version
+14. Other results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
 `7. Optics` 和 `8. PAO results` 与 `5. Bands`、`6. DOS/PDOS` 并列，先按输入配置的
-outdir/prefix 定位结果。`13. Other results` 目前提供 ARES-EPC 文本/YAML 结果的提取与
+outdir/prefix 定位结果。`11. EPC input generation` 从 ARES TOML 源生成 ARES-EPC
+控制输入；`14. Other results` 目前提供 ARES-EPC 文本/YAML 结果的提取与
 绘图表单。
 
 `Optics` 和 `PAO results` 表单提供 Result directory、Config、Prefix、Outdir 和
-Result file；EPC 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
+Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
 和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
 多 prefix 错误色沿用能带/DOS 表单的规则。
+
+`11. EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES input、网格或
+SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
+settings、Output config 和 Overwrite。提交前显示等价命令并确认；失败时保留当前设置。
 
 先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
 `q` 退出，顶层菜单的 `0` 退出。
@@ -350,6 +372,8 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
   `pao extract/plot`；EPC 文本/YAML 结果支持 `epc extract/plot`（HDF5 不在范围内）。
   PAO 投影/ACBN0、性质计算和独立 `ares-pao` 输入生成已经支持；Wannier 输入生成不在
   范围内。
+- ARES-EPC 控制输入生成由 T38 支持；当前覆盖 `dftCode=ares` 的 `phonon`/`elph`/
+  `superconductor`，不读取已有 EPC 输入，也不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
 - 当前发布版本是 `0.3.2`。

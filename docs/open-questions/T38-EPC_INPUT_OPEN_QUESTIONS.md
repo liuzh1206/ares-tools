@@ -1,0 +1,18 @@
+# T38-EPC_INPUT 待确认项
+
+- 状态：已决定
+- 依据：[T38-EPC_INPUT](../architecture/T38_EPC_INPUT.md)
+
+## 已决定
+
+- 输入生成单独建任务，不扩展 T37 的结果后处理范围。
+- 当前只支持 `dftCode=ares`；VASP/QE/ACNN 需要另行设计。
+- `phonon`/`elph` 从 ARES TOML 源派生 `structFile`，`superconductor` 不使用结构源。
+- 使用 ARES-EPC 的 89 个注册键做键名校验；核心工作流直填，其余键通过 `--set`。
+- `calcType` 默认 `elph`；默认方法分别为 `nondiagonal`/`MAD`；默认文件为
+  `phonon.in`/`elph.in`/`superconduct.in`。
+- 不读取已有 ARES-EPC 输入；不复制逐键默认值和完整科学校验。
+- 一级菜单命名为 `EPC input generation`，放在 `PAO input generation` 之后；
+  `Other results` 只保留 EPC 结果后处理。
+
+无未决问题。

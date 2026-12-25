@@ -42,6 +42,13 @@ from ares_tools.ares.config import (
     source_structure_path,
     write_init_config,
 )
+from ares_tools.ares.epc import (
+    EPC_CALC_RUNS,
+    EPC_CALC_TYPES,
+    EPC_METHODS,
+    build_epc_input,
+    default_epc_output,
+)
 from ares_tools.ares.kpoints import (
     KPOINT_MODES,
     ase_auto_path,
@@ -734,8 +741,10 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
 
     epc_parser = subparsers.add_parser(
         "epc",
-        help="extract or plot ARES-EPC text/YAML results",
-        description="Extract and plot text or YAML results written by ARES-EPC.",
+        help="generate ARES-EPC inputs or postprocess its results",
+        description=(
+            "Generate ARES-EPC control inputs or extract/plot results written by ARES-EPC."
+        ),
     )
     epc_subparsers = epc_parser.add_subparsers(
         dest="epc_command",
@@ -826,6 +835,89 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="display the figure when a display backend is available",
     )
     epc_plot_parser.set_defaults(handler=_handle_epc_plot)
+
+    epc_input_parser = epc_subparsers.add_parser(
+        "input",
+        help="generate an ARES-EPC control input",
+        description="Generate an ARES-EPC elph/phonon/superconductor input file.",
+    )
+    epc_input_parser.add_argument(
+        "--from",
+        dest="source",
+        default=None,
+        metavar="SCF",
+        help="ARES TOML input used as structFile (phonon/elph only)",
+    )
+    epc_input_parser.add_argument(
+        "--calc-type",
+        choices=EPC_CALC_TYPES,
+        default="elph",
+        help="ARES-EPC calculation type (default: elph)",
+    )
+    epc_input_parser.add_argument(
+        "--calc-method",
+        choices=tuple(
+            dict.fromkeys(method for methods in EPC_METHODS.values() for method in methods)
+        ),
+        default=None,
+        help="calculation method (default: nondiagonal for phonon/elph, MAD for superconductor)",
+    )
+    epc_input_parser.add_argument(
+        "--calc-run",
+        choices=EPC_CALC_RUNS,
+        default=None,
+        help="run stage for phonon/elph (default: preprocess)",
+    )
+    epc_input_parser.add_argument(
+        "--qmesh",
+        nargs=3,
+        type=int,
+        metavar=("NX", "NY", "NZ"),
+        default=None,
+        help="q mesh for nondiagonal phonon/elph",
+    )
+    epc_input_parser.add_argument(
+        "--kmesh",
+        nargs=3,
+        type=int,
+        metavar=("NX", "NY", "NZ"),
+        default=None,
+        help="k mesh for elph",
+    )
+    epc_input_parser.add_argument(
+        "--supermatrix",
+        nargs=9,
+        type=int,
+        metavar=("M11", "M12", "M13", "M21", "M22", "M23", "M31", "M32", "M33"),
+        default=None,
+        help="9 integers for a diagonal superMatrix",
+    )
+    epc_input_parser.add_argument(
+        "--set",
+        dest="epc_set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="set one additional ARES-EPC key (repeatable)",
+    )
+    epc_input_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output input file (default: phonon.in/elph.in/superconduct.in)",
+    )
+    epc_input_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    epc_input_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate without writing the input file",
+    )
+    epc_input_parser.set_defaults(handler=_handle_epc_input)
 
     config_parser = subparsers.add_parser(
         "config",
@@ -2050,6 +2142,46 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             show=args.show,
             force=args.force,
         )
+    return 0
+
+
+def _handle_epc_input(args: argparse.Namespace) -> int:
+    extra: dict[str, str] = {}
+    for item in args.epc_set:
+        if "=" not in item:
+            raise UsageError(
+                f"--set expects KEY=VALUE, got {item!r}",
+                hint="for example --set calcElphLambda=true",
+            )
+        key, value = item.split("=", 1)
+        extra[key] = value
+    output = (
+        Path(args.output) if args.output is not None else Path(default_epc_output(args.calc_type))
+    )
+    if args.output == "-":
+        raise UsageError(
+            "--output must be a file path",
+            hint="omit --output or pass a configuration filename",
+        )
+    input_file = build_epc_input(
+        source=args.source,
+        output=output,
+        calc_type=args.calc_type,
+        calc_method=args.calc_method,
+        calc_run=args.calc_run,
+        q_mesh=args.qmesh,
+        k_mesh=args.kmesh,
+        super_matrix=args.supermatrix,
+        extra=extra,
+    )
+    if args.dry_run:
+        if output.exists() and not args.force:
+            raise FileIOError(
+                f"output file already exists: {output}",
+                hint="choose a different path or pass --force to replace it",
+            )
+        return 0
+    write_text(output, input_file.render(), force=args.force)
     return 0
 
 

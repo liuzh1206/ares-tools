@@ -65,6 +65,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/structures.py` | ares.cell structure reading |
 | `ares/vocabulary.py` | ARES block/key names, table scopes and enum permanent codes |
 | `ares/input.py` | Mutable `AresInput` object, template wrappers and vocabulary-aware parameter edits |
+| `ares/epc.py` | ARES-EPC control-input key registry, model and generation |
 | `ares/artifacts.py` | Run context, report/artifact discovery and resolved data-source location |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |

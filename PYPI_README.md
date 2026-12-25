@@ -10,7 +10,7 @@
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
 `ares-tools` 是 ARES 的输入/输出工具。它可以生成和检查 `ares.toml`，生成 k 点，读写
-`ares.cell`，检查运行目录，提取能带和 DOS/PDOS，也能画能带和 DOS 图。
+`ares.cell`，生成 ARES-EPC 控制输入，检查运行目录，提取能带和 DOS/PDOS，也能画能带和 DOS 图。
 
 ## 安装
 
@@ -36,6 +36,10 @@ arestools config init --task scf --kpoints automatic --grid 4 4 4 -o scf.toml
 # 从已有 SCF 输入生成固定势任务输入
 arestools nscf --from scf.toml --task bands \
   --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
+
+# 从 ARES 输入生成 ARES-EPC 控制输入
+arestools epc input --from scf.toml --calc-type elph \
+  --qmesh 2 2 2 --kmesh 4 4 4 -o elph.in
 
 # 从 SCF 源结构自动找高对称 k 路径
 arestools nscf --from scf.toml --task bands \
@@ -105,15 +109,17 @@ arestools
 8. PAO result extraction / plotting
 9. Configuration check / apply
 10. PAO input generation
-11. Help
-12. Version
-13. Other results
+11. EPC input generation
+12. Help
+13. Version
+14. Other results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
 `7. Optics` 和 `8. PAO results` 与 `5. Bands`、`6. DOS/PDOS` 并列，先按输入配置的
-outdir/prefix 定位结果。`13. Other results` 目前提供 ARES-EPC 文本/YAML 结果的提取与
+outdir/prefix 定位结果。`11. EPC input generation` 从 ARES TOML 源生成 ARES-EPC
+控制输入；`14. Other results` 目前提供 ARES-EPC 文本/YAML 结果的提取与
 绘图表单。
 
 Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
@@ -217,6 +223,8 @@ cfg.write("ares.toml", force=True)
 - `pao extract`、`pao plot`：提取 `ares-pao` 文本结果；bands、DOS 和介电分量可以先画图。
 - `epc extract`、`epc plot`：提取 ARES-EPC 文本和 YAML 结果；声子谱、DOS、热力学和
   alpha2F 可以先画图。
+- `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
+  不需要结构源。核心参数直接设置，其余注册键用 `--set`。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。
@@ -230,7 +238,8 @@ cfg.write("ares.toml", force=True)
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
-`ares-pao` 文本结果和 ARES-EPC 文本/YAML 后处理已经支持。作业提交和其余未实现范围
+`ares-pao` 文本结果、ARES-EPC 文本/YAML 后处理以及 ARES-EPC 控制输入生成已经支持。
+作业提交和其余未实现范围
 见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
 ## 文档

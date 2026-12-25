@@ -38,6 +38,8 @@ pip install ares-tools
      基于现有 SCF 输入生成；
    - `[kpoints]`、`[optics]`、`[output]` 等局部片段；
    - 输入生成覆盖除 Wannier 外的全部 ARES 计算任务；PAO 由 T23/T24 独立入口覆盖。
+   - ARES-EPC 的独立 `key = value` 控制输入由 `epc input` 生成（T38），当前覆盖
+     `dftCode=ares` 的 `phonon`/`elph`/`superconductor`。
 3. 生成 k 点配置：
    - `gamma`、`automatic`、`spacing`、`explicit`、`line`；
    - line 模式支持手动路径，以及基于 ASE 的 1D/2D/3D 高对称路径。
@@ -60,7 +62,7 @@ pip install ares-tools
 - 执行 PAO 计算、读取 PAO 模型/基组数据或 WFC；PAO 输入生成由
   `T23-PAO_PROJECTION` 和 `T24-PAO_PROPERTIES` 支持，`ares-pao` 文本结果后处理由
   T37 支持；
-- 读取 ARES-EPC HDF5 或运行 EPC 计算；T37 只处理文本/YAML 结果；
+- 读取 ARES-EPC HDF5 或运行 EPC 计算；T37 只处理文本/YAML 结果，T38 只生成控制输入；
 - 生成 Wannier 输入（第一版暂不做）；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
@@ -445,6 +447,15 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 
 该能力由 `T26-PYTHON_INPUT_API` 定义，不改变现有 CLI 子命令和 `build_*` 函数的返回
 语义。
+
+### 5.9 ARES-EPC 控制输入
+
+ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。`epc input` 从 ARES
+TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成相对输出目录的源路径并写
+`dftCode = "ares"`；`superconductor` 不读取结构源。生成器只写显式设置的键和流程必需
+键，其余键交给 ARES-EPC 默认值；核心参数有专用选项，其余 89 个注册键通过 `--set`
+透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC 自己完成。具体范围、默认值、
+约束和一级菜单见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
 
 ## 6. 结构与 k 点
 
@@ -886,6 +897,8 @@ arestools = "ares_tools.cli:main"
 - Python 输入对象 API 由 `T26-PYTHON_INPUT_API` 提供；批处理任务文件按需求决定。
 - 原生光学、PAO 文本结果和 ARES-EPC 文本/YAML 结果的后处理由
   `T37-EXTENDED_POSTPROCESS` 提供；R1–R3 已实现，菜单和其余绘图属于 R4。
+- ARES-EPC 控制输入生成由 `T38-EPC_INPUT` 提供，入口为 `epc input` 和顶层
+  `EPC input generation` 菜单。
 
 ## 12. 待确认项
 

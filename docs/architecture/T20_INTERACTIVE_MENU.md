@@ -85,9 +85,10 @@ arestools menu
        1. Generate PAO projection input
        2. Generate PAO U/V solve input
        3. Generate PAO properties input
-  11. Help
-  12. Version
-  13. Other results
+  11. EPC input generation
+  12. Help
+  13. Version
+  14. Other results
        1. EPC result extraction
        2. EPC result plot
   0. Exit

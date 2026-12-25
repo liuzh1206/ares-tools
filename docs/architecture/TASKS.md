@@ -1,6 +1,6 @@
 # 任务拆分（WBS）
 
-- 更新日期：2026-12-24
+- 更新日期：2026-12-25
 - 来源：[路线图](ROADMAP.md)、[总体设计](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [源码架构](SOURCE_ARCHITECTURE.md)
@@ -14,7 +14,8 @@
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
   `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、
-  `T36-ARTIFACT_LOOKUP` 已完成；`T37-EXTENDED_POSTPROCESS` 已完成 R1–R3 和 R4 菜单入口；
+  `T36-ARTIFACT_LOOKUP`、`T37-EXTENDED_POSTPROCESS`（R1–R3 和 R4 菜单入口）已完成；
+  `T38-EPC_INPUT` 已完成；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -65,6 +66,7 @@
 | `T35-WIDE_EXPORT` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T34-SCALAR_FERMI` | 能带/DOS 宽表输出，方便直接导入 Origin 画图 | 已完成 |
 | `T36-ARTIFACT_LOOKUP` | 后续 | `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 数据后处理和绘图的输入产物定位：配置 outdir/prefix、outdir 搜索、`--file` 兜底 | 已完成 |
 | `T37-EXTENDED_POSTPROCESS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` | 原生 ARES 光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的提取与绘图 | R1–R3 和 R4 菜单入口已完成，剩余绘图待实现 |
+| `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `EPC input generation` 菜单 | 已完成 |
 
 依赖关系：
 
@@ -79,6 +81,7 @@ T02-VOCABULARY, T03-STRUCTURES, T09-CONFIG_INIT, T10-CONFIG_DERIVE, T20-INTERACT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T22-OPTICS_INPUT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION -> T24-PAO_PROPERTIES
 T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T08-PLOTTING, T35-WIDE_EXPORT, T36-ARTIFACT_LOOKUP -> T37-EXTENDED_POSTPROCESS
+T09-CONFIG_INIT, T25-NSCF_INPUT, T20-INTERACTIVE_MENU -> T38-EPC_INPUT
 ```
 
 ## M1：核心基础与 `inspect`（目标版本 `0.2.0`）
@@ -712,13 +715,28 @@ T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T08-PLOTTING, T35-WIDE_EXPORT, T36-ARTIFACT_
 - 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`、`T35-WIDE_EXPORT`、
   `T36-ARTIFACT_LOOKUP`。
 - 不做：运行 ARES/`ares-pao`/`ares-epc`；读取 PAO 模型/基组表、WFC 或 EPC HDF5；
-  重算物理量；本次不增加菜单入口；不改现有能带/DOS 命令。
+  重算物理量；不改现有能带/DOS 命令。
 - 阶段：R1 原生光学；R2 PAO 文本结果；R3 EPC 文本/YAML；R4 菜单和其余绘图。
 - 主要文件（计划）：`results/optics.py`、`results/pao.py`、`results/epc.py`、
   `results/_common.py`、`plotting/optics.py`、`plotting/pao.py`、`plotting/epc.py`、
   `cli/main.py`、测试。
 - 后续文档：`T37-EXTENDED_POSTPROCESS_STATUS.md`、
   `T37-EXTENDED_POSTPROCESS_TESTING.md`、`T37-EXTENDED_POSTPROCESS_OPEN_QUESTIONS.md`。
+
+### `T38-EPC_INPUT`
+
+- 状态：已完成（R1 CLI/输入模型，R2 一级菜单）。
+- 范围：`ares/epc.py` 的 89 键清单、`EpcInput` 和 `build_epc_input`；`epc input`
+  CLI；顶层 `EPC input generation` 菜单；从 ARES TOML 源生成 `phonon`/`elph` 输入，
+  支持 `superconductor` 无源输入。
+- 依赖：`T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU`。
+- 不做：运行 ARES-EPC；支持 VASP/QE/ACNN 源；读取已有 ARES-EPC 输入；复制逐键默认值
+  和完整科学校验；修改 EPC 结果后处理。
+- 主要文件：`src/ares_tools/ares/epc.py`、`src/ares_tools/cli/main.py`、
+  `src/ares_tools/cli/menu.py`、`tests/test_epc_input.py`、
+  `tests/test_epc_input_menu.py`。
+- 后续文档：`T38-EPC_INPUT_STATUS.md`、`T38-EPC_INPUT_TESTING.md`、
+  `T38-EPC_INPUT_OPEN_QUESTIONS.md`。
 
 ## 当前下一步
 
@@ -728,7 +746,8 @@ T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T08-PLOTTING, T35-WIDE_EXPORT, T36-ARTIFACT_
 `T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY`、`T32-PLOT_AXES` 已完成；
 `T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` 已完成。
 `T37-EXTENDED_POSTPROCESS` 的 R1–R3（原生光学、PAO 文本结果、EPC 文本/YAML）和 R4
-菜单入口已完成，剩余 PAO/EPC 绘图待实现。
+菜单入口已完成，剩余 PAO/EPC 绘图待实现。`T38-EPC_INPUT` 已完成 ARES-EPC 控制输入
+生成和一级菜单。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

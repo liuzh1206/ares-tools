@@ -197,10 +197,11 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
 ## 7. 菜单、依赖和实现边界
 
 - 用户确认 optics/PAO 结果是 ARES 自身结果，菜单入口与 Bands/DOS 并列，不放在
-  `Other results` 下。顶层为：Bands、DOS、Optics、PAO results、Configuration、PAO
-  input、Help、Version、Other results（EPC）；原 1–10 的编号随这次布局调整。
+  `Other results` 下。`Other results` 目前只保留 EPC 结果提取和绘图。
 - Optics/PAO 结果先解析输入配置的 outdir/prefix，再按规范文件名查找；菜单沿用
   `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `Other results` 入口。
+- ARES-EPC 控制输入生成由 T38 单独提供顶层 `EPC input generation` 入口，不属于结果
+  菜单，见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
 - 新增模块放在 `results/pao.py`、`results/epc.py`、`plotting/pao.py`、
   `plotting/epc.py`；`results/optics.py` 和 `plotting/optics.py` 由现有空壳补齐。
   共享表头解析放在 `results/_common.py`，不放进 `cli` 或 `plotting`。
