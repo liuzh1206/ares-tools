@@ -11,7 +11,7 @@
   `T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO`、`T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` 已完成；
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
-  `T26-PYTHON_INPUT_API` 已完成；
+  `T26-PYTHON_INPUT_API` 已完成；`T27-PAO_STAGE_SYNC` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -51,6 +51,7 @@
 | `T24-PAO_PROPERTIES` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入；使用直接选项 | 已完成 |
 | `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF/bands/DOS/PDOS/optics 输入生成合并为顶层 `nscf` 命令和菜单第二项；重命名菜单第 1/2 项；删除 `config derive` | 已完成 |
 | `T26-PYTHON_INPUT_API` | M6 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` | 可写的 `AresInput` Python 输入对象；模板构造、自动建块、任意参数读写和写出检查 | 已完成 |
+| `T27-PAO_STAGE_SYNC` | M7 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API` | 对齐 ARES2026 的 PAO 阶段规则：`pao_sparse`、`pao_hrs_full_fft`、模型变换和 standalone post-processing | 进行中（R0） |
 
 依赖关系：
 
@@ -522,7 +523,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 
 ### `T25-NSCF_INPUT`
 
-- 状态：已完成（R1）。
+- 状态：进行中（R0）。
 - 范围：把 NSCF/bands/DOS/PDOS/optics 的固定势输入生成合并为顶层 `arestools nscf`
   命令和菜单第二项；菜单第 1/2 项改名为 SCF/relax input generation 与 NSCF input generation；
   删除 `config derive` CLI/菜单入口。
@@ -549,10 +550,26 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T26-PYTHON_INPUT_API_STATUS.md`、`T26-PYTHON_INPUT_API_TESTING.md`、
   `T26-PYTHON_INPUT_API_OPEN_QUESTIONS.md`。
 
+### `T27-PAO_STAGE_SYNC`
+
+- 状态：已完成（R1）。
+- 范围：把 PAO 阶段规则和允许组合同步到 ARES2026 当前实现：`pao_sparse` 可在
+  `pao_mode = files` 使用；`pao_hrs_full_fft` 和模型变换计入 standalone
+  post-processing；projection/U-V 拒绝这些设置。
+- 依赖：`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API`。
+- 不做：不增加字段/别名/默认值；不增加 CLI/菜单参数；不复制 ARES 的完整
+  `PaoConfig` 校验；不实现 PAO 结果解析或执行。
+- 验收：`pao_sparse`、`pao_hrs_full_fft` 和非默认模型变换可作为 files 模式触发；
+  默认模型变换不触发；projection/U-V 拒绝 standalone post-processing；现有测试保持。
+- 主要文件：`src/ares_tools/ares/pao.py`、`tests/test_pao_properties.py`。
+- 后续文档：`T27-PAO_STAGE_SYNC_STATUS.md`、`T27-PAO_STAGE_SYNC_TESTING.md`、
+  `T27-PAO_STAGE_SYNC_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
-`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API` 已完成。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
+`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
+`T27-PAO_STAGE_SYNC` 已完成。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
 
 ## 不在本拆分内
 
