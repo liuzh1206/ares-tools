@@ -12,6 +12,13 @@
 `ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画基础图。它不运行 ARES，也不从
 `.log` 里读科学数据。
 
+## 0.3.0 主要变化
+
+- 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。
+- 新增 PAO `projection`、`uv`、`properties` 三阶段输入生成，properties 菜单可按功能设置
+  参数，并自动补入 ARES 默认值。
+- 交互菜单增加生成前确认、warning 预检、字段状态颜色和长诊断续行对齐。
+
 ## 安装
 
 需要 Python 3.11 或更高版本。
@@ -71,6 +78,7 @@ Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。各表单会�
 设置 mode 和参数（片段是补充入口），并保留 Output、NBND、PAO 附加和 optics 设置。
 命令失败时保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，
 warning 以 `*** WARNING` 开头；菜单校验和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；
+终端下超长 `ERROR`/`WARNING`/`HINT` 会按词换行，续行与消息正文对齐；
 终端下使用基础 ANSI 颜色给整行上色：必填未设置字段红色、用户设置后绿色、默认字段不染色。
 SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 默认 `[y/N]`，无 warning 默认 `[Y/n]`。
 下一次执行会替换旧块，业务命令执行成功后退出。
@@ -126,15 +134,18 @@ exit_code = main(["inspect", "--dir", "RUN"])
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
 - `config init`、`config check`、`config apply`：生成、检查和合并 ARES 输入；
   `vc-relax` 支持 `--cell-dofree`。
-- `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；`optics` 支持直接参数或片段，`nscf` 支持附加 PAO。
+- `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；k 点和 optics 都可直接
+  生成，片段文件是补充入口；`nscf` 支持附加 PAO。
 - `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
-  `ares-pao` 性质计算输入；`properties` 读取投影输入，PAO 参数使用直接选项。
+  `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
+  ARES 默认值。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单默认输出分别为 `supercell.cell`、`fix.cell`、`vacuum.cell`、
   `center.cell`。
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
+- 交互菜单：常用操作都可以从编号菜单执行，并显示当前设置状态。
 - 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
 ## 文档与支持

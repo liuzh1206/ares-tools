@@ -2,10 +2,21 @@
 
 ## 版本状态
 
-- 当前包版本：`0.2.0`（已发布到 PyPI）。
+- 当前包版本：`0.3.0`（已发布到 PyPI）。
 - M4 的后续硬化任务不自动提升版本号；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
+
+## 0.3.0 主要变化
+
+- 新增独立的 `nscf` 输入生成入口，覆盖 `nscf`/`bands`/`dos`/`pdos`/`optics`；
+  `config derive` 的命令行和菜单入口移除，旧命令改用 `arestools nscf --from ...`。
+- k 点和 optics 都支持直接生成；`--kpoints FILE`、`--optics-file` 仍作为补充片段入口。
+- 新增 PAO 三阶段 `pao projection`、`pao uv`、`pao properties` 和独立 `ares-pao`
+  性质输入；`pao properties` 菜单支持按功能设置参数，并在未显式设置时写入 ARES 默认值。
+- 交互菜单增加生成前确认、warning 预检、字段状态颜色、长诊断换行对齐，以及直接 k 点设置。
+- `config init`、`config check`、`config apply`、结构编辑、结果提取和绘图入口保留；
+  PAO 仍只生成输入，不运行 ARES。
 
 ## 运行环境
 

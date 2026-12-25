@@ -12,6 +12,13 @@
 `ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画基础图。它不运行 ARES，也不从
 `.log` 里读科学数据。
 
+## 0.3.0 主要变化
+
+- 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。
+- 新增 PAO `projection`、`uv`、`properties` 三阶段输入生成，properties 菜单可按功能设置
+  参数，并自动补入 ARES 默认值。
+- 交互菜单增加生成前确认、warning 预检、字段状态颜色和长诊断续行对齐。
+
 ## 安装
 
 需要 Python 3.11 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
@@ -163,7 +170,8 @@ exit_code = main(["inspect", "--dir", "RUN"])
 - `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；k 点和 optics 都可直接
   生成，片段文件是补充入口；`nscf` 支持附加 PAO。
 - `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
-  `ares-pao` 性质计算输入；`properties` 读取投影输入，PAO 参数使用直接选项。
+  `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
+  ARES 默认值。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。
