@@ -45,10 +45,9 @@
 `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 和 `T13-KPOINTS_GENERATE` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
 初始配置生成、NSCF/PAO 输入生成、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
-要求跳过；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
+要求跳过，光学后处理由 T37 设计接管；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
-2026-12-24 确认，OQ-01～OQ-06 已解决
-（OQ-01～OQ-08 已决定）；`0.3.2` 已发布到 PyPI。
+2026-12-24 确认，OQ-01～OQ-08 已决定；`0.3.2` 已发布到 PyPI。
 
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
 `SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
@@ -76,6 +75,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T35-WIDE_EXPORT`：已完成，能带/DOS 宽表输出，方便直接导入 Origin；
 - `T36-ARTIFACT_LOOKUP`：已完成，数据后处理和绘图统一按配置 outdir/prefix、outdir
   搜索和 `--file` 兜底定位输入；
+- `T37-EXTENDED_POSTPROCESS`：设计完成、待实现，覆盖原生 ARES 光学、`ares-pao` 文本结果
+  和 ARES-EPC 文本/YAML 结果的提取与绘图；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，

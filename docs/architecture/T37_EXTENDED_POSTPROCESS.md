@@ -1,0 +1,230 @@
+# T37-EXTENDED_POSTPROCESS 设计
+
+- 状态：设计完成（R0），未实现
+- 任务：`T37-EXTENDED_POSTPROCESS`
+- 依据：ARES2026 `d9745854e` 的
+  `crates/ares-io/src/spectrum/optics.rs`、`docs/guides/LINEAR_OPTICS.md`、
+  `crates/ares-pao/src/pao/output.rs`、`crates/ares-pao/src/pao/output/optics.rs`、
+  `crates/ares-pao-cli/src/pao_spectrum/`；ARES-EPC `7907333` 的
+  `docs/en/user/03_reference/outputs.md` 和 `utils/ares_epc_tools/`
+- 相关设计：[总体设计](ARES_TOOLS_DESIGN.md)第 7.5、7.6、8.3 节，
+  [T35-WIDE_EXPORT](T35_WIDE_EXPORT.md)，[T36-ARTIFACT_LOOKUP](T36_ARTIFACT_LOOKUP.md)
+- 范围：原生 ARES 光学结果的提取和绘图；`ares-pao` 文本结果的提取和部分绘图；
+  ARES-EPC 文本/YAML 结果的提取和部分绘图
+- 非目标：运行 ARES、`ares-pao` 或 `ares-epc`；重算物理量；读取 WFC、PAO 模型
+  （`.pao.json`、`.pao.*.tb`、`.pao.hr.tb`、`.pao.sr.tb`、`.pao.hk.tb` 等）、
+  EPC HDF5、`.log`；本任务不修改输入生成或配置功能
+
+## 1. 能力拆分
+
+| 模块 | 责任 | 依赖 |
+| --- | --- | --- |
+| `result-tables` | 表头/YAML frontmatter、列、行和单位的共享读取模型；`Dataset` 转换 | `core/schemas.py`、`results/_common.py`、T35/T36 |
+| `native-optics` | `.optics.dat` schema 1 解析、筛选和绘图 | `result-tables`、T36 |
+| `pao-results` | `ares-pao` 文本结果表解析、导出和谱图 | `result-tables`、T05/T06 的公开数据模型 |
+| `epc-results` | ARES-EPC 文本表和 YAML 结果解析、导出和绘图 | `result-tables` |
+
+构建顺序是 `result-tables` → `native-optics` → `pao-results` → `epc-results`。R1 实现
+原生光学；R2 实现 PAO 文本结果；R3 实现 EPC 文本/YAML 结果；菜单入口留到 R4，不能
+阻塞前三阶段。
+
+原 `T07-EXTRACT_OPTICS` 和 `T08-PLOTTING` 中的光学部分按用户要求跳过；本任务的 R1
+重新覆盖这两部分。原有能带/DOS 命令和行为不变。
+
+## 2. 共同约束
+
+- 所有新命令继续使用 `ares.artifacts.resolve_data_source`，不新增第二套目录扫描规则。
+  定位失败时沿用 `ArtifactError`（退出码 4）；文件损坏或 schema 不支持使用
+  `InputError`（退出码 3）。
+- 结果文件只读。默认输出到 stdout，`-o FILE` 写文件，覆盖已有文件需要 `--force`；
+  `--show` 只在用户明确请求时使用。绘图继续使用 `plotting/_common.py` 的后端和保存规则。
+- 导出格式为 CSV/TSV/JSON，复用 `Dataset`、`ColumnSpec` 和 `core.export`。新结果家族
+  本身已经是宽表，R1–R3 不增加 `--wide`；`.dat` 输出不作为本任务的要求。
+- 数值和元数据保持原样。不重算介电函数、DOS、声子频率、电声耦合常数或超导参数，
+  不做平滑、缩放或单位改写。文件头中的单位写入列定义和 `Dataset` metadata。
+- 不解析 `.log`。文件头缺少 schema、单位、列清单或出现无法识别的 schema 时明确失败。
+- 文件头、列名和单位来自 ARES/ARES-EPC 的写入器；测试夹具使用真实输出或由这些写入器
+  产生的输出。测试文档记录来源和生成方式。
+
+## 3. 共享结果表
+
+新增一个中立的 `TableResult`，包含：
+
+- `family`：`ares`、`pao` 或 `epc`；
+- `kind`：结果种类，例如 `optics`、`pao-dos`、`elph_alpha2f`；
+- `schema`：文件头声明的 schema；
+- `metadata`：表头中的标量、路径标签、温度和 broadening 等；
+- `columns`：名称和单位；无法从文件头确定单位时保留 `None`，不猜；
+- `rows`：按列排列的原始值。
+
+`TableResult` 可以带一个只用于提取的通用表解析器；需要筛选、排序或作图的类型再由
+各自模块转成领域数据模型。导出时转成现有 `Dataset`，保留 `schema`、`kind`、
+`metadata`、`columns` 和 `rows`。
+
+表头分三类：
+
+1. 原生 ARES 文本头：`# ARES <kind> schema=N ...` 加 `# columns: ...`。原生光学和
+   大多数 PAO 结果使用这一形式。
+2. ARES-EPC 的 YAML frontmatter：由 `# ---` 包围的 YAML 1.2 子集，包含
+   `format: ares-epc`、`artifact`、`schema_version`、`units`、`columns` 和可选的路径标签。
+3. PAO 的特殊表：例如 `pao-pdos` schema 2 在列清单前有通道元数据；PAO bands/eigen/dos
+   沿用现有的 ARES bands/eigen/dos schema。这些由专用适配器处理，不硬塞进通用表解析器。
+
+YAML 和 frontmatter 使用只依赖标准库的受限读取器，覆盖 ARES-EPC 实际写出的 YAML 子集。
+不为了读取这些文件增加 PyYAML 运行时依赖。
+
+## 4. 原生光学
+
+### 4.1 输入格式
+
+`<prefix>.optics.dat` 为 schema 1 的 13 列表：
+
+- `energy_ev`；
+- `xx`、`yy`、`zz`、`xy`、`xz`、`yz` 六个分量的 `eps1`/`eps2`。
+
+文件头提供 `energy_unit=eV`、`tensor_order=xx,yy,zz,xy,xz,yz`、
+`momentum_unit=bohr^-1`、`normalization=cartesian`、`broadening_ha`/`broadening_ev`、
+`nspin`、`num_bands`、`num_kpoints` 和静态复张量的实部/虚部。读取器校验这些声明和
+13 列结构；缺少当前文件头或 tensor order 不一致时失败，不做 legacy 猜测。
+
+### 4.2 CLI
+
+```text
+arestools optics extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                          [--file FILE] [--format csv|tsv|json]
+                          [-o|--output FILE] [--force]
+
+arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                          [--file FILE] [--component all|xx|yy|zz|xy|xz|yz]
+                          [--part real|imag|both]
+                          [-o|--output IMAGE] [--force] [--show]
+```
+
+提取结果的默认格式是 CSV，默认写 stdout；`-o` 写文件。绘图默认输出 `optics.png`，
+支持 PNG/PDF/SVG。`--component all` 画所选分量的全部曲线；`--part both` 分实部和虚部
+两个面板。图中横轴是 eV；静态零频值保留在 metadata 和提取表里，不额外绘制物理修正。
+
+## 5. PAO 文本结果
+
+### 5.1 支持范围
+
+只读取 `ares-pao` 写出的结果表，不读取模型数据。包括：
+
+- 谱和占据类：`.pao.bands.dat`、`.pao.bands.eigen.dat`、`.pao.dos.dat`、
+  `.pao.pdos.dat`、`.pao.pdos.columns.tsv`、`.pao.pbands.dat`、`.pao.bocc.dat`；
+- 光学和响应类：`.pao.eps.dat`、`.pao.sigma.dat`、`.pao.derived.dat`、
+  `.pao.jdos.dat`、`.pao.emissivity.dat`、`.pao.emist.dat`；
+- 输运和拓扑类：`.pao.transport.dat`、`.pao.sigma_dc.dat`、`.pao.hall.dat`、
+  `.pao.nernst.dat`、`.pao.mobility.dat`、`.pao.berry.dat`、`.pao.chern.dat`、
+  `.pao.wilson.dat`、`.pao.weyl.dat`、`.pao.hall.ac.dat`、`.pao.polarization.dat`；
+- 其他带 `# ARES pao-*` 表头和 `# columns:` 的结果表，以及带参数后缀的
+  `.pao.cond_<a><b>_<spin>.dat`、`.pao.linresp.<label>.dat`。
+
+排除 `.pao.json`、`.pao.*.tb`、`.pao.tb`、`.pao.hr.dat`、`.pao.real-space`
+这类模型/基组表。它们不参与后处理，也不能用结果命令导出。
+
+PAO 的 `.pao.bands.dat`、`.pao.bands.eigen.dat` 和 `.pao.dos.dat` 沿用现有 ARES
+bands/eigen/dos 数据模型；复用现有解析器，但仍通过新的 `pao` 命令入口和定位规则读取。
+`.pao.pdos.dat` 使用 `pao-pdos` schema 2，需要单独解析通道元数据和 manifest。
+
+### 5.2 CLI
+
+```text
+arestools pao extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                      [--file FILE] [--kind KIND] [--format csv|tsv|json]
+                      [-o|--output FILE] [--force]
+
+arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                      [--file FILE] [--kind KIND] [-o|--output IMAGE]
+                      [--force] [--show]
+```
+
+`--file` 时必须能从文件头识别结果种类；`--kind` 可省略。目录定位时必须给 `--kind`，
+由 kind 注册表给出 `<prefix>.pao.<suffix>` 规范文件名；带参数的 kind 使用明确后缀，
+不接受模糊猜测。多个 prefix 同时匹配时沿用 T36 的报错和 `--prefix` 消歧规则。
+
+`pao plot` 的第一阶段只覆盖 `bands`、`dos`、`eps`。`bands` 使用现有能带绘图规则，
+`dos` 使用总 DOS 规则，`eps` 使用原生光学的分量/实虚部规则。PDOS 通道选择、输运、
+拓扑和响应图放到 R4；这些类型在 R2 中仍可 `pao extract`。
+
+## 6. EPC 文本/YAML 结果
+
+### 6.1 输入格式
+
+ARES-EPC 的结果分布在固定文件名中，没有 ARES 的 prefix/report 体系：
+
+- 声子：`phonon_spectrum.dat`、`phonon_spectrum_connected.dat`、`phonon_dos.dat`、
+  `phonon_dos_projected.dat`、`phonon_thermal.yaml`；
+- 电声耦合：`elph_alpha2f.dat`、`elph_total_lambda.yaml`、
+  `elph_phonon_mode_coupling.dat`、`elph_electron_self_energy.dat`；
+- 超导：`sc_mad_tc.yaml`、`sc_mcmillan_tc.yaml`、`sc_eliashberg_tc.yaml`、
+  `sc_eliashberg_tc_search.dat`、`sc_eliashberg_gap_t.dat`。
+
+`.dat` 文件使用 `# ---` 包围的 YAML frontmatter；YAML 文件顶层提供 `format`、
+`artifact`、`schema_version`、`units`，表格文件还提供 `columns`。读取器校验
+`format: ares-epc`、artifact 和 schema_version，按 frontmatter/`units` 还原单位。
+`phonon_spectrum.dat` 的 `path_labels`/`path_counts` 用于横轴高对称点和路径分段；
+`phonon_dos_projected.dat` 的元素和原子列来自 frontmatter 的 `elements`/`atoms`。
+
+### 6.2 CLI
+
+```text
+arestools epc extract --dir RUN --kind KIND [--file FILE] [--format csv|tsv|json]
+                      [-o|--output FILE] [--force]
+arestools epc plot    --dir RUN --kind KIND [--file FILE] [-o|--output IMAGE]
+                      [--force] [--show]
+```
+
+`--kind` 是固定的 artifact 名，例如 `phonon-spectrum`、`phonon-dos`、
+`phonon-thermal`、`alpha2f`、`total-lambda`、`mode-coupling`、
+`electron-self-energy`、`sc-mad`、`sc-mcmillan`、`sc-eliashberg`、
+`sc-eliashberg-search`、`sc-eliashberg-gap`。有 `--file` 时可以从 frontmatter 的
+`artifact` 识别 kind；没有 `--file` 时按 kind 在 `--dir` 中找对应固定文件名。
+EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文件仍是
+`ArtifactError`，`--file` 仍是显式兜底。
+
+提取时把 YAML 的 `entries`/`fermi_dos` 等序列展开成表：
+
+- `phonon_thermal` 按温度展开自由能、熵和热容，ZPE 保留在 metadata；
+- `elph_total_lambda` 按 broadening 合并 `fermi_dos` 和 `entries`；
+- `sc_*` 按每个 smearing/temperature 条目展开；
+- `elph_alpha2f`、`phonon_spectrum` 等直接导出文件中的表。
+
+第一阶段绘图覆盖 `phonon-spectrum`、`phonon-dos`、`phonon-thermal`、
+`alpha2f`；其余类型先支持提取，Tc/超导曲线和杂化图的完整绘图放到后续阶段。
+`phonon_dos_projected` 的投影选择和 Eliashberg 曲线不在第一阶段强制要求。
+
+## 7. 菜单、依赖和实现边界
+
+- R1–R3 只增加命令行，不修改现有菜单编号。R4 再增加一个“其他结果”入口，避免插入
+  新页后改变 1–10 的既有含义。
+- 新增模块放在 `results/pao.py`、`results/epc.py`、`plotting/pao.py`、
+  `plotting/epc.py`；`results/optics.py` 和 `plotting/optics.py` 由现有空壳补齐。
+  共享表头解析放在 `results/_common.py`，不放进 `cli` 或 `plotting`。
+- 不增加运行时依赖；YAML 子集读取器使用标准库。EPC HDF5、PAO 模型和 WFC 仍交给
+  `ares-epc-tools`/ARES 自身处理。
+- 实现后更新 `AGENTS.md` 第 8 条和 `DEVELOPMENT.md`，把“EPC 固定文件名结果”纳入
+  同一个输入定位规则。
+- 不改变 T35 的 `.dat`/自旋拆分规则，也不改变 T36 对能带/DOS 的定位和 `--file` 语义。
+
+## 8. 验收与测试
+
+- R1：真实 `.optics.dat` fixture、13 列和表头校验、静态值/单位保留、CSV/TSV/JSON
+  输出、`--component`/`--part` 绘图、T36 定位和 `--file` 兜底。
+- R2：PAO 代表结果表（bands、DOS、PDOS、eps、一项输运/拓扑表）解析和导出；
+  PDOS 通道元数据；schema 负例；PAO 文件自动识别和 kind/prefix 定位；bands/DOS/eps
+  绘图。
+- R3：真实 EPC frontmatter/YAML 样例；`phonon_spectrum`/`phonon_dos`/`phonon_thermal`/
+  `alpha2f`/`elph_total_lambda` 解析和导出；路径标签、单位、多 broadening 块；固定
+  文件名定位和 `--file`；第一阶段绘图。
+- 所有阶段：非 TTY、退出码、stdout 纯净性、覆盖保护和全量 pytest/ruff。
+- 测试夹具来源和生成命令记录在 `docs/testing/T37-EXTENDED_POSTPROCESS_TESTING.md`。
+
+## 9. 明确推迟
+
+- PAO 的完整 PDOS 通道绘图、输运/拓扑/响应图、参数化 `cond_*`/`linresp_*` 的绘图；
+- EPC HDF5（force constants、dynamical matrix、eigenvectors、elph matrix、Eliashberg
+  Matsubara）和 PAO 模型/基组表；
+- EPC 的完整超导绘图、Eliashberg 温度扫描图；
+- 在新结果家族上增加 `.dat` 输出或 `--wide`；
+- 菜单入口。

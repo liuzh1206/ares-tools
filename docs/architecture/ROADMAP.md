@@ -19,7 +19,7 @@
 | ares.cell 结构读取 `ares/structures.py` | `T03-STRUCTURES` 已完成 |
 | CLI 入口 | 已完成（`T01-CLI_BASELINE`） |
 | 运行上下文、报告和产物检查 `ares/artifacts.py` | `T04-INSPECT` 已完成 |
-| 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过 |
+| 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过，光学后处理由 T37 设计接管 |
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
 | 交互菜单 | `T20-INTERACTIVE_MENU` 已完成 |
 | 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成 |
@@ -34,12 +34,14 @@
 | 绘图 Fermi 参考 | `T34-SCALAR_FERMI` 已完成 |
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
 | 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
+| 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` 设计完成，待实现 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1` 和 `0.3.2` 已发布 |
-| 设计待确认项 | OQ-01～OQ-07 已决 |
+| 设计待确认项 | OQ-01～OQ-08 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
-PAO 阶段规则同步 T27 已完成，见[任务拆分](TASKS.md)。
+PAO 阶段规则同步 T27 已完成，T37 的原生光学、PAO 和 EPC 后处理设计已完成、尚未实现，
+见[任务拆分](TASKS.md)。
 
 ## 里程碑
 
@@ -180,4 +182,4 @@ post-processing；projection/U-V 拒绝这些设置。
 
 PAO 输入生成已拆分为 `T23-PAO_PROJECTION`（投影/ACBN0）和 `T24-PAO_PROPERTIES`
 （三阶段入口和独立 `ares-pao` 性质输入）；ARES 原生 optics 输入属于 T22，光学提取/绘图
-仍按 `T07`/`T08` 跳过。
+仍按 `T07`/`T08` 跳过；后续由 `T37-EXTENDED_POSTPROCESS` 设计覆盖。

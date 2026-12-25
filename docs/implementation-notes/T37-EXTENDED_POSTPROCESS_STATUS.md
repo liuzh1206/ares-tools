@@ -1,0 +1,31 @@
+# T37-EXTENDED_POSTPROCESS 实现状态
+
+- 状态：设计完成（R0），未实现
+- 任务：`T37-EXTENDED_POSTPROCESS`
+- 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
+
+## 当前结果
+
+- 已完成原生 ARES 光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的共同设计，
+  包括能力拆分、输入定位、导出、绘图边界和推迟项。
+- 已完成 T37 设计、状态、测试计划和待确认项文档。
+- 本轮没有修改生产代码，也没有新增依赖或测试夹具。
+
+## 阶段
+
+| 阶段 | 范围 | 状态 |
+| --- | --- | --- |
+| R0 | 设计、能力拆分、测试计划和边界 | 已完成 |
+| R1 | 原生光学 `.optics.dat`：解析、导出、`optics extract/plot` | 未开始 |
+| R2 | `ares-pao` 文本结果：解析、导出、bands/DOS/eps 绘图 | 未开始 |
+| R3 | ARES-EPC 文本/YAML：解析、导出和第一阶段绘图 | 未开始 |
+| R4 | 菜单入口、其余 PAO/EPC 绘图和可选扩展 | 未开始 |
+
+## 边界
+
+- R1 接替原 `T07-EXTRACT_OPTICS` 和 `T08-PLOTTING` 中跳过的光学部分；既有能带/DOS
+  命令和行为不变。
+- PAO 只读文本结果，不读模型/基组表；EPC 只读文本/YAML，不读 HDF5；不运行任何计算
+  程序。
+- 输入定位复用 `resolve_data_source`，不另建搜索逻辑；`--file` 是显式兜底。
+- 不增加运行时依赖，不新增 `.dat`/`--wide` 输出，不改现有菜单编号。

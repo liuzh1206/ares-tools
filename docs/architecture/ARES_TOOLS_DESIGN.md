@@ -43,9 +43,10 @@ pip install ares-tools
    - line 模式支持手动路径，以及基于 ASE 的 1D/2D/3D 高对称路径。
 4. 读取 ARES 的机器可读报告和文本结果：
    - 任务状态、产物清单、k 点数、带数、自旋；
-   - 本征值/能带、DOS/PDOS、光学介电张量。
+   - 本征值/能带、DOS/PDOS、光学介电张量；
+   - `ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果（T37 设计）。
 5. 将结果导出为 CSV/TSV/JSON 和带注释的宽表 `.dat`。
-6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱。
+6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱，以及 PAO/EPC 的文本结果图（T37 设计）。
 7. 所有功能都提供稳定的非交互命令行接口，供 shell 或 Python 脚本调用。
 8. 在交互终端提供可选的编号菜单，但菜单只是命令行的前端。
 
@@ -56,8 +57,10 @@ pip install ares-tools
 - 运行 ARES 计算、提交 Slurm 作业、管理计算队列；
 - 解析 WFC/WAVECAR、实空间波函数、EBS、跃迁偶极；
 - 读取 `aresbin`、PAW 增广、全电子重构；
-- 解析或执行 PAO 数据/计算；PAO 输入生成由 `T23-PAO_PROJECTION` 和
-  `T24-PAO_PROPERTIES` 支持；
+- 执行 PAO 计算、读取 PAO 模型/基组数据或 WFC；PAO 输入生成由
+  `T23-PAO_PROJECTION` 和 `T24-PAO_PROPERTIES` 支持，`ares-pao` 文本结果后处理由
+  T37 设计；
+- 读取 ARES-EPC HDF5 或运行 EPC 计算；T37 只设计文本/YAML 结果后处理；
 - 生成 Wannier 输入（第一版暂不做）；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
@@ -69,7 +72,7 @@ pip install ares-tools
 
 对齐范围：
 
-- 能带/态密度/光学数据的后处理；
+- 能带/态密度/光学数据以及 PAO/EPC 文本结果的后处理；
 - 输入文件/配置生成；
 - 常规 1D/2D/3D 晶体结构的高对称 line 路径生成；不承诺覆盖同类工具的全部分段。
 
@@ -703,6 +706,10 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
 
 不重新计算介电函数，不做 Drude/带内项。
 
+原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的后处理扩展由
+[T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md) 设计：包含 `optics`、
+`pao`、`epc` 的提取和绘图边界、输入定位以及推迟项。
+
 ### 7.6 导出数据契约
 
 - CSV/TSV 第一行或注释头包含：schema 版本、数据种类、单位、列名、自旋信息（沿用 ARES 的
@@ -746,6 +753,10 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
 - 可选择一个分量或全部；
 - 横轴为 eV；
 - 不进行平滑、缩放或物理修正。
+
+PAO 谱图和 EPC 文本/YAML 图的具体范围见
+[T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md)；本节的能带/DOS/光学通用绘图
+规则继续适用。
 
 ### 8.4 通用要求
 
@@ -873,6 +884,8 @@ arestools = "ares_tools.cli:main"
 - WFC/aresbin/PAW/EBS/TDM 等，如果要做，应作为独立可选组件，不进入当前轻量包核心；
 - 磁空间群路径另行设计；
 - Python 输入对象 API 由 `T26-PYTHON_INPUT_API` 提供；批处理任务文件按需求决定。
+- 原生光学、PAO 文本结果和 ARES-EPC 文本/YAML 结果的后处理由
+  `T37-EXTENDED_POSTPROCESS` 设计并分阶段实现。
 
 ## 12. 待确认项
 

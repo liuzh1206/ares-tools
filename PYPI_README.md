@@ -213,8 +213,9 @@ cfg.write("ares.toml", force=True)
 - Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 
-这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。作业提交和未实现范围见
-[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生光学、`ares-pao`
+文本结果和 ARES-EPC 文本/YAML 结果的后处理已列入 T37 设计，尚未实现。作业提交和其余
+未实现范围见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
 ## 文档
 
