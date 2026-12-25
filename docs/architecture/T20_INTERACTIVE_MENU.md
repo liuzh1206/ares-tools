@@ -2,7 +2,7 @@
 
 - 任务：`T20-INTERACTIVE_MENU`
 - 状态：已完成（R2）
-- 范围：`arestools` 的 VASPKIT 风格编号菜单；菜单仅是 CLI 前端
+- 范围：`arestools` 的编号菜单；菜单仅是 CLI 前端
 - 非目标：全屏 TUI、第三方 TUI 依赖、持久化用户配置、作业提交、替代命令行参数校验
 
 ## 1. 用户决定

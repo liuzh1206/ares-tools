@@ -15,7 +15,7 @@ src/ares_tools/
 ├── cli/
 │   ├── __init__.py          # 导出 main，供 console script 使用
 │   ├── main.py              # argparse、子命令分派、错误到退出码
-│   └── menu.py              # 可选的 VASPKIT 风格交互菜单
+│   └── menu.py              # 可选的交互式编号菜单
 ├── core/
 │   ├── __init__.py
 │   ├── errors.py            # 错误层级和退出码常量

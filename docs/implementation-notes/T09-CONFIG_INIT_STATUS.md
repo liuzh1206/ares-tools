@@ -41,7 +41,7 @@
 
 ## 后续模板补强（2026-12-24）
 
-- 按用户要求补充 VASPKIT 风格基础模板：所有任务写 `ELEC` 基础参数；`relax`/`vc-relax`
+- 按用户要求补充基础模板：所有任务写 `ELEC` 基础参数；`relax`/`vc-relax`
   写 `ION`，`vc-relax` 写 `LATT`；`[OUT]` 写任务相关基础控制；默认不写 vdW 字段。
 - 默认写入 `CONV`/`MAXSCF`/`BETA`、`IONDYN`/`NSTEP`/`ETOTTHR`/`FTHR`、
   `CELLDYN`/`PRESS`/`CTHR`/`CELLDOF` 以及 `SAVEWFC`/`SAVERHO`/`SAVEEIG`/`TRAJ`；
