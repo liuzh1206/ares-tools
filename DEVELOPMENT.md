@@ -146,7 +146,8 @@ Keep these boundaries:
   still prints the equivalent CLI argv and calls the shared `main(argv)`; it never reimplements
   business validation. Source-derived values auto-populate only menu-editable fields and stay
   neutral until manually edited; unshown source settings must still be preserved in generated
-  inputs in uppercase. Help/Version are stateless exceptions.
+  inputs in uppercase. If a target cannot reuse a source value, the field remains user-editable
+  and is shown in warning color. Help/Version are stateless exceptions.
 - Out-of-scope features listed in design section 2.2 stay out of the package unless the design
   changes first.
 

@@ -68,6 +68,9 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 自动读到的值保持默认色，只有手动设置后才变绿。其他不能从菜单修改的源态参数不在摘要
 显示，但生成输入时会保留并写成大写。
 
+使用 `bands` 时源 SCF 的 k 网格不能复用，K-points 字段会以 warning 色提示；用户设置
+line/explicit 路径后才变成绿色。
+
 ```text
 1. SCF/relax input generation
 2. NSCF input generation

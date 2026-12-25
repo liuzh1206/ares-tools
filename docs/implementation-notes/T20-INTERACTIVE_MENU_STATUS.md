@@ -60,4 +60,5 @@
   Prefix 字段和摘要显示错误色。
 - 菜单从 Source SCF 自动填入可改的 K-points/NBND；自动读到的值保持默认色，手动设置后
   才变绿，未显示的源态参数仍由生成器保留为大写。
-- 测试：`tests/test_cli.py` 为 `84 passed`；全量：`867 passed`；ruff 检查通过。
+- bands 无法复用源 SCF k 网格时，K-points 字段和摘要显示 warning 色。
+- 测试：`tests/test_cli.py` 为 `85 passed`；全量：`868 passed`；ruff 检查通过。

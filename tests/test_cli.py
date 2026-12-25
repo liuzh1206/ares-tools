@@ -1099,6 +1099,25 @@ def test_menu_nscf_auto_values_stay_neutral_until_manual(monkeypatch):
     assert "\033[32m  NBND        = 20" in output
 
 
+def test_menu_bands_kpoints_warns_after_scf_source(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    responses = iter(["2", "1", "bands", "2", str(SCF_INPUT), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[33m3. K-points" in output
+    assert "\033[33m  K-points" in output
+
+
 def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
     for key in ("NO_COLOR", "CLICOLOR"):
         monkeypatch.delenv(key, raising=False)

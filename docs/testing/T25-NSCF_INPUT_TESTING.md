@@ -16,13 +16,14 @@
 | NSCF-A8 | 确认与 warning 预检 | `test_menu_nscf_preflight_warnings_force_continue`、`test_menu_nscf_preflight_warning_defaults_to_no`、`test_menu_no_warnings_defaults_to_yes` | Passed |
 | NSCF-A9 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
 | NSCF-A10 | Source SCF 自动填充与颜色 | `test_menu_nscf_autofills_source_kpoints_and_nbnd`、`test_menu_nscf_auto_values_stay_neutral_until_manual`；生成输入大写保留源态由 `test_nscf_generates_from_scf` 验证 | Passed |
+| NSCF-A11 | bands 的 SCF k 点警告 | `test_menu_bands_kpoints_warns_after_scf_source` | Passed |
 
 ## 执行证据
 
 - `tests/test_nscf_input.py`：`13 passed`。
-- `tests/test_cli.py`：`84 passed`。
+- `tests/test_cli.py`：`85 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
 - `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_config_derive.py`：`51 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`867 passed`。
+- 全量测试：`868 passed`。

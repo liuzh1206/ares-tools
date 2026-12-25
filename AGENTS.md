@@ -30,7 +30,8 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    stateless actions such as Help/Version are the only exceptions.
    When a form reads a source, auto-populate only menu-editable settings. Auto-read values stay
    neutral until manually edited, then turn green; generated inputs retain unshown source
-   settings in uppercase.
+   settings in uppercase. If the target cannot reuse the source value (for example, bands cannot
+   reuse an SCF k-grid), leave the setting for user input and mark it with warning color.
 8. Every result post-processing or plotting command resolves its input through
    `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, and outdir search only
    when neither the config nor the CLI supplies a prefix. If that search still finds multiple

@@ -85,6 +85,8 @@ dry-run 预检 warning，确认默认值按 T20 的规则：有 warning 时 `[y/
 Source SCF 选定后，菜单只读取并自动填入菜单可修改的 K-points 和 NBND；自动读到的值
 保持默认色，用户手动修改后才显示绿色。结构、赝势、XC、nspin、cutoff、FFT grid 等菜单
 不能修改的源态参数不显示，但生成的输入必须保留，并按生成器的规则写成大写名称。
+如果 Calculation 为 `bands`，源 SCF 的 k 点不能直接复用；K-points 保持为需要用户设置的
+状态，并以 warning 色显示，用户设置 line/explicit 路径后才变成绿色。
 
 ## 4. 兼容与移除
 

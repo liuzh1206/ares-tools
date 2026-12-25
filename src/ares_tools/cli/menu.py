@@ -703,6 +703,7 @@ class NscfDraft:
             _summary_line(
                 f"  K-points    = {kpoints_display}",
                 required=self.task in {"nscf", "bands"} and self.kpoints.mode is None,
+                warning=_nscf_band_kpoints_warning(self),
                 keys=("K-points",),
             ),
             _summary_line(f"  Output      = {output_display}", keys=("Output config",)),
@@ -1164,6 +1165,7 @@ class _FormField:
     label: str
     edit: Callable[[MenuContext], None]
     required: Callable[[], bool] | None = None
+    warning: Callable[[], bool] | None = None
 
 
 class _Screen:
@@ -1288,7 +1290,15 @@ _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", defaul
 _ACTIVE_TOUCHED: ContextVar[set[str] | None] = ContextVar("_ACTIVE_TOUCHED", default=None)
 
 
-def _summary_line(text: str, *, required: bool = False, keys: Sequence[str] = ()) -> str:
+def _summary_line(
+    text: str,
+    *,
+    required: bool = False,
+    warning: bool = False,
+    keys: Sequence[str] = (),
+) -> str:
+    if warning:
+        return _color_line(text, _COLOR_WARNING, sys.stdout)
     if required:
         return _color_line(text, _COLOR_ERROR, sys.stdout)
     touched = _ACTIVE_TOUCHED.get() or set()
@@ -2677,7 +2687,9 @@ def _run_form(
             lines: list[str] = []
             for index, form_field in enumerate(current, start=1):
                 color: str | None = None
-                if form_field.required is not None and form_field.required():
+                if form_field.warning is not None and form_field.warning():
+                    color = _COLOR_WARNING
+                elif form_field.required is not None and form_field.required():
                     color = _COLOR_ERROR
                 elif form_field.label in touched:
                     color = _COLOR_SUCCESS
@@ -2917,6 +2929,10 @@ def _sync_nscf_source(draft: NscfDraft, ctx: MenuContext) -> None:
         draft.nbnd = (
             str(nbnd) if isinstance(nbnd, int) and not isinstance(nbnd, bool) and nbnd > 0 else None
         )
+
+
+def _nscf_band_kpoints_warning(draft: NscfDraft) -> bool:
+    return draft.task == "bands" and draft.source is not None and draft.kpoints.mode is None
 
 
 def _action_inspect(ctx: MenuContext) -> None:
@@ -3670,6 +3686,7 @@ def _action_nscf(ctx: MenuContext) -> None:
                 "K-points",
                 edit_kpoints,
                 required=lambda: draft.task in {"nscf", "bands"} and draft.kpoints.mode is None,
+                warning=lambda: _nscf_band_kpoints_warning(draft),
             ),
             _FormField("Output config (default <task>.toml)", edit_output),
             _FormField("NBND (optional)", edit_nbnd),

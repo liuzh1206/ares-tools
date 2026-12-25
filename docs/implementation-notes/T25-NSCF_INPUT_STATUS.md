@@ -38,6 +38,8 @@
 - 选定 Source SCF 后自动读取源配置的 K-points 和 NBND，未手动设置时填入表单但不显示为
   用户设置色；用户手动修改后字段和摘要变绿。结构、赝势、XC、nspin、cutoff、FFT grid
   等不在菜单中的源态参数继续由 `nscf` 保留，并以大写生成。
+- Calculation 为 `bands` 时 SCF k 点不能复用，K-points 字段和摘要以 warning 色提示；
+  用户设置 line/explicit 路径后转绿。
 - `ares/config.py`：新增 `NSCF_TASKS`、直接 k 点 fragment 参数、源结构解析和受保护输入
   路径；内部 `derive_config`/`build_derived_config` 继续供 `nscf` 和 PAO 实现使用。
 - 测试：`tests/test_nscf_input.py` 覆盖五种 calculation、直接 k 点、optics、默认输出、
@@ -47,9 +49,9 @@
 ## 验证
 
 - `tests/test_nscf_input.py`：`13 passed`。
-- `tests/test_cli.py`：`84 passed`。
+- `tests/test_cli.py`：`85 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
 - `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量：`867 passed`。
+- 全量：`868 passed`。
