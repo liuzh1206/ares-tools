@@ -19,9 +19,11 @@
 
 - `cli/menu.py` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
 - 一级菜单第一项为 Input file generation，之后为 Run inspection、Bands、DOS/PDOS、
-  Create from existing config / check / apply、Help、Version。
+  Create from existing config / check / apply、PAO input generation、Help、Version。
 - `Input file generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
+- 顶层 `PAO input generation` 提供 `pao run` 和 `pao files` 两个状态化表单，使用来源
+  PAO 模型、`--pao-file` 片段、输出和覆盖设置。
 - 所有编号菜单和表单摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。
 - 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在当前表单并保留草稿。
 - 命令预览以 `>>> ` 开头，CLI 失败诊断以 `!!! ERROR ` 开头，Hint 缩进为 `    HINT `；
@@ -40,4 +42,4 @@
   下一个提示时覆盖。
 - 选择项分行显示，用户输入从新的一行 `> ` 开始；所有多步骤表单都显示固定的
   `Current settings` 块，命令失败时保留设置并留在当前表单。
-- 测试：`tests/test_cli.py` 为 `57 passed`；全量：`730 passed`；ruff 检查通过。
+- 测试：`tests/test_cli.py` 为 `60 passed`；全量：`747 passed`；ruff 检查通过。

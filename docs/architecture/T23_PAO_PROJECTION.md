@@ -6,7 +6,7 @@
   ARES `[PAO]` 输入规范
 - 范围：主 `ares` 程序的 PAO 投影/模型组装和 ACBN0/EACBN0 迭代求 U/V 的输入生成
 - 非目标：PAO 性质计算（包括 `pao_optics`、transport、DOS/H(k) 等）和独立 `ares-pao`
-  文件模式（T24 暂不实现）、运行 ARES、读取/绘制 PAO 结果；ARES 原生 optics 是 T22，
+  文件模式（由 T24 单独实现）、运行 ARES、读取/绘制 PAO 结果；ARES 原生 optics 是 T22，
   与 PAO optics 不同
 
 ## 1. 目标
@@ -69,6 +69,7 @@
   - `--pao-eacbn0-v-cutoff`、`--pao-eacbn0-v-init`、`--pao-eacbn0-pairs`
   - `--pao-hubbard-card`
   - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
+  - `--pao-file`：当前 ARES `[PAO]` 片段；用于补入 ARES2026 新增字段，不允许切换到文件模式
 - 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
 - 菜单 Create from existing config 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
   常用选项；最终打印等价命令行并调用同一个 CLI。
@@ -80,5 +81,6 @@
 - NSCF→PAO：附加块、k 点要求、不产生 `pao` 计算任务、不继承输出开关。
 - U/V：ACBN0/EACBN0 参数、restart、pair/cutoff、eACBN0 前置约束和范围校验。
 - 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。
+- 当前字段片段：`--pao-file` 可合入当前 PAO 字段；性质字段在 run 模式要求 `pao_interp`。
 - 菜单等价 argv 和全量质量门。
-- 本任务不实现 T24 的 PAO 性质计算、`pao_mode="files"` 或独立 `ares-pao` 输入。
+- T24 的 PAO 性质计算、`pao_mode="files"` 和独立 `ares-pao` 输入由 T24 单独实现。

@@ -70,7 +70,7 @@ arestools
 ```
 
 在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `Input file generation`，
-后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
+后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、PAO、Help 和
 Version。
 
 各菜单表单都会在顶部显示 `Current settings`，命令失败时保留设置并留在当前表单；
@@ -83,6 +83,18 @@ Version。
 最后统一生成并退出。Output path 和 Overwrite output 是两项，摘要会显示
 `Overwrite = yes/no`。选项可以写数字或唯一前缀，必填项带 `(required)`；业务命令执行成功后
 退出菜单。完整说明见[使用指南](docs/guides/USAGE.md)。
+
+### PAO 性质与独立 `ares-pao`
+
+```bash
+arestools pao run --from pao.toml --pao-file properties.toml -o pao-properties.toml
+arestools pao files --from pao.toml --pao-file properties.toml -o replay.toml
+```
+
+`pao run` 保留模型组装字段；`pao files` 生成只读模型的独立 `ares-pao` 输入，移除组装、
+ACBN0/eACBN0 和 restart 等 run-only 字段。两者都要求已有 `calculation = pao`、
+`pao_mode = run` 的模型输入，并至少指定一个性质/后处理任务。`--pao-file` 使用当前 ARES
+`[PAO]` 字段；常用任务也可用 `--pao-hk`、`--pao-dos`、`--pao-optics` 等直接开关。
 
 ### Python 导入（import）
 
@@ -130,7 +142,9 @@ exit_code = main(["inspect", "--dir", "RUN"])
 
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
 - `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
-  ARES 输入。`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数。
+  ARES 输入。`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数和当前字段片段。
+- `pao run`、`pao files`：从已有 PAO 模型输入生成主程序性质输入或独立 `ares-pao`
+  文件模式输入。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。

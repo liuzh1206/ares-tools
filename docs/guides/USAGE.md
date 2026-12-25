@@ -54,8 +54,9 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 4. Bands extraction / plotting
 5. DOS/PDOS extraction / plotting
 6. Create from existing config / check / apply
-7. Help
-8. Version
+7. PAO input generation
+8. Help
+9. Version
 0. Exit
 ```
 
@@ -153,7 +154,35 @@ arestools config derive --from scf.toml --task pao \
   隐含附加。
 - `--pao-acbn0`/`--pao-eacbn0` 控制 U 和 U/V 迭代；eACBN0 还需要
   `--pao-eacbn0-v-cutoff` 或 `--pao-eacbn0-pairs`。
-- PAO 性质计算（包括 PAO optics/transport/DOS/H(k)）和独立 `ares-pao` 文件模式暂不实现。
+- `--pao-file` 可以用 TOML 片段补入当前 ARES PAO 字段；片段与直接选项合并，直接选项优先。
+- PAO 性质计算和独立 `ares-pao` 文件模式由 `pao run` / `pao files` 生成，见下节。
+
+### PAO 性质与独立 `ares-pao` 文件模式
+
+```toml
+# properties.toml
+[PAO]
+PAOHK = true
+PAODOS = true
+PAODSG = [4, 4, 4]
+PAODSE = [-10.0, 2.0, 121]
+```
+
+```bash
+# 主程序 ares 的 run 模式性质输入
+arestools pao run --from pao.toml --pao-file properties.toml -o pao-properties.toml
+
+# 独立 ares-pao 的文件模式输入
+arestools pao files --from pao.toml --pao-file properties.toml -o replay.toml
+```
+
+- 来源必须是已有 PAO 模型输入：`calculation = pao` 且 `[pao] pao_mode = run`。
+- `pao run` 保留组装字段并合入性质字段；性质任务要求 `pao_interp = true`，不会自动修改。
+- `pao files` 强制 `pao_mode = files`，移除组装、ACBN0/eACBN0、restart、Hubbard-card 和
+  sparse 字段；至少需要一个 PAO 性质/后处理任务。片段显式给出组装/run-only 字段会被拒绝。
+- `--pao-file` 接受 ARES2026 当前 `[PAO]` 字段；常用任务也可用 `--pao-hk`、`--pao-dos`、
+  `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等直接开关。
+- 生成的输入不创建 SCF/NSCF 任务；`ares-pao` 的独立程序入口为 `ares-pao replay.toml`。
 
 ### 结构编辑
 
@@ -282,7 +311,8 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ## 当前范围限制
 
-- ARES 原生光学提取和光学绘图按用户要求暂缓；PAO 投影/ACBN0 输入已支持，PAO 性质计算仍暂缓；
+- ARES 原生光学提取和光学绘图按用户要求暂缓；PAO 投影/ACBN0、性质计算和独立
+  `ares-pao` 输入生成已支持；
   Wannier 输入生成不在范围。
 - 不运行 ARES、不做作业提交、不解析 `.log`、不重构 PAW/WFC/PAW 数据。
 - 当前已发布版本为 `0.2.0`；后续版本提升和发布决策由发布任务决定。

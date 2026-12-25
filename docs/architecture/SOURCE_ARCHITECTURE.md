@@ -28,6 +28,7 @@ src/ares_tools/
 │   ├── structures.py        # ares.cell 结构读取/写回
 │   ├── structure_edit.py    # 超胞、固定原子、真空层、z 居中
 │   ├── config.py            # 配置读取、init、derive、apply、check
+│   ├── pao.py               # PAO run/files 字段与性质模型规则
 │   ├── kpoints.py           # k 点片段和 line 路径
 │   └── artifacts.py         # 运行上下文、报告和产物发现
 ├── results/
@@ -99,6 +100,7 @@ src/ares_tools/
 | `ares/structures.py` | ares.cell 结构读取/写回和结构模型（含运动标志） | 超胞、固定原子、真空层等几何编辑 |
 | `ares/structure_edit.py` | 超胞、固定原子方向组合、真空层、二维材料 z 居中 | 写回格式、配置生成、运行 ARES |
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
+| `ares/pao.py` | PAO run/files 字段分类、来源模型检查和性质片段合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告解析运行上下文与产物路径 | 无条件扫描目录、读取 `.log` 作为科学数据 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |

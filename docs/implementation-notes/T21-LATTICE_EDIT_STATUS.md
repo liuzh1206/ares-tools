@@ -44,6 +44,6 @@
 - `src/ares_tools/ares/config.py`、`cli/main.py`、`cli/menu.py`：新增 vc-relax
   `--cell-dofree`，仅在 vc-relax 目标生效。
 - 测试：`tests/test_structure_edit.py` 10 passed、`tests/test_structure_cli.py` 5 passed、
-  `tests/test_cli.py` 57 passed；全量 `730 passed`；ruff 通过。
+  `tests/test_cli.py` 60 passed；全量 `747 passed`；ruff 通过。
 
 任务已关闭，不再需要恢复。

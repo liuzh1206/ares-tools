@@ -385,6 +385,44 @@ class PaoDraft:
 
 
 @dataclass
+class PaoPropertyDraft:
+    """Persistent source/fragment/output settings for a PAO property input form."""
+
+    source: str | None = None
+    fragment: str | None = None
+    output: str | None = None
+    force: bool = False
+
+    @staticmethod
+    def default_output(mode: str) -> str:
+        return "pao_properties.toml" if mode == "run" else "replay.toml"
+
+    def output_path(self, mode: str) -> str:
+        return self.output or self.default_output(mode)
+
+    def argv(self, mode: str) -> list[str]:
+        argv = ["pao", mode, "--from", self.source or "", "-o", self.output_path(mode)]
+        if self.fragment:
+            argv += ["--pao-file", self.fragment]
+        if self.force:
+            argv.append("--force")
+        return argv
+
+    def header_lines(self, mode: str) -> list[str]:
+        title = (
+            "PAO property input (ares run mode)" if mode == "run" else "ares-pao file-mode input"
+        )
+        return [
+            title,
+            "Current settings:",
+            f"  Source    = {self.source or 'not set (required)'}",
+            f"  Fragment  = {self.fragment or '-'}",
+            f"  Output    = {self.output_path(mode)}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+        ]
+
+
+@dataclass
 class OpticsDraft:
     """Persistent direct/fragment optics settings for the derive form."""
 
@@ -745,6 +783,8 @@ class MenuContext:
     config_derive: ConfigDeriveDraft = field(default_factory=ConfigDeriveDraft)
     config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
     config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
+    pao_run: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
+    pao_files: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
     screen: _Screen = field(default_factory=lambda: _Screen())
 
 
@@ -2360,6 +2400,67 @@ def _action_config_apply(ctx: MenuContext) -> None:
     )
 
 
+def _action_pao_property(ctx: MenuContext, mode: str) -> None:
+    draft = ctx.pao_run if mode == "run" else ctx.pao_files
+
+    def edit_source(_: MenuContext) -> None:
+        draft.source = _ask_text(
+            "Source PAO model input",
+            default=draft.source,
+            validator=_validate_file,
+        )
+
+    def edit_fragment(_: MenuContext) -> None:
+        draft.fragment = _ask_clearable(
+            "PAO property fragment (optional; TOML with one [PAO] section)",
+            draft.fragment,
+            _validate_file,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_text(
+            "Output config",
+            default=draft.output_path(mode),
+        )
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+
+    def execute() -> None:
+        if not draft.source:
+            ctx.screen.error(
+                "Source PAO model input is not set.",
+                hint="choose option 1 (Source PAO model input).",
+            )
+            return
+        _execute_and_exit(ctx, draft.argv(mode))
+
+    _run_form(
+        ctx,
+        header=lambda: draft.header_lines(mode),
+        fields=lambda: (
+            _FormField("Source PAO model input", edit_source),
+            _FormField(
+                "PAO property fragment (optional; TOML with one [PAO] section)", edit_fragment
+            ),
+            _FormField("Output config", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label=(
+            "Create PAO property input" if mode == "run" else "Create ares-pao file-mode input"
+        ),
+    )
+
+
+def _action_pao_run(ctx: MenuContext) -> None:
+    _action_pao_property(ctx, "run")
+
+
+def _action_pao_files(ctx: MenuContext) -> None:
+    _action_pao_property(ctx, "files")
+
+
 def _edit_config_task(ctx: MenuContext) -> None:
     ctx.config_init.task = _ask_choice(
         "Task\n"
@@ -2731,6 +2832,14 @@ CONFIGURATION_MENU = MenuNode(
     ),
 )
 
+PAO_MENU = MenuNode(
+    "PAO input generation",
+    (
+        MenuItem("Generate PAO property input (ares run mode)", action=_action_pao_run),
+        MenuItem("Generate ares-pao file-mode input", action=_action_pao_files),
+    ),
+)
+
 TOP_MENU = MenuNode(
     "arestools menu",
     (
@@ -2740,6 +2849,7 @@ TOP_MENU = MenuNode(
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
         MenuItem("Create from existing config / check / apply", node=CONFIGURATION_MENU),
+        MenuItem("PAO input generation", node=PAO_MENU),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
     ),

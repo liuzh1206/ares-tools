@@ -65,7 +65,7 @@ arestools
 ```
 
 在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `Input file generation`，
-后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
+后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、PAO、Help 和
 Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
 `Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置参数。命令失败时
 保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以 `*** WARNING` 开头；
@@ -73,6 +73,18 @@ Version。各表单会显示 `Current settings`，`Structure editing` 会持续�
 终端下使用基础 ANSI 颜色给整行上色，
 下一次执行会替换旧块。
 业务命令执行成功后退出。
+
+### PAO 性质与独立 `ares-pao`
+
+```bash
+arestools pao run --from pao.toml --pao-file properties.toml -o pao-properties.toml
+arestools pao files --from pao.toml --pao-file properties.toml -o replay.toml
+```
+
+`pao run` 保留模型组装字段；`pao files` 生成只读模型的独立 `ares-pao` 输入，移除组装、
+ACBN0/eACBN0 和 restart 等 run-only 字段。两者都要求已有 `calculation = pao`、
+`pao_mode = run` 的模型输入，并至少指定一个性质/后处理任务。`--pao-file` 使用当前 ARES
+`[PAO]` 字段；常用任务也可用 `--pao-hk`、`--pao-dos`、`--pao-optics` 等直接开关。
 
 ### Python 导入（import）
 

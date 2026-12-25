@@ -85,7 +85,7 @@ def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
 
 def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["7", "0"])
+    responses = iter(["8", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main([]) == 0
@@ -98,7 +98,7 @@ def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["8", "0"])
+    responses = iter(["9", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -216,6 +216,53 @@ def test_menu_derive_pao_defaults(monkeypatch, capsys):
             "--pao-interp",
         )
     ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "choice", "default_output"),
+    [("run", "1", "pao_properties.toml"), ("files", "2", "replay.toml")],
+)
+def test_menu_pao_property_form(mode, choice, default_output, monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    fragment = tmp_path / "properties.toml"
+    fragment.write_text("[PAO]\nPAOHK = true\n", encoding="utf-8")
+    responses = iter(["7", choice, "1", str(source), "2", str(fragment), "5"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Current settings" in captured.out
+    assert "PAO" in captured.out
+    assert calls == [
+        (
+            "pao",
+            mode,
+            "--from",
+            str(source),
+            "-o",
+            default_output,
+            "--pao-file",
+            str(fragment),
+        )
+    ]
+
+
+def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    fragment = tmp_path / "properties.toml"
+    fragment.write_text("[PAO]\nPAOHK = true\n", encoding="utf-8")
+    responses = iter(["7", "2", "1", str(source), "2", str(fragment), "5", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 5) == 0
+
+    captured = capsys.readouterr()
+    assert len(calls) == 1
+    assert "ares-pao file-mode input" in captured.out
+    assert f"Source    = {source}" in captured.out
 
 
 def test_menu_derive_nscf_pao_settings(monkeypatch, capsys):
@@ -884,7 +931,7 @@ def test_menu_advanced_dftu_form_does_not_crash(monkeypatch, capsys):
 
 
 def test_menu_invalid_selection(monkeypatch, capsys):
-    responses = iter(["9", "0"])
+    responses = iter(["10", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

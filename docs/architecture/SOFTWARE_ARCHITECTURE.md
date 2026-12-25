@@ -30,7 +30,7 @@
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
 | A-10 | `matplotlib` 是基础依赖；绘图入口按需导入，无显示环境使用 `Agg`。缺失 matplotlib 属于基础安装损坏，不映射为可选依赖退出码 6；解析、导出、配置和 k 点模块不在导入时强制加载绘图。 |
-| A-11 | 当前输入生成覆盖 ARES 全部计算任务（Wannier/PAO 暂除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告；PAO 投影/ACBN0 输入和 PAO 性质计算输入由后续 `T23`/`T24` 规划。 |
+| A-11 | 当前输入生成覆盖 ARES 全部计算任务（Wannier 除外）：`scf`/`relax`/`vc-relax`/`md` 可从 `ares.cell` 直接初始化，也可由 `config derive` 从现有输入生成；`nscf`/`bands`/`dos`/`pdos`/`optics` 继续基于现有 SCF 输入派生。固定势目标保留 SCF 来源和源态参数匹配；自包含目标允许显式覆盖源参数。`md` 当前被 ARES 拒绝，生成时给出可见警告；PAO 投影/ACBN0 由 T23 生成，PAO 性质和独立 `ares-pao` 文件模式由 T24 从已有 PAO 模型生成。 |
 | A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
 | A-13 | 交互菜单中带设置项的操作使用状态化表单：`Current settings` 常驻、草稿在菜单会话内保留、失败返回同一表单、成功后退出；nscf/PAO 等任务专属设置必须显示已生效值。菜单仍只打印等价命令并调用 `main(argv)`。 |
 
@@ -91,6 +91,7 @@
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`init_config`、`derive_config`、`apply_fragment`、`check` |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
+| `ares/pao.py` | PAO run/files 字段分类、模型来源检查和性质片段合并 | `merge_pao_properties`、`check_pao_model_source` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
 | `ares/structure_edit.py` | 结构几何编辑 | `supercell`、`fix_atoms`、`vacuum`、`align_z`；不改变 `Structure` 模型语义 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
@@ -230,7 +231,7 @@ KSHIFT = [0, 0, 0]
 ### 6.2 `config derive`
 
 `config derive` 从现有 ARES 输入生成目标任务，目标覆盖 `scf`/`relax`/`vc-relax`/`md` 和
-`nscf`/`bands`/`dos`/`pdos`/`optics`（Wannier/PAO 除外）。读取源配置时接受 5.1 的大写或
+`nscf`/`bands`/`dos`/`pdos`/`optics`（Wannier 除外；PAO 由 T23 扩展）。读取源配置时接受 5.1 的大写或
 规范小写名称和枚举词/数字，内部保存规范名；写出时统一转换为大写名称/数字枚举。默认逐项复制
 源配置，只改任务字段和显式覆盖项。
 

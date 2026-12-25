@@ -14,10 +14,10 @@ from ares_tools.core.errors import InputError
 
 def test_table_coverage():
     assert len(vocabulary.NAME_TABLE) == 30
-    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 276
-    assert len(vocabulary.ENUM_TABLES) == 57
-    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 201
-    assert len(vocabulary.BOOLEAN_PATHS) == 38
+    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 380
+    assert len(vocabulary.ENUM_TABLES) == 64
+    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 234
+    assert len(vocabulary.BOOLEAN_PATHS) == 73
     assert vocabulary.ARRAY_ENUM_PATHS == {
         "output.rho_formats",
         "output.electrostatic.quantities",
@@ -32,6 +32,11 @@ def test_pao_names_and_enums_are_registered():
     assert vocabulary.enum_code("pao.pao_basis", "upf") == 1
     assert vocabulary.enum_code("pao.pao_shift", "projector") == 0
     assert vocabulary.enum_code("pao.pao_acbn0_restart", "save") == 1
+    assert vocabulary.canonical_name("pao", "PAOTPM") == "pao_topology_mode"
+    assert vocabulary.enum_code("pao.pao_basis_preset", "standard") == 1
+    assert vocabulary.enum_code("pao.pao_topology_mode", "spin_hall") == 4
+    assert vocabulary.enum_code("pao.pao_sparse", "save") == 1
+    assert "pao.pao_hk" in vocabulary.BOOLEAN_PATHS
 
 
 def test_all_names_resolve_from_both_spellings():

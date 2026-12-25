@@ -26,7 +26,7 @@
 ## 当前范围与实际缺口
 
 - `config derive`、任务分类、自包含覆盖、固定势约束、k 点/光学片段、警告和输出安全已实现。
-- 不实现 Wannier/PAO 目标、完整科学校验或自动空带数推断。
+- 不实现 Wannier 目标、完整科学校验或自动空带数推断；PAO 目标由 T23 扩展。
 
 ## 实现结果（R1）
 
@@ -38,7 +38,7 @@
 - 自包含目标允许 `relax` 等非 SCF 源派生 `scf`；固定势目标仍要求 SCF 源。
 - 真实 T04 SCF 夹具派生 `bands`/`nscf`/`relax` 和 `relax→scf`，以及带源 `[OUT]` 的
   `optics`；5 份配置经 ARES `dump-input` 检查均退出 0。
-- T10 目标测试：`65 passed`；全量：`730 passed`。
+- T10 目标测试：`65 passed`；全量：`747 passed`。
 - R0 提交：`a2f5555 docs(config): record T10 config derive design`。
 - R1 提交：`c4ff019 feat(config): derive target configurations from ARES inputs`。
 

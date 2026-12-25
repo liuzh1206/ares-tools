@@ -57,8 +57,11 @@ arestools menu
        1. Create new input
        2. Check configuration
        3. Apply section fragment
-  7. Help
-  8. Version
+  7. PAO input generation
+       1. Generate PAO property input (ares run mode)
+       2. Generate ares-pao file-mode input
+  8. Help
+  9. Version
   0. Exit
 ```
 
@@ -86,7 +89,8 @@ pseudopotential directory、Output prefix。只有实际选择并填写的字段
 
 Create new input 在 target 为 optics 时询问直接光学参数或片段；target 为 pao 或
 NSCF 附加 PAO 时询问 PAO 投影/ACBN0/EACBN0 参数。PAO 性质计算（PAO optics 等）与 ARES
-原生 optics 是两套输入，分别属于 T24 和 T22。
+原生 optics 是两套输入，分别属于 T24 和 T22。T24 的菜单入口使用来源 PAO 模型、可选
+`--pao-file` 片段、输出和覆盖设置生成 run/files 输入。
 
 `Structure editing` 表单的固定摘要：
 

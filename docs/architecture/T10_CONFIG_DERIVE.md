@@ -5,19 +5,19 @@
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 5.4/6.2 节、[软件架构](SOFTWARE_ARCHITECTURE.md)第 6.2 节、
   [任务拆分](TASKS.md)
 - 范围：从任意既有 ARES 输入派生 `scf`/`relax`/`vc-relax`/`md` 和
-  `nscf`/`bands`/`dos`/`pdos`/`optics`；Wannier/PAO 不作为目标
+  `nscf`/`bands`/`dos`/`pdos`/`optics`；PAO 目标由 T23 扩展；Wannier 不作为目标
 - 非目标：运行 ARES、完整科学校验、固定势任务绕过匹配 SCF、自动选择赝势/泛函/空带数，
-  以及 Wannier/PAO 目标
+  以及 Wannier 目标；PAO 目标见 T23
 
 ## 1. 任务分类
 
 | 类别 | 目标任务 | 源配置与参数规则 |
 | --- | --- | --- |
 | 自包含 | `scf`/`relax`/`vc-relax`/`md` | 源可为任意 ARES 输入（如 `relax` 源派生 `scf` 目标）；允许显式覆盖结构、物种映射、赝势目录、XC、nspin、cutoff、FFT grid |
-| 固定势 | `nscf`/`bands`/`dos`/`pdos`/`optics` | 源必须为 SCF（缺少 `CALC` 视为 ARES 默认 `scf`）；不得覆盖结构/赝势/XC/nspin/cutoff/FFT grid |
+| 固定势 | `nscf`/`bands`/`dos`/`pdos`/`optics`（PAO 由 T23 扩展） | 源必须为 SCF（缺少 `CALC` 视为 ARES 默认 `scf`）；不得覆盖结构/赝势/XC/nspin/cutoff/FFT grid |
 
 固定势目标继续遵守既有匹配 SCF 源规则；不自动增大 `NBND`，不自动写 `POTSRC` 之外的
-源态参数。`PAO`/`Wannier` 不是本命令目标。
+源态参数。`Wannier` 不是本命令目标；`PAO` 目标由 T23 扩展。
 
 ## 2. CLI
 
@@ -42,6 +42,7 @@ arestools config derive [--from SOURCE_TOML]
                         [--pao-acbn0-max-iter N] [--pao-acbn0-restart off|save|load]
                         [--pao-acbn0-restart-dir DIR] [--pao-eacbn0-v-cutoff A]
                         [--pao-eacbn0-pairs FILE] [--pao-hubbard-card]
+                        [--pao-file FILE]
                         [--attach-pao]
                         [-o|--output FILE] [--force]
 ```
@@ -101,7 +102,7 @@ arestools config derive [--from SOURCE_TOML]
 固定势目标出现 `--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、
 `--nspin`、`--ecut`、`--erho`、`--fft-grid` 中任一项时直接报错，提示先生成并运行新的
 SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光学参数和 PAO 直接
-参数仍可用。`--task pao` 不允许 `--kpoints` 覆盖。
+参数/`--pao-file` 仍可用。`--task pao` 不允许 `--kpoints` 覆盖。
 
 ## 5. k 点与光学片段
 
@@ -135,7 +136,7 @@ SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光
 | 编号 | 验收项 | 证据要求 |
 | --- | --- | --- |
 | CFD-A1 | 源回读与基础复制 | 大写/小写名称、数字枚举、混合类型 k 点路径、未知字段保留 |
-| CFD-A2 | 目标任务变换 | 全部非 Wannier/PAO 目标；自包含任意源（如 relax→scf）；固定势源必须 SCF；`CALC`/`POTSRC` 正确 |
+| CFD-A2 | 目标任务变换 | 全部非 Wannier/PAO 目标（PAO 另见 T23）；自包含任意源（如 relax→scf）；固定势源必须 SCF；`CALC`/`POTSRC` 正确 |
 | CFD-A3 | 自包含覆盖 | 结构、物种、伪势目录、XC、nspin、cutoff、FFT grid、k 点覆盖及重新校验 |
 | CFD-A4 | 固定势约束 | 源态覆盖报错；源非 SCF 报错；任务级 kpoints/nbnd/optics 仍可用 |
 | CFD-A5 | 固定势任务细节 | `bands`/`nscf` 缺 k 点报错且只接受 line/explicit；DOS/PDOS/optics 默认复用；`NBND` 不自动增大 |

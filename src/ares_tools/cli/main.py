@@ -31,6 +31,7 @@ from ares_tools.ares.config import (
     apply_fragment,
     check_config,
     derive_config,
+    generate_pao_config,
     resolve_init_structure,
     write_init_config,
 )
@@ -44,6 +45,7 @@ from ares_tools.ares.kpoints import (
     read_manual_path,
     render_fragment,
 )
+from ares_tools.ares.pao import PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import (
     align_z,
     fix_atoms,
@@ -674,6 +676,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="attach a PAO projection block to an NSCF input",
     )
+    derive_parser.add_argument(
+        "--pao-file",
+        default=None,
+        metavar="FILE",
+        help="TOML with one [PAO] section containing current ARES PAO fields",
+    )
     derive_parser.add_argument("--pao-basis", choices=PAO_BASIS_OPTIONS, default=None)
     derive_parser.add_argument("--pao-threshold", type=float, default=None)
     derive_parser.add_argument("--pao-shift", choices=PAO_SHIFT_OPTIONS, default=None)
@@ -773,6 +781,62 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="show the unified diff without writing or backing up",
     )
     apply_parser.set_defaults(handler=_handle_config_apply)
+
+    pao_parser = subparsers.add_parser(
+        "pao",
+        help="generate PAO property inputs from an existing PAO model",
+        description="Generate main-program or standalone ares-pao input files.",
+    )
+    pao_subparsers = pao_parser.add_subparsers(
+        dest="pao_command",
+        metavar="MODE",
+        required=True,
+    )
+    for mode, help_text in (
+        ("run", "generate a main-program PAO property input (pao_mode = run)"),
+        ("files", "generate an ares-pao file-mode input (pao_mode = files)"),
+    ):
+        pao_mode_parser = pao_subparsers.add_parser(
+            mode,
+            help=help_text,
+            description=help_text,
+        )
+        pao_mode_parser.add_argument(
+            "--from",
+            dest="source",
+            required=True,
+            metavar="MODEL",
+            help="existing PAO model input with calculation = pao and pao_mode = run",
+        )
+        pao_mode_parser.add_argument(
+            "--pao-file",
+            default=None,
+            metavar="FILE",
+            help="TOML with exactly one [PAO] section containing current ARES PAO fields",
+        )
+        pao_mode_parser.add_argument(
+            "-o",
+            "--output",
+            default=None,
+            metavar="FILE",
+            help=(
+                "output configuration file "
+                "(default: pao_properties.toml for run, replay.toml for files)"
+            ),
+        )
+        pao_mode_parser.add_argument(
+            "--force",
+            action="store_true",
+            help="replace an existing output file",
+        )
+        for field, flag in PAO_PROPERTY_FLAGS:
+            pao_mode_parser.add_argument(
+                flag,
+                dest=field,
+                action="store_true",
+                help=f"enable {field}",
+            )
+        pao_mode_parser.set_defaults(handler=_handle_pao, pao_mode=mode)
 
     structure_parser = subparsers.add_parser(
         "structure",
@@ -1387,6 +1451,7 @@ def _handle_config_derive(args: argparse.Namespace) -> int:
         optics_broadening=args.optics_broadening,
         cell_dofree=args.cell_dofree,
         pao_options=pao_options or None,
+        pao_fragment_path=args.pao_file,
         attach_pao=args.attach_pao,
         force=args.force,
     )
@@ -1436,6 +1501,21 @@ def _handle_config_apply(args: argparse.Namespace) -> int:
         print(f"backup: {result.backup}")
     else:
         print(f"no changes: {result.target}")
+    return 0
+
+
+def _handle_pao(args: argparse.Namespace) -> int:
+    overrides = {field: True for field, _flag in PAO_PROPERTY_FLAGS if getattr(args, field, False)}
+    _path, notices = generate_pao_config(
+        source_path=args.source,
+        mode=args.pao_mode,
+        output_path=args.output,
+        pao_fragment_path=args.pao_file,
+        overrides=overrides or None,
+        force=args.force,
+    )
+    for notice in notices:
+        print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
 
 

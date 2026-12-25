@@ -86,6 +86,29 @@ def test_pao_target_options_and_u_v(tmp_path):
     }
 
 
+def test_pao_target_accepts_current_property_fragment(tmp_path):
+    fragment = tmp_path / "pao-properties.toml"
+    fragment.write_text("[PAO]\nPAOHK = true\n", encoding="utf-8")
+
+    document, _notices = _build(
+        tmp_path,
+        pao_fragment_path=fragment,
+        pao_options={"pao_interp": True},
+    )
+
+    assert document["PAO"]["PAOMOD"] == 1
+    assert document["PAO"]["PAOHK"] is True
+    assert document["PAO"]["PAOINT"] is True
+
+
+def test_pao_target_property_fragment_requires_interp(tmp_path):
+    fragment = tmp_path / "pao-properties.toml"
+    fragment.write_text("[PAO]\nPAODOS = true\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="requires pao_interp"):
+        _build(tmp_path, pao_fragment_path=fragment)
+
+
 def test_pao_dependencies_and_ranges(tmp_path):
     with pytest.raises(InputError, match="pao_acbn0=true"):
         _build(tmp_path, pao_options={"pao_eacbn0": True, "pao_eacbn0_v_cutoff": 2.6})
@@ -144,6 +167,37 @@ def test_pao_pairs_path_is_rebased_and_checked(tmp_path):
                 "pao_eacbn0_pairs": str(tmp_path / "missing.dat"),
             },
         )
+
+
+def test_cli_pao_target_accepts_property_fragment(tmp_path):
+    fragment = tmp_path / "pao-properties.toml"
+    fragment.write_text("[PAO]\nPAOHK = true\nPAODOS = true\n", encoding="utf-8")
+    output = tmp_path / "pao.toml"
+
+    assert (
+        main(
+            [
+                "config",
+                "derive",
+                "--from",
+                str(SCF_INPUT),
+                "--task",
+                "pao",
+                "--pao-file",
+                str(fragment),
+                "--pao-interp",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    pao = config.load(output)["pao"]
+    assert pao["pao_mode"] == "run"
+    assert pao["pao_hk"] is True
+    assert pao["pao_dos"] is True
+    assert pao["pao_interp"] is True
 
 
 def test_nscf_attach_pao(tmp_path):

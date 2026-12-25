@@ -5,7 +5,7 @@
 - 定位：ARES 的 Python 输入输出与配置工具
 - 范围：输入生成、配置生成/修改、结果解析、数据导出、matplotlib 绘图
 - 不在范围：DFT 计算、作业提交、PAO 数据解析/执行、WFC/WAVECAR 分析、PAW 增广、EBS、
-  跃迁偶极；PAO 投影/ACBN0 输入和 PAO 性质计算输入分别作为后续 `T23`/`T24` 任务排期
+  跃迁偶极；PAO 输入生成由 `T23`/`T24` 支持
 
 ## 1. 命名与安装
 
@@ -37,7 +37,7 @@ pip install ares-tools
    - 基于现有 ARES 输入生成目标任务；固定势任务（NSCF、bands、DOS/PDOS、optics）继续
      基于现有 SCF 输入生成；
    - `[kpoints]`、`[optics]`、`[output]` 等局部片段；
-   - 输入生成覆盖除 Wannier 和 PAO 外的全部 ARES 计算任务。
+   - 输入生成覆盖除 Wannier 外的全部 ARES 计算任务；PAO 由 T23/T24 独立入口覆盖。
 3. 生成 k 点配置：
    - `gamma`、`automatic`、`spacing`、`explicit`、`line`；
    - line 模式支持手动路径，以及基于 ASE 的 1D/2D/3D 高对称路径。
@@ -56,8 +56,8 @@ pip install ares-tools
 - 运行 ARES 计算、提交 Slurm 作业、管理计算队列；
 - 解析 WFC/WAVECAR、实空间波函数、EBS、跃迁偶极；
 - 读取 `aresbin`、PAW 增广、全电子重构；
-- 解析或执行 PAO 数据/计算；PAO 输入生成见后续 `T23-PAO_PROJECTION` 和
-  `T24-PAO_PROPERTIES`；
+- 解析或执行 PAO 数据/计算；PAO 输入生成由 `T23-PAO_PROJECTION` 和
+  `T24-PAO_PROPERTIES` 支持；
 - 生成 Wannier 输入（第一版暂不做）；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
@@ -345,7 +345,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 ### 5.4 基于现有配置生成：`config derive`
 
 `config derive` 从现有 ARES 输入生成目标任务配置，目标覆盖 `scf`、`relax`、`vc-relax`、
-`md`、`nscf`、`bands`、`dos`、`pdos`、`optics`（Wannier/PAO 除外）。默认逐项复制源配置，
+`md`、`nscf`、`bands`、`dos`、`pdos`、`optics`（Wannier 除外；PAO 由 T23 扩展）。默认逐项复制源配置，
 只改任务字段和显式覆盖项。源配置的 `calculation` 不再全局限定为 `scf`。
 
 任务分两类：
@@ -438,7 +438,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 | `pdos` | `config derive --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
 | `optics` | `config derive --from SCF --task optics` | 匹配 SCF 配置 + `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
-| PAO | 后续 `T23`/`T24` 规划 | — | `T23` 投影/ACBN0；`T24` PAO 性质计算与独立 `ares-pao`；均尚未开始 |
+| PAO | `config derive --task pao`（投影/ACBN0，T23）；`pao run` / `pao files`（性质/独立 `ares-pao`，T24） | T23 模型输入；T24 现有 PAO 模型输入 | T24 保留组装字段生成 run 性质输入；files 模式读取已有模型 |
 
 自包含任务可从 `ares.cell` 直接生成，也可从任意现有输入生成；固定势任务继续基于现有
 SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行
@@ -796,7 +796,8 @@ arestools = "ares_tools.cli:main"
     但拒绝同表大小写冲突、未知枚举词和其他不支持写法；
   - `config init` 生成 scf/relax/vc-relax/md 最小配置，任务编号映射、cutoff/FFT grid 覆盖
     和 md 警告正确；
-  - `config init` 与 `config derive` 合起来覆盖除 Wannier/PAO 外的全部任务；
+  - `config init` 与 `config derive` 合起来覆盖除 Wannier/PAO 外的全部任务；PAO 由
+    `T23`/`T24` 入口覆盖；
   - `config derive` 可从任意源生成自包含目标并显式覆盖源参数；固定势目标仍要求 SCF 源且
     源态参数匹配；
   - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`

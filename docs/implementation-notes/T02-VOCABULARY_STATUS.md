@@ -35,10 +35,12 @@
 - 实现 `input_dft` 内置/libxc 编号空间、`xc_backend`/`libxc` 冲突检查、`VDW` 值相关分支、
   数组枚举和数组表作用域。
 - R1 提交：`99e621b feat(vocabulary): implement ARES input vocabulary`。
-- 测试：`tests/test_vocabulary.py` 全部通过；后续枚举词输入补强后 `45 passed`，全量
-  `730 passed`；`ruff check` 和 `ruff format --check` 通过。
+- 测试：`tests/test_vocabulary.py` 全部通过；后续枚举词输入补强后 `46 passed`，全量
+  `747 passed`；`ruff check` 和 `ruff format --check` 通过。
 - 后续补强（2026-12-24）：按用户要求，词表解析改为接受 ARES 枚举词与数字，生成仍固定为大写
   名称和数字枚举；新增枚举词/数组枚举往返测试。
+- 后续补强（2026-12-25）：按 ARES2026 `762b363c3` 补齐当前 125 个 `[PAO]` 字段别名、
+  布尔路径和 7 个整数枚举表，支撑 T24 PAO 性质和独立 `ares-pao` 输入生成。
 
 ## 开放问题
 

@@ -18,6 +18,7 @@ from typing import Any
 
 import toml
 
+from ares_tools.ares import pao as pao_rules
 from ares_tools.ares import vocabulary
 from ares_tools.ares.structures import Structure, read_structure
 from ares_tools.core.errors import FileIOError, InputError, UsageError
@@ -46,6 +47,7 @@ __all__ = [
     "PAO_SHIFT_OPTIONS",
     "build_init_config",
     "build_derived_config",
+    "generate_pao_config",
     "check_config",
     "apply_fragment",
     "derive_config",
@@ -704,6 +706,7 @@ def build_derived_config(
     optics_broadening: float | None = None,
     cell_dofree: str | None = None,
     pao_options: Mapping[str, Any] | None = None,
+    pao_fragment_path: str | Path | None = None,
     attach_pao: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a target-task ARES document from an existing input."""
@@ -735,6 +738,10 @@ def build_derived_config(
 
     notices: list[str] = []
     pao_attached = task == "pao" or (task == "nscf" and (attach_pao or bool(pao_options)))
+    if pao_fragment_path is not None and not pao_attached:
+        raise InputError(
+            "--pao-file is only valid with --task pao or --task nscf --attach-pao",
+        )
     if task == "pao" and kpoints_path is not None:
         raise InputError(
             "--kpoints is not supported with --task pao",
@@ -946,6 +953,16 @@ def build_derived_config(
     if pao_attached:
         pao_document = document.get("pao")
         merged_pao = dict(pao_document) if isinstance(pao_document, Mapping) else {}
+        if pao_fragment_path is not None:
+            fragment_path = Path(pao_fragment_path).resolve()
+            fragment = load_pao_fragment(fragment_path)
+            if fragment.get("pao_mode") not in (None, "run"):
+                raise InputError(
+                    "--pao-file for a PAO model must use pao_mode = run",
+                    hint="remove pao_mode from the fragment or set it to run",
+                )
+            _rebase_pao_path_values(fragment, fragment_path.parent, output.parent)
+            merged_pao.update(fragment)
         normalized_pao = _rebase_pao_paths(
             _normalize_pao_options(pao_options),
             output.parent,
@@ -953,6 +970,11 @@ def build_derived_config(
         merged_pao.update(normalized_pao)
         merged_pao["pao_mode"] = "run"
         _validate_pao_dependencies(merged_pao)
+        if pao_rules.pao_has_postprocessing(merged_pao) and not merged_pao.get("pao_interp", False):
+            raise InputError(
+                "PAO post-processing in run mode requires pao_interp = true",
+                hint="enable --pao-interp or set pao_interp = true in --pao-file",
+            )
         document["pao"] = merged_pao
     if task == "md":
         notices.append("current ARES rejects the md task; the generated template is not runnable")
@@ -965,7 +987,9 @@ def build_derived_config(
 
     target_input_paths = _document_input_paths(document, output_dir)
     fragment_paths = [
-        Path(path).resolve() for path in (kpoints_path, optics_path) if path is not None
+        Path(path).resolve()
+        for path in (kpoints_path, optics_path, pao_fragment_path)
+        if path is not None
     ]
     _guard_derived_output(
         output,
@@ -999,6 +1023,7 @@ def derive_config(
     optics_broadening: float | None = None,
     cell_dofree: str | None = None,
     pao_options: Mapping[str, Any] | None = None,
+    pao_fragment_path: str | Path | None = None,
     attach_pao: bool = False,
     force: bool = False,
 ) -> tuple[Path, list[str]]:
@@ -1043,10 +1068,96 @@ def derive_config(
         optics_broadening=optics_broadening,
         cell_dofree=cell_dofree,
         pao_options=pao_options,
+        pao_fragment_path=pao_fragment_path,
         attach_pao=attach_pao,
     )
     write_text(output, _render_toml(document), force=force)
     return output, notices
+
+
+def generate_pao_config(
+    *,
+    source_path: str | Path,
+    mode: str,
+    output_path: str | Path | None = None,
+    pao_fragment_path: str | Path | None = None,
+    overrides: Mapping[str, Any] | None = None,
+    force: bool = False,
+) -> tuple[Path, list[str]]:
+    """Generate a PAO property input from an existing PAO model."""
+
+    if mode not in {"run", "files"}:
+        raise InputError(f"unsupported PAO mode {mode!r}")
+    source_file = Path(source_path).resolve()
+    if output_path is None:
+        output_path = "pao_properties.toml" if mode == "run" else "replay.toml"
+    if str(output_path) == "-":
+        raise UsageError(
+            "PAO input output must be a file path",
+            hint="use -o FILE",
+        )
+    output = Path(output_path).resolve()
+    if output == source_file:
+        raise FileIOError(
+            "refusing to overwrite the source PAO model input",
+            hint="choose a different --output path",
+        )
+    source_dir = source_file.parent
+    output_dir = output.parent
+    document = load(source_file)
+    source_pao = pao_rules.check_pao_model_source(document)
+    source_input_paths = _document_input_paths(document, source_dir)
+    _rebase_derived_source_paths(document, source_dir, output_dir)
+    _rebase_pao_path_values(source_pao, source_dir, output_dir)
+    fragment = None
+    fragment_paths: list[Path] = []
+    if pao_fragment_path is not None:
+        fragment_file = Path(pao_fragment_path).resolve()
+        fragment_paths.append(fragment_file)
+        fragment = load_pao_fragment(fragment_file)
+        _rebase_pao_path_values(fragment, fragment_file.parent, output_dir)
+    notices: list[str] = []
+    if mode == "files":
+        removed = sorted(
+            set(source_pao) & (pao_rules.PAO_ASSEMBLY_KEYS | pao_rules.PAO_RUN_ONLY_KEYS)
+        )
+        if removed:
+            notices.append("file-mode input drops source model keys: " + ", ".join(removed))
+    merged = pao_rules.merge_pao_properties(
+        source_pao,
+        fragment,
+        overrides=overrides,
+        mode=mode,
+    )
+    document["pao"] = merged
+    for path in vocabulary.unknown_fields(document):
+        notices.append(f"unknown field {path!r} preserved")
+    target_input_paths = _document_input_paths(document, output_dir)
+    _guard_derived_output(
+        output,
+        source_file,
+        source_input_paths,
+        target_input_paths,
+        fragment_paths,
+    )
+    write_text(output, _render_toml(vocabulary.emit_document(document)), force=force)
+    return output, notices
+
+
+def load_pao_fragment(path: str | Path) -> dict[str, Any]:
+    """Load one [PAO] property fragment using the current vocabulary."""
+
+    fragment = _load_fragment(path, "pao", "--pao-file")
+    unknown = [
+        path for path in vocabulary.unknown_fields({"pao": fragment}) if path.startswith("pao.")
+    ]
+    if unknown:
+        raise InputError(
+            "unknown PAO field(s) in --pao-file: "
+            + ", ".join(source.split(".", 1)[1] for source in unknown),
+            hint="use a current ARES [PAO] key or remove the field",
+        )
+    return fragment
 
 
 def apply_fragment(
@@ -2936,6 +3047,12 @@ def _document_input_paths(document: Mapping[str, Any], base: Path) -> list[Path]
             value = dftu.get("v_pairs")
             if isinstance(value, str) and value:
                 paths.append(_resolve_path_value(value, base))
+    pao = document.get("pao")
+    if isinstance(pao, Mapping):
+        for key in pao_rules.PAO_PATH_KEYS:
+            value = pao.get(key)
+            if isinstance(value, str) and value:
+                paths.append(_resolve_path_value(value, base))
     return paths
 
 
@@ -2963,6 +3080,20 @@ def _rebase_derived_source_paths(
                     _resolve_path_value(value, source_dir),
                     output_dir,
                 )
+
+
+def _rebase_pao_path_values(
+    pao: dict[str, Any],
+    source_dir: Path,
+    output_dir: Path,
+) -> None:
+    for key in pao_rules.PAO_PATH_KEYS:
+        value = pao.get(key)
+        if isinstance(value, str) and value:
+            pao[key] = _relative_path(
+                _resolve_path_value(value, source_dir),
+                output_dir,
+            )
 
 
 def _species_entries(value: Any) -> list[dict[str, Any]]:
