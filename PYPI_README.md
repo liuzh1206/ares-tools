@@ -202,6 +202,17 @@ cfg.write("ares.toml", force=True)
   参数，并自动补入 ARES 默认值。
 - 交互菜单增加生成前确认和 warning 提示，表单会显示已填/未填状态，出错后保留已填设置。
 
+### 0.2.0
+
+- 新增 `ares.cell` 写回和结构编辑：超胞、固定原子、真空层、沿 z 居中。
+- 真空层可用 `--axis` 选 a/b/c，默认沿 c 轴。
+- `vc-relax` 新增 `--cell-dofree`，可设置晶格约束。
+- 支持 ARES 原生 optics 的直接 Hartree 参数输入。
+- 新增 PAO 投影和 ACBN0/EACBN0 输入生成。
+- 交互菜单支持在表单里保留设置、记住当前结构文件，并单独设置覆盖输出。
+- 增加 Python 顶层导入接口和说明。
+- 菜单文案不再使用 `derive`。
+
 完整记录见 [GitHub Releases](https://github.com/liuzh1206/ares-tools/releases)。
 
 ## 许可证
