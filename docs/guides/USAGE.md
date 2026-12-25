@@ -217,6 +217,21 @@ ARES-EPC 控制输入也有对应的 `EpcInput`：可用 `from_ares()`/`from_sup
 输出，`read_*`/`*_to_dataset` 读取和转换数据，`render_dataset()` 导出，`plot_*` 绘图；
 完整 CLI 与导入接口对应关系见 [README](../../README.md) 和 [Python API](PYTHON_API.md)。
 
+需要绑定一次运行位置时，用 `AresRun`/`ResultReader`：
+
+```python
+from ares_tools import AresRun
+
+run = AresRun("RUN", prefix="si")
+context = run.inspect()
+bands = run.results.bands()
+dos = run.results.dos()
+```
+
+`ResultReader("RUN", config=..., prefix=..., outdir=...)` 也可单独使用，按 kind 读取
+`bands`/`dos`/`pdos`/`optics`/PAO/EPC 结果；每个方法支持 `file=` 兜底。这两个类只绑定
+位置并转发现有函数，不缓存结果或新增定位规则。
+
 ### PAO 投影、U/V 求解与性质计算
 
 三个子命令是 `projection`、`uv`、`properties`，参数都用命令行选项给出：

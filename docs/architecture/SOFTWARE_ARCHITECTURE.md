@@ -65,6 +65,8 @@
   还可使用 `ares.structures`。
 - `ares.artifacts` 依赖 `ares.config`、`ares.vocabulary`、`core.schemas`，是唯一的运行产物
   发现入口。
+- `run.py` 是跨域薄门面，可依赖 `ares.artifacts` 和 `results`，只绑定运行位置并转发现有
+  函数；其他域模块不依赖它，也不在门面里增加新的定位或解析规则。
 - `results.bands`、`results.dos`、`results.optics` 依赖 `core.schemas` 和 `core.errors`，
   只接收已解析的路径，不自行找文件。
 - `plotting` 依赖解析器的数据模型和 `core.errors`，不读取原始 ARES 文件。
@@ -99,6 +101,7 @@
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
 | `ares/structure_edit.py` | 结构几何编辑 | `supercell`、`fix_atoms`、`vacuum`、`align_z`；不改变 `Structure` 模型语义 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
+| `run.py` | 位置绑定的运行/结果门面 | `AresRun`（`inspect`/`inspect_payload`/`results`）、`ResultReader`（`bands`/`dos`/`pao`/`epc` 等） |
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
 | `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
@@ -117,6 +120,8 @@
   `EPC_METHOD_DEFAULTS` 补缺失基础参数。
 - `RunContext`：运行目录、输入配置路径、报告路径、`prefix`、`outdir`、`calculation`、`status`、
   是否存在报告和产物清单。
+- `AresRun`/`ResultReader`：位置绑定门面；只保存 `directory`/`config`/`prefix`/`outdir`，
+  按需转发运行检查和结果读取，不缓存科学数据。
 - `Artifact`：`kind`、路径、是否存在、所属报告/显式来源；`kind` 使用稳定的内部标识，不把
   文件名猜测结果当事实。
 - 解析结果：`BandData`、`EigenData`、`DosData`、`PdosData`、`OpticsData`。字段名必须带单位

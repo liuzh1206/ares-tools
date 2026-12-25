@@ -45,6 +45,8 @@
 - Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
 - Python 数据接口：顶层导出 `read_*`、`*_to_dataset`、`render_dataset`、`resolve_data_source`
   和 `plot_*`；结果模块也可以用 `from ares_tools.results import bands, dos, optics, pao, epc`。
+- 位置绑定类：`AresRun` 绑定运行目录和 `inspect`，`ResultReader` 按 kind 直接读取结果；
+  两者都只转发现有定位/解析逻辑。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
 - 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 使用 ARES-EPC 兼容的整行注释，枚举字段
@@ -347,7 +349,8 @@ Result directory、Result file、Result kind 和输出；绘图表单可设置 R
 
 ### Python 导入
 
-包顶层直接导出常用输入、结构、结果和绘图接口；结果模块也可以按模块导入。
+包顶层直接导出输入、结构、结果、绘图函数和位置绑定类；需要按模块访问时也可以导入
+`ares_tools.results` 或 `ares_tools.plotting`。
 
 | CLI 功能 | 导入入口 |
 | --- | --- |
@@ -361,8 +364,61 @@ Result directory、Result file、Result kind 和输出；绘图表单可设置 R
 | `bands`/`dos`/`optics`/`pao`/`epc` 提取 | `resolve_data_source` + `read_*` + `*_to_dataset` + `render_dataset` |
 | `bands`/`dos`/`optics`/`pao`/`epc` 绘图 | `plot_*` |
 | `pao plot --kind cond/linresp` | `resolve_result_root` + `parameterized_cond_targets`/`parameterized_linresp_targets` + `read_pao_dataset` + `plot_pao_parameterized` |
+| 绑定运行/结果位置 | `AresRun`、`AresRun.results`、`ResultReader` |
 | 交互菜单 | `run_menu`、`main` |
 | `--help` / `--version` | `main(["--help"])`、`main(["--version"])`、`__version__` |
+
+#### AresRun / ResultReader
+
+`AresRun` 绑定一次运行位置，`inspect` 和结果读取共用同一组 `config`/`prefix`/`outdir`：
+
+```python
+from ares_tools import AresRun
+
+run = AresRun("RUN", prefix="si")
+context = run.inspect()
+payload = run.inspect_payload()
+
+bands = run.results.bands()
+dos = run.results.dos()
+optics = run.results.optics()
+```
+
+只需要读结果时，可以直接用 `ResultReader`：
+
+```python
+from ares_tools import ResultReader
+
+reader = ResultReader(
+    "RUN",
+    config="RUN/ares.toml",
+    prefix="si",
+    outdir="RUN/out",
+)
+
+bands = reader.bands()
+dos = reader.dos()
+pdos = reader.pdos()
+optics = reader.optics()
+```
+
+PAO 和 EPC：
+
+```python
+reader = ResultReader("RUN", prefix="workflow")
+
+sigma = reader.pao("sigma-dc")
+eps = reader.pao_eps()
+table = reader.pao_table("sigma-dc")
+series = reader.pao_series("cond")
+
+epc = reader.epc("alpha2f")
+epc_table = reader.epc_table("total-lambda")
+phonon = reader.phonon_spectrum()
+```
+
+每个读取方法都接受 `file=` 作为显式兜底；其他定位参数在构造 `AresRun`/`ResultReader` 时
+传入。类不缓存结果、不写文件，也不实现新的文件名规则；底层函数仍可单独使用。
 
 #### 输入与配置
 
@@ -561,6 +617,8 @@ JSON 导出。`read_bands` 也支持读取 eigen 表；`read_epc_dataset` 返回
 
 `resolve_data_source` 复用命令行相同的定位规则：输入配置中的 outdir/prefix 优先，显式
 prefix/outdir 可覆盖，目录匹配有多个 prefix 且未指定时要求指定，`file=` 是最后的兜底。
+`ResultReader` 是这组规则的类封装；下面的函数级例子用于需要直接控制 `kinds`/`fixed_files`
+的场景。
 
 ```python
 from ares_tools import bands_to_dataset, read_bands, render_dataset, resolve_data_source
@@ -606,10 +664,10 @@ epc = read_alpha2f(epc_source.artifact)
 
 ```python
 import matplotlib.pyplot as plt
-from ares_tools import read_dos, resolve_data_source
+from ares_tools import ResultReader
 
-source = resolve_data_source("RUN", prefix="si", kinds=("dos",))
-dos = read_dos(source.artifact)
+results = ResultReader("RUN", prefix="si")
+dos = results.dos()
 energy = [row.energy_ev for row in dos.rows]
 values = [row.dos_states_per_ev for row in dos.rows]
 plt.plot(energy, values)
@@ -692,6 +750,14 @@ python -m twine check dist/*
 ```
 
 ## 版本变化
+
+### Unreleased
+
+- 新增 `AresRun`/`ResultReader` 位置绑定类：统一绑定 `config`/`prefix`/`outdir` 并提供
+  `inspect`、PAO/EPC/bands/DOS/optics 结果读取方法。
+- Python 顶层补充与 CLI 对应的结果读取、数据导出、绘图、k 点生成、配置写入和运行入口；
+  结果数据可通过 `resolve_data_source` 或 `ResultReader` 定位后直接交给用户自己的绘图流程。
+- README 按命令行、交互菜单、Python 导入三个层面按模块重组，并补充 EPC 输入/修改示例。
 
 ### 0.4.0
 

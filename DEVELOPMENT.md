@@ -60,6 +60,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `core/schemas.py` | Data-file versions, columns, units and export contracts |
 | `core/export.py` | `Dataset` to CSV/TSV/JSON serialization |
 | `core/toml_render.py` | Readable TOML rendering for generated inputs and k-point fragments |
+| `run.py` | Thin `AresRun`/`ResultReader` facades over run inspection and result lookup |
 | `ares/config.py` | Structured TOML reading, generation, derivation and safe application |
 | `ares/kpoints.py` | `[kpoints]` fragments and line paths |
 | `ares/structures.py` | ares.cell structure reading |
@@ -121,10 +122,11 @@ Keep these boundaries:
 
 - CLI: the `arestools` console script and `ares_tools.cli:main(argv) -> int`; exit codes
   `0`–`6` follow design section 4.4.
-- Python: `AresInput` for editable ARES inputs; `build_init_config`,
-  `build_derived_config`, `build_pao_config`, `check_config`, `inspect_run`, `main` and
-  `__version__`; structure functions `read_structure`, `render_structure`,
-  `write_structure`, `supercell`, `fix_atoms`, `vacuum` and `align_z`.
+- Python: `AresRun` and `ResultReader` for location-bound inspection/result access;
+  `AresInput`/`EpcInput` for editable inputs; `build_init_config`, `build_derived_config`,
+  `build_pao_config`, `check_config`, `inspect_run`, `main` and `__version__`; structure
+  functions `read_structure`, `render_structure`, `write_structure`, `supercell`, `fix_atoms`,
+  `vacuum` and `align_z`.
 - File contracts: ARES TOML input spelling and emitted form, report schema 1, result data
   schemas, CSV/TSV/JSON exports, and plotting outputs.
 - Internal modules and private helpers are not stable. Changing a public name, argument,
@@ -210,7 +212,7 @@ python -m twine check dist/*
 | [README.md](README.md) | User-facing purpose, installation and planned commands |
 | [AGENTS.md](AGENTS.md) | Short operating contract and entry points |
 | `DEVELOPMENT.md` | Toolchain, module boundaries, dependencies and verification |
-| [Python input API](docs/guides/PYTHON_API.md) | Scripting `AresInput`, templates and parameter edits |
+| [Python API](docs/guides/PYTHON_API.md) | Scripting inputs, location-bound result readers and data access |
 | [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages and evidence |
 | [docs/architecture](docs/architecture/) | Design and task requirements |
 | [docs/guides](docs/guides/) | User guides, coding standards and project standards |

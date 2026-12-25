@@ -1,8 +1,8 @@
 # Python API
 
 这个文档覆盖输入与结果数据的 Python 接口：`AresInput`/`EpcInput` 生成和修改输入，
-`resolve_data_source`/`read_*`/`*_to_dataset` 定位、读取和转换结果，`render_dataset` 导出，
-`plot_*` 绘图。
+`AresRun`/`ResultReader` 绑定运行位置，`resolve_data_source`/`read_*`/`*_to_dataset`
+定位、读取和转换结果，`render_dataset` 导出，`plot_*` 绘图。
 
 `AresInput` 把现有配置模板和 ARES 名称/枚举规则包装成一个可写对象：模板里没有的块会在
 设置参数时自动创建，写出时统一成 ARES 大写名称、数字枚举和布尔值。
@@ -309,13 +309,77 @@ plt.plot(
 plt.savefig("my_dos.png")
 ```
 
-## 8. 其他顶层接口
+## 8. 位置绑定门面类
+
+`AresRun` 和 `ResultReader` 是对前面定位/读取函数的薄封装。它们只保存 `directory`、
+`config`、`prefix`、`outdir`，不缓存数据，也不改变 `resolve_data_source` 的定位规则。
+
+### 8.1 `AresRun`
+
+```python
+from ares_tools import AresRun
+
+run = AresRun("RUN", prefix="si")
+context = run.inspect()  # 与 inspect_run 相同
+payload = run.inspect_payload()  # 与 inspect --json 相同
+bands = run.results.bands()
+```
+
+`AresRun.inspect()` 需要可读报告；`run.results` 返回绑定同一位置的 `ResultReader`，
+即使报告缺失也可以按配置/outdir/prefix 或显式文件读取结果。
+
+### 8.2 `ResultReader`
+
+```python
+from ares_tools import ResultReader
+
+reader = ResultReader(
+    "RUN",
+    config="RUN/ares.toml",
+    prefix="si",
+    outdir="RUN/out",
+)
+dos = reader.dos()
+```
+
+构造参数与 CLI 的 `--dir`、`--config`、`--prefix`、`--outdir` 对应；每个读取方法还接受
+`file=`，等价于 CLI 的 `--file`。
+
+| 方法 | 返回 |
+| --- | --- |
+| `bands(file=None)` | `BandData | EigenData` |
+| `dos(file=None)` | `DosData` |
+| `pdos(file=None)` | `PdosData` |
+| `optics(file=None)` | `OpticsData` |
+| `pao(kind, file=None)` | `Dataset` |
+| `pao_eps(file=None)` | `PaoEpsData` |
+| `pao_table(kind, file=None)` | `PaoTable` |
+| `pao_series(kind, component="all", spin=None, label=None)` | `list[tuple[str, Dataset]]` |
+| `epc(kind, file=None)` | `Dataset` |
+| `epc_table(kind, file=None)` | `EpcTable` |
+| `phonon_spectrum(file=None)` | `PhononSpectrumData` |
+| `phonon_dos(file=None)` | `PhononDosData` |
+| `phonon_thermal(file=None)` | `PhononThermalData` |
+| `alpha2f(file=None)` | `Alpha2fData` |
+
+`pao_series("cond")`/`pao_series("linresp")` 使用输入配置推导参数化文件集合，返回可直接
+传给 `plot_pao_parameterized` 的 `(label, Dataset)` 列表；其他 PAO kind 用 `pao()`。
+
+```python
+from ares_tools import ResultReader, plot_pao_parameterized
+
+reader = ResultReader("RUN", prefix="workflow")
+plot_pao_parameterized("cond", reader.pao_series("cond"), "cond.png")
+```
+
+## 9. 其他顶层接口
 
 包顶层导出这些接口，配置生成函数返回的字典可以直接交给 `AresInput.from_document`：
 
 ```python
 from ares_tools import (
     AresInput,
+    AresRun,
     ColumnSpec,
     Dataset,
     EpcInput,
@@ -382,6 +446,7 @@ from ares_tools import (
     read_phonon_dos,
     read_phonon_spectrum,
     read_phonon_thermal,
+    ResultReader,
     read_structure,
     render_dataset,
     render_fragment,

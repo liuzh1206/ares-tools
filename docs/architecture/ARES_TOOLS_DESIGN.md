@@ -95,6 +95,7 @@ ares-tools/
     ares_tools/
       __init__.py
       __main__.py
+      run.py           # AresRun/ResultReader 位置绑定薄门面
       cli/
         main.py        # argparse、子命令、错误到退出码
         menu.py        # 可选交互菜单
@@ -138,6 +139,8 @@ ares-tools/
 - `plotting` 只消费已解析的数据，不解析原始文件。
 - `cli` 只做参数解析、交互和错误转退出码；业务逻辑放在各域模块。
 - `core` 提供跨层共享的错误、文件安全操作、数据契约和导出，不反向依赖业务层。
+- `run.py` 是包级薄门面，绑定运行位置并转发 `inspect` 和结果读取；不新增定位/解析规则，
+  也不被其他域模块依赖。
 
 ## 4. 命令行设计
 
@@ -465,6 +468,18 @@ TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源文件的绝�
 以及启用功能/方法的缺失基础默认值，其余键交给 ARES-EPC 默认值；核心参数有专用选项，
 其余 89 个注册键通过 `--set` 透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC
 自己完成。具体范围、默认值、约束和一级菜单见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
+
+### 5.10 运行/结果位置门面
+
+结果后处理和 `inspect` 都需要重复传 `directory`/`config`/`prefix`/`outdir`。提供两个薄类
+消除重复参数，但不复制现有逻辑：
+
+- `AresRun` 保存一次运行位置，`inspect()`/`inspect_payload()` 转发到
+  `inspect_run`/`inspect_payload`，`results` 返回同一位置的 `ResultReader`。
+- `ResultReader` 按 `bands`、`dos`、`pdos`、`optics`、PAO/EPC kind 等方法调用现有
+  `resolve_data_source` 和 `read_*` 函数；每个方法保留 `file=` 兜底。
+- 两个类只保存输入位置，不缓存结果、不写文件、不改变 prefix/outdir 搜索规则。
+- 输入侧仍由 `AresInput`/`EpcInput` 负责有状态修改；函数接口继续保留作为底层入口。
 
 ## 6. 结构与 k 点
 

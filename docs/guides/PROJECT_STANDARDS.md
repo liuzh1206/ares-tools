@@ -62,9 +62,9 @@
 - CLI 子命令名、参数语义、stdout/stderr 分工和退出码；
 - ARES TOML 的大写名称、枚举编号和生成的配置结构；
 - 报告的解析字段、数据文件 schema/列/单位、CSV/TSV/JSON 导出的顶层字段和列；
-- Python 包顶层稳定导出：`AresInput`、`main`、结构读写与编辑、配置构建/检查
-  （`build_init_config`、`build_derived_config`、`build_pao_config`、`check_config`）、
-  `inspect_run` 和 `__version__`；内部模块不承诺稳定。
+- Python 包顶层稳定导出：`AresRun`、`ResultReader`、`AresInput`、`EpcInput`、`main`、
+  `run_menu`、结构读写与编辑、配置构建/检查/写入、结果定位/读取/导出/绘图函数、
+  `inspect_run`、`inspect_payload` 和 `__version__`；内部模块不承诺稳定。
 
 规则：
 

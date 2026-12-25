@@ -19,7 +19,7 @@
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |
 | [ares.cell 结构格式](guides/ARES_CELL.md) | ARES 原生结构格式、运动标志及与 POSCAR 的差异 |
 | [使用指南](guides/USAGE.md) | 安装、命令示例、输入/输出约定和当前范围 |
-| [Python API](guides/PYTHON_API.md) | 用 `AresInput`/`EpcInput` 构造输入，读取、导出和绘制结果数据 |
+| [Python API](guides/PYTHON_API.md) | 用 `AresInput`/`EpcInput` 构造输入，用 `AresRun`/`ResultReader` 读取结果、导出和绘图 |
 | [发布与兼容说明](guides/RELEASE_AND_COMPATIBILITY.md) | 版本状态、ARES 格式兼容、变更规则和发布检查 |
 | [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
 

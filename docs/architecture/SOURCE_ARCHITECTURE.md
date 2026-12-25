@@ -12,6 +12,7 @@
 src/ares_tools/
 ├── __init__.py              # 只暴露版本和稳定的包级名称
 ├── __main__.py              # python -m ares_tools 入口
+├── run.py                   # AresRun/ResultReader 位置绑定薄门面
 ├── cli/
 │   ├── __init__.py          # 导出 main，供 console script 使用
 │   ├── main.py              # 入口、错误到退出码、交互菜单启动
@@ -100,7 +101,9 @@ src/ares_tools/
 5. `cli` 可以依赖以上所有层，但只做参数解析、交互和调用；业务逻辑不能写在 `cli` 中。
 6. 任何层都不能反向依赖 `cli`；禁止循环导入。包级 `__init__.py` 不导入会引发 I/O 或重依赖
    （ASE、matplotlib）加载的模块。
-7. 新增依赖前先确认它属于哪一层；当前基础重依赖 ASE 和 matplotlib 仍只在需要它的函数内
+7. `run.py` 是跨域的薄门面，可以调用 `ares.artifacts` 和 `results`，只绑定位置和转发现成
+   函数；它不实现新的定位/解析规则，其他域模块也不依赖它。
+8. 新增依赖前先确认它属于哪一层；当前基础重依赖 ASE 和 matplotlib 仍只在需要它的函数内
    按需导入，不因包导入而承担启动开销。
 
 数据流也按此方向：
@@ -109,6 +112,7 @@ src/ares_tools/
 配置生成：cli -> ares.vocabulary/config/kpoints/structures -> core.fs
 检查/提取：cli -> ares.artifacts -> results.<kind> -> core.export / plotting.<kind>
 绘图：    results.<kind> 的数据模型 -> plotting.<kind>
+门面：    run.py -> ares.artifacts + results.<kind>
 ```
 
 ## 3. 模块职责与禁止事项
@@ -138,6 +142,7 @@ src/ares_tools/
 | `ares/input_comments.py` | ARES PAO/ARES-EPC 生成输入的字段注释表 | 生成配置、派生输入或运行外部程序 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告/outdir 解析运行上下文、定位数据产物 | 读取 `.log` 作为科学数据、各自实现第二套搜索 |
+| `run.py` | `AresRun`/`ResultReader` 位置绑定门面，转发 inspect 和结果读取 | 新的文件名规则、解析/绘图逻辑、缓存或写文件 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |
 | `results/bands.py` | `.eigen.dat`/`.bands.dat` 解析、筛选和 `Dataset` 转换 | 物理修正、绘图、发现文件 |
 | `results/dos.py` | `.dos.dat`/`.pdos.dat` 解析、筛选和转换 | 重算 DOS、物理修正 |
@@ -183,6 +188,7 @@ src/ares_tools/
 | 新结构几何编辑 | `ares/structure_edit.py` | 保留本包 `Structure` 模型；ASE 只做按需几何辅助 |
 | 新报告字段/产物类别 | `ares/artifacts.py` + `core/schemas.py` | 不猜文件名；报告缺字段明确失败 |
 | 新结果文件类型 | 新增 `results/<kind>.py` | 同步 `core/schemas.py` 的 schema/列、导出适配和 `plotting/<kind>.py` |
+| 运行/结果位置门面 | `run.py` | 只转发现有函数；不复制搜索、解析、导出或绘图规则 |
 | 新导出格式 | `core/export.py` | 保持 `Dataset` 契约；不改解析器 |
 | 新图类型或公共绘图行为 | `plotting/<kind>.py`、`plotting/_common.py` | 只消费已解析数据；默认 `Agg`，`--show` 显式 |
 | 新 CLI 子命令 | `cli/parser.py` 的参数注册、`cli/commands/` 的薄 handler；业务放对应域模块 | CLI 不读原始文件、不组装科学字段 |

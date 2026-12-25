@@ -7,6 +7,15 @@
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
+## 未发布变化
+
+- 新增 `AresRun`/`ResultReader` 位置绑定类，统一绑定 `directory`/`config`/`prefix`/`outdir`
+  并转发 `inspect` 和结果读取；不缓存数据、不写文件、不改变定位规则。
+- 包顶层补充与 CLI 等价的 import 接口：结果定位/读取/转换/导出、绘图、`config apply`、
+  配置写入、k 点生成、`inspect --json` 载荷、`run_menu`，以及 `EpcInput.write(..., dry_run=True)`。
+- README 按命令行、交互菜单和 Python 导入三层按模块重组；[Python API](PYTHON_API.md)
+  增加位置绑定类、结果读取和自定义绘图说明。
+
 ## 0.4.0 主要变化
 
 - 新增原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果后处理：
@@ -115,8 +124,9 @@
 ## 变更与弃用
 
 - 公开 CLI 选项、退出码、JSON/CSV/TSV/`.dat` schema、列名和单位属于兼容契约。
-- Python 包顶层稳定导出包括 `main`、`run_menu`、`AresInput`、`EpcInput`、结构读写/编辑、
-  配置构建/检查/写入（`build_init_config`、`build_derived_config`、`build_pao_config`、
+- Python 包顶层稳定导出包括 `main`、`run_menu`、`AresRun`、`ResultReader`、`AresInput`、
+  `EpcInput`、结构读写/编辑、配置构建/检查/写入（`build_init_config`、
+  `build_derived_config`、`build_pao_config`、
   `write_init_config`、`derive_config`、`generate_pao_config`、`check_config`、
   `apply_fragment`）、k 点生成与解析（`build_fragment`、`render_fragment`、`ase_auto_path`
   等）、结果定位/读取/转换（`resolve_data_source`、`read_*`、`*_to_dataset`）、导出
