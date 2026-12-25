@@ -22,3 +22,8 @@
   `/home/wxl/Documents/test/scf/si-toolgen-relax-scf-bands-dos/README.md`。
 - 自旋布局：cicd 上用 O2 自旋夹具生成总 DOS 和 PDOS 图，纵轴以 0 为中心，自旋向下为
   负值；文件在 `~/Documents/arestools/smoke/0.3.1/results-plot-axes/`。
+- 绘图全量测试：cicd 上运行 `tests/test_plotting.py` 和 `tests/test_plot_cli.py`，
+  45 passed；并手工生成 bands/DOS/PDOS 的 PNG/PDF/SVG、自旋、eigen fallback 和
+  Ha/eV 能量窗输出，文件在 `~/Documents/plot-tests-0.3.1/manual-plots/`。记录见
+  `~/Documents/plot-tests-0.3.1/README.md`。现有绘图入口只有 `bands plot` 和
+  `dos plot`；光学绘图仍为 T08 范围外。
