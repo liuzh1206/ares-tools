@@ -47,8 +47,13 @@ arestools dos plot --dir RUN -o dos.png
 ```
 
 二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions）是 a/b/c
-三个方向的周期开关：`1` 表示周期，`0` 表示隔离；2D 片层用 `1 1 0`，1D 链用 `1 0 0`，
-3D 用 `1 1 1`（默认 `1 1 1`）。例如：
+三个方向的周期开关：`1` 表示周期，`0` 表示隔离（默认 `1 1 1`）。常见写法：
+
+- 3D 晶体：`--pbc 1 1 1`
+- 2D 片层（c 轴为真空）：`--pbc 1 1 0`
+- 1D 链：`--pbc 1 0 0`
+
+例如：
 
 ```bash
 arestools kpoints generate --mode line --npoints 20 \
