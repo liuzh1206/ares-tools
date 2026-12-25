@@ -11,7 +11,7 @@
   `T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO`、`T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` 已完成；
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
-  `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC` 已完成；
+  `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC` 已完成；`T28-NSCF_KPOINT_RULES` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -52,6 +52,7 @@
 | `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF/bands/DOS/PDOS/optics 输入生成合并为顶层 `nscf` 命令和菜单第二项；重命名菜单第 1/2 项；删除 `config derive` | 已完成 |
 | `T26-PYTHON_INPUT_API` | M6 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` | 可写的 `AresInput` Python 输入对象；模板构造、自动建块、任意参数读写和写出检查 | 已完成 |
 | `T27-PAO_STAGE_SYNC` | M7 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API` | 对齐 ARES2026 的 PAO 阶段规则：`pao_sparse`、`pao_hrs_full_fft`、模型变换和 standalone post-processing | 已完成 |
+| `T28-NSCF_KPOINT_RULES` | M5 | `T25-NSCF_INPUT` | 修正固定势 k 点规则：`nscf` 接受全部模式，`bands` 继续要求 line/explicit，其他任务任意模式只对 ARES 不支持的 line 给 warning | 进行中（R0） |
 
 依赖关系：
 
@@ -565,11 +566,27 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T27-PAO_STAGE_SYNC_STATUS.md`、`T27-PAO_STAGE_SYNC_TESTING.md`、
   `T27-PAO_STAGE_SYNC_OPEN_QUESTIONS.md`。
 
+### `T28-NSCF_KPOINT_RULES`
+
+- 状态：进行中（R0）。
+- 范围：`nscf` k 点模式规则修正；`bands` 保留 line/explicit；`dos`/`pdos`/`optics`
+  任意模式，line 只给 warning；同步 CLI help、菜单和 `config check`。
+- 依赖：`T25-NSCF_INPUT`。
+- 不做：不改变 `config init` 的 k 点规则；不增加新 k 点模式；不改变 optics/nscf 的输出语义。
+- 验收：`nscf --task nscf --kpoints gamma|automatic|...` 可生成；`bands` 仍限制；
+  `dos`/`pdos`/`optics` 的 line 模式只给 warning；测试和 Ruff 通过。
+- 主要文件：`src/ares_tools/ares/config.py`、`src/ares_tools/cli/main.py`、
+  `src/ares_tools/cli/menu.py`、`tests/test_config_derive.py`、`tests/test_nscf_input.py`、
+  `tests/test_config_check.py`、`tests/test_cli.py`。
+- 后续文档：`T28-NSCF_KPOINT_RULES_STATUS.md`、`T28-NSCF_KPOINT_RULES_TESTING.md`、
+  `T28-NSCF_KPOINT_RULES_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
-`T27-PAO_STAGE_SYNC` 已完成。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
+`T27-PAO_STAGE_SYNC` 已完成；`T28-NSCF_KPOINT_RULES` 进行中。每个任务开始时先创建三件套
+R0 文档，再修改生产代码。
 
 ## 不在本拆分内
 

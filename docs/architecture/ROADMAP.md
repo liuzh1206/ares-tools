@@ -25,10 +25,11 @@
 | 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成 |
 | Python 输入 API | `T26-PYTHON_INPUT_API` 已完成 |
 | ARES2026 PAO 阶段规则 | `T27-PAO_STAGE_SYNC` 已完成 |
+| NSCF k 点规则 | `T28-NSCF_KPOINT_RULES` 进行中 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0` 和 `0.3.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
+当前 `T28-NSCF_KPOINT_RULES` 进行中；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
 PAO 阶段规则同步 T27 已完成，见[任务拆分](TASKS.md)。
 
@@ -106,7 +107,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T22-OPTICS_INPUT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION ─> T24-PAO_PROPERTIES
 ```
 
-### M5：后续输入扩展（T21–T25，已完成）
+### M5：后续输入扩展（T21–T25、T28，T28 进行中）
 
 目标：在已有输入生成和菜单能力之上，增加晶格/结构编辑、optics 直接输入和 PAO 输入；
 这些能力不表示当前已发布版本已经支持。
@@ -118,6 +119,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 | `T23-PAO_PROJECTION`（已完成） | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入 | 主程序 PAO 输入与源约束正确；投影/U-V 路径分开；不混入独立 `ares-pao` |
 | `T24-PAO_PROPERTIES`（已完成） | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入 | 三阶段入口使用直接选项；`properties` 读取 projection 输入，只生成 ares-pao 性质输入 |
 | `T25-NSCF_INPUT`（已完成） | `nscf --task nscf/bands/dos/pdos/optics` 与菜单第二项；删除 `config derive` | 五种固定势任务可生成；菜单第 1/2 项改名；PAO 附加和 optics 保持 |
+| `T28-NSCF_KPOINT_RULES`（进行中） | 修正 `nscf`/`bands` k 点模式规则和任务一致性检查 | `nscf` 接受全部模式；`bands` 继续要求 line/explicit；`dos`/`pdos`/`optics` 只对 line 给 warning |
 
 ### M6：Python 输入 API（T26，已完成）
 
