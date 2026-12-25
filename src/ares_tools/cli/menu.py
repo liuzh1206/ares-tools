@@ -3614,7 +3614,11 @@ def _edit_kpoints(draft: KPointDraft) -> None:
             draft.pbc = _ask_text(
                 "PBC (periodic boundary conditions; PX PY PZ)\n"
                 "  1=periodic, 0=isolated; at least one direction must be 1\n"
-                "  examples: 3D 1 1 1; 2D sheet 1 1 0; 1D chain 1 0 0",
+                "  examples:\n"
+                "    3D: 1 1 1\n"
+                "    2D sheet: 1 1 0\n"
+                "    1D chain: 1 0 0\n"
+                "  Enter PX PY PZ",
                 default="1 1 1",
                 validator=_int_triplet("PBC", minimum=0, maximum=1),
             )

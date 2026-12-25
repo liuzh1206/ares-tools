@@ -1342,7 +1342,11 @@ def test_menu_kpoint_auto_path_explains_pbc(monkeypatch, capsys):
     assert "file: read nodes from a file" in captured.out
     assert "auto: ASE default high-symmetry path" in captured.out
     assert "PBC (periodic boundary conditions" in captured.out
-    assert "2D sheet 1 1 0" in captured.out
+    assert "examples:" in captured.out
+    assert "3D: 1 1 1" in captured.out
+    assert "2D sheet: 1 1 0" in captured.out
+    assert "1D chain: 1 0 0" in captured.out
+    assert "Enter PX PY PZ [1 1 1]:" in captured.out
     assert "pbc=1 1 1 (a, b, c periodic)" in captured.out
 
 
