@@ -36,7 +36,7 @@
 - `config check [FILE] [--json]` 支持默认 `ares.toml`、文本/JSON 输出、退出码 0/3/5，
   只读不修改文件。
 - 不调用 ARES，不读取结构或赝势。
-- T11 目标测试：`64 passed`；全量：`719 passed`。
+- T11 目标测试：`64 passed`；全量：`724 passed`。
 - R0 提交：`6be36b7 docs(config): record T11 config check design`。
 - R1 提交：`22ddc0c feat(config): check ARES configurations locally`。
 

@@ -773,8 +773,15 @@ class _Screen:
         self._lines = 0
         self._form_lines = 0
         self._command_lines = 0
+        self._notice: str | None = None
         self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
+
+    def set_notice(self, message: str) -> None:
+        self._notice = message
+
+    def clear_notice(self) -> None:
+        self._notice = None
 
     def set_header(self, header: Callable[[], Sequence[str]]) -> None:
         self._header = header
@@ -786,9 +793,12 @@ class _Screen:
         return self._header is not None
 
     def _header_lines(self) -> list[str]:
-        if self._header is None:
-            return []
-        return [*self._header(), ""]
+        lines = [] if self._header is None else [*self._header()]
+        if self._notice:
+            lines.append(_color_line(f"! {self._notice}", _COLOR_ERROR, sys.stdout))
+        if lines:
+            lines.append("")
+        return lines
 
     def clear_form(self) -> None:
         if self._form_lines and self._ansi:
@@ -824,8 +834,7 @@ class _Screen:
         return value
 
     def error(self, message: str) -> None:
-        _print_error(message)
-        self._form_lines += max(1, len(message.splitlines()))
+        self.set_notice(message)
 
     def draw(self, lines: Sequence[str], prompt: str = "Select: ") -> None:
         self.clear()
@@ -855,6 +864,12 @@ def _prompt_error(message: str) -> None:
         screen.error(message)
     else:
         _print_error(message)
+
+
+def _accept_prompt() -> None:
+    screen = _ACTIVE_SCREEN.get()
+    if screen is not None:
+        screen.clear_notice()
 
 
 def _read(prompt: str = "") -> str:
@@ -1193,16 +1208,21 @@ def _ask_text(
             if default is not None:
                 value = default
             elif allow_empty:
+                _accept_prompt()
                 return ""
             else:
                 _prompt_error("Input is required.")
                 continue
         if validator is None:
+            _accept_prompt()
             return value
         try:
-            return validator(value)
+            accepted = validator(value)
         except ValueError as error:
             _prompt_error(str(error))
+        else:
+            _accept_prompt()
+            return accepted
 
 
 def _ask_optional(prompt: str, default: str | None = None) -> str:
@@ -1224,21 +1244,26 @@ def _ask_choice(
         value = _prompt_read(preamble)
         if not value:
             if default is not None:
+                _accept_prompt()
                 return default
             if allow_empty:
+                _accept_prompt()
                 return ""
             _prompt_error(f"Choose a number or one of: {', '.join(choices)}")
             continue
         if value.isdigit():
             index = int(value)
             if 1 <= index <= len(choices):
+                _accept_prompt()
                 return choices[index - 1]
         lowered = value.lower()
         exact = [choice for choice in choices if choice.lower() == lowered]
         if len(exact) == 1:
+            _accept_prompt()
             return exact[0]
         prefix = [choice for choice in choices if choice.lower().startswith(lowered)]
         if len(prefix) == 1:
+            _accept_prompt()
             return prefix[0]
         if len(prefix) > 1:
             _prompt_error(f"Ambiguous choice {value!r}: {', '.join(prefix)}")
@@ -1251,10 +1276,13 @@ def _ask_yes_no(prompt: str, default: bool = False) -> bool:
     while True:
         value = _prompt_read(f"{prompt}{suffix}:").lower()
         if not value:
+            _accept_prompt()
             return default
         if value in {"y", "yes"}:
+            _accept_prompt()
             return True
         if value in {"n", "no"}:
+            _accept_prompt()
             return False
         _prompt_error("Answer y or n.")
 
@@ -1364,21 +1392,26 @@ def _run_form(
             choice = screen.read()
             screen.clear()
             if choice in {"q", "quit"}:
+                screen.clear_notice()
                 raise _MenuQuit
             if choice in {"0", "b"}:
+                screen.clear_notice()
                 return
             if not choice.isdigit():
                 screen.error(f"Invalid selection: {choice!r}")
                 continue
             index = int(choice)
             if 1 <= index <= len(current):
+                screen.clear_notice()
                 current[index - 1].edit(ctx)
             elif index == len(current) + 1:
+                screen.clear_notice()
                 screen.clear_command()
                 execute()
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        screen.clear_notice()
         screen.clear_header()
         screen.clear()
 
@@ -1398,8 +1431,10 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
         choice = ctx.screen.read()
         ctx.screen.clear()
         if choice in {"q", "quit"}:
+            ctx.screen.clear_notice()
             raise _MenuQuit
         if choice in {"0", "b"}:
+            ctx.screen.clear_notice()
             if root:
                 raise _MenuQuit
             return
@@ -1410,6 +1445,7 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
         if not 1 <= index <= len(node.items):
             ctx.screen.error(f"Invalid selection: {choice!r}")
             continue
+        ctx.screen.clear_notice()
         item = node.items[index - 1]
         if item.node is not None:
             _run_node(item.node, ctx)
@@ -1670,9 +1706,12 @@ def _action_structure(ctx: MenuContext) -> None:
             choice = screen.read()
             screen.clear()
             if choice in {"q", "quit"}:
+                screen.clear_notice()
                 raise _MenuQuit
             if choice in {"0", "b"}:
+                screen.clear_notice()
                 return
+            screen.clear_notice()
             if choice == "1":
                 _edit_structure_file(ctx)
             elif choice == "2":
@@ -1686,6 +1725,7 @@ def _action_structure(ctx: MenuContext) -> None:
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        screen.clear_notice()
         screen.clear_header()
         screen.clear()
 
@@ -2341,9 +2381,12 @@ def _action_config_init(ctx: MenuContext) -> None:
             choice = screen.read()
             screen.clear()
             if choice in {"q", "quit"}:
+                screen.clear_notice()
                 raise _MenuQuit
             if choice in {"0", "b"}:
+                screen.clear_notice()
                 return
+            screen.clear_notice()
             if choice == "1":
                 _edit_config_task(ctx)
             elif choice == "2":
@@ -2365,6 +2408,7 @@ def _action_config_init(ctx: MenuContext) -> None:
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        screen.clear_notice()
         screen.clear_header()
         screen.clear()
 

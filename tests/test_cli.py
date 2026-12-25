@@ -401,7 +401,8 @@ def test_menu_retries_invalid_three_number_input(monkeypatch, capsys):
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
-    assert "Grid must contain exactly 3 integers" in captured.err
+    assert "Grid must contain exactly 3 integers" in captured.out
+    assert captured.out.count("Grid must contain exactly 3 integers") == 1
     assert calls[0][calls[0].index("--grid") : calls[0].index("--grid") + 4] == (
         "--grid",
         "2",
@@ -429,7 +430,7 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
-    assert captured.err
+    assert "reduced k-point generators must contain three rows" in captured.out
     assert calls
     assert "q" not in calls[0]
 
@@ -624,27 +625,82 @@ def test_menu_validation_error_is_red_in_tty(monkeypatch):
     for key in ("NO_COLOR", "CLICOLOR"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
     err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
     monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
 
-    menu._print_error("K-points are not set; choose option 3 first.")
+    screen = menu._Screen()
+    screen.error("K-points are not set; choose option 3 first.")
+    screen.draw(["1. Test"])
 
-    assert "\033[31m! K-points are not set; choose option 3 first." in err.getvalue()
+    assert "\033[31m! K-points are not set; choose option 3 first." in out.getvalue()
 
 
-def test_menu_config_init_validation_error_is_form_managed(monkeypatch):
-    messages = []
-    monkeypatch.setattr(
-        menu._Screen,
-        "error",
-        lambda self, message: messages.append(message),
-    )
-    responses = iter(["1", "7", "0", "0"])
+def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
+    responses = iter(["1", "7", "3", "gamma", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "K-points are not set; choose option 3 first." in messages
+    captured = capsys.readouterr()
+    assert "K-points are not set; choose option 3 first." in captured.out
+    assert captured.out.count("K-points are not set; choose option 3 first.") == 1
+
+
+def test_menu_derive_missing_target_task_notice(monkeypatch, capsys):
+    responses = iter(["6", "1", "7", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Target task is not set; choose Target task first." in capsys.readouterr().out
+
+
+def test_menu_derive_missing_kpoint_notice(monkeypatch, capsys):
+    responses = iter(["6", "1", "2", "nscf", "8", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert (
+        "nscf needs a k-point fragment; choose K-point fragment file first."
+        in capsys.readouterr().out
+    )
+
+
+def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
+    responses = iter(["6", "3", "5", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Fragment file is not set; choose option 2 first." in capsys.readouterr().out
+
+
+def test_menu_structure_fix_missing_atoms_notice(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "ares.cell"
+    source.write_bytes(
+        (
+            Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+        ).read_bytes()
+    )
+    responses = iter(["2", "1", str(source), "3", "5", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Atoms are not set; choose Atoms first." in capsys.readouterr().out
+
+
+def test_menu_cell_constraints_wrong_task_notice(monkeypatch, capsys):
+    responses = iter(["1", "4", "6", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "Cell constraints are only used by vc-relax" in capsys.readouterr().out
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():
@@ -697,7 +753,7 @@ def test_menu_invalid_selection(monkeypatch, capsys):
 
     captured = capsys.readouterr()
     assert calls == []
-    assert "Invalid selection" in captured.err
+    assert "Invalid selection" in captured.out
 
 
 def test_menu_eof(monkeypatch):
