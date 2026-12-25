@@ -137,7 +137,8 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert "Outdir    = out (default)" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
     assert "(required)" in captured.out
-    assert "K-point mode (gamma: Gamma only" in captured.out
+    assert "K-point mode" in captured.out
+    assert "gamma: Gamma only" in captured.out
     assert "1=gamma 2=automatic" in captured.out
     assert "Grid (NX NY NZ; k-point mesh, e.g. 4 4 4) [4 4 4]:" in captured.out
     assert "Overwrite = no" in captured.out
@@ -567,6 +568,10 @@ def test_menu_kpoint_auto_path_explains_pbc(monkeypatch, capsys):
     assert menu.run(lambda argv: 0) == 0
 
     captured = capsys.readouterr()
+    assert "Path source" in captured.out
+    assert "text: enter labeled nodes here" in captured.out
+    assert "file: read nodes from a file" in captured.out
+    assert "auto: ASE default high-symmetry path" in captured.out
     assert "PBC (periodic boundary conditions" in captured.out
     assert "2D sheet 1 1 0" in captured.out
     assert "pbc=1 1 1 (a, b, c periodic)" in captured.out

@@ -38,8 +38,9 @@
   `align_z` 和选择器/方向解析；真空层每侧增加厚度，`--axis` 可选 a/b/c，`align-z` 只居中。
 - `src/ares_tools/cli/main.py`：新增 `structure supercell|fix|vacuum|align-z`。
 - `src/ares_tools/cli/menu.py`：`Structure editing` 改为状态化菜单，先选 `Structure file`，
-  当前结构文件持续显示；四个结构操作也各自使用带参数摘要的状态化表单。菜单项顺序保持
-  Input file generation、Structure editing、Run inspection、Bands、DOS、配置工具、Help、Version。
+  当前结构文件持续显示；四个结构操作也各自使用带参数摘要的状态化表单。菜单默认输出为
+  `supercell.cell`、`fix.cell`、`vacuum.cell`、`center.cell`。菜单项顺序保持 Input file
+  generation、Structure editing、Run inspection、Bands、DOS、配置工具、Help、Version。
 - `src/ares_tools/ares/config.py`、`cli/main.py`、`cli/menu.py`：新增 vc-relax
   `--cell-dofree`，仅在 vc-relax 目标生效。
 - 测试：`tests/test_structure_edit.py` 10 passed、`tests/test_structure_cli.py` 5 passed、

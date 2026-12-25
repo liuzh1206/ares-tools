@@ -924,8 +924,9 @@ def _unit_interval(what: str) -> Callable[[str], str]:
 
 def _ask_pao_args(draft: PaoDraft) -> list[str]:
     draft.basis = _ask_choice(
-        "PAO basis (auto: choose automatically; upf: use UPF projectors; "
-        "generated: generate projectors)",
+        "PAO basis\n"
+        "  auto: choose automatically; upf: use UPF projectors\n"
+        "  generated: generate projectors",
         PAO_BASIS_OPTIONS,
         default=draft.basis,
     )
@@ -991,7 +992,9 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
 
 def _ask_optics_args(draft: OpticsDraft) -> list[str]:
     draft.mode = _ask_choice(
-        "Optics input (direct: enter frequency window here; fragment: read [OPT] from a file)",
+        "Optics input\n"
+        "  direct: enter the frequency window here\n"
+        "  fragment: read [OPT] from a file",
         ("direct", "fragment"),
         default=draft.mode,
     )
@@ -1874,8 +1877,9 @@ def _action_config_derive(ctx: MenuContext) -> None:
 
     def edit_task(_: MenuContext) -> None:
         draft.task = _ask_choice(
-            "Target task (scf/relax/vc-relax/md: self-contained; "
-            "nscf/bands/dos/pdos/optics/pao: derived from an SCF source)",
+            "Target task\n"
+            "  scf/relax/vc-relax/md: self-contained\n"
+            "  nscf/bands/dos/pdos/optics/pao: derived from an SCF source",
             DERIVE_TASKS,
             default=draft.task,
         )
@@ -1911,7 +1915,7 @@ def _action_config_derive(ctx: MenuContext) -> None:
 
     def edit_cell_dofree(_: MenuContext) -> None:
         draft.cell_dofree = _ask_choice(
-            "Cell degrees of freedom (vc-relax only; e.g. 2dxy for a 2D sheet)",
+            "Cell degrees of freedom\n  vc-relax only; e.g. 2dxy for a 2D sheet",
             INIT_CELL_DOFREE,
             default=draft.cell_dofree,
         )
@@ -2020,8 +2024,9 @@ def _action_config_apply(ctx: MenuContext) -> None:
 
 def _edit_config_task(ctx: MenuContext) -> None:
     ctx.config_init.task = _ask_choice(
-        "Task (scf: single-point SCF; relax: atomic positions; vc-relax: cell and atoms; "
-        "md: molecular dynamics)",
+        "Task\n"
+        "  scf: single-point SCF; relax: atomic positions\n"
+        "  vc-relax: cell and atoms; md: molecular dynamics",
         INIT_TASKS,
         default=ctx.config_init.task,
     )
@@ -2038,9 +2043,10 @@ def _edit_config_structure(ctx: MenuContext) -> None:
 def _edit_config_kpoints(ctx: MenuContext) -> None:
     draft = ctx.config_init.kpoints
     mode = _ask_choice(
-        "K-point mode (gamma: Gamma only; automatic: regular grid; "
-        "spacing: reciprocal-space spacing; reduced: ARES KGEN/KSHIFT; "
-        "explicit: weighted points file; line: band path)",
+        "K-point mode\n"
+        "  gamma: Gamma only; automatic: regular NX NY NZ grid\n"
+        "  spacing: reciprocal-space spacing; reduced: ARES KGEN/KSHIFT\n"
+        "  explicit: weighted points file; line: band path",
         KPOINT_MODES,
     )
     draft.reset(mode)
@@ -2057,7 +2063,7 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
         )
     elif mode == "spacing":
         draft.spacing = _ask_text(
-            "Spacing (reciprocal-space spacing in 1/Angstrom, e.g. 0.2)",
+            "Spacing\n  reciprocal-space spacing in 1/Angstrom; e.g. 0.2",
             default="0.2",
             validator=_positive_float("Spacing"),
         )
@@ -2068,8 +2074,8 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
         )
     elif mode == "reduced":
         draft.generators = _ask_text(
-            "Generators (a;b;c rows, semicolon-separated, "
-            "e.g. 0,0,0.125;0.125,0,0.125;0.125,0.125,0)",
+            "Generators (a;b;c rows, semicolon-separated)\n"
+            "  example: 0,0,0.125;0.125,0,0.125;0.125,0.125,0",
             validator=_validate_generators,
         )
         draft.shift = _ask_optional("Shift (SX SY SZ; 0 or 1 per direction)")
@@ -2085,8 +2091,10 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
             validator=_positive_int("npoints"),
         )
         source = _ask_choice(
-            "Path source (text: enter labeled nodes here; file: read nodes from a file; "
-            "auto: ASE default high-symmetry path)",
+            "Path source\n"
+            "  text: enter labeled nodes here\n"
+            "  file: read nodes from a file\n"
+            "  auto: ASE default high-symmetry path",
             ("text", "file", "auto"),
             default="text",
         )
@@ -2103,8 +2111,9 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
         else:
             draft.auto_path = True
             draft.pbc = _ask_text(
-                "PBC (periodic boundary conditions; PX PY PZ; 1=periodic, 0=isolated; "
-                "3D example 1 1 1; 2D sheet 1 1 0; 1D chain 1 0 0)",
+                "PBC (periodic boundary conditions; PX PY PZ)\n"
+                "  1=periodic, 0=isolated; at least one direction must be 1\n"
+                "  examples: 3D 1 1 1; 2D sheet 1 1 0; 1D chain 1 0 0",
                 default="1 1 1",
                 validator=_int_triplet("PBC", minimum=0, maximum=1),
             )
@@ -2113,19 +2122,19 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
 def _edit_config_advanced_spin(ctx: MenuContext) -> None:
     draft = ctx.config_init
     nspin = _ask_clearable(
-        "NSPIN (1=non-spin, 2=collinear spin, 4=noncollinear/SOC)",
+        "NSPIN\n  1=non-spin, 2=collinear spin, 4=noncollinear/SOC",
         draft.nspin,
         _validate_nspin,
     )
     draft.nspin = nspin
     draft.lspinorb = _ask_yes_no("Enable LSPINORB (spin-orbit coupling)?", default=draft.lspinorb)
     draft.starting_magnetization = _ask_list(
-        "Starting magnetization entries (LABEL:VALUE; e.g. Si:1.0)",
+        "Starting magnetization entries\n  LABEL:VALUE; e.g. Si:1.0",
         draft.starting_magnetization,
         _validate_magnetization_entry,
     )
     draft.spin_angle = _ask_list(
-        "Spin angle entries (LABEL:THETA:PHI; e.g. Si:0.0:0.0)",
+        "Spin angle entries\n  LABEL:THETA:PHI; e.g. Si:0.0:0.0",
         draft.spin_angle,
         _validate_spin_angle_entry,
     )
@@ -2160,12 +2169,12 @@ def _edit_config_advanced_vdw(ctx: MenuContext) -> None:
 def _edit_config_advanced_dftu(ctx: MenuContext) -> None:
     draft = ctx.config_init
     draft.hubbard = _ask_list(
-        "Hubbard entries (TARGET:ORBITAL:U[:J]; e.g. Si:3d:4.0)",
+        "Hubbard entries\n  TARGET:ORBITAL:U[:J]; e.g. Si:3d:4.0",
         draft.hubbard,
         _validate_hubbard_entry,
     )
     draft.hubbard_atom = _ask_list(
-        "Hubbard atom entries (ATOM:ORBITAL:U[:J]; e.g. 1:3d:4.0)",
+        "Hubbard atom entries\n  ATOM:ORBITAL:U[:J]; e.g. 1:3d:4.0",
         draft.hubbard_atom,
         _validate_atom_hubbard_entry,
     )
@@ -2206,7 +2215,7 @@ def _edit_config_advanced_cutoff(ctx: MenuContext) -> None:
 def _edit_config_advanced_species(ctx: MenuContext) -> None:
     draft = ctx.config_init
     draft.species = _ask_list(
-        "Species entries (LABEL:PSEUDO; e.g. Si:Si.upf)", draft.species, _validate_species_entry
+        "Species entries\n  LABEL:PSEUDO; e.g. Si:Si.upf", draft.species, _validate_species_entry
     )
     pseudo_dir = _ask_clearable("Pseudo directory (UPF folder)", draft.pseudo_dir)
     draft.pseudo_dir = pseudo_dir or "."
