@@ -13,6 +13,7 @@
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
+  `T32-PLOT_AXES` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -57,6 +58,7 @@
 | `T29-TOML_RENDERING` | 后续 | `T09-CONFIG_INIT`、`T13-KPOINTS_GENERATE`、`T22-OPTICS_INPUT` | 双层数组多行化、共享 TOML 渲染器、派生输入和 optics 字段注释 | 已完成 |
 | `T30-CONFIG_INIT_OUTPUT` | 后续 | `T09-CONFIG_INIT` | `config init` 默认输出改为 `<task>.toml`，菜单同步 | 已完成 |
 | `T31-NOTE_SEVERITY` | 后续 | `T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU` | 自动 k 路径说明改为 note；菜单确认默认不被 note 改变 | 已完成 |
+| `T32-PLOT_AXES` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 能带横轴高对称点/范围、纵轴 E-E_F；DOS/PDOS 纵轴规则和 Fermi 竖线 | 进行中（R0） |
 
 依赖关系：
 
@@ -626,12 +628,26 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T31-NOTE_SEVERITY_STATUS.md`、`T31-NOTE_SEVERITY_TESTING.md`、
   `T31-NOTE_SEVERITY_OPEN_QUESTIONS.md`。
 
+### `T32-PLOT_AXES`
+
+- 状态：进行中（R0）。
+- 范围：能带图横轴高对称点刻度和 `0..max(path_coordinate)`、纵轴 `E - E_F`；DOS/PDOS
+  纵轴从 0 或 0 上下镜像；DOS/PDOS Fermi 线改为竖直。
+- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`。
+- 不做：不改变能量窗筛选、单位、通道顺序、导出数据和图片格式。
+- 验收：能带横轴/纵轴属性、无自旋和有自旋 DOS/PDOS 轴范围、Fermi 线方向；现有 CLI
+  与绘图测试保持。
+- 主要文件：`src/ares_tools/plotting/bands.py`、`src/ares_tools/plotting/dos.py`、
+  `tests/test_plotting.py`、`tests/test_plot_cli.py`。
+- 后续文档：`T32-PLOT_AXES_STATUS.md`、`T32-PLOT_AXES_TESTING.md`、
+  `T32-PLOT_AXES_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
 `T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
-`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成。
+`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；`T32-PLOT_AXES` 进行中。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 
