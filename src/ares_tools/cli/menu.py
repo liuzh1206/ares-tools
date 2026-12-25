@@ -703,7 +703,7 @@ class NscfDraft:
         )
         output_display = self.output or f"{self.task}.toml (default)"
         lines = [
-            "NSCF input generation",
+            "Fixed-potential input (NSCF/bands/DOS/PDOS/optics)",
             "Current settings:",
             _summary_line(f"  Calculation = {self.task}", keys=("Calculation",)),
             _summary_line(
@@ -1097,7 +1097,7 @@ class OtherResultsDraft:
     def header_lines(self) -> list[str]:
         effective_family = _OTHER_FAMILY_LABELS[self.family]
         lines = [
-            f"Other results — {effective_family} {self.action}",
+            f"{effective_family} {self.action}",
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Result directory",)),
         ]
@@ -1197,7 +1197,7 @@ class EpcInputDraft:
     """Persistent settings for the ARES-EPC input-generation form."""
 
     source: str | None = None
-    calc_type: str = "elph"
+    calc_type: str = "phonon"
     calc_method: str = "nondiagonal"
     calc_run: str = "preprocess"
     q_mesh: str = ""
@@ -1235,13 +1235,13 @@ class EpcInputDraft:
         return self.output or default_epc_output(self.calc_type)
 
     def header_lines(self) -> list[str]:
-        lines = ["EPC input generation", "Current settings:"]
+        lines = ["ARES-EPC input generation", "Current settings:"]
         if self.calc_type != "superconductor":
             lines.append(
                 _summary_line(
                     f"  Source    = {self.source or '-'}",
                     required=not self.source,
-                    keys=("Source ARES input",),
+                    keys=("Source ARES TOML (structFile)",),
                 )
             )
         lines.extend(
@@ -4736,7 +4736,7 @@ def _action_epc_input(ctx: MenuContext) -> None:
     draft = ctx.epc_input
 
     def edit_source(_: MenuContext) -> None:
-        draft.source = _ask_clearable("Source ARES input", draft.source)
+        draft.source = _ask_clearable("Source ARES TOML (structFile)", draft.source)
 
     def edit_calc_type(_: MenuContext) -> None:
         draft.calc_type = _ask_choice(
@@ -4789,7 +4789,7 @@ def _action_epc_input(ctx: MenuContext) -> None:
         if draft.calc_type != "superconductor":
             items.append(
                 _FormField(
-                    "Source ARES input",
+                    "Source ARES TOML (structFile)",
                     edit_source,
                     required=lambda: not draft.source,
                 )
@@ -4830,7 +4830,7 @@ def _action_epc_input(ctx: MenuContext) -> None:
         header=draft.header_lines,
         fields=fields,
         execute=lambda: _execute_and_exit(ctx, draft.argv(), confirm=True, preflight=True),
-        run_label="EPC input generation",
+        run_label="ARES-EPC input generation",
     )
 
 
@@ -4901,7 +4901,7 @@ CONFIGURATION_MENU = MenuNode(
 )
 
 PAO_MENU = MenuNode(
-    "PAO input generation",
+    "PAO input generation (ares-pao)",
     (
         MenuItem("Generate PAO projection input", action=_action_pao_projection),
         MenuItem("Generate PAO U/V solve input", action=_action_pao_uv),
@@ -4918,15 +4918,18 @@ OPTICS_MENU = MenuNode(
 )
 
 NSCF_MENU = MenuNode(
-    "NSCF input generation",
+    "NSCF / PAO input generation",
     (
-        MenuItem("NSCF/bands/DOS/PDOS/optics input", action=_action_nscf),
-        MenuItem("PAO input generation", node=PAO_MENU),
+        MenuItem(
+            "Fixed-potential input (NSCF/bands/DOS/PDOS/optics)",
+            action=_action_nscf,
+        ),
+        MenuItem("PAO input generation (ares-pao)", node=PAO_MENU),
     ),
 )
 
 PAO_RESULTS_MENU = MenuNode(
-    "PAO result extraction / plotting",
+    "PAO results extraction / plotting",
     (
         MenuItem("PAO result extraction", action=_action_pao_extract),
         MenuItem("PAO result plot", action=_action_pao_plot),
@@ -4934,7 +4937,7 @@ PAO_RESULTS_MENU = MenuNode(
 )
 
 OTHER_RESULTS_MENU = MenuNode(
-    "Other results",
+    "ARES-EPC results",
     (
         MenuItem("EPC result extraction", action=_action_epc_extract),
         MenuItem("EPC result plot", action=_action_epc_plot),
@@ -4945,18 +4948,18 @@ TOP_MENU = MenuNode(
     "arestools menu",
     (
         MenuItem("SCF/relax input generation", action=_action_config_init),
-        MenuItem("NSCF input generation", node=NSCF_MENU),
+        MenuItem("NSCF / PAO input generation", node=NSCF_MENU),
         MenuItem("Structure editing", action=_action_structure),
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
-        MenuItem("PAO result extraction / plotting", node=PAO_RESULTS_MENU),
+        MenuItem("PAO results extraction / plotting", node=PAO_RESULTS_MENU),
         MenuItem("Optics extraction / plotting", node=OPTICS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
-        MenuItem("EPC input generation", action=_action_epc_input),
+        MenuItem("ARES-EPC input generation", action=_action_epc_input),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
-        MenuItem("Other results", node=OTHER_RESULTS_MENU),
+        MenuItem("ARES-EPC results", node=OTHER_RESULTS_MENU),
     ),
 )
 

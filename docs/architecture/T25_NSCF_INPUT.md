@@ -30,18 +30,18 @@ arestools nscf --from SCF.toml
 输出默认是 `<task>.toml`。菜单顶层顺序：
 
 1. `SCF/relax input generation`
-2. `NSCF input generation`
+2. `NSCF / PAO input generation`
 3. Structure editing
 4. Run inspection
 5. Bands extraction / plotting
 6. DOS/PDOS extraction / plotting
-7. PAO result extraction / plotting
+7. PAO results extraction / plotting
 8. Optics extraction / plotting
 9. Configuration check / apply
-10. EPC input generation
+10. ARES-EPC input generation
 11. Help
 12. Version
-13. Other results
+13. ARES-EPC results
 
 第 1 项保留 `scf`/`relax`/`vc-relax`/`md` 的 `config init` 流程；第 2 项用
 Calculation 选择 `nscf`/`bands`/`dos`/`pdos`/`optics`。`config derive` 的 CLI 和菜单

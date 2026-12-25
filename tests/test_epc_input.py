@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from ares_tools.ares.epc import EPC_INPUT_KEYS
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
 
@@ -50,7 +51,7 @@ def test_epc_input_generates_elph_from_ares_source(tmp_path):
     assert 'calcType = "elph"' in text
     assert 'calcMethod = "nondiagonal"' in text
     assert 'calcRun = "preprocess"' in text
-    assert 'structFile = "scf.toml"' in text
+    assert f'structFile = "{source.resolve()}"' in text
     assert 'dftCode = "ares"' in text
     assert "qMesh = [2, 2, 2]" in text
     assert "kMesh = [4, 4, 4]" in text
@@ -286,3 +287,49 @@ def test_epc_input_uses_default_output_name(tmp_path, monkeypatch):
     )
 
     assert (tmp_path / "elph.in").is_file()
+
+
+def test_epc_input_defaults_to_phonon_and_absolute_source(tmp_path, monkeypatch):
+    source_dir = tmp_path / "src"
+    work_dir = tmp_path / "work"
+    output_dir = tmp_path / "run"
+    source_dir.mkdir()
+    work_dir.mkdir()
+    output_dir.mkdir()
+    source = source_dir / "scf.toml"
+    shutil.copy(FIXTURE_SCF, source)
+    monkeypatch.chdir(work_dir)
+    output = output_dir / "phonon.in"
+
+    assert (
+        main(
+            [
+                "epc",
+                "input",
+                "--from",
+                str(source),
+                "--qmesh",
+                "2",
+                "2",
+                "2",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    text = output.read_text(encoding="utf-8")
+    assert 'calcType = "phonon"' in text
+    assert f'structFile = "{source.resolve()}"' in text
+
+
+def test_epc_input_key_registry_matches_ares_epc_manifest():
+    manifest = (Path(__file__).parent / "fixtures" / "epc" / "input_keys.txt").read_text(
+        encoding="utf-8"
+    )
+    keys = {
+        line.strip() for line in manifest.splitlines() if line.strip() and not line.startswith("#")
+    }
+
+    assert set(EPC_INPUT_KEYS) == keys

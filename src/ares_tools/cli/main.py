@@ -851,8 +851,8 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     epc_input_parser.add_argument(
         "--calc-type",
         choices=EPC_CALC_TYPES,
-        default="elph",
-        help="ARES-EPC calculation type (default: elph)",
+        default="phonon",
+        help="ARES-EPC calculation type (default: phonon)",
     )
     epc_input_parser.add_argument(
         "--calc-method",

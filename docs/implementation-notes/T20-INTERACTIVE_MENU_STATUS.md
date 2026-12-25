@@ -20,12 +20,14 @@
 ## 实现结果
 
 - `cli/menu.py` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
-- 一级菜单第 1/2 项为 SCF/relax input generation 和 NSCF input generation，之后是 Structure editing、Run inspection、Bands、DOS/PDOS、Configuration check / apply、PAO、Help、Version。
-- `NSCF input generation` 用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接设置
+- 当前一级菜单顺序为 SCF/relax input generation、NSCF / PAO input generation、Structure editing、
+  Run inspection、Bands、DOS/PDOS、PAO results extraction / plotting、Optics、Configuration
+  check / apply、ARES-EPC input generation、Help、Version、ARES-EPC results。
+- 固定势输入表单用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接设置
   mode/参数，保留 Source SCF、Output、NBND、PAO 附加和 optics 设置。
 - `SCF/relax input generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
-- `NSCF input generation` 菜单内的 `PAO input generation` 提供 projection、U/V solve、
+- `NSCF / PAO input generation` 菜单内的 `PAO input generation (ares-pao)` 提供 projection、U/V solve、
   properties 三个状态化表单：
   前两者直接编辑 PAO 参数，properties 按编号多选 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6`；不使用 PAO 片段。
 - 所有编号菜单和表单摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。

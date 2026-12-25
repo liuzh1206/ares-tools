@@ -41,8 +41,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
 - `EpcInput.render()` 输出稳定的 `key = value` 文本。字符串写成双引号，整数向量和
   3x3 矩阵写成方括号形式；注释和空行不是必需的。
-- `structFile` 写成相对输出文件目录的路径；按 ARES-EPC 惯例从该目录运行时，输入目录
-  整体移动后仍指向同一源 ARES TOML。`dftCode` 写入 `ares`。
+- `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
+  `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
 
 ## 3. 生成规则
 
@@ -68,7 +68,7 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 - 覆盖已有输出默认拒绝，`--force` 才替换；写入使用 `core.fs.write_text` 的原子写。
 - `--dry-run` 只做源/参数/覆盖检查，不写文件；菜单用同一预检路径显示 warning/error。
 
-`calcType` 的默认是 `elph`，和 EPC 输入入口的常用目标一致；`phonon` 和
+`calcType` 的默认是 `phonon`，与 ARES-EPC 自身默认一致；`elph` 和
 `superconductor` 可显式选择。
 
 ## 4. CLI
@@ -100,13 +100,13 @@ arestools epc input --calc-type superconductor \
 
 ## 5. 一级菜单
 
-顶层新增 `EPC input generation`，位置在 `Configuration check / apply` 之后。它是独立的
-一级操作，不放在 `Other results` 下。`Other results` 继续只包含 ARES-EPC 结果提取和
+顶层新增 `ARES-EPC input generation`，位置在 `Configuration check / apply` 之后。它是独立的
+一级操作，不放在 `ARES-EPC results` 下。`ARES-EPC results` 继续只包含 ARES-EPC 结果提取和
 绘图。
 
 菜单表单字段按状态显示：
 
-- Source ARES input（`phonon`/`elph` 必填）；
+- Source ARES TOML (structFile)（`phonon`/`elph` 必填）；
 - Calculation、Method；
 - Run stage（`phonon`/`elph`）；
 - qMesh（非对角）或 SuperMatrix（对角）、kMesh（`elph`）；
@@ -119,7 +119,7 @@ arestools epc input --calc-type superconductor \
 
 ## 6. 测试和边界
 
-- 输入模型测试覆盖 ARES 源校验、`structFile` 相对路径、默认文件名/方法、对角/非对角
+- 输入模型测试覆盖 ARES 源校验、`structFile` 绝对路径、默认文件名/方法、对角/非对角
   约束、超导无源分支、`--set` 键名校验和覆盖保护。
 - CLI 测试使用 `tests/fixtures/ares_runs/scf_si_gamma/ares.toml` 作为真实 ARES TOML
   源；没有伪造 ARES-EPC 运行结果。

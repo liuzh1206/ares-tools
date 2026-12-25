@@ -41,7 +41,7 @@ arestools nscf --from SCF --task optics \
 ## 3. CLI 与菜单
 
 - `nscf --task optics` 提供 `--optics-omega-max`、`--optics-npoints`、`--optics-broadening`。
-- 菜单 NSCF input generation 在 Calculation 为 optics 时提供直接参数和 fragment 两种
+- 菜单 NSCF / PAO input generation 在 Calculation 为 optics 时提供直接参数和 fragment 两种
   输入；direct 是默认方式，fragment 是补充入口（复用现有文件输入）。
 - 菜单最终打印等价命令行并调用同一个 CLI；生成前确认、预检 warning 和字段/摘要状态颜色
   沿用 T20 规则。

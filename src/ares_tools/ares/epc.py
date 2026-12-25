@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -244,8 +243,7 @@ def build_epc_input(
                 f"unsupported --calc-run {run!r}",
                 hint="choose preprocess or postprocess",
             )
-        output_parent = Path(output).resolve().parent
-        struct_file = Path(os.path.relpath(source_path, output_parent)).as_posix()
+        struct_file = str(source_path)
         if method == "diagonal":
             if q_mesh is not None:
                 raise UsageError("qMesh is only used with nondiagonal")

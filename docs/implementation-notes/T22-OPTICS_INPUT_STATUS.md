@@ -34,7 +34,7 @@
 - `ares/config.py`：新增直接光学参数合并、单位/范围校验、fragment 互斥和旧 eV 拒绝；
   `config.check` 使用 Hartree 范围检查并拒绝旧字段。
 - `cli/main.py`：新增 `--optics-omega-max`、`--optics-npoints`、`--optics-broadening`。
-- `cli/menu.py`：NSCF input generation 在 optics 目标下提供 direct/fragment 两种输入，
+- `cli/menu.py`：NSCF / PAO input generation 在 optics 目标下提供 direct/fragment 两种输入，
   direct 为默认方式、fragment 为补充入口；生成前确认、预检 warning 和状态颜色沿用 T20。
 - 测试：`tests/test_config_derive.py`（内部语义）、`tests/test_nscf_input.py`、
   `tests/test_config_check.py`、`tests/test_cli.py` 覆盖直接参数、合并、互斥、旧字段和菜单。

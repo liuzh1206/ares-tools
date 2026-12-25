@@ -10,7 +10,7 @@
   `default_epc_method` 和 `default_epc_output`。
 - 新增 `epc input` CLI：从 ARES TOML 源生成 `phonon`/`elph` 控制输入，不依赖 ARES-EPC
   运行时；`superconductor` 无需源文件。
-- 顶层菜单新增 `10. EPC input generation`，提供状态化表单；`Other results` 仍然只
+- 顶层菜单新增 `10. ARES-EPC input generation`，提供状态化表单；`ARES-EPC results` 仍然只
   包含 EPC 结果提取/绘图。
 - ARES-EPC 的 89 个键都可以通过 `--set` 传入；核心工作流键有专用选项和约束。
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | R0 | 设计、键清单、输入模型、测试计划和边界 | 已完成 |
 | R1 | `ares/epc.py`、`epc input` CLI 和输入模型测试 | 已完成 |
-| R2 | 顶层 `EPC input generation` 菜单和菜单测试 | 已完成 |
+| R2 | 顶层 `ARES-EPC input generation` 菜单和菜单测试 | 已完成 |
 
 ## 边界
 

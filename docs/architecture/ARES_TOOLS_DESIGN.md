@@ -451,7 +451,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 ### 5.9 ARES-EPC 控制输入
 
 ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。`epc input` 从 ARES
-TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成相对输出目录的源路径并写
+TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源文件的绝对路径并写
 `dftCode = "ares"`；`superconductor` 不读取结构源。生成器只写显式设置的键和流程必需
 键，其余键交给 ARES-EPC 默认值；核心参数有专用选项，其余 89 个注册键通过 `--set`
 透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC 自己完成。具体范围、默认值、
@@ -898,7 +898,7 @@ arestools = "ares_tools.cli:main"
 - 原生光学、PAO 文本结果和 ARES-EPC 文本/YAML 结果的后处理由
   `T37-EXTENDED_POSTPROCESS` 提供；R1–R3 已实现，菜单和其余绘图属于 R4。
 - ARES-EPC 控制输入生成由 `T38-EPC_INPUT` 提供，入口为 `epc input` 和顶层
-  `EPC input generation` 菜单。
+  `ARES-EPC input generation` 菜单。
 
 ## 12. 待确认项
 

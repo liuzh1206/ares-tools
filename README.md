@@ -100,26 +100,26 @@ arestools
 
 ```text
 1. SCF/relax input generation
-2. NSCF input generation
+2. NSCF / PAO input generation
 3. Structure editing
 4. Run inspection
 5. Bands extraction / plotting
 6. DOS/PDOS extraction / plotting
-7. PAO result extraction / plotting
+7. PAO results extraction / plotting
 8. Optics extraction / plotting
 9. Configuration check / apply
-10. EPC input generation
+10. ARES-EPC input generation
 11. Help
 12. Version
-13. Other results
+13. ARES-EPC results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
-`7. PAO result extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF input generation` 子菜单的 `PAO input generation` 里。`8. Optics` 与
-Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. EPC input generation` 从
-ARES TOML 源生成 ARES-EPC 控制输入；`13. Other results` 目前提供 ARES-EPC 文本/YAML
+`7. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
+`2. NSCF / PAO input generation` 子菜单的 `PAO input generation (ares-pao)` 里。`8. Optics` 与
+Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. ARES-EPC input generation` 从
+ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
 
 Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
@@ -145,7 +145,7 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 
 **生成 NSCF/bands/DOS 输入**
 
-1. 选 `2. NSCF input generation`。
+1. 选 `2. NSCF / PAO input generation`。
 2. 在 `Calculation` 里选 `nscf`、`bands`、`dos`、`pdos` 或 `optics`，设置
    `Source SCF input`。
 3. 选定 Source SCF 后，菜单会从源配置读入 `K-points` 和 `NBND`。自动读到的值保持默认
@@ -158,10 +158,10 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 菜单里不显示的结构、赝势、XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF
 保留下来，并在生成输入时写成大写。
 
-PAO 输入在 `2. NSCF input generation` → `2. PAO input generation` 里：先做 projection，
+PAO 输入在 `2. NSCF / PAO input generation` → `2. PAO input generation (ares-pao)` 里：先做 projection，
 再用投影文件做 properties；properties 的 `Function parameters` 可以设置各功能的参数。
 完整字段说明见 [使用指南](docs/guides/USAGE.md)。PAO 结果提取/绘图是第 7 项
-`PAO result extraction / plotting`。
+`PAO results extraction / plotting`。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -226,7 +226,8 @@ cfg.write("ares.toml", force=True)
   alpha2F 可以先画图。
 - `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
   不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
-  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内。
+  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
+  默认 `calcType` 为 `phonon`。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。

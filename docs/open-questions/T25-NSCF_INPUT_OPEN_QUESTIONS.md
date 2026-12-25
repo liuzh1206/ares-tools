@@ -7,7 +7,7 @@
 ### T25-OQ-01：菜单第 1、2 项的名称
 
 - 决定：第 1 项为 `SCF/relax input generation`（覆盖 scf/relax/vc-relax/md），第 2 项为
-  `NSCF input generation`（覆盖 nscf/bands/dos/pdos/optics）。
+  `NSCF / PAO input generation`（覆盖 nscf/bands/dos/pdos/optics）。
 - 理由：两项都是输入文件生成；`config check`/`apply` 从原配置菜单独立为
   `Configuration check / apply`。
 - 影响：顶层菜单第 1～10 项的编号和文案全部同步。

@@ -9,7 +9,7 @@
 ## 范围
 
 把固定势输入生成从 `config derive` 独立为 `arestools nscf` 和菜单第二项
-`NSCF input generation`；`--task` 覆盖 `nscf`/`bands`/`dos`/`pdos`/`optics`。
+`NSCF / PAO input generation`；`--task` 覆盖 `nscf`/`bands`/`dos`/`pdos`/`optics`。
 菜单第 1 项改名为 `SCF/relax input generation`。`config derive` 的 CLI/菜单入口完全移除；
 `config check`/`config apply` 保留。
 

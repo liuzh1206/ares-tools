@@ -6,3 +6,6 @@
   `sc_eliashberg_tc.yaml`: compact schema fixtures written from the documented
   ARES-EPC output formats in `docs/en/user/03_reference/outputs.md`; they are not
   computed runs. Real phonon/thermal/superconductor outputs were not present locally.
+- `input_keys.txt`: the 89 ARES-EPC input-key names from ARES-EPC `7907333`
+  (`src/inputKeys.h`, copied via `utils/submit.py`); used to guard the generated
+  input-key registry from drift.

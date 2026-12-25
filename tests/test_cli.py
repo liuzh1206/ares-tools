@@ -110,7 +110,7 @@ def test_menu_version_entry(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert calls == [("--version",)]
     assert "arestools --version" in captured.out
-    assert "NSCF input generation" in captured.out
+    assert "NSCF / PAO input generation" in captured.out
     assert "Configuration check / apply" in captured.out
     assert "Derive" not in captured.out
     assert captured.err == ""
@@ -373,7 +373,7 @@ def test_menu_nscf_default(monkeypatch, capsys, tmp_path):
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
-    assert "NSCF input generation" in captured.out
+    assert "Fixed-potential input (NSCF/bands/DOS/PDOS/optics)" in captured.out
     assert "Calculation" in captured.out
     assert calls == [
         (
@@ -478,7 +478,7 @@ def test_menu_nscf_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
 
     captured = capsys.readouterr()
     assert len(calls) == 1
-    assert "NSCF input generation" in captured.out
+    assert "Fixed-potential input (NSCF/bands/DOS/PDOS/optics)" in captured.out
     assert f"Source SCF  = {source}" in captured.out
 
 

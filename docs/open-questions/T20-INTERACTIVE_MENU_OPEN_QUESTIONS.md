@@ -10,7 +10,7 @@
 | MENU-Q1 | 刷新方式 | 不做全屏 TUI；只刷新固定摘要区域 |
 | MENU-Q2 | 设置保存 | 菜单会话内保留草稿，退出不持久化 |
 | MENU-Q3 | k 点输入 | 菜单直接收集模式与参数，不要求先生成片段 |
-| MENU-Q4 | 菜单范围 | 一级菜单以 SCF/relax input generation 为首项、NSCF input generation 为第二项，覆盖运行检查、Bands、DOS/PDOS、配置检查/应用、PAO、Help、Version |
+| MENU-Q4 | 菜单范围 | 一级菜单覆盖 SCF/relax、NSCF/PAO 输入、运行检查、Bands、DOS/PDOS、PAO/EPC 结果、Optics、配置检查/应用、ARES-EPC 输入、Help、Version |
 | MENU-Q5 | 输入简写 | 选择项支持数字和唯一前缀，所有枚举（含泛函/XC backend）使用编号；必填未设置字段红色、已设置绿色，默认不染色，摘要同步 |
 | MENU-Q6 | 执行后行为 | 业务命令成功后退出；失败/取消留在菜单；Help/Version 返回菜单 |
 | MENU-Q7 | 输入校验/覆盖 | 每个输入确认都校验格式和范围；提示/错误在固定区域覆盖，重新设置清除旧模式参数 |

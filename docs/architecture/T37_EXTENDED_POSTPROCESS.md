@@ -196,13 +196,13 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
 
 ## 7. 菜单、依赖和实现边界
 
-- 用户确认 optics/PAO 结果是 ARES 自身结果，不放在 `Other results` 下。PAO 结果提取/
-  绘图是 `PAO result extraction / plotting` 一级入口（第 7 项，放在 DOS 处理下面）；
-  PAO 输入生成在 `NSCF input generation` 内的 `PAO input generation`。Optics 与
-  Bands/DOS 并列。`Other results` 目前只保留 EPC 结果提取和绘图。
+- 用户确认 optics/PAO 结果是 ARES 自身结果，不放在 `ARES-EPC results` 下。PAO 结果提取/
+  绘图是 `PAO results extraction / plotting` 一级入口（第 7 项，放在 DOS 处理下面）；
+  PAO 输入生成在 `NSCF / PAO input generation` 内的 `PAO input generation (ares-pao)`。Optics 与
+  Bands/DOS 并列。`ARES-EPC results` 目前只保留 EPC 结果提取和绘图。
 - Optics/PAO 结果先解析输入配置的 outdir/prefix，再按规范文件名查找；菜单沿用
-  `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `Other results` 入口。
-- ARES-EPC 控制输入生成由 T38 单独提供顶层 `EPC input generation` 入口，不属于结果
+  `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `ARES-EPC results` 入口。
+- ARES-EPC 控制输入生成由 T38 单独提供顶层 `ARES-EPC input generation` 入口，不属于结果
   菜单，见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
 - 新增模块放在 `results/pao.py`、`results/epc.py`、`plotting/pao.py`、
   `plotting/epc.py`；`results/optics.py` 和 `plotting/optics.py` 由现有空壳补齐。

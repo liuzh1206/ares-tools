@@ -66,7 +66,7 @@
 | `T35-WIDE_EXPORT` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T34-SCALAR_FERMI` | 能带/DOS 宽表输出，方便直接导入 Origin 画图 | 已完成 |
 | `T36-ARTIFACT_LOOKUP` | 后续 | `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 数据后处理和绘图的输入产物定位：配置 outdir/prefix、outdir 搜索、`--file` 兜底 | 已完成 |
 | `T37-EXTENDED_POSTPROCESS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` | 原生 ARES 光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的提取与绘图 | R1–R3 和 R4 菜单入口已完成，剩余绘图待实现 |
-| `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `EPC input generation` 菜单 | 已完成 |
+| `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `ARES-EPC input generation` 菜单 | 已完成 |
 | `T39-PAO_PLOTS` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | PAO 独立绘图模块和按类型分派的 PAO 结果绘图 | 进行中（R0） |
 | `T40-FRAMEWORK_REFRESH` | 后续 | `T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 菜单表述/文档、EPC 输入规范、`main`/`menu` 拆分、功能审计 | 进行中（R0） |
 
@@ -548,7 +548,7 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 
 - 状态：已完成（R1）。
 - 范围：把 NSCF/bands/DOS/PDOS/optics 的固定势输入生成合并为顶层 `arestools nscf`
-  命令和菜单第二项；菜单第 1/2 项改名为 SCF/relax input generation 与 NSCF input generation；
+  命令和菜单第二项；菜单第 1/2 项改名为 SCF/relax input generation 与 NSCF / PAO input generation；
   删除 `config derive` CLI/菜单入口。
 - 依赖：`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION`。
 - 不做：运行 ARES、解析结果、改变 config init/check/apply、保留 `config derive` 兼容。
@@ -731,7 +731,7 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 
 - 状态：已完成（R1 CLI/输入模型，R2 一级菜单）。
 - 范围：`ares/epc.py` 的 89 键清单、`EpcInput` 和 `build_epc_input`；`epc input`
-  CLI；顶层 `EPC input generation` 菜单；从 ARES TOML 源生成 `phonon`/`elph` 输入，
+  CLI；顶层 `ARES-EPC input generation` 菜单；从 ARES TOML 源生成 `phonon`/`elph` 输入，
   支持 `superconductor` 无源输入。
 - 依赖：`T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU`。
 - 不做：运行 ARES-EPC；支持 VASP/QE/ACNN 源；读取已有 ARES-EPC 输入；复制逐键默认值

@@ -19,16 +19,16 @@ def test_menu_lists_result_entries(monkeypatch, capsys):
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert "2. NSCF input generation" in output
-    assert "1. NSCF/bands/DOS/PDOS/optics input" in output
-    assert "2. PAO input generation" in output
-    assert "7. PAO result extraction / plotting" in output
+    assert "2. NSCF / PAO input generation" in output
+    assert "1. Fixed-potential input (NSCF/bands/DOS/PDOS/optics)" in output
+    assert "2. PAO input generation (ares-pao)" in output
+    assert "7. PAO results extraction / plotting" in output
     assert "8. Optics extraction / plotting" in output
     assert "9. Configuration check / apply" in output
-    assert "10. EPC input generation" in output
+    assert "10. ARES-EPC input generation" in output
     assert "11. Help" in output
     assert "12. Version" in output
-    assert "13. Other results" in output
+    assert "13. ARES-EPC results" in output
     assert "1. PAO result extraction" in output
     assert "2. PAO result plot" in output
     assert "1. Generate PAO projection input" in output

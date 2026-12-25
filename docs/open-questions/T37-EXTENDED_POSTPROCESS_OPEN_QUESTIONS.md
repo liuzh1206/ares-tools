@@ -12,8 +12,8 @@
 - 新结果家族沿用 T36 的 `resolve_data_source` 和 `--file` 规则；PAO 使用 prefix，
   EPC 使用固定文件名，不另建搜索规则。
 - R1–R3 不新增菜单入口；R4 接入结果菜单。后续按用户要求调整布局：PAO 结果处理是
-  `PAO result extraction / plotting` 一级入口并放在 DOS 处理下面，PAO 输入生成放回
-  `NSCF input generation` 菜单；optics 留在顶层，EPC 结果留在 `Other results`；菜单
+  `PAO results extraction / plotting` 一级入口并放在 DOS 处理下面，PAO 输入生成放回
+  `NSCF / PAO input generation` 菜单；optics 留在顶层，EPC 结果留在 `ARES-EPC results`；菜单
   编号随布局调整。
 - 新结果家族暂不增加 `.dat` 或 `--wide` 输出。
 
