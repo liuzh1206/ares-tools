@@ -379,12 +379,17 @@ def test_dftu_valid_entry_passes(tmp_path):
 
 
 def test_bands_and_nscf_kpoints_policy(tmp_path):
-    for calculation in (1, 2):
-        document = _document()
-        document["control"]["calculation"] = calculation  # type: ignore[index]
-        document["kpoints"] = {"mode": 0}
-        report = _check(tmp_path, document)
-        assert "inconsistent" in _codes(report.errors)
+    document = _document()
+    document["control"]["calculation"] = 1  # type: ignore[index]
+    document["kpoints"] = {"mode": 0}
+    report = _check(tmp_path, document)
+    assert report.ok
+
+    document = _document()
+    document["control"]["calculation"] = 2  # type: ignore[index]
+    document["kpoints"] = {"mode": 0}
+    report = _check(tmp_path, document)
+    assert "inconsistent" in _codes(report.errors)
 
     for calculation, kpoints in (
         (1, {"mode": 3, "points": [[0, 0, 0, 1.0]]}),
@@ -396,10 +401,29 @@ def test_bands_and_nscf_kpoints_policy(tmp_path):
         assert _check(tmp_path, document).ok
 
     document = _document()
-    document["control"]["calculation"] = 1  # type: ignore[index]
+    document["control"]["calculation"] = 2  # type: ignore[index]
     del document["kpoints"]
     report = _check(tmp_path, document)
     assert "missing_section" in _codes(report.errors)
+
+    document = _document()
+    document["control"]["calculation"] = 1  # type: ignore[index]
+    del document["kpoints"]
+    assert _check(tmp_path, document).ok
+
+
+def test_line_kpoints_warns_outside_bands_and_nscf(tmp_path):
+    document = _document()
+    document["control"]["calculation"] = 3  # type: ignore[index]
+    document["kpoints"] = {
+        "mode": 4,
+        "npoints": 2,
+        "path": [[0, 0, 0], [0.5, 0, 0]],
+    }
+    report = _check(tmp_path, document)
+
+    assert report.ok
+    assert "unsupported_kpoints" in _codes(report.warnings)
 
 
 def test_optics_save_eigen_is_rejected(tmp_path):

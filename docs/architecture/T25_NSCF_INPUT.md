@@ -49,8 +49,9 @@ k 点片段是补充入口：菜单和 CLI 都能直接生成 k 点，不要求�
 
 - `--from` 必须是 SCF 输入；所有固定势任务不覆盖结构、赝势、XC、nspin、cutoff、FFT
   网格。目标写 `control.startingpot = file`，不继承源 `[OUT]`。
-- `--task nscf|bands` 必须有 line 或 explicit k 点；可以直接用 `--kpoints line|explicit`
-  加对应参数生成，也可以用 `--kpoints KPTS.toml` 片段（片段是补充入口）。
+- `--task nscf` 需要设置 k 点，但允许全部模式；`--task bands` 必须有 line 或 explicit
+  k 点。可以直接用 `--kpoints MODE` 加对应参数生成，也可以用 `--kpoints KPTS.toml`
+  片段（片段是补充入口）。
 - `dos`/`pdos`/`optics` 默认使用源 SCF 的 k 点采样，也可用直接 mode 或片段覆盖。
 - 直接 k 点参数只在 `--kpoints MODE` 时有效；片段路径与直接参数不能混用。
 - `--nbnd` 可选，写入目标 `[SYS] NBND`。`--attach-pao` 时它是 PAO 目标 NBND 的显式值。
@@ -66,7 +67,8 @@ k 点片段是补充入口：菜单和 CLI 都能直接生成 k 点，不要求�
 
 1. Calculation（nscf/bands/dos/pdos/optics）
 2. Source SCF input
-3. K-points（直接设置 mode 和参数；nscf/bands 必填且需 line/explicit，dos/pdos/optics 可选）
+3. K-points（直接设置 mode 和参数；nscf/bands 必填，只有 bands 需 line/explicit；
+   dos/pdos/optics 可选）
 4. Output config（默认 `<task>.toml`）
 5. NBND（可选）
 6. Overwrite output
@@ -91,7 +93,7 @@ dry-run 预检 warning，确认默认值按 T20 的规则：有 warning 时 `[y/
 
 ## 5. 测试与验收
 
-- `nscf` CLI：SCF→NSCF、`--task` 五种类型、直接 line/explicit k 点和片段补充输入、
+- `nscf` CLI：SCF→NSCF、`--task` 五种类型、直接任意模式 k 点和片段补充输入、
   默认输出、`--nbnd`、`--force`、`--dry-run`、固定势来源与源态约束。
 - `dos` 无 k 点时复用源网格。
 - `optics`：直接参数和 fragment、`[OPT]` 字段单位、无 `SAVEEIG`、非 optics 拒绝。

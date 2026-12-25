@@ -1,6 +1,6 @@
 # T28-NSCF_KPOINT_RULES 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T28-NSCF_KPOINT_RULES`
 - 依据：[NSCF 输入设计](T25_NSCF_INPUT.md)、[配置派生](T10_CONFIG_DERIVE.md)、
   ARES2026 `d9745854e` 的 k 点校验

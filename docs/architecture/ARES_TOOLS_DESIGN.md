@@ -354,8 +354,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   不覆盖；
 - 目标写 `control.startingpot = "file"`；`[OUT]` 不继承源输出开关，产物由 ARES 任务输出
   策略默认值决定；
-- k 点可直接生成，也可用片段补充。`nscf`/`bands` 需要 line 或 explicit k 点；
-  `dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 mode 或片段覆盖；
+- k 点可直接生成，也可用片段补充。`nscf` 接受全部模式，`bands` 需要 line 或 explicit
+  k 点；`dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 mode 或片段覆盖；
 - `--kpoints` 接受 mode 或片段文件；直接 k 点参数只在 mode 下有效，片段与直接参数不能
   混用。直接 k 点源文件（points/path/auto structure）参与输出覆盖保护；
 - `--dry-run` 只预检、不写文件，供菜单确认页显示 warning；

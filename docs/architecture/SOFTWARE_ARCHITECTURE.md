@@ -244,7 +244,7 @@ FFT grid 等源态参数，尝试覆盖时直接报错并提示先生成并运�
 
 | 固定势目标任务 | `CALC` | `POTSRC` | k 点 | 其他 |
 | --- | --- | --- | --- | --- |
-| `nscf` | `1` | `2` | 直接 line/explicit 或 `--kpoints FILE` 片段 | 不写 `[OUT]`；不自动增大 `NBND` |
+| `nscf` | `1` | `2` | 直接任意模式或 `--kpoints FILE` 片段 | 不写 `[OUT]`；不自动增大 `NBND` |
 | `bands` | `2` | `2` | 直接 line/explicit 或 `--kpoints FILE` 片段 | 不写 `[OUT]`；不自动增大 `NBND` |
 | `dos` | `3` | `2` | 默认沿用源 SCF 网格，可用直接 mode 或片段覆盖 | 不写 `[OUT]` |
 | `pdos` | `4` | `2` | 默认沿用源 SCF 网格，可用直接 mode 或片段覆盖 | 不写 `[OUT]` |
@@ -259,8 +259,8 @@ FFT grid 等源态参数，尝试覆盖时直接报错并提示先生成并运�
 - `--nbnd` 只在显式给出时写入；未给出时沿用源值或 ARES 默认，任务需要空带时打印
   “空带请检查”警告，不自动增大。
 - k 点可直接生成或用片段补充；直接 k 点参数只在 `--kpoints MODE` 时有效，片段与直接参数
-  不能混用。`nscf`/`bands` 缺 k 点或不是 line/explicit 时直接报错；`dos`/`pdos`/`optics`
-  默认复用源网格。
+  不能混用。`nscf`/`bands` 缺 k 点报错，但只有 `bands` 要求 line/explicit；`dos`/`pdos`/
+  `optics` 默认复用源网格，任意模式可用，`line` 只给 warning。
 - 直接 k 点源文件（points/path/auto structure）与片段路径进入输出覆盖保护；`--dry-run`
   只预检并报告 warning，不写文件。
 - 源中未识别的未来 ARES 字段原样保留并警告，不静默丢弃；已知字段一律按大写名称/数字重写。

@@ -825,7 +825,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         metavar="FILE_OR_MODE",
         help=(
             "k-point fragment FILE or mode; modes: gamma, automatic, spacing, "
-            "reduced, explicit, line (nscf/bands need line or explicit)"
+            "reduced, explicit, line (bands need line or explicit; other tasks accept any mode)"
         ),
     )
     _add_kpoint_generation_arguments(nscf_parser)

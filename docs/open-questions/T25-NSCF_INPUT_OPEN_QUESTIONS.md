@@ -38,8 +38,8 @@
 ### T25-OQ-05：k 点片段还是直接生成
 
 - 决定：直接生成是主入口；菜单的 `K-points` 字段直接收集 mode 和参数，CLI 的
-  `--kpoints` 接受 mode 或补充片段文件。`nscf`/`bands` 要求 line 或 explicit 直接 k 点，
-  片段仍可用于兼容/补充；`dos`/`pdos`/`optics` 默认复用源网格。
+  `--kpoints` 接受 mode 或补充片段文件。`nscf` 接受全部模式，`bands` 要求 line 或
+  explicit 直接 k 点；片段仍可用于兼容/补充；`dos`/`pdos`/`optics` 默认复用源网格。
 - 理由：片段是补充能力，不应成为任何生成功能的前置要求。
 - 影响：`nscf` 增加 `--kpoints MODE` 的直接 k 点参数；菜单字段叫 `K-points`，
   不再显示 `K-point fragment file (required ...)`；直接 k 点源文件参与输出覆盖保护。

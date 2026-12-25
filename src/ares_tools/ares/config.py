@@ -951,12 +951,22 @@ def build_derived_config(
                 f"target task {task!r} requires --kpoints",
                 hint="pass --kpoints line|explicit with its options or a k-point fragment FILE",
             )
+    if task == "bands":
         mode = kpoints_fragment.get("mode")
         if mode not in ("line", "explicit"):
             raise InputError(
                 f"target task {task!r} requires line or explicit k-points",
                 hint="use --kpoints line with --path/--npoints or --kpoints explicit with --points",
             )
+    if (
+        task in ("dos", "pdos", "optics")
+        and kpoints_fragment is not None
+        and kpoints_fragment.get("mode") == "line"
+    ):
+        notices.append(
+            "line k-point mode is only accepted by ARES for bands or nscf; "
+            f"task {task!r} may be rejected"
+        )
 
     if optics_path is not None:
         document["optics"] = _load_fragment(optics_path, "optics", "--optics-file")
@@ -2547,7 +2557,7 @@ def _check_task_consistency(
         value = control.get("calculation", "scf")
         if isinstance(value, str):
             calculation = value
-    if calculation in ("bands", "nscf"):
+    if calculation == "bands":
         kpoints = document.get("kpoints")
         if kpoints is None:
             errors.append(
@@ -2567,6 +2577,20 @@ def _check_task_consistency(
                         f"calculation {calculation!r} requires kpoints mode line or explicit",
                     )
                 )
+    kpoints = document.get("kpoints")
+    if isinstance(kpoints, Mapping) and kpoints.get("mode") == "line":
+        pao = document.get("pao")
+        pao_band_path = (
+            calculation == "pao" and isinstance(pao, Mapping) and pao.get("pao_bands") is True
+        )
+        if calculation not in ("bands", "nscf") and not pao_band_path:
+            warnings.append(
+                ConfigIssue(
+                    "unsupported_kpoints",
+                    "kpoints.mode",
+                    "ARES line k-point mode requires bands, nscf, or a PAO band path",
+                )
+            )
     if calculation == "optics":
         output = document.get("output")
         if isinstance(output, Mapping) and output.get("save_eigen") is True:

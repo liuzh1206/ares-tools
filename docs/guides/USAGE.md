@@ -220,10 +220,10 @@ arestools nscf --from scf.toml --task optics \
   -o optics.toml
 ```
 
-`nscf`/`bands` 需要 line 或 explicit k 点：可以直接用 `--kpoints line|explicit` 加
-`--path`/`--points` 等参数生成，也可以用 `--kpoints KPTS.toml` 片段（片段是补充入口）。
-`dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 k 点或片段覆盖。`--dry-run` 只预检并
-打印 warning，不写目标文件。`--attach-pao` 与直接 PAO 选项仅用于 `--task nscf`。
+`nscf` 接受全部 k 点模式；`bands` 需要 line 或 explicit k 点。可以直接用 `--kpoints MODE`
+加对应参数生成，也可以用 `--kpoints KPTS.toml` 片段（片段是补充入口）。`dos`/`pdos`/
+`optics` 默认复用源 SCF 网格，也可用直接 k 点或片段覆盖。`--dry-run` 只预检并打印 warning，
+不写目标文件。`--attach-pao` 与直接 PAO 选项仅用于 `--task nscf`。
 `config derive` 已移除。
 
 生成的模板会带上任务需要的基础 SCF/relax 参数和 `[OUT]` 设置；打开自旋、vdW、DFT+U/V

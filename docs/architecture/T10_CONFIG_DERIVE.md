@@ -142,7 +142,7 @@ SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光
 | CFD-A2 | 目标任务变换 | 全部非 Wannier/PAO 目标（PAO 另见 T23）；自包含任意源（如 relax→scf）；固定势源必须 SCF；`CALC`/`POTSRC` 正确 |
 | CFD-A3 | 自包含覆盖 | 结构、物种、伪势目录、XC、nspin、cutoff、FFT grid、k 点覆盖及重新校验 |
 | CFD-A4 | 固定势约束 | 源态覆盖报错；源非 SCF 报错；任务级 kpoints/nbnd/optics 仍可用 |
-| CFD-A5 | 固定势任务细节 | `bands`/`nscf` 缺 k 点报错且只接受 line/explicit；DOS/PDOS/optics 默认复用；`NBND` 不自动增大 |
+| CFD-A5 | 固定势任务细节 | `bands`/`nscf` 缺 k 点报错，但只有 `bands` 限制 line/explicit；DOS/PDOS/optics 默认复用；`NBND` 不自动增大 |
 | CFD-A6 | 输出/警告 | 源 `[OUT]` 不继承；无 `SAVEEIG=true`；未知字段/警告；不覆盖源/输入；原子写 |
 | CFD-A7 | 质量门/ARES | 完整测试、ruff；生成配置经 ARES `dump-input` 检查（能提供时） |
 

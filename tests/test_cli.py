@@ -391,6 +391,27 @@ def test_menu_nscf_default(monkeypatch, capsys, tmp_path):
     ]
 
 
+def test_menu_nscf_accepts_gamma_kpoints(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "2", str(source), "3", "1", "8", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "nscf",
+            "--task",
+            "nscf",
+            "--from",
+            str(source),
+            "--kpoints",
+            "gamma",
+        )
+    ]
+
+
 def test_menu_nscf_attach_pao(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
     responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "7", "y", "9", "y"])

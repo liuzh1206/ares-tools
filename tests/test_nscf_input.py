@@ -106,6 +106,31 @@ def test_nscf_direct_line_kpoints(tmp_path):
     }
 
 
+def test_nscf_accepts_gamma_kpoints(tmp_path):
+    output = tmp_path / "nscf.toml"
+
+    assert (
+        main(
+            [
+                "nscf",
+                "--from",
+                str(SCF_INPUT),
+                "--task",
+                "nscf",
+                "--kpoints",
+                "gamma",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    parsed = config.load(output)
+    assert parsed["control"]["calculation"] == "nscf"
+    assert parsed["kpoints"] == {"mode": "gamma"}
+
+
 def test_nscf_auto_path_uses_source_structure(tmp_path):
     structure = (
         Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"

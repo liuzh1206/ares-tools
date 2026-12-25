@@ -99,8 +99,9 @@ pseudopotential directory、Output prefix。XC and hybrid functional 的泛函�
 说明缩写含义和输入示例（如 PBC 的 3D/2D/1D 例子）。
 
 `NSCF input generation` 用 Calculation 选择 nscf/bands/dos/pdos/optics。nscf 任务提供
-Attach PAO 和 PAO 设置，optics 任务提供直接参数或片段输入；nscf/bands 需要直接 line 或
-explicit k 点（或补充片段），dos/pdos/optics 默认复用源 SCF 网格。ARES 原生 optics 是独立
+Attach PAO 和 PAO 设置，optics 任务提供直接参数或片段输入；nscf 接受全部 k 点模式，
+bands 需要直接 line 或 explicit k 点（或补充片段），dos/pdos/optics 默认复用源 SCF 网格。
+ARES 原生 optics 是独立
 fixed-potential 计算，不是 SCF/NSCF 布尔开关；PAO 的 `pao_optics` 属于 T24 性质任务。
 T24 菜单含三个直接设置表单：projection/U/V 表单直接编辑 PAO 参数，properties 表单按编号
 多选 ares-pao 性质任务，支持空格分隔和范围输入。

@@ -405,23 +405,39 @@ def test_xc_override_rejects_inconsistent_scan(tmp_path):
         _build(tmp_path, task="scf", input_dft="scan")
 
 
-def test_kpoints_required_and_mode_checked_for_bands_and_nscf(tmp_path):
+def test_kpoints_required_but_mode_only_checked_for_bands(tmp_path):
     with pytest.raises(InputError, match="requires --kpoints"):
         config.build_derived_config(
             source_path=SCF_INPUT,
             task="bands",
             output_path=tmp_path / "bands.toml",
         )
+    with pytest.raises(InputError, match="requires --kpoints"):
+        config.build_derived_config(
+            source_path=SCF_INPUT,
+            task="nscf",
+            output_path=tmp_path / "nscf.toml",
+        )
 
     auto = _kpoints_automatic(tmp_path)
     with pytest.raises(InputError, match="line or explicit"):
         _build(tmp_path, task="bands", kpoints_path=auto)
-    with pytest.raises(InputError, match="line or explicit"):
-        _build(tmp_path, task="nscf", kpoints_path=auto)
+
+    document, _notices = _build(tmp_path, task="nscf", kpoints_path=auto)
+    assert document["KPTS"]["KMODE"] == 1
 
     explicit = _kpoints_explicit(tmp_path)
     document, _notices = _build(tmp_path, task="nscf", kpoints_path=explicit)
     assert document["KPTS"]["KMODE"] == 3
+
+
+def test_dos_line_kpoints_warns_not_rejects(tmp_path):
+    line = _kpoints_line(tmp_path)
+
+    document, notices = _build(tmp_path, task="dos", kpoints_path=line)
+
+    assert document["KPTS"]["KMODE"] == 4
+    assert any("line k-point mode is only accepted" in notice for notice in notices)
 
 
 def test_dos_reuses_source_kpoints_or_uses_fragment(tmp_path):

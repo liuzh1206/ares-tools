@@ -3214,7 +3214,8 @@ def _action_nscf(ctx: MenuContext) -> None:
     def edit_task(_: MenuContext) -> None:
         draft.task = _ask_choice(
             "Calculation type\n"
-            "  nscf/bands: use direct line or explicit k-points\n"
+            "  nscf: any k-point mode\n"
+            "  bands: direct line or explicit k-points\n"
             "  dos/pdos/optics: fixed-potential output tasks from the SCF source",
             NSCF_TASKS,
             default=draft.task,
@@ -3291,9 +3292,9 @@ def _action_nscf(ctx: MenuContext) -> None:
                 hint="choose option 3 (K-points).",
             )
             return
-        if draft.task in {"nscf", "bands"} and draft.kpoints.mode not in {"line", "explicit"}:
+        if draft.task == "bands" and draft.kpoints.mode not in {"line", "explicit"}:
             ctx.screen.error(
-                f"{draft.task} needs line or explicit k-points.",
+                "bands needs line or explicit k-points.",
                 hint="choose option 3 (K-points) and select line or explicit mode.",
             )
             return
