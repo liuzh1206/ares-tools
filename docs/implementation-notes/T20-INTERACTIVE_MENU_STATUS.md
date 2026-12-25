@@ -20,9 +20,10 @@
 ## 实现结果
 
 - `cli/menu/` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
-- 当前一级菜单顺序为 SCF/relax input generation、NSCF / PAO input generation、Structure editing、
-  Run inspection、Bands、DOS/PDOS、PAO results extraction / plotting、Optics、ARES-EPC
-  results、Configuration check / apply、ARES-EPC input generation、Help、Version。
+- 当前一级菜单顺序为 SCF/relax input generation、NSCF / PAO input generation、ARES-EPC
+  input generation、Structure editing、Run inspection、Bands、DOS/PDOS、PAO results
+  extraction / plotting、Optics、ARES-EPC results、Configuration check / apply、Help、
+  Version。
 - 固定势输入表单用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接设置
   mode/参数，保留 Source SCF、Output、NBND、PAO 附加和 optics 设置。
 - `SCF/relax input generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一

@@ -101,25 +101,25 @@ arestools
 ```text
 1. SCF/relax input generation
 2. NSCF / PAO input generation
-3. Structure editing
-4. Run inspection
-5. Bands extraction / plotting
-6. DOS/PDOS extraction / plotting
-7. PAO results extraction / plotting
-8. Optics extraction / plotting
-9. ARES-EPC results
-10. Configuration check / apply
-11. ARES-EPC input generation
+3. ARES-EPC input generation
+4. Structure editing
+5. Run inspection
+6. Bands extraction / plotting
+7. DOS/PDOS extraction / plotting
+8. PAO results extraction / plotting
+9. Optics extraction / plotting
+10. ARES-EPC results
+11. Configuration check / apply
 12. Help
 13. Version
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
-`7. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
+`8. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
 `2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
-Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`11. ARES-EPC input generation` 从
-ARES TOML 源生成 ARES-EPC 控制输入；`9. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
+Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC input generation` 从
+ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
 
 Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory

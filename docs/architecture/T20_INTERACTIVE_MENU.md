@@ -60,35 +60,35 @@ arestools menu
        2. Generate PAO projection input
        3. Generate PAO U/V solve input
        4. Generate PAO properties input
-  3. Structure editing
+  3. ARES-EPC input generation
+  4. Structure editing
        Current settings: Structure = ...
        1. Structure file (ares.cell)
        2. Supercell (repeat the cell)
        3. Fix atoms (constrain selected atoms)
        4. Add vacuum layer
        5. Center atoms along z
-  4. Run inspection
-  5. Bands extraction / plotting
+  5. Run inspection
+  6. Bands extraction / plotting
        1. Extract bands/eigenvalues
        2. Plot bands
-  6. DOS/PDOS extraction / plotting
+  7. DOS/PDOS extraction / plotting
        1. Extract total DOS
        2. Extract PDOS
        3. Plot total DOS
        4. Plot PDOS
-  7. PAO results extraction / plotting
+  8. PAO results extraction / plotting
        1. PAO result extraction
        2. PAO result plot
-  8. Optics extraction / plotting
+  9. Optics extraction / plotting
        1. Optics extraction
        2. Optics plot
-  9. ARES-EPC results
+  10. ARES-EPC results
        1. EPC result extraction
        2. EPC result plot
-  10. Configuration check / apply
+  11. Configuration check / apply
        1. Check configuration
        2. Apply section fragment
-  11. ARES-EPC input generation
   12. Help
   13. Version
   0. Exit

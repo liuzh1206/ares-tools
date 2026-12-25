@@ -100,7 +100,7 @@ arestools epc input --calc-type superconductor \
 
 ## 5. 一级菜单
 
-顶层新增 `ARES-EPC input generation`，位置在 `Configuration check / apply` 之后。它是独立的
+顶层新增 `ARES-EPC input generation`，放在输入生成组，紧跟 `NSCF / PAO input generation`。它是独立的
 一级操作，不放在 `ARES-EPC results` 下。`ARES-EPC results` 继续只包含 ARES-EPC 结果提取和
 绘图。
 

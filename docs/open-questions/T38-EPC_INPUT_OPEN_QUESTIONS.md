@@ -13,7 +13,7 @@
   `phonon.in`/`elph.in`/`superconduct.in`。
 - `structFile` 写绝对路径，避免 ARES-EPC 按进程 cwd 解析时找不到源文件。
 - 不读取已有 ARES-EPC 输入；不复制逐键默认值和完整科学校验。
-- 一级菜单命名为 `ARES-EPC input generation`，放在 `Configuration check / apply` 之后；
+- 一级菜单命名为 `ARES-EPC input generation`，放在 NSCF/PAO 输入之后；
   `ARES-EPC results` 只保留 EPC 结果后处理。
 
 无未决问题。

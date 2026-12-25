@@ -182,7 +182,7 @@ def test_menu_overwrite_is_a_separate_option(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["4", "1", "run", "5", "y", "6"])
+    responses = iter(["5", "1", "run", "5", "y", "6"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -671,7 +671,7 @@ def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
         ).read_bytes()
     )
     output = tmp_path / "super.cell"
-    responses = iter(["3", "1", str(source), "2", "1", "2 2 1", "2", str(output), "3", "n", "4"])
+    responses = iter(["4", "1", str(source), "2", "1", "2 2 1", "2", str(output), "3", "n", "4"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -702,7 +702,7 @@ def test_menu_structure_file_persists(monkeypatch, capsys, tmp_path):
             Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
         ).read_bytes()
     )
-    responses = iter(["3", "1", str(source), "0", "3", "0", "0"])
+    responses = iter(["4", "1", str(source), "0", "4", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -722,7 +722,7 @@ def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
     )
     output = tmp_path / "slab.cell"
     responses = iter(
-        ["3", "1", str(source), "4", "1", "5", "2", "a", "3", str(output), "4", "n", "5"]
+        ["4", "1", str(source), "4", "1", "5", "2", "a", "3", str(output), "4", "n", "5"]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
@@ -787,7 +787,7 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
 
 
 def test_menu_config_check_form(monkeypatch, capsys):
-    responses = iter(["10", "1", "1", "custom.toml", "2", "y", "3"])
+    responses = iter(["11", "1", "1", "custom.toml", "2", "y", "3"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -799,7 +799,7 @@ def test_menu_config_check_form(monkeypatch, capsys):
 
 
 def test_menu_config_apply_form(monkeypatch, capsys):
-    responses = iter(["10", "2", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
+    responses = iter(["11", "2", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -824,7 +824,7 @@ def test_menu_config_apply_form(monkeypatch, capsys):
 def test_menu_bands_extract_form(monkeypatch, capsys):
     responses = iter(
         [
-            "5",
+            "6",
             "1",
             "1",
             "run",
@@ -883,7 +883,7 @@ def test_menu_bands_extract_form(monkeypatch, capsys):
 def test_menu_bands_plot_locator_form(monkeypatch, capsys):
     responses = iter(
         [
-            "5",
+            "6",
             "2",
             "1",
             "run",
@@ -934,7 +934,7 @@ def test_menu_bands_plot_locator_form(monkeypatch, capsys):
 def test_menu_dos_plot_locator_form(monkeypatch, capsys):
     responses = iter(
         [
-            "6",
+            "7",
             "3",
             "1",
             "run",
@@ -987,7 +987,7 @@ def test_menu_dos_plot_locator_form(monkeypatch, capsys):
 def test_menu_bands_plot_autofills_prefix_from_config(monkeypatch, capsys, tmp_path):
     (tmp_path / "scf.toml").write_text('[control]\nPREFIX = "si2"\n', encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    responses = iter(["5", "2", "2", "scf.toml", "q"])
+    responses = iter(["6", "2", "2", "scf.toml", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -1000,7 +1000,7 @@ def test_menu_bands_plot_autofills_prefix_from_directory(monkeypatch, capsys, tm
     out.mkdir()
     (out / "si2.bands.dat").write_text("data", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    responses = iter(["5", "2", "1", "out", "q"])
+    responses = iter(["6", "2", "1", "out", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -1019,7 +1019,7 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
     output.write_text("old\n", encoding="utf-8")
     responses = iter(
         [
-            "3",
+            "4",
             "1",
             str(source),
             "2",
@@ -1053,7 +1053,7 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
 def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_path):
     run_dir = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma"
     missing = tmp_path / "missing.toml"
-    responses = iter(["4", "1", str(run_dir), "2", str(missing), "6", "2", "-", "6"])
+    responses = iter(["5", "1", str(run_dir), "2", str(missing), "6", "2", "-", "6"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(main) == 0
@@ -1161,7 +1161,7 @@ def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
     data_dir.mkdir()
     (data_dir / "alpha.bands.dat").write_text("data", encoding="utf-8")
     (data_dir / "beta.bands.dat").write_text("data", encoding="utf-8")
-    responses = iter(["5", "2", "1", "out", "q"])
+    responses = iter(["6", "2", "1", "out", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -1234,7 +1234,7 @@ def test_menu_structure_summary_colors(monkeypatch):
     structure = (
         Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
     )
-    responses = iter(["3", "1", str(structure), "0", "0"])
+    responses = iter(["4", "1", str(structure), "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -1483,7 +1483,7 @@ def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
 
 
 def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
-    responses = iter(["10", "2", "5", "0", "0", "0"])
+    responses = iter(["11", "2", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -1500,7 +1500,7 @@ def test_menu_structure_fix_missing_atoms_notice(monkeypatch, capsys, tmp_path):
             Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
         ).read_bytes()
     )
-    responses = iter(["3", "1", str(source), "3", "5", "0", "0", "0"])
+    responses = iter(["4", "1", str(source), "3", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0

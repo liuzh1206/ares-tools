@@ -104,6 +104,7 @@ TOP_MENU = MenuNode(
     (
         MenuItem("SCF/relax input generation", action=_action_config_init),
         MenuItem("NSCF / PAO input generation", node=NSCF_MENU),
+        MenuItem("ARES-EPC input generation", action=_action_epc_input),
         MenuItem("Structure editing", action=_action_structure),
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
@@ -112,7 +113,6 @@ TOP_MENU = MenuNode(
         MenuItem("Optics extraction / plotting", node=OPTICS_MENU),
         MenuItem("ARES-EPC results", node=OTHER_RESULTS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
-        MenuItem("ARES-EPC input generation", action=_action_epc_input),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
     ),
