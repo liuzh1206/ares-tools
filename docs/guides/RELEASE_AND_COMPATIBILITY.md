@@ -2,10 +2,33 @@
 
 ## 版本状态
 
-- 当前包版本：`0.3.0`（已发布到 PyPI）。
+- 当前包版本：`0.3.1`（已发布到 PyPI）。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
+
+## 0.3.1 主要变化
+
+- 新增可写的 `AresInput` Python API，支持从 init/derived/PAO 性质模板或现有文件构造输入；
+  支持按路径修改参数、追加列表/表数组条目、自动建块，并在写出前做本地检查。
+- 对齐 ARES2026 当前 PAO 阶段规则：`pao_sparse`、`pao_hrs_full_fft`、模型变换和
+  standalone post-processing 判定；补齐相关任务文档。
+- `nscf` 接受全部 k 点模式；`bands` 保留 line/explicit 限制；其他固定势任务的 line
+  模式只给 warning。
+- 生成 TOML 时，双层数组逐项换行；`config init` 和 `nscf` 派生输出使用字段注释，光学
+  输入补全 `OMEGAMAX`/`NEDOS`/`CSHIFT` 及基础字段注释。
+- `config init` 默认输出改为 `<task>.toml`（SCF 为 `scf.toml`），菜单默认同步；显式 `-o`
+  行为不变。
+- 自动高对称路径的断开段/PBC 说明改为 note，不再触发 warning HINT 或把确认默认改为
+  `[y/N]`。
+- 补齐 Python classifiers；PyPI 元数据中的 Python 版本徽章会在本版本修复。
+
+### 兼容性提示
+
+- `config init` 省略 `-o` 时的默认文件从 `ares.toml` 改为 `<task>.toml`；依赖旧默认名的
+  脚本请显式传 `-o ares.toml`。
+- `config check` 和 `inspect` 的默认配置文件仍为 `ares.toml`；使用其他文件名时显式传入。
+- 现有 CLI 子命令、参数语义、退出码、报告/数据 schema、列名和单位保持不变。
 
 ## 0.3.0 主要变化
 
@@ -42,8 +65,9 @@
 ## 变更与弃用
 
 - 公开 CLI 选项、退出码、JSON/CSV/TSV schema、列名和单位属于兼容契约。
-- Python 包顶层稳定导出为 `main`、结构和配置输入接口、`inspect_run` 和 `__version__`；
-  内部模块不承诺稳定。
+- Python 包顶层稳定导出包括 `main`、`AresInput`、结构读写/编辑、配置构建/检查
+  （`build_init_config`、`build_derived_config`、`build_pao_config`、`check_config`）、
+  `inspect_run` 和 `__version__`；内部模块不承诺稳定。
 - 遇到不支持的格式或 schema 会直接报错，不会悄悄退回 legacy 模式。以后如果加 legacy 模式，
   需要显式开启，并附迁移说明。
 - 破坏性接口变化先在设计和开放问题中记录，再提供迁移说明和版本说明。

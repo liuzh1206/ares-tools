@@ -202,6 +202,19 @@ cfg.write("ares.toml", force=True)
 
 ## 版本变化
 
+### 0.3.1
+
+- 新增 `AresInput` Python API：可从初始化、派生或 PAO 模板/已有文件构造输入，读写 ARES
+  参数、自动建块，并按 ARES 语法写出。
+- 对齐 ARES2026 当前 PAO 阶段规则，同步 `pao_sparse`、`pao_hrs_full_fft` 和模型变换等
+  阶段门控。
+- `nscf` 接受全部 k 点模式；`bands` 保留 line/explicit 限制，其他任务的 line 模式只给
+  warning。
+- 生成 TOML 时，包含子数组的数组逐项换行；光学和派生输入补上字段注释；`config init`
+  默认按任务命名（SCF 为 `scf.toml`）。
+- 自动高对称路径的断开段/PBC 说明改为 note，不再改变菜单确认默认值。
+- 补齐 Python classifiers；PyPI 的 Python 版本徽章会在本版本修复。
+
 ### 0.3.0
 
 - 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。

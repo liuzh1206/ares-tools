@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-25
-- 当前发布版本：`0.3.0`（PyPI）
+- 当前发布版本：`0.3.1`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -29,7 +29,7 @@
 | 生成 TOML 排版 | `T29-TOML_RENDERING` 已完成 |
 | config init 默认文件名 | `T30-CONFIG_INIT_OUTPUT` 已完成 |
 | 自动路径说明级别 | `T31-NOTE_SEVERITY` 已完成 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0` 和 `0.3.0` 已发布 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0` 和 `0.3.1` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
