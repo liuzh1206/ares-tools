@@ -9,33 +9,34 @@
 
 ## 范围
 
-从已有 PAO 模型输入生成主程序性质输入和独立 `ares-pao` 文件模式输入。
+PAO 投影、PAO U/V 迭代求解、PAO 性质计算三阶段的输入生成；`properties` 阶段读取
+projection 输入并只生成独立 `ares-pao` 输入。
 
 ## 阶段表
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| R0 | 设计、字段/模式契约、入口和测试矩阵 | 已完成 |
-| R1 | 词表、PAO 片段、`pao run/files`、菜单和测试 | 已完成 |
+| R0 | 三阶段命名、直接参数契约、入口和测试矩阵 | 已完成 |
+| R1 | 词表、三个阶段 CLI/菜单、直接参数和测试 | 已完成 |
 | R2 | 用户文档、任务记录、全量检查和验收记录 | 已完成 |
 
 ## 实现结果
 
 - `ares/vocabulary.py`：登记 ARES2026 当前 125 个 PAO 字段别名、73 个布尔路径和新增整数
   枚举表。
-- `ares/pao.py`：分离模型组装、run-only 和后处理字段；校验 PAO 模型来源、片段合并、
-  文件模式字段移除和至少一个后处理任务。
-- `ares/config.py`：新增 `generate_pao_config`；来源/片段的 PAO 路径按输出目录重定位；
-  `config derive --task pao`/`--attach-pao` 支持 `--pao-file` 当前字段片段。
-- `cli/main.py`：新增 `pao run` 与 `pao files`，支持 `--pao-file` 和常用性质直接开关。
-- `cli/menu.py`：新增顶级 `PAO input generation` 入口和两个状态化表单。
-- 文件模式移除来源投影、ACBN0/eACBN0、restart、Hubbard-card 和 sparse 字段；片段显式
-  提供这些字段时拒绝；源 `control.calculation` 保持 `pao`，不生成 SCF/NSCF 任务。
+- `ares/pao.py`：分离投影、U/V 求解和性质字段；校验来源模型、阶段意图和性质任务。
+- `ares/config.py`：新增 projection/U/V 意图校验及 `generate_pao_config`；来源 PAO 路径
+  按输出目录重定位。
+- `cli/main.py`：新增 `pao projection`、`pao uv`、`pao properties`；PAO 设置使用直接选项，
+  `properties` 只生成 `ares-pao` 输入。
+- `cli/menu.py`：新增顶级 `PAO input generation` 入口和三个状态化表单；菜单命令预览
+  改为多行形式。
+- 移除 PAO 片段文件入口、`--program` 目标选择和主程序 run 性质入口。
 
 ## 验证
 
-- `tests/test_pao_properties.py`：`11 passed`。
-- `tests/test_pao_input.py`：`13 passed`。
-- `tests/test_cli.py`：`60 passed`。
+- `tests/test_pao_properties.py`：`12 passed`。
+- `tests/test_pao_input.py`：`10 passed`。
+- `tests/test_cli.py`：`61 passed`。
 - `tests/test_vocabulary.py`：`46 passed`。
-- 全量测试：`747 passed`。
+- 全量测试：`746 passed`。

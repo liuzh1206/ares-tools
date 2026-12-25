@@ -113,7 +113,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 | `T21-LATTICE_EDIT`（已完成） | `ares.cell` 写回；超胞、固定原子方向组合、真空层、二维材料 z 居中；vc-relax 晶格约束 | 写回可重读；方向组合正确；真空/居中单位与语义明确；vc-relax 可设置 `cell_dofree` |
 | `T22-OPTICS_INPUT`（已完成） | `config derive --task optics` 直接参数与菜单；保留 fragment | 不写 fragment 可生成 `[OPT]`；单位/范围正确；非 optics 拒绝；提取/绘图仍跳过 |
 | `T23-PAO_PROJECTION`（已完成） | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入 | 主程序 PAO 输入与源约束正确；投影/U-V 路径分开；不混入独立 `ares-pao` |
-| `T24-PAO_PROPERTIES`（已完成） | PAO 性质计算与独立 `ares-pao` 文件模式输入 | 主程序性质输入和文件模式输入可独立生成；复用 PAO 词表，不复用 T23 投影路径 |
+| `T24-PAO_PROPERTIES`（已完成） | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入 | 三阶段入口使用直接选项；`properties` 读取 projection 输入，只生成 ares-pao 性质输入 |
 
 ## 发布节奏
 
@@ -146,5 +146,5 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 1D/2D 自动路径、磁空间群路径、完整 ARES 科学校验。
 
 PAO 输入生成已拆分为 `T23-PAO_PROJECTION`（投影/ACBN0）和 `T24-PAO_PROPERTIES`
-（PAO 性质计算与独立 `ares-pao` 文件模式）；ARES 原生 optics 输入属于 T22，光学提取/绘图
+（三阶段入口和独立 `ares-pao` 性质输入）；ARES 原生 optics 输入属于 T22，光学提取/绘图
 仍按 `T07`/`T08` 跳过。

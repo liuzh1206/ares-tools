@@ -58,8 +58,9 @@ arestools menu
        2. Check configuration
        3. Apply section fragment
   7. PAO input generation
-       1. Generate PAO property input (ares run mode)
-       2. Generate ares-pao file-mode input
+       1. Generate PAO projection input
+       2. Generate PAO U/V solve input
+       3. Generate PAO properties input
   8. Help
   9. Version
   0. Exit
@@ -89,8 +90,9 @@ pseudopotential directory、Output prefix。只有实际选择并填写的字段
 
 Create new input 在 target 为 optics 时询问直接光学参数或片段；target 为 pao 或
 NSCF 附加 PAO 时询问 PAO 投影/ACBN0/EACBN0 参数。PAO 性质计算（PAO optics 等）与 ARES
-原生 optics 是两套输入，分别属于 T24 和 T22。T24 的菜单入口使用来源 PAO 模型、可选
-`--pao-file` 片段、输出和覆盖设置生成 run/files 输入。
+原生 optics 是两套输入，分别属于 T24 和 T22。T24 菜单入口改为三个直接设置表单：
+projection/U/V 表单直接编辑 PAO 参数，properties 表单直接选择 ares-pao 性质任务；
+直接编辑 PAO 参数，也不提供主程序性质目标。
 
 `Structure editing` 表单的固定摘要：
 
@@ -114,7 +116,8 @@ Current settings:
   pao 增加 PAO 设置，optics 增加光学设置，vc-relax 增加晶格自由度）。
 - 执行失败时不退出表单、不丢草稿；CLI 的文件不存在、输入范围或强制覆盖提示会留在终端，
   菜单不再额外追加通用的 `Command exited with code ...` 行。
-- 命令预览以 `>>> ` 开头；CLI 错误行以 `!!! ERROR ` 开头，Hint 行缩进为 `    HINT `；
+- 命令预览以 `>>> ` 开头；带选项的命令按多行分行显示（续行缩进并带 `\`）；CLI 错误行以
+  `!!! ERROR ` 开头，Hint 行缩进为 `    HINT `；
   成功但 CLI 写 stderr 时以 `*** WARNING ` 开头。下一次执行或确认新命令时，先清除上一次的
   命令预览和诊断块，避免重复堆叠。CLI 的 Hint 会映射到当前表单或上一层菜单的编号，例如
   `choose option 5 (Output path) or option 6 (Overwrite output)`、`edit option 2 (Config file)`；

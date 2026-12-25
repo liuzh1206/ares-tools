@@ -187,7 +187,7 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "Current settings:" in captured.out
     assert calls == [("inspect", "--dir", "run", "--json")]
-    assert "arestools inspect --dir run --json" in captured.out
+    assert ">>> arestools inspect \\\n    --dir run \\\n    --json" in captured.out
 
 
 def test_menu_derive_pao_defaults(monkeypatch, capsys):
@@ -219,14 +219,25 @@ def test_menu_derive_pao_defaults(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    ("mode", "choice", "default_output"),
-    [("run", "1", "pao_properties.toml"), ("files", "2", "replay.toml")],
+    ("intent", "choice", "default_output", "extra"),
+    [
+        (
+            "projection",
+            "1",
+            "pao_projection.toml",
+            [],
+        ),
+        (
+            "uv",
+            "2",
+            "pao_uv.toml",
+            ["--pao-acbn0", "--pao-acbn0-max-iter", "1"],
+        ),
+    ],
 )
-def test_menu_pao_property_form(mode, choice, default_output, monkeypatch, capsys, tmp_path):
+def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    fragment = tmp_path / "properties.toml"
-    fragment.write_text("[PAO]\nPAOHK = true\n", encoding="utf-8")
-    responses = iter(["7", choice, "1", str(source), "2", str(fragment), "5"])
+    responses = iter(["7", choice, "1", str(source), "5"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -234,26 +245,55 @@ def test_menu_pao_property_form(mode, choice, default_output, monkeypatch, capsy
 
     captured = capsys.readouterr()
     assert "Current settings" in captured.out
-    assert "PAO" in captured.out
     assert calls == [
         (
             "pao",
-            mode,
+            intent,
             "--from",
             str(source),
             "-o",
             default_output,
-            "--pao-file",
-            str(fragment),
+            "--pao-basis",
+            "auto",
+            "--pao-threshold",
+            "0.95",
+            "--pao-shift",
+            "overlap",
+            "--pao-nspinor",
+            "1",
+            "--pao-interp",
+            *extra,
+        )
+    ]
+
+
+def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["7", "3", "1", str(source), "2", "hk,dos", "5"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Current settings" in captured.out
+    assert calls == [
+        (
+            "pao",
+            "properties",
+            "--from",
+            str(source),
+            "-o",
+            "pao_properties.toml",
+            "--pao-hk",
+            "--pao-dos",
         )
     ]
 
 
 def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    fragment = tmp_path / "properties.toml"
-    fragment.write_text("[PAO]\nPAOHK = true\n", encoding="utf-8")
-    responses = iter(["7", "2", "1", str(source), "2", str(fragment), "5", "0", "0", "0"])
+    responses = iter(["7", "3", "1", str(source), "2", "hk", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -261,7 +301,7 @@ def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_
 
     captured = capsys.readouterr()
     assert len(calls) == 1
-    assert "ares-pao file-mode input" in captured.out
+    assert "PAO properties input (ares-pao)" in captured.out
     assert f"Source    = {source}" in captured.out
 
 

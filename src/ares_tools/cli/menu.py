@@ -30,6 +30,7 @@ from ares_tools.ares.config import (
     PAO_SHIFT_OPTIONS,
 )
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
+from ares_tools.ares.pao import PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
 from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import EXIT_OK, AresToolsError, InputError
@@ -322,7 +323,7 @@ class PaoDraft:
     eacbn0_pairs: str | None = None
     hubbard_card: bool = False
 
-    def argv(self) -> list[str]:
+    def projection_argv(self) -> list[str]:
         args = [
             "--pao-basis",
             self.basis,
@@ -335,6 +336,10 @@ class PaoDraft:
         ]
         if self.interp:
             args.append("--pao-interp")
+        return args
+
+    def argv(self) -> list[str]:
+        args = self.projection_argv()
         if not self.acbn0:
             return args
         args += ["--pao-acbn0", "--pao-acbn0-max-iter", self.acbn0_max_iter]
@@ -384,41 +389,101 @@ class PaoDraft:
         return ", ".join(parts)
 
 
+_PAO_PROPERTY_TASK_NAMES = tuple(
+    flag.removeprefix("--pao-").replace("-", "_") for _field, flag in PAO_PROPERTY_FLAGS
+)
+_PAO_PROPERTY_TASK_BY_NAME = {
+    flag.removeprefix("--pao-").replace("-", "_"): field for field, flag in PAO_PROPERTY_FLAGS
+}
+
+
+def _parse_pao_property_tasks(value: str) -> tuple[str, ...]:
+    names: list[str] = []
+    for raw in value.replace(",", " ").split():
+        name = raw.strip().lower().replace("-", "_")
+        if name.startswith("pao_"):
+            name = name[4:]
+        if name not in _PAO_PROPERTY_TASK_BY_NAME:
+            raise ValueError(
+                f"unknown property task {raw!r}; choose from: {', '.join(_PAO_PROPERTY_TASK_NAMES)}"
+            )
+        if name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+def _validate_pao_property_tasks(value: str) -> str:
+    names = _parse_pao_property_tasks(value)
+    if not names:
+        raise ValueError("choose at least one ares-pao property task")
+    return ", ".join(names)
+
+
 @dataclass
 class PaoPropertyDraft:
-    """Persistent source/fragment/output settings for a PAO property input form."""
+    """Persistent source/property/output settings for the ares-pao form."""
 
     source: str | None = None
-    fragment: str | None = None
-    output: str | None = None
+    tasks: str = ""
+    output: str = "pao_properties.toml"
     force: bool = False
 
-    @staticmethod
-    def default_output(mode: str) -> str:
-        return "pao_properties.toml" if mode == "run" else "replay.toml"
-
-    def output_path(self, mode: str) -> str:
-        return self.output or self.default_output(mode)
-
-    def argv(self, mode: str) -> list[str]:
-        argv = ["pao", mode, "--from", self.source or "", "-o", self.output_path(mode)]
-        if self.fragment:
-            argv += ["--pao-file", self.fragment]
+    def argv(self) -> list[str]:
+        argv = ["pao", "properties", "--from", self.source or "", "-o", self.output]
+        for name in _parse_pao_property_tasks(self.tasks):
+            field = _PAO_PROPERTY_TASK_BY_NAME[name]
+            flag = next(flag for candidate, flag in PAO_PROPERTY_FLAGS if candidate == field)
+            argv.append(flag)
         if self.force:
             argv.append("--force")
         return argv
 
-    def header_lines(self, mode: str) -> list[str]:
-        title = (
-            "PAO property input (ares run mode)" if mode == "run" else "ares-pao file-mode input"
-        )
+    def header_lines(self) -> list[str]:
+        return [
+            "PAO properties input (ares-pao)",
+            "Current settings:",
+            f"  Source    = {self.source or 'not set (required)'}",
+            f"  Tasks     = {self.tasks or '(none)'}",
+            f"  Output    = {self.output}",
+            f"  Overwrite = {'yes' if self.force else 'no'}",
+        ]
+
+
+@dataclass
+class PaoModelDraft:
+    """Persistent source/PAO/output settings for projection and U/V stages."""
+
+    source: str | None = None
+    pao: PaoDraft = field(default_factory=PaoDraft)
+    output: str = ""
+    force: bool = False
+
+    @staticmethod
+    def default_output(intent: str) -> str:
+        return "pao_projection.toml" if intent == "projection" else "pao_uv.toml"
+
+    def output_path(self, intent: str) -> str:
+        return self.output or self.default_output(intent)
+
+    def argv(self, intent: str) -> list[str]:
+        argv = ["pao", intent, "--from", self.source or "", "-o", self.output_path(intent)]
+        if intent == "projection":
+            argv += self.pao.projection_argv()
+        else:
+            argv += self.pao.argv()
+        if self.force:
+            argv.append("--force")
+        return argv
+
+    def header_lines(self, intent: str) -> list[str]:
+        title = "PAO projection input" if intent == "projection" else "PAO U/V solve input"
         return [
             title,
             "Current settings:",
-            f"  Source    = {self.source or 'not set (required)'}",
-            f"  Fragment  = {self.fragment or '-'}",
-            f"  Output    = {self.output_path(mode)}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
+            f"  Source SCF = {self.source or 'not set (required)'}",
+            f"  PAO        = {self.pao.summary()}",
+            f"  Output     = {self.output_path(intent)}",
+            f"  Overwrite  = {'yes' if self.force else 'no'}",
         ]
 
 
@@ -783,8 +848,9 @@ class MenuContext:
     config_derive: ConfigDeriveDraft = field(default_factory=ConfigDeriveDraft)
     config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
     config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
-    pao_run: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
-    pao_files: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
+    pao_projection: PaoModelDraft = field(default_factory=PaoModelDraft)
+    pao_uv: PaoModelDraft = field(default_factory=lambda: PaoModelDraft(pao=PaoDraft(acbn0=True)))
+    pao_properties: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
     screen: _Screen = field(default_factory=lambda: _Screen())
 
 
@@ -1052,7 +1118,7 @@ def _unit_interval(what: str) -> Callable[[str], str]:
     return validate
 
 
-def _ask_pao_args(draft: PaoDraft) -> list[str]:
+def _ask_pao_projection_args(draft: PaoDraft) -> None:
     draft.basis = _ask_choice(
         "PAO basis\n"
         "  auto: choose automatically; upf: use UPF projectors\n"
@@ -1076,6 +1142,10 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
         default=draft.nspinor,
     )
     draft.interp = _ask_yes_no("Enable PAO interpolation?", default=draft.interp)
+
+
+def _ask_pao_model_args(draft: PaoDraft) -> list[str]:
+    _ask_pao_projection_args(draft)
     draft.acbn0 = _ask_yes_no("Enable ACBN0 U iteration?", default=draft.acbn0)
     if not draft.acbn0:
         return draft.argv()
@@ -1118,6 +1188,10 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
     draft.eacbn0_pairs = _ask_clearable("eACBN0 pairs file (optional)", draft.eacbn0_pairs)
     draft.hubbard_card = _ask_yes_no("Write Hubbard card file?", default=draft.hubbard_card)
     return draft.argv()
+
+
+def _ask_pao_args(draft: PaoDraft) -> list[str]:
+    return _ask_pao_model_args(draft)
 
 
 def _ask_optics_args(draft: OpticsDraft) -> list[str]:
@@ -1562,12 +1636,44 @@ def _menu_option_hint(screen: _Screen, hint: str, diagnostics: str) -> str:
     return hint
 
 
+def _looks_like_option(token: str) -> bool:
+    if token in {"-", "--"} or not token.startswith("-"):
+        return False
+    return not re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", token)
+
+
+def _command_preview(argv: Sequence[str]) -> list[str]:
+    tokens = [shlex.quote(str(arg)) for arg in argv]
+    if not tokens:
+        return [">>> arestools"]
+    split = next((index for index, token in enumerate(tokens) if _looks_like_option(token)), None)
+    if split is None or split == 0:
+        return [f">>> arestools {' '.join(tokens)}"]
+    head = tokens[:split]
+    rest = tokens[split:]
+    groups: list[list[str]] = []
+    index = 0
+    while index < len(rest):
+        group = [rest[index]]
+        index += 1
+        while index < len(rest) and not _looks_like_option(rest[index]):
+            group.append(rest[index])
+            index += 1
+        groups.append(group)
+    lines = [f">>> arestools {' '.join(head)} \\"]
+    for position, group in enumerate(groups):
+        suffix = " \\" if position < len(groups) - 1 else ""
+        lines.append(f"    {' '.join(group)}{suffix}")
+    return lines
+
+
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
-    command_line = f">>> arestools {shlex.join(argv)}"
-    print(_color_line(command_line, _COLOR_COMMAND, sys.stdout))
-    ctx.screen.set_command_lines(1)
+    command_lines = _command_preview(argv)
+    for line in command_lines:
+        print(_color_line(line, _COLOR_COMMAND, sys.stdout))
+    ctx.screen.set_command_lines(len(command_lines))
     if confirm and not _ask_yes_no("Run this command?", default=True):
         ctx.screen.clear_form()
         ctx.screen.clear_command()
@@ -1600,7 +1706,7 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
                     file=sys.stderr,
                 )
         sys.stderr.flush()
-        ctx.screen.set_command_lines(1 + len(lines))
+        ctx.screen.set_command_lines(len(command_lines) + len(lines))
     return code
 
 
@@ -2400,27 +2506,26 @@ def _action_config_apply(ctx: MenuContext) -> None:
     )
 
 
-def _action_pao_property(ctx: MenuContext, mode: str) -> None:
-    draft = ctx.pao_run if mode == "run" else ctx.pao_files
+def _action_pao_model(ctx: MenuContext, intent: str) -> None:
+    draft = ctx.pao_projection if intent == "projection" else ctx.pao_uv
 
     def edit_source(_: MenuContext) -> None:
         draft.source = _ask_text(
-            "Source PAO model input",
+            "Source SCF input",
             default=draft.source,
             validator=_validate_file,
         )
 
-    def edit_fragment(_: MenuContext) -> None:
-        draft.fragment = _ask_clearable(
-            "PAO property fragment (optional; TOML with one [PAO] section)",
-            draft.fragment,
-            _validate_file,
-        )
+    def edit_pao(_: MenuContext) -> None:
+        if intent == "projection":
+            _ask_pao_projection_args(draft.pao)
+        else:
+            _ask_pao_model_args(draft.pao)
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_text(
             "Output config",
-            default=draft.output_path(mode),
+            default=draft.output_path(intent),
         )
 
     def edit_force(_: MenuContext) -> None:
@@ -2429,36 +2534,95 @@ def _action_pao_property(ctx: MenuContext, mode: str) -> None:
     def execute() -> None:
         if not draft.source:
             ctx.screen.error(
-                "Source PAO model input is not set.",
-                hint="choose option 1 (Source PAO model input).",
+                "Source SCF input is not set.",
+                hint="choose option 1 (Source SCF input).",
             )
             return
-        _execute_and_exit(ctx, draft.argv(mode))
+        _execute_and_exit(ctx, draft.argv(intent))
 
     _run_form(
         ctx,
-        header=lambda: draft.header_lines(mode),
+        header=lambda: draft.header_lines(intent),
         fields=lambda: (
-            _FormField("Source PAO model input", edit_source),
+            _FormField("Source SCF input", edit_source),
             _FormField(
-                "PAO property fragment (optional; TOML with one [PAO] section)", edit_fragment
+                "PAO projection settings" if intent == "projection" else "PAO U/V settings",
+                edit_pao,
             ),
             _FormField("Output config", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
         run_label=(
-            "Create PAO property input" if mode == "run" else "Create ares-pao file-mode input"
+            "Create PAO projection input"
+            if intent == "projection"
+            else "Create PAO U/V solve input"
         ),
     )
 
 
-def _action_pao_run(ctx: MenuContext) -> None:
-    _action_pao_property(ctx, "run")
+def _action_pao_projection(ctx: MenuContext) -> None:
+    _action_pao_model(ctx, "projection")
 
 
-def _action_pao_files(ctx: MenuContext) -> None:
-    _action_pao_property(ctx, "files")
+def _action_pao_uv(ctx: MenuContext) -> None:
+    _action_pao_model(ctx, "uv")
+
+
+def _action_pao_properties(ctx: MenuContext) -> None:
+    draft = ctx.pao_properties
+
+    def edit_source(_: MenuContext) -> None:
+        draft.source = _ask_text(
+            "Source PAO projection input",
+            default=draft.source,
+            validator=_validate_file,
+        )
+
+    def edit_tasks(_: MenuContext) -> None:
+        task_list = ", ".join(_PAO_PROPERTY_TASK_NAMES)
+        draft.tasks = _ask_text(
+            f"ares-pao property tasks\n  {task_list}",
+            default=draft.tasks or None,
+            validator=_validate_pao_property_tasks,
+        )
+
+    def edit_output(_: MenuContext) -> None:
+        draft.output = _ask_text(
+            "Output config",
+            default=draft.output,
+        )
+
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+
+    def execute() -> None:
+        if not draft.source:
+            ctx.screen.error(
+                "Source PAO projection input is not set.",
+                hint="choose option 1 (Source PAO projection input).",
+            )
+            return
+        if not _parse_pao_property_tasks(draft.tasks):
+            ctx.screen.error(
+                "At least one ares-pao property task is required.",
+                hint="choose option 2 (ares-pao property tasks).",
+            )
+            return
+        _execute_and_exit(ctx, draft.argv())
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=lambda: (
+            _FormField("Source PAO projection input", edit_source),
+            _FormField("ares-pao property tasks", edit_tasks),
+            _FormField("Output config", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ),
+        execute=execute,
+        run_label="Create PAO properties input",
+    )
 
 
 def _edit_config_task(ctx: MenuContext) -> None:
@@ -2835,8 +2999,9 @@ CONFIGURATION_MENU = MenuNode(
 PAO_MENU = MenuNode(
     "PAO input generation",
     (
-        MenuItem("Generate PAO property input (ares run mode)", action=_action_pao_run),
-        MenuItem("Generate ares-pao file-mode input", action=_action_pao_files),
+        MenuItem("Generate PAO projection input", action=_action_pao_projection),
+        MenuItem("Generate PAO U/V solve input", action=_action_pao_uv),
+        MenuItem("Generate PAO properties input", action=_action_pao_properties),
     ),
 )
 

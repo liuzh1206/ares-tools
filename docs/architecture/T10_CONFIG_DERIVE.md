@@ -42,7 +42,6 @@ arestools config derive [--from SOURCE_TOML]
                         [--pao-acbn0-max-iter N] [--pao-acbn0-restart off|save|load]
                         [--pao-acbn0-restart-dir DIR] [--pao-eacbn0-v-cutoff A]
                         [--pao-eacbn0-pairs FILE] [--pao-hubbard-card]
-                        [--pao-file FILE]
                         [--attach-pao]
                         [-o|--output FILE] [--force]
 ```
@@ -102,7 +101,7 @@ arestools config derive [--from SOURCE_TOML]
 固定势目标出现 `--structure`、`--species`、`--pseudo-dir`、`--input-dft`、`--xc-backend`、
 `--nspin`、`--ecut`、`--erho`、`--fft-grid` 中任一项时直接报错，提示先生成并运行新的
 SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光学参数和 PAO 直接
-参数/`--pao-file` 仍可用。`--task pao` 不允许 `--kpoints` 覆盖。
+参数仍可用。`--task pao` 不允许 `--kpoints` 覆盖。
 
 ## 5. k 点与光学片段
 

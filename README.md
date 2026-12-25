@@ -84,17 +84,28 @@ Version。
 `Overwrite = yes/no`。选项可以写数字或唯一前缀，必填项带 `(required)`；业务命令执行成功后
 退出菜单。完整说明见[使用指南](docs/guides/USAGE.md)。
 
-### PAO 性质与独立 `ares-pao`
+### PAO 投影、U/V 求解与性质计算
 
 ```bash
-arestools pao run --from pao.toml --pao-file properties.toml -o pao-properties.toml
-arestools pao files --from pao.toml --pao-file properties.toml -o replay.toml
+# 1. 投影：SCF 输入 -> PAO 投影输入
+arestools pao projection --from scf.toml --pao-basis upf --pao-interp \
+  -o pao_projection.toml
+
+# 2. U/V 迭代求解：SCF 输入 -> U/V 求解输入
+arestools pao uv --from scf.toml --pao-basis upf --pao-interp \
+  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao_uv.toml
+
+# 3. 性质计算：读取投影输入 -> ares-pao 性质输入
+arestools pao properties --from pao_projection.toml \
+  --pao-hk --pao-dos --pao-dos-grid 4 4 4 -o pao_properties.toml
 ```
 
-`pao run` 保留模型组装字段；`pao files` 生成只读模型的独立 `ares-pao` 输入，移除组装、
-ACBN0/eACBN0 和 restart 等 run-only 字段。两者都要求已有 `calculation = pao`、
-`pao_mode = run` 的模型输入，并至少指定一个性质/后处理任务。`--pao-file` 使用当前 ARES
-`[PAO]` 字段；常用任务也可用 `--pao-hk`、`--pao-dos`、`--pao-optics` 等直接开关。
+`projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数
+通过直接选项设置。`properties` 必须读取已有
+`calculation = pao`、`pao_mode = run` 的投影输入，并只生成独立 `ares-pao` 的
+性质输入；主程序 `ares` 不再承担投影之后的性质计算。可直接设置 `--pao-hk`、`--pao-dos`、
+`--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
+`--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
 
 ### Python 导入（import）
 
@@ -142,9 +153,9 @@ exit_code = main(["inspect", "--dir", "RUN"])
 
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
 - `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
-  ARES 输入。`vc-relax` 支持 `--cell-dofree`，optics 和 PAO 支持直接参数和当前字段片段。
-- `pao run`、`pao files`：从已有 PAO 模型输入生成主程序性质输入或独立 `ares-pao`
-  文件模式输入。
+  ARES 输入。`vc-relax` 支持 `--cell-dofree`，optics 支持直接参数或片段。
+- `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
+  `ares-pao` 性质计算输入；`properties` 读取投影输入，PAO 参数使用直接选项。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。

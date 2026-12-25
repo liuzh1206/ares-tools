@@ -133,56 +133,42 @@ exit_code = main(["inspect", "--dir", "RUN"])
 `build_init_config` 和 `build_derived_config` 返回内部配置字典，不直接写文件；需要写文件时
 可以沿用 `main(["config", ...])` 或 CLI。
 
-### PAO 投影与 ACBN0/EACBN0
+### PAO 投影、U/V 求解与性质计算
+
+三块功能分别命名为 `projection`、`uv`、`properties`，使用直接选项设置：
 
 ```bash
-# SCF 后生成 PAO 投影/模型输入
-arestools config derive --from scf.toml --task pao --pao-interp -o pao.toml
+# 1. PAO 投影：SCF 输入生成投影/模型输入
+arestools pao projection --from scf.toml --pao-basis upf --pao-interp \
+  -o pao_projection.toml
 
-# 在 NSCF 输入中附加 PAO 投影块
-arestools config derive --from scf.toml --task nscf \
-  --kpoints kpoints.toml --attach-pao --pao-interp -o nscf-pao.toml
+# 2. PAO U/V 迭代求解：SCF 输入生成 U/V 求解输入
+arestools pao uv --from scf.toml --pao-basis upf --pao-interp \
+  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao_uv.toml
 
-# ACBN0/EACBN0 迭代求 U/V
-arestools config derive --from scf.toml --task pao \
-  --pao-acbn0 --pao-acbn0-max-iter 15 \
-  --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao-uv.toml
+# 3. PAO 性质计算：读取第 1 步的投影输入，生成 ares-pao 性质输入
+arestools pao properties --from pao_projection.toml \
+  --pao-hk --pao-dos --pao-dos-grid 4 4 4 \
+  --pao-dos-energy -10 2 121 -o pao_properties.toml
 ```
 
-- `--task pao` 从 SCF 生成 `CALC = 10` 的投影/模型输入，不接受 k 点覆盖。
-- `--task nscf --attach-pao` 保持 NSCF 目标，在输入中追加 `[PAO]`；任意 `--pao-*` 选项也
-  隐含附加。
-- `--pao-acbn0`/`--pao-eacbn0` 控制 U 和 U/V 迭代；eACBN0 还需要
-  `--pao-eacbn0-v-cutoff` 或 `--pao-eacbn0-pairs`。
-- `--pao-file` 可以用 TOML 片段补入当前 ARES PAO 字段；片段与直接选项合并，直接选项优先。
-- PAO 性质计算和独立 `ares-pao` 文件模式由 `pao run` / `pao files` 生成，见下节。
+`properties` 必须读取已有投影输入（`calculation = pao` 且 `[pao] pao_mode = run`），
+不会重新做投影；它只生成独立 `ares-pao` 的性质输入，主程序 `ares` 不再承担投影之后的
+性质计算。`ares-pao pao_properties.toml` 是独立程序入口。
 
-### PAO 性质与独立 `ares-pao` 文件模式
-
-```toml
-# properties.toml
-[PAO]
-PAOHK = true
-PAODOS = true
-PAODSG = [4, 4, 4]
-PAODSE = [-10.0, 2.0, 121]
-```
-
-```bash
-# 主程序 ares 的 run 模式性质输入
-arestools pao run --from pao.toml --pao-file properties.toml -o pao-properties.toml
-
-# 独立 ares-pao 的文件模式输入
-arestools pao files --from pao.toml --pao-file properties.toml -o replay.toml
-```
-
-- 来源必须是已有 PAO 模型输入：`calculation = pao` 且 `[pao] pao_mode = run`。
-- `pao run` 保留组装字段并合入性质字段；性质任务要求 `pao_interp = true`，不会自动修改。
-- `pao files` 强制 `pao_mode = files`，移除组装、ACBN0/eACBN0、restart、Hubbard-card 和
-  sparse 字段；至少需要一个 PAO 性质/后处理任务。片段显式给出组装/run-only 字段会被拒绝。
-- `--pao-file` 接受 ARES2026 当前 `[PAO]` 字段；常用任务也可用 `--pao-hk`、`--pao-dos`、
-  `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等直接开关。
-- 生成的输入不创建 SCF/NSCF 任务；`ares-pao` 的独立程序入口为 `ares-pao replay.toml`。
+- `projection` 不允许 U/V 或性质任务字段。
+- `uv` 要求 `--pao-acbn0` 或 `--pao-eacbn0`，不允许性质任务字段。
+- `properties` 至少需要一个性质任务；它移除投影输入中的组装、U/V、restart、Hubbard-card
+  和 sparse 字段。常见任务包括 `--pao-hk`、`--pao-z2pack`、`--pao-bands`、`--pao-dos`、
+  `--pao-optics`、`--pao-transport`、`--pao-topology`、`--pao-band-occ`、
+  `--pao-effective-mass`、`--pao-density`、`--pao-ipr`、`--pao-kappa`、`--pao-hall`、
+  `--pao-mobility`、`--pao-emissivity`、`--pao-conductivity`。
+- 常用参数也直接给出，例如 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-dos-delta`、
+  `--pao-optics-grid`、`--pao-optics-energy`、`--pao-temperature-k`、`--pao-tau-fs`、
+  `--pao-topology-mode`、`--pao-topology-grid`、`--pao-adaptive`、`--pao-fermi-surface`、
+  `--pao-doping` 等。
+- 原有 `config derive --task pao` 和 `--task nscf --attach-pao` 保留，用于直接投影/U/V
+  参数和 NSCF 附加；它们只接受直接参数。
 
 ### 结构编辑
 

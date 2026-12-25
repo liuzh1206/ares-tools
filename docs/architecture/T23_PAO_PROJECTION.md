@@ -6,7 +6,7 @@
   ARES `[PAO]` 输入规范
 - 范围：主 `ares` 程序的 PAO 投影/模型组装和 ACBN0/EACBN0 迭代求 U/V 的输入生成
 - 非目标：PAO 性质计算（包括 `pao_optics`、transport、DOS/H(k) 等）和独立 `ares-pao`
-  文件模式（由 T24 单独实现）、运行 ARES、读取/绘制 PAO 结果；ARES 原生 optics 是 T22，
+  性质输入（由 T24 单独实现）、运行 ARES、读取/绘制 PAO 结果；ARES 原生 optics 是 T22，
   与 PAO optics 不同
 
 ## 1. 目标
@@ -14,11 +14,11 @@
 在主程序已有的 SCF/NSCF 流程上生成 PAO 输入：
 
 1. `config derive --from SCF --task pao`：从匹配 SCF 生成主程序 PAO 模型输入，
-   `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做光学等后处理。
+   `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做 PAO 性质计算。
 2. `config derive --from SCF --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中
    附加 `[PAO] pao_mode = "run"`，NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含
    附加该块。
-3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML 片段。
+3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML。
 
 ## 2. 输入字段与词表
 
@@ -69,10 +69,10 @@
   - `--pao-eacbn0-v-cutoff`、`--pao-eacbn0-v-init`、`--pao-eacbn0-pairs`
   - `--pao-hubbard-card`
   - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
-  - `--pao-file`：当前 ARES `[PAO]` 片段；用于补入 ARES2026 新增字段，不允许切换到文件模式
 - 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
 - 菜单 Create from existing config 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
-  常用选项；最终打印等价命令行并调用同一个 CLI。
+  常用选项；最终打印等价命令行并调用同一个 CLI。T24 另提供 `pao projection` 和 `pao uv`
+  直接入口，复用同一组直接选项。
 
 ## 5. 测试与验收
 
@@ -81,6 +81,5 @@
 - NSCF→PAO：附加块、k 点要求、不产生 `pao` 计算任务、不继承输出开关。
 - U/V：ACBN0/EACBN0 参数、restart、pair/cutoff、eACBN0 前置约束和范围校验。
 - 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。
-- 当前字段片段：`--pao-file` 可合入当前 PAO 字段；性质字段在 run 模式要求 `pao_interp`。
 - 菜单等价 argv 和全量质量门。
-- T24 的 PAO 性质计算、`pao_mode="files"` 和独立 `ares-pao` 输入由 T24 单独实现。
+- T24 的 PAO 性质计算和独立 `ares-pao` 输入由 T24 单独实现；主程序不承担投影之后的性质计算。

@@ -17,7 +17,7 @@
 
 - `tests/test_config_derive.py`、`tests/test_config_derive_cli.py`：`65 passed`。
 - `tests/test_config_check.py`：`64 passed`。
-- `tests/test_cli.py`：`60 passed`。
-- 全量测试：`747 passed`。
+- `tests/test_cli.py`：`61 passed`。
+- 全量测试：`746 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`171 files already formatted`。
