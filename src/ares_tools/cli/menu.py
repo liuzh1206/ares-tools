@@ -775,8 +775,19 @@ class _Screen:
         self._command_lines = 0
         self._notice: str | None = None
         self._notice_hint: str | None = None
+        self._options: list[tuple[int, str]] = []
         self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
+
+    def set_menu_options(self, options: Sequence[tuple[int, str]]) -> None:
+        self._options = list(options)
+
+    def option(self, prefix: str) -> tuple[int, str] | None:
+        wanted = prefix.lower()
+        for number, label in self._options:
+            if label.lower().startswith(wanted):
+                return number, label
+        return None
 
     def set_notice(self, message: str, hint: str | None = None) -> None:
         self._notice = message
@@ -1347,6 +1358,24 @@ def _ask_clearable(
             _prompt_error(str(error))
 
 
+def _short_option_label(label: str) -> str:
+    return label.split(" (", 1)[0].strip()
+
+
+def _menu_option_hint(screen: _Screen, hint: str) -> str:
+    if hint != "choose a different path or pass --force to replace it":
+        return hint
+    output = screen.option("Output")
+    overwrite = screen.option("Overwrite")
+    if output is None or overwrite is None:
+        return hint
+    return (
+        f"choose option {output[0]} ({_short_option_label(output[1])}) "
+        f"or option {overwrite[0]} ({_short_option_label(overwrite[1])}), "
+        "or pass --force to replace it"
+    )
+
+
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
@@ -1368,8 +1397,12 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
         lines = diagnostics.splitlines()
         for line in lines:
             if line.startswith("Hint:"):
+                hint = _menu_option_hint(
+                    ctx.screen,
+                    line[len("Hint:") :].strip(),
+                )
                 print(
-                    _color_line(f"    HINT {line[len('Hint:') :].strip()}", color, sys.stderr),
+                    _color_line(f"    HINT {hint}", color, sys.stderr),
                     file=sys.stderr,
                 )
             elif code != 0:
@@ -1409,6 +1442,12 @@ def _run_form(
             lines.append(f"{len(current) + 1}. {run_label}")
             lines.append("0. Back")
             lines.append("q. Quit")
+            screen.set_menu_options(
+                [
+                    *((index, field.label) for index, field in enumerate(current, start=1)),
+                    (len(current) + 1, run_label),
+                ]
+            )
             screen.draw(lines, "Select: ")
             choice = screen.read()
             screen.clear()
@@ -1448,6 +1487,9 @@ def _node_lines(node: MenuNode, root: bool) -> list[str]:
 
 def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
     while True:
+        ctx.screen.set_menu_options(
+            [(index, item.label) for index, item in enumerate(node.items, start=1)]
+        )
         ctx.screen.draw(_node_lines(node, root), "Select: ")
         choice = ctx.screen.read()
         ctx.screen.clear()
@@ -1723,6 +1765,15 @@ def _action_structure(ctx: MenuContext) -> None:
     try:
         while True:
             screen.set_header(lambda: _structure_header_lines(draft))
+            screen.set_menu_options(
+                [
+                    (1, "Structure file"),
+                    (2, "Supercell"),
+                    (3, "Fix atoms"),
+                    (4, "Add vacuum layer"),
+                    (5, "Center atoms along z"),
+                ]
+            )
             screen.draw(_structure_menu_lines(), "Select: ")
             choice = screen.read()
             screen.clear()
@@ -2421,7 +2472,19 @@ def _action_config_init(ctx: MenuContext) -> None:
     screen.set_header(lambda: _config_init_header_lines(draft))
     try:
         while True:
-            screen.draw(_config_init_lines(draft), "Select: ")
+            lines = _config_init_lines(draft)
+            screen.set_menu_options(
+                [
+                    (1, "Task"),
+                    (2, "Structure / output directory"),
+                    (3, "K-points"),
+                    (4, "Advanced settings"),
+                    (5, "Output path"),
+                    (6, "Overwrite output"),
+                    (7, "Generate input file and exit"),
+                ]
+            )
+            screen.draw(lines, "Select: ")
             choice = screen.read()
             screen.clear()
             if choice in {"q", "quit"}:

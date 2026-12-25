@@ -18,7 +18,7 @@
 
 - `tests/test_structure_edit.py`：`10 passed`。
 - `tests/test_structure_cli.py`：`5 passed`。
-- `tests/test_cli.py`：`53 passed`（含结构菜单、真空轴向和 vc-relax 菜单用例）。
-- 全量测试：`726 passed`。
+- `tests/test_cli.py`：`54 passed`（含结构菜单、真空轴向和 vc-relax 菜单用例）。
+- 全量测试：`727 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`165 files already formatted`。

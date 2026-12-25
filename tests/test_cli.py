@@ -532,7 +532,10 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
     assert "Command exited with code" not in captured.err
     assert ">>> arestools structure supercell" in captured.out
     assert "!!! ERROR arestools: output file already exists" in captured.err
-    assert "    HINT choose a different path or pass --force to replace it" in captured.err
+    assert (
+        "    HINT choose option 2 (Output structure) or option 3 (Overwrite output), "
+        "or pass --force to replace it" in captured.err
+    )
     assert read_structure(output).natoms == 8
 
 
@@ -755,6 +758,23 @@ def test_menu_hint_uses_diagnostic_color(monkeypatch, code, prefix, color):
     diagnostics = err.getvalue()
     assert f"\033[{color}m{prefix} arestools: diagnostic" in diagnostics
     assert f"\033[{color}m    HINT fix the input" in diagnostics
+
+
+def test_menu_command_hint_names_current_form_options(monkeypatch, capsys):
+    responses = iter(["1", "3", "2", "2 2 2", "", "5", "output.toml", "7", "y", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    def execute(argv):
+        print("arestools: output file already exists: output.toml", file=sys.stderr)
+        print("Hint: choose a different path or pass --force to replace it", file=sys.stderr)
+        return 5
+
+    assert menu.run(execute) == 0
+
+    assert (
+        "    HINT choose option 5 (Output path) or option 6 (Overwrite output), "
+        "or pass --force to replace it" in capsys.readouterr().err
+    )
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():
