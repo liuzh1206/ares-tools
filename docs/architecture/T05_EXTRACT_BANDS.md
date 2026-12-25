@@ -2,6 +2,7 @@
 
 - 状态：已完成（R2）
 - 任务：`T05-EXTRACT_BANDS`
+- 后续宽表：`T35-WIDE_EXPORT` 增加 `--wide` Origin 友好的宽表输出。
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.3、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
   [任务拆分](TASKS.md)

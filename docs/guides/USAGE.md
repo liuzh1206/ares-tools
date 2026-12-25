@@ -29,9 +29,11 @@ arestools inspect --dir RUN --json
 
 ```bash
 arestools bands extract --dir RUN --format csv -o bands.csv
+arestools bands extract --dir RUN --wide --format csv -o bands_wide.csv
 arestools bands plot --dir RUN -o bands.png
 arestools bands plot --dir RUN --energy-window -5 5 -o bands_zoom.png
 arestools dos extract --dir RUN --format json -o dos.json
+arestools dos extract --dir RUN --wide --format csv -o dos_wide.csv
 arestools dos plot --dir RUN --kind pdos -o pdos.png
 ```
 
@@ -40,6 +42,10 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 能带图的 `--energy-window MIN MAX` 可选，默认不设置；窗口用 eV，有 Fermi 能时按
 `E - E_F` 解释，否则按绝对能量解释。DOS 的能量窗需要显式给出 `--energy-unit ha|ev`。
+
+`--wide` 把能带或 DOS 输出为一行一个 k 点/能量点的宽表，列出 `kline,band1,...` 或
+`energy_ev,dos`，方便直接导入 Origin 画图。可加 `--relative-to-fermi` 使用标量 Fermi
+平移；宽表 CSV/TSV 不带 `#` 注释头。
 
 ### 交互菜单
 
