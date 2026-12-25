@@ -550,6 +550,10 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
     captured = capsys.readouterr()
     assert "Command exited with code" not in captured.err
     assert "!!! ERROR arestools:" in captured.err
+    assert (
+        "    HINT check that the path exists and is readable; edit option 2 (Config file)."
+        in captured.err
+    )
     assert f"Directory = {run_dir}" in captured.out
 
 
@@ -774,6 +778,67 @@ def test_menu_command_hint_names_current_form_options(monkeypatch, capsys):
     assert (
         "    HINT choose option 5 (Output path) or option 6 (Overwrite output), "
         "or pass --force to replace it" in capsys.readouterr().err
+    )
+
+
+def test_menu_cli_hint_names_matching_option(monkeypatch, capsys):
+    screen = menu._Screen()
+    screen.set_menu_options(
+        [
+            (1, "Source config (default scf.toml)"),
+            (2, "Output config"),
+            (3, "Overwrite output"),
+        ]
+    )
+
+    def execute(argv):
+        print("arestools: bad output", file=sys.stderr)
+        print("Hint: choose a different --output path", file=sys.stderr)
+        return 5
+
+    menu._execute(menu.MenuContext(execute=execute, screen=screen), ["config", "derive"])
+
+    assert (
+        "    HINT choose a different --output path; edit option 2 (Output config)."
+        in capsys.readouterr().err
+    )
+
+
+def test_menu_cli_hint_falls_back_to_numbered_options(monkeypatch, capsys):
+    screen = menu._Screen()
+    screen.set_menu_options([(1, "Alpha"), (2, "Beta")])
+
+    def execute(argv):
+        print("arestools: unusual failure", file=sys.stderr)
+        print("Hint: do something unusual", file=sys.stderr)
+        return 5
+
+    menu._execute(menu.MenuContext(execute=execute, screen=screen), ["--version"])
+
+    assert "    HINT do something unusual; edit one of: 1 Alpha, 2 Beta." in capsys.readouterr().err
+
+
+def test_menu_cli_hint_can_point_to_parent_menu_option(monkeypatch, capsys):
+    screen = menu._Screen()
+    screen.set_menu_options(
+        [
+            (1, "Supercell repeats (NX NY NZ; e.g. 2 2 1)"),
+            (2, "Output structure (ares.cell)"),
+            (3, "Overwrite output"),
+        ]
+    )
+    screen.set_parent_options([(1, "Structure file")])
+
+    def execute(argv):
+        print("arestools: structure file is invalid", file=sys.stderr)
+        print("Hint: ares.cell line 1: missing title", file=sys.stderr)
+        return 5
+
+    menu._execute(menu.MenuContext(execute=execute, screen=screen), ["structure", "supercell"])
+
+    assert (
+        "    HINT ares.cell line 1: missing title; edit option 1 (Structure file)."
+        in capsys.readouterr().err
     )
 
 

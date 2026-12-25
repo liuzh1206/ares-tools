@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import math
 import os
+import re
 import shlex
 import sys
 from collections.abc import Callable, Sequence
@@ -776,18 +777,28 @@ class _Screen:
         self._notice: str | None = None
         self._notice_hint: str | None = None
         self._options: list[tuple[int, str]] = []
+        self._parent_options: list[tuple[int, str]] = []
         self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
 
     def set_menu_options(self, options: Sequence[tuple[int, str]]) -> None:
         self._options = list(options)
 
-    def option(self, prefix: str) -> tuple[int, str] | None:
-        wanted = prefix.lower()
-        for number, label in self._options:
-            if label.lower().startswith(wanted):
+    def set_parent_options(self, options: Sequence[tuple[int, str]]) -> None:
+        self._parent_options = list(options)
+
+    def clear_parent_options(self) -> None:
+        self._parent_options = []
+
+    def option(self, *prefixes: str) -> tuple[int, str] | None:
+        candidates = [prefix.lower() for prefix in prefixes]
+        for number, label in [*self._options, *self._parent_options]:
+            if label.lower().startswith(tuple(candidates)):
                 return number, label
         return None
+
+    def options(self) -> list[tuple[int, str]]:
+        return [*self._options, *self._parent_options]
 
     def set_notice(self, message: str, hint: str | None = None) -> None:
         self._notice = message
@@ -1362,18 +1373,153 @@ def _short_option_label(label: str) -> str:
     return label.split(" (", 1)[0].strip()
 
 
-def _menu_option_hint(screen: _Screen, hint: str) -> str:
-    if hint != "choose a different path or pass --force to replace it":
-        return hint
-    output = screen.option("Output")
-    overwrite = screen.option("Overwrite")
-    if output is None or overwrite is None:
-        return hint
-    return (
-        f"choose option {output[0]} ({_short_option_label(output[1])}) "
-        f"or option {overwrite[0]} ({_short_option_label(overwrite[1])}), "
-        "or pass --force to replace it"
-    )
+_HINT_FLAG_OPTIONS: dict[str, tuple[str, ...]] = {
+    "--dir": ("Run directory",),
+    "--config": ("Config file", "Configuration file"),
+    "--prefix": ("Prefix override", "Prefix", "Advanced settings"),
+    "--outdir": ("Outdir override", "Outdir"),
+    "--json": ("JSON output", "JSON"),
+    "--file": ("Eigen/bands file", "DOS/PDOS file", "Config file", "Configuration file"),
+    "--spin": ("Spin",),
+    "--format": ("Format",),
+    "--output": ("Output",),
+    "-o": ("Output",),
+    "--force": ("Overwrite",),
+    "--show": ("Show figure",),
+    "--repeat": ("Supercell repeats",),
+    "--atoms": ("Atoms",),
+    "--axes": ("Axes",),
+    "--thickness": ("Vacuum thickness",),
+    "--axis": ("Vacuum axis",),
+    "--from": ("Source config",),
+    "--task": ("Task", "Target task"),
+    "--structure": ("Structure",),
+    "--kpoints": ("K-point",),
+    "--replace": ("Replace existing section",),
+    "--dry-run": ("Dry run",),
+    "--pao": ("PAO settings", "Attach PAO block"),
+    "--optics": ("Optics settings",),
+    "--optics-file": ("Optics settings",),
+    "--cell-dofree": ("Cell degrees", "Advanced settings"),
+    "--species": ("Advanced settings",),
+    "--pseudo-dir": ("Advanced settings",),
+    "--nspin": ("Spin", "Advanced settings"),
+    "--lspinorb": ("Advanced settings",),
+    "--starting-magnetization": ("Advanced settings",),
+    "--spin-angle": ("Advanced settings",),
+    "--input-dft": ("Advanced settings",),
+    "--xc-backend": ("Advanced settings",),
+    "--vdw-correction": ("Advanced settings",),
+    "--hubbard": ("Advanced settings",),
+    "--hubbard-atom": ("Advanced settings",),
+    "--ecut": ("Advanced settings",),
+    "--erho": ("Advanced settings",),
+    "--fft-grid": ("Advanced settings",),
+    "--dftu-formulation": ("Advanced settings",),
+    "--dftu-projector": ("Advanced settings",),
+    "--v-pairs": ("Advanced settings",),
+}
+
+_HINT_KEYWORD_OPTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("ares.cell", ("Structure",)),
+    ("ares.toml", ("Source config", "Config file", "Configuration file", "Target config")),
+    ("structure", ("Structure",)),
+    ("k-point", ("K-point",)),
+    ("kpoint", ("K-point",)),
+    ("fragment", ("Fragment",)),
+    ("overwrite", ("Overwrite",)),
+    ("output", ("Output",)),
+    ("run directory", ("Run directory",)),
+    ("source config", ("Source config",)),
+    ("target config", ("Target config",)),
+    ("target task", ("Target task",)),
+    ("task", ("Task", "Target task")),
+    ("prefix", ("Prefix override", "Prefix", "Advanced settings")),
+    ("outdir", ("Outdir override", "Outdir")),
+    ("json", ("JSON output", "JSON")),
+    ("spin", ("Spin", "Advanced settings")),
+    ("format", ("Format",)),
+    ("show figure", ("Show figure",)),
+    ("repeat", ("Supercell repeats",)),
+    ("atoms", ("Atoms",)),
+    ("axes", ("Axes",)),
+    ("thickness", ("Vacuum thickness",)),
+    ("vacuum axis", ("Vacuum axis",)),
+    ("replace", ("Replace existing section",)),
+    ("dry run", ("Dry run",)),
+    ("pao", ("PAO settings", "Attach PAO block")),
+    ("optics", ("Optics settings",)),
+    ("cell degrees", ("Cell degrees", "Advanced settings")),
+    ("species", ("Advanced settings",)),
+    ("xc-backend", ("Advanced settings",)),
+    ("nspin", ("Spin", "Advanced settings")),
+    ("hubbard", ("Advanced settings",)),
+    ("ecut", ("Advanced settings",)),
+    ("fft", ("Advanced settings",)),
+    ("pseudo", ("Advanced settings",)),
+    ("starting magnetization", ("Advanced settings",)),
+    ("spin angle", ("Advanced settings",)),
+    ("report", ("Run directory",)),
+    ("artifact", ("Run directory",)),
+)
+
+_HINT_FILE_OPTIONS = (
+    "Eigen/bands file",
+    "DOS/PDOS file",
+    "Config file",
+    "Configuration file",
+    "Source config",
+    "Structure file",
+    "K-point fragment file",
+    "Fragment file",
+)
+
+
+def _hint_options(screen: _Screen, text: str) -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    flags = set(re.findall(r"(?<![\w-])(--[a-z0-9-]+|-[a-zA-Z])(?![\w-])", text.lower()))
+    for flag, prefixes in _HINT_FLAG_OPTIONS.items():
+        if flag in flags:
+            option = screen.option(*prefixes)
+            if option is not None and option not in found:
+                found.append(option)
+    for keyword, prefixes in _HINT_KEYWORD_OPTIONS:
+        if keyword in text.lower():
+            option = screen.option(*prefixes)
+            if option is not None and option not in found:
+                found.append(option)
+    if found:
+        return found
+    if "file" in text.lower():
+        option = screen.option(*_HINT_FILE_OPTIONS)
+        if option is not None:
+            return [option]
+    return []
+
+
+def _menu_option_hint(screen: _Screen, hint: str, diagnostics: str) -> str:
+    if hint == "choose a different path or pass --force to replace it":
+        output = screen.option("Output")
+        overwrite = screen.option("Overwrite")
+        if output is not None and overwrite is not None:
+            return (
+                f"choose option {output[0]} ({_short_option_label(output[1])}) "
+                f"or option {overwrite[0]} ({_short_option_label(overwrite[1])}), "
+                "or pass --force to replace it"
+            )
+    options = _hint_options(screen, f"{hint}\n{diagnostics}")
+    if options:
+        choices = " or ".join(
+            f"option {number} ({_short_option_label(label)})" for number, label in options
+        )
+        return f"{hint}; edit {choices}."
+    all_options = screen.options()
+    if all_options:
+        choices = ", ".join(
+            f"{number} {_short_option_label(label)}" for number, label in all_options
+        )
+        return f"{hint}; edit one of: {choices}."
+    return hint
 
 
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
@@ -1400,6 +1546,7 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
                 hint = _menu_option_hint(
                     ctx.screen,
                     line[len("Hint:") :].strip(),
+                    diagnostics,
                 )
                 print(
                     _color_line(f"    HINT {hint}", color, sys.stderr),
@@ -1762,6 +1909,7 @@ def _action_structure(ctx: MenuContext) -> None:
     screen = ctx.screen
     draft = ctx.structure
     screen.set_header(lambda: _structure_header_lines(draft))
+    screen.set_parent_options([(1, "Structure file")])
     try:
         while True:
             screen.set_header(lambda: _structure_header_lines(draft))
@@ -1797,6 +1945,7 @@ def _action_structure(ctx: MenuContext) -> None:
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        screen.clear_parent_options()
         screen.clear_notice()
         screen.clear_header()
         screen.clear()

@@ -112,8 +112,9 @@ Current settings:
   菜单不再额外追加通用的 `Command exited with code ...` 行。
 - 命令预览以 `>>> ` 开头；CLI 错误行以 `!!! ERROR ` 开头，Hint 行缩进为 `    HINT `；
   成功但 CLI 写 stderr 时以 `*** WARNING ` 开头。下一次执行或确认新命令时，先清除上一次的
-  命令预览和诊断块，避免重复堆叠。文件已存在的 CLI Hint 会映射为当前表单编号，例如
-  `choose option 5 (Output path) or option 6 (Overwrite output)`。
+  命令预览和诊断块，避免重复堆叠。CLI 的 Hint 会映射到当前表单或上一层菜单的编号，例如
+  `choose option 5 (Output path) or option 6 (Overwrite output)`、`edit option 2 (Config file)`；
+  无法识别具体选项时，Hint 会列出当前可修改的编号列表。
 - 交互终端下用基础 ANSI SGR 给整行上色（命令预览 `>>>` 青色、`!!! ERROR` 红色、
   `*** WARNING` 黄色），不依赖第三方库，不使用 256 色/真彩色；`HINT` 行继承所属
   错误/警告的颜色。
