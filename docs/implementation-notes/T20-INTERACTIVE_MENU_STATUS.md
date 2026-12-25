@@ -2,7 +2,7 @@
 
 - 任务：`T20-INTERACTIVE_MENU`
 - 分支：`main`（按用户要求直接在主分支完成）
-- 当前阶段：已完成（R2）
+- 当前阶段：已完成（R3）
 - 设计：[T20-INTERACTIVE_MENU 设计](../architecture/T20_INTERACTIVE_MENU.md)
 - 测试矩阵：[T20-INTERACTIVE_MENU 测试](../testing/T20-INTERACTIVE_MENU_TESTING.md)
 - 开放问题：[T20-INTERACTIVE_MENU 开放问题](../open-questions/T20-INTERACTIVE_MENU_OPEN_QUESTIONS.md)
@@ -14,6 +14,7 @@
 | R0 | 菜单树、状态模型、刷新规则和测试计划 | 已完成 |
 | R1 | 菜单引擎、全部一级/二级入口、`SCF/relax input generation` 状态化流程 | 已完成 |
 | R2 | 测试、用户文档和任务记录 | 已完成 |
+| R3 | Bands/DOS 表单补充定位字段、dat/宽表/Fermi 和绘图文件字段 | 已完成 |
 
 ## 实现结果
 
@@ -52,4 +53,6 @@
   下一个提示时覆盖。
 - 选择项分行显示，用户输入从新的一行 `> ` 开始；所有多步骤表单都显示固定的
   `Current settings` 块，命令失败时保留设置并留在当前表单。
-- 测试：`tests/test_cli.py` 为 `75 passed`；全量：`773 passed`；ruff 检查通过。
+- Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还提供 `dat`
+  格式、宽表和相对 Fermi 设置，DOS plot 也提供 File。
+- 测试：`tests/test_cli.py` 为 `79 passed`；全量：`858 passed`；ruff 检查通过。

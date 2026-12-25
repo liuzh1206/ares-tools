@@ -28,10 +28,11 @@
 | MENU-A21 | 折行清除 | 长命令行和长诊断在窄终端折行后按实际显示行数清除，不残留重复首行 | `test_menu_clears_wrapped_command_diagnostic` | Passed |
 | MENU-A22 | 诊断折行对齐 | 长 ERROR/WARNING/HINT 在 TTY 下按词折行，续行与正文起始列对齐；非 TTY 保持整行 | `test_menu_wraps_long_error_and_hint_with_aligned_continuations`、`test_menu_wraps_command_diagnostic_continuations` | Passed |
 | MENU-A23 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
+| MENU-A24 | Bands/DOS 表单定位字段 | Config/Prefix/Outdir/File 进入等价 argv；提取表单 dat/宽表/Fermi；plot 表单 File | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`75 passed`。
-- 全量测试：`773 passed`。
+- `tests/test_cli.py`：`79 passed`。
+- 全量测试：`858 passed`。
 - `ruff check .`：`All checks passed!`。
-- `ruff format --check .`：`182 files already formatted`。
+- `ruff format --check .`：通过。

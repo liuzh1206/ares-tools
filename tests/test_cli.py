@@ -802,7 +802,33 @@ def test_menu_config_apply_form(monkeypatch, capsys):
 
 def test_menu_bands_extract_form(monkeypatch, capsys):
     responses = iter(
-        ["5", "1", "1", "run", "3", "up", "4", "json", "5", "bands.json", "6", "y", "7"]
+        [
+            "5",
+            "1",
+            "1",
+            "run",
+            "2",
+            "bands.toml",
+            "3",
+            "si2",
+            "4",
+            "out",
+            "5",
+            "",
+            "6",
+            "up",
+            "7",
+            "dat",
+            "8",
+            "y",
+            "9",
+            "y",
+            "10",
+            "",
+            "11",
+            "n",
+            "12",
+        ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
@@ -817,13 +843,122 @@ def test_menu_bands_extract_form(monkeypatch, capsys):
             "extract",
             "--dir",
             "run",
+            "--config",
+            "bands.toml",
+            "--prefix",
+            "si2",
+            "--outdir",
+            "out",
             "--spin",
             "up",
             "--format",
-            "json",
+            "dat",
+            "--wide",
+            "--relative-to-fermi",
+        )
+    ]
+
+
+def test_menu_bands_plot_locator_form(monkeypatch, capsys):
+    responses = iter(
+        [
+            "5",
+            "2",
+            "1",
+            "run",
+            "2",
+            "bands.toml",
+            "3",
+            "si2",
+            "4",
+            "out",
+            "5",
+            "data.dat",
+            "6",
+            "b.png",
+            "7",
+            "n",
+            "8",
+            "n",
+            "9",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "Bands plot" in captured.out
+    assert calls == [
+        (
+            "bands",
+            "plot",
+            "--dir",
+            "run",
+            "--config",
+            "bands.toml",
+            "--prefix",
+            "si2",
+            "--outdir",
+            "out",
+            "--file",
+            "data.dat",
             "-o",
-            "bands.json",
-            "--force",
+            "b.png",
+        )
+    ]
+
+
+def test_menu_dos_plot_locator_form(monkeypatch, capsys):
+    responses = iter(
+        [
+            "6",
+            "3",
+            "1",
+            "run",
+            "2",
+            "dos.toml",
+            "3",
+            "si2",
+            "4",
+            "out",
+            "5",
+            "dos.dat",
+            "6",
+            "d.png",
+            "7",
+            "n",
+            "8",
+            "n",
+            "9",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "DOS plot" in captured.out
+    assert calls == [
+        (
+            "dos",
+            "plot",
+            "--dir",
+            "run",
+            "--kind",
+            "total",
+            "--config",
+            "dos.toml",
+            "--prefix",
+            "si2",
+            "--outdir",
+            "out",
+            "--file",
+            "dos.dat",
+            "-o",
+            "d.png",
         )
     ]
 

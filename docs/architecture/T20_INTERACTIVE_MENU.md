@@ -1,7 +1,7 @@
 # T20-INTERACTIVE_MENU 设计
 
 - 任务：`T20-INTERACTIVE_MENU`
-- 状态：已完成（R2）
+- 状态：已完成（R3）
 - 范围：`arestools` 的编号菜单；菜单仅是 CLI 前端
 - 非目标：全屏 TUI、第三方 TUI 依赖、持久化用户配置、作业提交、替代命令行参数校验
 
@@ -16,6 +16,8 @@
 - 其余多步骤操作也使用状态化表单：NSCF input generation、Run inspection、Bands/DOS 提取与绘图、
   Check configuration、Apply section fragment，以及结构编辑的四个操作表单。每项草稿都保留在
   菜单会话内，摘要持续显示已设置值。
+- Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还提供 `dat`
+  格式、宽表和相对 Fermi 设置，DOS plot 也提供 File。
 - 表单执行命令失败时留在当前表单，保留设置并显示 CLI 的诊断；用户可修改后重试。成功执行
   后退出菜单。需要覆盖文件时由 Overwrite 开关控制。`NSCF input generation` 按 Calculation
   显示 PAO 附加或 optics 设置；PAO 表单项显示 PAO 设置。

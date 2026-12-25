@@ -35,6 +35,8 @@ dos pdos: energy_ev,channel_1,channel_2,...
 - 自旋极化数据的 `.dat` 拆成 `<prefix>.arestools.<kind>.up.dat` 和 `.down.dat`，
   拆分后的文件不再带 `_up`/`_down` 列后缀；CSV/TSV/JSON 保留合并的自旋视图。
 - 长表 CSV/TSV/JSON 输出保持不变；`.dat` 长表同样保留注释并按自旋拆分规则处理。
+- Bands/DOS 提取菜单提供 `dat` 格式、宽表和相对 Fermi 开关；输出留空时使用 `.dat`
+  默认命名。
 
 ## 3. 能带宽表
 

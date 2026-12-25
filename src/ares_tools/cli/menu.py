@@ -765,22 +765,41 @@ class InspectDraft:
         ]
 
 
+def _default_dat_output(output_format: str) -> str:
+    return "default .dat" if output_format == "dat" else "stdout"
+
+
 @dataclass
 class BandsExtractDraft:
     """Persistent settings for the bands-extraction menu form."""
 
     directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
     source_file: str | None = None
     spin: str = "all"
     output_format: str = "csv"
+    wide: bool = False
+    relative_to_fermi: bool = False
     output: str | None = None
     force: bool = False
 
     def argv(self) -> list[str]:
         argv = ["bands", "extract", "--dir", self.directory]
+        if self.config:
+            argv += ["--config", self.config]
+        if self.prefix:
+            argv += ["--prefix", self.prefix]
+        if self.outdir:
+            argv += ["--outdir", self.outdir]
         if self.source_file:
             argv += ["--file", self.source_file]
         argv += ["--spin", self.spin, "--format", self.output_format]
+        if self.wide:
+            argv.append("--wide")
+        if self.relative_to_fermi:
+            argv.append("--relative-to-fermi")
         if self.output:
             argv += ["-o", self.output]
             if self.force:
@@ -792,10 +811,24 @@ class BandsExtractDraft:
             "Bands extraction",
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
+            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
-            _summary_line(f"  Output    = {self.output or 'stdout'}", keys=("Output file",)),
+            _summary_line(
+                f"  Wide      = {'yes' if self.wide else 'no'}",
+                keys=("Wide output",),
+            ),
+            _summary_line(
+                f"  Fermi     = {'relative' if self.relative_to_fermi else 'absolute'}",
+                keys=("Relative to Fermi",),
+            ),
+            _summary_line(
+                f"  Output    = {self.output or _default_dat_output(self.output_format)}",
+                keys=("Output file",),
+            ),
             _summary_line(
                 f"  Overwrite = {'yes' if self.force else 'no'}",
                 keys=("Overwrite output",),
@@ -808,6 +841,9 @@ class BandsPlotDraft:
     """Persistent settings for the bands-plot menu form."""
 
     directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
     source_file: str | None = None
     output: str | None = None
     force: bool = False
@@ -815,6 +851,12 @@ class BandsPlotDraft:
 
     def argv(self) -> list[str]:
         argv = ["bands", "plot", "--dir", self.directory]
+        if self.config:
+            argv += ["--config", self.config]
+        if self.prefix:
+            argv += ["--prefix", self.prefix]
+        if self.outdir:
+            argv += ["--outdir", self.outdir]
         if self.source_file:
             argv += ["--file", self.source_file]
         if self.output:
@@ -830,6 +872,9 @@ class BandsPlotDraft:
             "Bands plot",
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
+            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
             _summary_line(
                 f"  Output    = {self.output or 'bands.png (default)'}",
@@ -851,17 +896,32 @@ class DosExtractDraft:
     """Persistent settings for a DOS or PDOS extraction form."""
 
     directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
     source_file: str | None = None
     spin: str = "all"
     output_format: str = "csv"
+    wide: bool = False
+    relative_to_fermi: bool = False
     output: str | None = None
     force: bool = False
 
     def argv(self, kind: str) -> list[str]:
         argv = ["dos", "extract", "--dir", self.directory, "--kind", kind]
+        if self.config:
+            argv += ["--config", self.config]
+        if self.prefix:
+            argv += ["--prefix", self.prefix]
+        if self.outdir:
+            argv += ["--outdir", self.outdir]
         if self.source_file:
             argv += ["--file", self.source_file]
         argv += ["--spin", self.spin, "--format", self.output_format]
+        if self.wide:
+            argv.append("--wide")
+        if self.relative_to_fermi:
+            argv.append("--relative-to-fermi")
         if self.output:
             argv += ["-o", self.output]
             if self.force:
@@ -874,10 +934,24 @@ class DosExtractDraft:
             "Current settings:",
             f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
+            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
-            _summary_line(f"  Output    = {self.output or 'stdout'}", keys=("Output file",)),
+            _summary_line(
+                f"  Wide      = {'yes' if self.wide else 'no'}",
+                keys=("Wide output",),
+            ),
+            _summary_line(
+                f"  Fermi     = {'relative' if self.relative_to_fermi else 'absolute'}",
+                keys=("Relative to Fermi",),
+            ),
+            _summary_line(
+                f"  Output    = {self.output or _default_dat_output(self.output_format)}",
+                keys=("Output file",),
+            ),
             _summary_line(
                 f"  Overwrite = {'yes' if self.force else 'no'}",
                 keys=("Overwrite output",),
@@ -890,12 +964,24 @@ class DosPlotDraft:
     """Persistent settings for a DOS or PDOS plot form."""
 
     directory: str = "."
+    config: str | None = None
+    prefix: str | None = None
+    outdir: str | None = None
+    source_file: str | None = None
     output: str | None = None
     force: bool = False
     show: bool = False
 
     def argv(self, kind: str) -> list[str]:
         argv = ["dos", "plot", "--dir", self.directory, "--kind", kind]
+        if self.config:
+            argv += ["--config", self.config]
+        if self.prefix:
+            argv += ["--prefix", self.prefix]
+        if self.outdir:
+            argv += ["--outdir", self.outdir]
+        if self.source_file:
+            argv += ["--file", self.source_file]
         if self.output:
             argv += ["-o", self.output]
             if self.force:
@@ -910,6 +996,10 @@ class DosPlotDraft:
             "Current settings:",
             f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
+            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
             _summary_line(
                 f"  Output    = {self.output or 'dos.png (default)'}",
                 keys=("Output image",),
@@ -2707,9 +2797,18 @@ def _action_bands_extract(ctx: MenuContext) -> None:
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
-            "Eigen/bands file (optional; blank uses report artifact)", draft.source_file
+            "Eigen/bands file (optional; blank uses config/outdir/report)", draft.source_file
         )
 
     def edit_spin(_: MenuContext) -> None:
@@ -2717,13 +2816,23 @@ def _action_bands_extract(ctx: MenuContext) -> None:
 
     def edit_format(_: MenuContext) -> None:
         draft.output_format = _ask_choice(
-            "Format (csv/tsv/json)",
-            ("csv", "tsv", "json"),
+            "Format (csv/tsv/dat/json)",
+            ("csv", "tsv", "dat", "json"),
             default=draft.output_format,
         )
 
+    def edit_wide(_: MenuContext) -> None:
+        draft.wide = _ask_yes_no("Wide table output?", default=draft.wide)
+
+    def edit_relative(_: MenuContext) -> None:
+        draft.relative_to_fermi = _ask_yes_no(
+            "Subtract scalar Fermi energy?", default=draft.relative_to_fermi
+        )
+
     def edit_output(_: MenuContext) -> None:
-        draft.output = _ask_clearable("Output file (blank for stdout)", draft.output)
+        draft.output = _ask_clearable(
+            "Output file (blank for stdout or default .dat name)", draft.output
+        )
 
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
@@ -2733,10 +2842,15 @@ def _action_bands_extract(ctx: MenuContext) -> None:
         header=draft.header_lines,
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
-            _FormField("Eigen/bands file (optional; blank uses report artifact)", edit_file),
+            _FormField("Config file (optional; default ares.toml)", edit_config),
+            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField("Outdir override (optional)", edit_outdir),
+            _FormField("Eigen/bands file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Spin (all/up/down)", edit_spin),
-            _FormField("Format (csv/tsv/json)", edit_format),
-            _FormField("Output file (blank for stdout)", edit_output),
+            _FormField("Format (csv/tsv/dat/json)", edit_format),
+            _FormField("Wide table output", edit_wide),
+            _FormField("Subtract scalar Fermi energy", edit_relative),
+            _FormField("Output file (blank for stdout or default .dat name)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv()),
@@ -2750,9 +2864,18 @@ def _action_bands_plot(ctx: MenuContext) -> None:
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
-            "Eigen/bands file (optional; blank uses report artifact)", draft.source_file
+            "Eigen/bands file (optional; blank uses config/outdir/report)", draft.source_file
         )
 
     def edit_output(_: MenuContext) -> None:
@@ -2769,7 +2892,10 @@ def _action_bands_plot(ctx: MenuContext) -> None:
         header=draft.header_lines,
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
-            _FormField("Eigen/bands file (optional; blank uses report artifact)", edit_file),
+            _FormField("Config file (optional; default ares.toml)", edit_config),
+            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField("Outdir override (optional)", edit_outdir),
+            _FormField("Eigen/bands file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Output image (blank for bands.png)", edit_output),
             _FormField("Overwrite output", edit_force),
             _FormField("Show figure interactively", edit_show),
@@ -2785,9 +2911,18 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
 
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+
     def edit_file(_: MenuContext) -> None:
         draft.source_file = _ask_clearable(
-            "DOS/PDOS file (optional; blank uses report artifact)", draft.source_file
+            "DOS/PDOS file (optional; blank uses config/outdir/report)", draft.source_file
         )
 
     def edit_spin(_: MenuContext) -> None:
@@ -2795,13 +2930,23 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
 
     def edit_format(_: MenuContext) -> None:
         draft.output_format = _ask_choice(
-            "Format (csv/tsv/json)",
-            ("csv", "tsv", "json"),
+            "Format (csv/tsv/dat/json)",
+            ("csv", "tsv", "dat", "json"),
             default=draft.output_format,
         )
 
+    def edit_wide(_: MenuContext) -> None:
+        draft.wide = _ask_yes_no("Wide table output?", default=draft.wide)
+
+    def edit_relative(_: MenuContext) -> None:
+        draft.relative_to_fermi = _ask_yes_no(
+            "Subtract scalar Fermi energy?", default=draft.relative_to_fermi
+        )
+
     def edit_output(_: MenuContext) -> None:
-        draft.output = _ask_clearable("Output file (blank for stdout)", draft.output)
+        draft.output = _ask_clearable(
+            "Output file (blank for stdout or default .dat name)", draft.output
+        )
 
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
@@ -2811,10 +2956,15 @@ def _action_dos_extract(ctx: MenuContext, kind: str) -> None:
         header=lambda: draft.header_lines(kind),
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
-            _FormField("DOS/PDOS file (optional; blank uses report artifact)", edit_file),
+            _FormField("Config file (optional; default ares.toml)", edit_config),
+            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField("Outdir override (optional)", edit_outdir),
+            _FormField("DOS/PDOS file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Spin (all/up/down)", edit_spin),
-            _FormField("Format (csv/tsv/json)", edit_format),
-            _FormField("Output file (blank for stdout)", edit_output),
+            _FormField("Format (csv/tsv/dat/json)", edit_format),
+            _FormField("Wide table output", edit_wide),
+            _FormField("Subtract scalar Fermi energy", edit_relative),
+            _FormField("Output file (blank for stdout or default .dat name)", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
         execute=lambda: _execute_and_exit(ctx, draft.argv(kind)),
@@ -2827,6 +2977,20 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
 
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+
+    def edit_config(_: MenuContext) -> None:
+        draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+
+    def edit_prefix(_: MenuContext) -> None:
+        draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
+
+    def edit_outdir(_: MenuContext) -> None:
+        draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+
+    def edit_file(_: MenuContext) -> None:
+        draft.source_file = _ask_clearable(
+            "DOS/PDOS file (optional; blank uses config/outdir/report)", draft.source_file
+        )
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_clearable("Output image (blank for dos.png)", draft.output)
@@ -2842,6 +3006,10 @@ def _action_dos_plot(ctx: MenuContext, kind: str) -> None:
         header=lambda: draft.header_lines(kind),
         fields=lambda: (
             _FormField("Run directory (ARES output folder)", edit_directory),
+            _FormField("Config file (optional; default ares.toml)", edit_config),
+            _FormField("Prefix override (optional)", edit_prefix),
+            _FormField("Outdir override (optional)", edit_outdir),
+            _FormField("DOS/PDOS file (optional; blank uses config/outdir/report)", edit_file),
             _FormField("Output image (blank for dos.png)", edit_output),
             _FormField("Overwrite output", edit_force),
             _FormField("Show figure interactively", edit_show),

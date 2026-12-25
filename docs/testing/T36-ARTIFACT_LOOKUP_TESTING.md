@@ -18,12 +18,13 @@
 | LOOKUP-08 | 找不到产物仍报 artifact 错误 | `test_no_available_artifact_is_an_artifact_error`、`test_bands_plot_missing_artifact_is_an_artifact_error` | 通过 |
 | LOOKUP-09 | inspect 仍为报告中心 | 现有 inspect/报告测试 | 通过 |
 | LOOKUP-10 | 显式 prefix 消除 outdir 歧义 | `test_prefix_disambiguates_outdir` | 通过 |
+| LOOKUP-11 | 菜单表单暴露定位字段和绘图文件字段 | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | 通过 |
 
 ## 执行证据
 
 ```text
 .venv/bin/python -m pytest -q
-856 passed
+858 passed
 .venv/bin/ruff check .
 All checks passed!
 .venv/bin/ruff format --check .

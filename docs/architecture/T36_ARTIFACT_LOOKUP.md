@@ -41,6 +41,8 @@
 - `bands extract`/`bands plot` 使用 `bands` 和 `eigen` 候选；
 - `dos extract`/`dos plot` 使用 `total`/`pdos` 对应的候选；
 - `bands plot` 和 `dos plot` 新增 `--file FILE`；
+- `bands`/`dos` 的 extract/plot 菜单表单同步提供 Config、Prefix、Outdir 和 File；提取
+  表单还提供 `dat` 格式、宽表和相对 Fermi 选项；
 - 所有现有结果后处理和绘图命令共用 `resolve_data_source`，不各自实现新的搜索逻辑；
 - `inspect` 继续要求并只读取报告，不改变既有行为；
 - 找不到产物、报告/数据 schema 错误或 outdir 多 prefix 歧义时使用既有退出码和错误类别。
