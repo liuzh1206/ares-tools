@@ -88,7 +88,7 @@ def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
 
 def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["11", "0"])
+    responses = iter(["12", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main([]) == 0
@@ -101,7 +101,7 @@ def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["12", "0"])
+    responses = iter(["13", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -787,7 +787,7 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
 
 
 def test_menu_config_check_form(monkeypatch, capsys):
-    responses = iter(["9", "1", "1", "custom.toml", "2", "y", "3"])
+    responses = iter(["10", "1", "1", "custom.toml", "2", "y", "3"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -799,7 +799,7 @@ def test_menu_config_check_form(monkeypatch, capsys):
 
 
 def test_menu_config_apply_form(monkeypatch, capsys):
-    responses = iter(["9", "2", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
+    responses = iter(["10", "2", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -1483,7 +1483,7 @@ def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
 
 
 def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
-    responses = iter(["9", "2", "5", "0", "0", "0"])
+    responses = iter(["10", "2", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0

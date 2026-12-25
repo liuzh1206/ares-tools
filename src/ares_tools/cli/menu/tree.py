@@ -110,11 +110,11 @@ TOP_MENU = MenuNode(
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
         MenuItem("PAO results extraction / plotting", node=PAO_RESULTS_MENU),
         MenuItem("Optics extraction / plotting", node=OPTICS_MENU),
+        MenuItem("ARES-EPC results", node=OTHER_RESULTS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
         MenuItem("ARES-EPC input generation", action=_action_epc_input),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
-        MenuItem("ARES-EPC results", node=OTHER_RESULTS_MENU),
     ),
 )
 

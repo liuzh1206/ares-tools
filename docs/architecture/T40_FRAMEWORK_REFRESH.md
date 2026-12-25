@@ -20,7 +20,8 @@
 - 不再保留 `PAO input generation` 子菜单；三个 PAO 输入动作直接展开到 NSCF 菜单
 
 菜单节点名称、帮助文字、README/USAGE 和任务状态文档必须同步。顶层编号不再因为本次
-文案调整而改变。
+文案调整而改变；后续把 EPC 结果处理移到结果组（第 9 项），Configuration 和 EPC input
+顺移为第 10/11 项，Help/Version 保持最后。
 
 ## 2. EPC 输入
 

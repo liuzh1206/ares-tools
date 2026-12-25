@@ -82,15 +82,15 @@ arestools menu
   8. Optics extraction / plotting
        1. Optics extraction
        2. Optics plot
-  9. Configuration check / apply
-       1. Check configuration
-       2. Apply section fragment
-  10. ARES-EPC input generation
-  11. Help
-  12. Version
-  13. ARES-EPC results
+  9. ARES-EPC results
        1. EPC result extraction
        2. EPC result plot
+  10. Configuration check / apply
+       1. Check configuration
+       2. Apply section fragment
+  11. ARES-EPC input generation
+  12. Help
+  13. Version
   0. Exit
 ```
 

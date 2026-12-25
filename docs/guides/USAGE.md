@@ -109,19 +109,19 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 6. DOS/PDOS extraction / plotting
 7. PAO results extraction / plotting
 8. Optics extraction / plotting
-9. Configuration check / apply
-10. ARES-EPC input generation
-11. Help
-12. Version
-13. ARES-EPC results
+9. ARES-EPC results
+10. Configuration check / apply
+11. ARES-EPC input generation
+12. Help
+13. Version
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
 `7. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
 `2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
-Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. ARES-EPC input generation` 从
-ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
+Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`11. ARES-EPC input generation` 从
+ARES TOML 源生成 ARES-EPC 控制输入；`9. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
 
 `Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
@@ -132,7 +132,7 @@ Result file；EPC result 表单使用 Result directory、Result file 和 Result 
 `--file` 仍是单表覆盖入口。菜单 PAO plot 表单提供 `Column`、`Temperature`、`Mu`、
 `Spin`、`Label`，CLI 对应 `--column`、`--temperature`、`--mu`、`--spin`、`--label`。
 
-`10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
+`11. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
 settings、Output config 和 Overwrite。提交前显示等价命令并确认；失败时保留当前设置。
 

@@ -13,7 +13,7 @@ EPC_PHONON = FIXTURES / "epc" / "phonon_spectrum.dat"
 
 
 def test_menu_lists_result_entries(monkeypatch, capsys):
-    responses = iter(["2", "0", "7", "0", "13", "0", "0"])
+    responses = iter(["2", "0", "7", "0", "9", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -26,11 +26,11 @@ def test_menu_lists_result_entries(monkeypatch, capsys):
     assert "4. Generate PAO properties input" in output
     assert "7. PAO results extraction / plotting" in output
     assert "8. Optics extraction / plotting" in output
-    assert "9. Configuration check / apply" in output
-    assert "10. ARES-EPC input generation" in output
-    assert "11. Help" in output
-    assert "12. Version" in output
-    assert "13. ARES-EPC results" in output
+    assert "10. Configuration check / apply" in output
+    assert "11. ARES-EPC input generation" in output
+    assert "12. Help" in output
+    assert "13. Version" in output
+    assert "9. ARES-EPC results" in output
     assert "1. PAO result extraction" in output
     assert "2. PAO result plot" in output
     assert "1. EPC result extraction" in output
@@ -81,7 +81,7 @@ def test_menu_pao_extract_form_carries_kind(monkeypatch, capsys):
 
 
 def test_menu_epc_extract_form(monkeypatch, capsys):
-    responses = iter(["13", "1", "2", str(EPC_PHONON), "7"])
+    responses = iter(["9", "1", "2", str(EPC_PHONON), "7"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
