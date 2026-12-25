@@ -1,6 +1,8 @@
 # arestools 菜单类输入设计草案
 
-- 状态：草案，待确认（未分配任务编号）
+- 状态：历史草案；菜单输入已由 T20 实现，当前模块划分见
+  [SOURCE_ARCHITECTURE](SOURCE_ARCHITECTURE.md)，菜单树见
+  [T20_INTERACTIVE_MENU](T20_INTERACTIVE_MENU.md)
 - 范围：在现有 TTY 最小菜单上增加菜单导航和交互式参数输入
 - 非目标：不把业务逻辑搬进菜单，不改变有子命令时的非交互行为，不提供全局/用户级
   默认配置，不运行 ARES

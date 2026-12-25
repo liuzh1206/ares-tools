@@ -19,7 +19,7 @@
 
 ## 实现结果
 
-- `cli/menu.py` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
+- `cli/menu/` 提供 `MenuNode`/`MenuItem`、编号导航、命令预览、错误后返回菜单和退出处理。
 - 当前一级菜单顺序为 SCF/relax input generation、NSCF / PAO input generation、Structure editing、
   Run inspection、Bands、DOS/PDOS、PAO results extraction / plotting、Optics、Configuration
   check / apply、ARES-EPC input generation、Help、Version、ARES-EPC results。

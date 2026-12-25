@@ -34,18 +34,19 @@
 | 绘图 Fermi 参考 | `T34-SCALAR_FERMI` 已完成 |
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
 | 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
-| 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` R1–R3 和 R4 菜单入口已完成；剩余绘图待实现 |
+| 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图待后续 |
 | ARES-EPC 控制输入生成 | `T38-EPC_INPUT` 已完成：`epc input` 和一级菜单 |
-| PAO 独立结果绘图 | `T39-PAO_PLOTS` 进行中（R0） |
-| 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 进行中（R0） |
+| PAO 独立结果绘图 | `T39-PAO_PLOTS` 已完成 |
+| 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1` 和 `0.3.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
-PAO 阶段规则同步 T27 已完成，T37 的原生光学、PAO 文本结果、EPC 文本/YAML 后处理和
-R4 菜单入口已完成，剩余 PAO/EPC 绘图待实现；T38 已增加 ARES-EPC 控制输入生成和一级
-菜单；PAO 独立绘图和结构刷新分别由 T39/T40 推进，见[任务拆分](TASKS.md)。
+PAO 阶段规则同步 T27 已完成，T37 的原生光学、PAO 文本结果、EPC 文本/YAML 后处理、
+R4 菜单入口和 PAO 绘图已完成；EPC 绘图仍待后续。T38 已增加 ARES-EPC 控制输入生成和
+一级菜单；T39 已完成 PAO 类型化绘图，T40 已完成菜单/文档、EPC 规范、CLI/menu 拆分和
+功能审计，见[任务拆分](TASKS.md)。
 
 ## 里程碑
 

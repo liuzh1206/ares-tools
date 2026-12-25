@@ -1,6 +1,6 @@
 # T40-FRAMEWORK_REFRESH 设计
 
-- 状态：进行中（R0）
+- 状态：已完成
 - 任务：`T40-FRAMEWORK_REFRESH`
 - 范围：菜单表述和文档一致性；EPC 输入路径与默认值；拆分 `cli/main.py` 和
   `cli/menu.py`；最终功能审计
@@ -65,3 +65,10 @@
 - T37 R4 中尚未实现的 EPC/PAO 后期绘图。
 
 审计只报告缺口和后续任务，不在审计阶段顺便改未批准的功能。
+
+## 6. 审计结果
+
+审计记录见 [T40 功能审计](../implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)。
+PAO 的 23 个注册结果类型和 `cond`/`linresp` 文件入口已覆盖；仍待后续的是 10 个 EPC
+结果类型的绘图、PAO 参数化文件的目录查找，以及菜单里的 `Column`/`Temperature`/`Mu`
+字段。

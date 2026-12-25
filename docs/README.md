@@ -75,13 +75,13 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T35-WIDE_EXPORT`：已完成，能带/DOS 宽表输出，方便直接导入 Origin；
 - `T36-ARTIFACT_LOOKUP`：已完成，数据后处理和绘图统一按配置 outdir/prefix、outdir
   搜索和 `--file` 兜底定位输入；
-- `T37-EXTENDED_POSTPROCESS`：R1–R3 和 R4 菜单入口已完成，覆盖原生光学、`ares-pao`
-  文本结果、ARES-EPC 文本/YAML 结果；剩余 PAO/EPC 绘图待实现；
+- `T37-EXTENDED_POSTPROCESS`：R1–R3、R4 菜单入口和 PAO 绘图已完成，覆盖原生光学、
+  `ares-pao` 文本结果、ARES-EPC 文本/YAML 结果；剩余 EPC 绘图待后续；
 - `T38-EPC_INPUT`：已完成，提供 `epc input` 和顶层 `ARES-EPC input generation` 菜单，
   生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 控制输入；
-- `T39-PAO_PLOTS`：进行中（R0），为 PAO 文本结果提供独立绘图模块和按类型分派；
-- `T40-FRAMEWORK_REFRESH`：进行中（R0），处理菜单表述/文档、EPC 输入规范、
-  `main`/`menu` 拆分和功能审计；
+- `T39-PAO_PLOTS`：已完成，为 PAO 文本结果提供独立绘图模块和按类型分派；
+- `T40-FRAMEWORK_REFRESH`：已完成，处理菜单表述/文档、EPC 输入规范、
+  `main`/`menu` 拆分和功能审计（[审计记录](implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)）；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，

@@ -14,8 +14,24 @@ src/ares_tools/
 ├── __main__.py              # python -m ares_tools 入口
 ├── cli/
 │   ├── __init__.py          # 导出 main，供 console script 使用
-│   ├── main.py              # argparse、子命令分派、错误到退出码
-│   └── menu.py              # 可选的交互式编号菜单
+│   ├── main.py              # 入口、错误到退出码、交互菜单启动
+│   ├── parser.py            # argparse 构建和子命令注册
+│   ├── options.py           # 共享 CLI 选项构建和 PAO 选项元数据
+│   ├── commands/            # 按领域拆分的薄 handler
+│   │   ├── common.py
+│   │   ├── inspect.py
+│   │   ├── results.py
+│   │   ├── inputs.py
+│   │   ├── structure.py
+│   │   └── kpoints.py
+│   └── menu/                # 交互式编号菜单包
+│       ├── engine.py        # 菜单引擎、表单、导航和兼容导出
+│       ├── state.py         # 会话草稿状态
+│       ├── tree.py          # 菜单树和 run()
+│       ├── actions_*.py     # 分领域菜单动作
+│       ├── pao_*.py         # PAO 参数规格和编辑菜单
+│       ├── validators.py    # 菜单输入校验
+│       └── formatting.py    # 颜色、摘要行和 touched 状态
 ├── core/
 │   ├── __init__.py
 │   ├── errors.py            # 错误层级和退出码常量
@@ -50,7 +66,8 @@ src/ares_tools/
     ├── bands.py
     ├── dos.py
     ├── epc.py
-    └── optics.py
+    ├── optics.py
+    └── pao.py               # PAO 结果按类型绘图
 ```
 
 `tools/` 不属于运行时包，只放可复现的开发/维护脚本；`tests/fixtures/` 放测试夹具。
@@ -98,8 +115,13 @@ src/ares_tools/
 
 | 源码路径 | 负责 | 不应负责 |
 | --- | --- | --- |
-| `cli/main.py` | 构造 argparse、选择子命令、调用业务函数、异常转退出码 | 打开 ARES 数据文件、生成配置内容、做科学计算 |
-| `cli/menu.py` | TTY 菜单、状态化表单、打印等价命令行、调用与 CLI 相同的函数 | 维护另一套业务逻辑、在失败时丢弃表单设置 |
+| `cli/main.py` | 入口、选择子命令、调用业务函数、异常转退出码、启动交互菜单 | 打开 ARES 数据文件、生成配置内容、做科学计算 |
+| `cli/parser.py` | 构造 argparse、注册子命令和选项、绑定 handler | 执行业务逻辑、打开 ARES 数据文件 |
+| `cli/options.py` | 共享命令行选项和 PAO 选项元数据 | 维护另一套业务规则 |
+| `cli/commands/*.py` | 接收参数、调用域模块、打印或写出结果、映射业务异常 | 拥有解析/绘图/配置算法 |
+| `cli/menu/engine.py` | TTY 菜单、状态化表单、导航、命令预览和执行 | 维护另一套业务逻辑、在失败时丢弃表单设置 |
+| `cli/menu/state.py` | 菜单会话的草稿状态 | 持久化设置、写业务文件 |
+| `cli/menu/tree.py` | 菜单树结构和 `run()` | 实现表单业务动作 |
 | `core/errors.py` | 项目异常层级、退出码常量、可操作错误消息的基础 | 依赖具体解析器或 CLI |
 | `core/fs.py` | 路径解析、原子写入、备份、输出到 stdout/文件 | 判断 ARES 字段、改写科学数据 |
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
@@ -162,7 +184,7 @@ src/ares_tools/
 | 新结果文件类型 | 新增 `results/<kind>.py` | 同步 `core/schemas.py` 的 schema/列、导出适配和 `plotting/<kind>.py` |
 | 新导出格式 | `core/export.py` | 保持 `Dataset` 契约；不改解析器 |
 | 新图类型或公共绘图行为 | `plotting/<kind>.py`、`plotting/_common.py` | 只消费已解析数据；默认 `Agg`，`--show` 显式 |
-| 新 CLI 子命令 | `cli/main.py` 的参数和分派；业务放对应域模块 | CLI 不读原始文件、不组装科学字段 |
+| 新 CLI 子命令 | `cli/parser.py` 的参数注册、`cli/commands/` 的薄 handler；业务放对应域模块 | CLI 不读原始文件、不组装科学字段 |
 | 新的可选外部依赖 | 使用它的域模块内惰性导入 | 未安装时返回退出码 6 并给出安装提示 |
 | 共享文件/安全操作 | `core/fs.py` | 配置、k 点、导出和绘图共用；不复制逻辑 |
 | 维护/同步脚本 | `tools/` | 不进入 wheel，不成为运行时依赖 |
@@ -218,13 +240,13 @@ src/ares_tools/
 2. 在 `core/schemas.py` 增加 schema 常量、列和单位定义（如需新的导出列）。
 3. 在 `ares/artifacts.py` 增加从报告解析该产物类别的规则（不猜路径）。
 4. 在 `plotting/<kind>.py` 只消费该数据模型绘制。
-5. 在 `cli/main.py` 增加/扩展子命令的薄分派；业务不写进 CLI。
+5. 在 `cli/parser.py` 增加/扩展子命令和选项；在 `cli/commands/` 增加/扩展薄分派；业务不写进 CLI。
 6. 加入真实 ARES 夹具、单元/CLI/绘图测试，并在任务测试记录中写来源和验收。
 
 ### 新增一个 CLI 子命令
 
 1. 先确认业务函数已在对应域模块实现；否则先实现域函数，不在 CLI 写逻辑。
-2. 在 `cli/main.py` 注册参数、帮助、默认值，调用一个业务函数。
+2. 在 `cli/parser.py` 注册参数、帮助、默认值，由 `cli/commands/` 调用一个业务函数。
 3. 业务错误由统一层级映射为设计规定的退出码，stderr 带修复提示。
 4. 添加非 TTY、stdout 纯净、退出码和 `--json`/`--format` 测试（如适用）。
 
