@@ -10,7 +10,8 @@
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
 `ares-tools` 是 ARES 的输入/输出工具。它可以生成和检查 `ares.toml`，生成 k 点，读写
-`ares.cell`，生成 ARES-EPC 控制输入，检查运行目录，提取能带和 DOS/PDOS，也能画能带和 DOS 图。
+`ares.cell`，生成 ARES/PAO/EPC 输入，检查运行目录，提取并绘制能带、DOS、光学、PAO
+和 EPC 结果。
 
 ## 安装
 
@@ -24,43 +25,97 @@ python -m pip install ares-tools
 
 ### 命令行
 
-常用命令：
+各模块的常用入口如下；完整参数和边界说明见 [使用指南](docs/guides/USAGE.md)。
+
+#### inspect
 
 ```bash
-# 检查运行目录
 arestools inspect --dir RUN
+```
 
-# 从 ares.cell 生成 SCF 输入
+#### config
+
+```bash
 arestools config init --task scf --kpoints automatic --grid 4 4 4 -o scf.toml
+arestools config check scf.toml
+arestools config apply --target scf.toml --fragment fragment.toml --replace
+```
 
-# 从已有 SCF 输入生成固定势任务输入
+#### nscf
+
+```bash
+# 手动 line 路径
 arestools nscf --from scf.toml --task bands \
   --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
 
-# 从 ARES 输入生成 ARES-EPC 控制输入
-arestools epc input --from scf.toml --calc-type elph \
-  --qmesh 2 2 2 --kmesh 4 4 4 -o elph.in
-
-# 从 SCF 源结构自动找高对称 k 路径
+# 从源结构自动找高对称路径
 arestools nscf --from scf.toml --task bands \
   --kpoints line --auto-path --npoints 20 -o bands.toml
+```
 
-# 编辑结构
-arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
+`nscf` 还支持 `nscf`、`dos`、`pdos`、`optics` 目标和 `--attach-pao`。
 
-# 生成 k 点
+#### pao
+
+```bash
+# 1. 投影：SCF 输入 -> PAO 投影输入
+arestools pao projection --from scf.toml --pao-basis upf --pao-interp \
+  -o pao_projection.toml
+
+# 2. U/V 迭代求解：SCF 输入 -> U/V 求解输入
+arestools pao uv --from scf.toml --pao-basis upf --pao-interp \
+  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao_uv.toml
+
+# 3. 性质计算：读取投影输入 -> ares-pao 性质输入
+arestools pao properties --from pao_projection.toml \
+  --pao-hk --pao-dos --pao-dos-grid 4 4 4 -o pao_properties.toml
+```
+
+`projection`/`uv` 会补常用投影和 ACBN0/eACBN0 默认参数；`properties` 读取已有投影输入，
+按所选性质任务补 ARES 默认参数。`properties` 只生成独立 `ares-pao` 输入，不执行计算。
+
+#### epc
+
+```bash
+# phonon 预处理：默认 calcRun = preprocess
+arestools epc input --from scf.toml --calc-type phonon \
+  --qmesh 2 2 2 -o phonon.in
+
+# phonon 后处理：打开热力学和 DOS
+arestools epc input --from scf.toml --calc-type phonon \
+  --calc-run postprocess --qmesh 2 2 2 \
+  --set calcPhononThermal=true --set calcPhononDos=true -o phonon_post.in
+
+# elph 后处理：打开 lambda/alpha2F
+arestools epc input --from scf.toml --calc-type elph \
+  --calc-run postprocess --qmesh 2 2 2 --kmesh 4 4 4 \
+  --set calcElphLambda=true --set calcElphAlpha2F=true -o elph.in
+
+# 超导输入不需要结构源
+arestools epc input --calc-type superconductor --calc-method Eliashberg \
+  --set scAlpha2FFile=elph_alpha2f.dat \
+  --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
+```
+
+`phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
+`superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理显式传
+`--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
+基础参数会按 ARES-EPC 默认值补齐。生成的输入带整行字段注释。
+
+#### structure
+
+```bash
+arestools structure supercell ares.cell --repeat 2 2 1 -o super.cell
+arestools structure fix ares.cell --atoms 1-3,5 --axes xz -o fixed.cell
+arestools structure vacuum ares.cell --thickness 15 --axis c -o slab.cell
+arestools structure align-z slab.cell -o centered.cell
+```
+
+#### kpoints
+
+```bash
 arestools kpoints generate --mode automatic --grid 4 4 4 -o kpoints.toml
-
-# 提取结果
-arestools bands extract --dir RUN --format csv -o bands.csv
-arestools bands extract --dir RUN --wide --format dat
-arestools dos plot --dir RUN -o dos.png
-arestools optics extract --dir RUN --format csv -o optics.csv
-arestools optics plot --dir RUN -o optics.png
-arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
-arestools pao plot --dir RUN --kind eps -o pao_eps.png
-arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
-arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
+arestools kpoints generate --mode line --auto-path --structure ares.cell -o kpoints.toml
 ```
 
 二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions，周期边界条件）是 a/b/c
@@ -70,23 +125,60 @@ arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 - 2D 片层（c 轴为真空）：`--pbc 1 1 0`
 - 1D 链：`--pbc 1 0 0`
 
-例如：
-
-```bash
-arestools kpoints generate --mode line --npoints 20 \
-  --auto-path --structure slab.cell --pbc 1 1 0 -o kpoints.toml
-```
-
 自动路径会根据 `ares.cell` 和 `--pbc` 生成默认高对称路径；有多段时只采用第一段并给出
 warning，其余段用 `--path` 手动提供。
 
-结果默认输出到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。`--format dat`
-省略 `-o` 时，会按 `<prefix>.arestools.<kind>.dat` 写文件；双自旋会拆成 `.up.dat` 和
-`.down.dat`。完整参数和其他示例见 [使用指南](docs/guides/USAGE.md)。
+#### 结果提取与绘图
 
-数据和绘图的输入默认按输入配置的 outdir/prefix 定位；报告缺失或没有声明该产物时，按
-规范文件名查找。只给 `--outdir` 且没有指定 prefix 时，如果目录里有多个不同 prefix，
-会报错并要求用 `--prefix` 指定；`--file FILE` 是最后的显式兜底。
+##### bands
+
+```bash
+arestools bands extract --dir RUN --format csv -o bands.csv
+arestools bands extract --dir RUN --wide --format dat -o bands_wide.dat
+arestools bands plot --dir RUN -o bands.png
+```
+
+##### dos
+
+```bash
+arestools dos extract --dir RUN --kind total --format csv -o dos.csv
+arestools dos extract --dir RUN --kind pdos --wide --format dat -o pdos_wide.dat
+arestools dos plot --dir RUN --kind pdos -o pdos.png
+```
+
+##### optics
+
+```bash
+arestools optics extract --dir RUN --format csv -o optics.csv
+arestools optics extract --dir RUN --format dat -o optics.dat
+arestools optics plot --dir RUN -o optics.png
+```
+
+##### pao
+
+```bash
+arestools pao extract --dir RUN --kind eps --format dat -o pao_eps.dat
+arestools pao plot --dir RUN --kind eps -o pao_eps.png
+arestools pao plot --dir RUN --kind sigma-dc --column sigma_xx --temperature 300 -o sigma.png
+```
+
+PAO plot 覆盖 23 个注册类型，并支持输入配置驱动的 `cond`/`linresp`。
+
+##### epc
+
+```bash
+arestools epc extract --dir RUN --kind alpha2f --format dat -o alpha2f.dat
+arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
+```
+
+结果默认输出到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。`bands`/`dos` 的
+`--format dat` 省略 `-o` 时写 `<prefix>.arestools.<kind>.dat`，双自旋会拆成
+`.up.dat`/`.down.dat`；`optics`/`pao`/`epc` 的 `dat` 用 `-o FILE` 保存。
+
+数据和绘图默认按输入配置的 outdir/prefix 定位；报告缺失或未声明该产物时按规范文件名
+查找。只给 `--outdir` 且没有指定 prefix 时，如果目录里有多个不同 prefix，会报错并要求
+用 `--prefix` 指定；`--file FILE` 是最后的显式兜底。完整参数见
+[使用指南](docs/guides/USAGE.md)。
 
 ### 交互菜单
 
@@ -115,17 +207,6 @@ arestools
 0. Exit
 ```
 
-结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
-`8. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`9. Optics` 与
-Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC input generation` 从
-ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
-结果的提取与绘图表单。
-
-Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
-后，菜单会自动识别唯一的 prefix。目录里有多个 prefix 且还没有指定时，Prefix 字段会显示
-红色 error，提醒你重新设置。
-
 先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
 `q` 退出。表单顶部的 `Current settings` 显示已设置的值，默认值带 `(default)`；没填的
 必填项显示红色，填好后变绿。需要留意的值会显示为 warning 黄色。选项可以输入数字，
@@ -135,111 +216,116 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。生成成功后退出
 菜单；如果命令失败，会留在当前表单，已经填好的内容不会丢，改完可以重新提交。
 
-**生成 SCF 输入**
+#### 1. SCF/relax input generation
 
-1. 选 `1. SCF/relax input generation`。
-2. 按编号设置 `Task`、`Structure / output directory`、`K-points`；需要时再改
+1. 按编号设置 `Task`、`Structure / output directory`、`K-points`；需要时再改
    `Advanced settings` 和 `Output path`。
-3. 选 `Generate input file and exit`，检查命令后确认。
-4. 输入文件写到 `Output path` 指定的位置。
+2. 选 `Generate input file and exit`，检查命令后确认。
+3. 输入文件写到 `Output path` 指定的位置。
 
-**生成 NSCF/bands/DOS 输入**
+#### 2. NSCF / PAO input generation
 
-1. 选 `2. NSCF / PAO input generation`。
-2. 在 `Calculation` 里选 `nscf`、`bands`、`dos`、`pdos` 或 `optics`，设置
-   `Source SCF input`。
+固定势任务：
+
+1. 选 `1. Fixed-potential input (NSCF/bands/DOS/PDOS/optics)`。
+2. 在 `Calculation` 里选任务并设置 `Source SCF input`。
 3. 选定 Source SCF 后，菜单会从源配置读入 `K-points` 和 `NBND`。自动读到的值保持默认
    颜色，手动修改后才变绿。
 4. `bands` 的 K 点需要单独确认。选定 SCF 后，`K-points` 先显示 warning 黄色；设成
    `line` 或 `explicit` 后才变绿。其他任务默认复用 SCF 网格，也可以直接修改。
-5. 需要时设置 `NBND`；选 `nscf` 时可以加 PAO，选 optics 时再设置光学参数。
-6. 选 `Create input` 并确认。
+5. 需要时设置 `NBND`；选 `nscf` 时可以加 PAO，选 optics 时再设置光学参数，然后
+   选 `Create input` 并确认。
 
-菜单里不显示的结构、赝势、XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF
-保留下来，并在生成输入时写成大写。
+PAO 任务直接选 `2. Generate PAO projection input`、`3. Generate PAO U/V solve input`
+或 `4. Generate PAO properties input`：先做 projection，再用投影文件做 properties；
+properties 的 `Function parameters` 可以设置各功能的参数。菜单里不显示的结构、赝势、
+XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF 保留下来，并在生成输入时写成
+大写。
 
-PAO 输入在 `2. NSCF / PAO input generation` 里直接选择 `2. Generate PAO projection input`、
-`3. Generate PAO U/V solve input` 或 `4. Generate PAO properties input`：先做 projection，
-再用投影文件做 properties；properties 的 `Function parameters` 可以设置各功能的参数。
-完整字段说明见 [使用指南](docs/guides/USAGE.md)。PAO 结果提取/绘图是第 7 项
-`PAO results extraction / plotting`。
+#### 3. ARES-EPC input generation
 
-### PAO 投影、U/V 求解与性质计算
+1. 选 `Source ARES TOML (structFile)`；`phonon`/`elph` 必填，`superconductor` 不需要。
+2. 选 `Calculation`（phonon/elph/superconductor）、`Method`、`Run stage`。
+3. 非对角方法填 q mesh，`elph` 再填 k mesh；对角方法填 9 个整数的 SuperMatrix。
+4. 需要时在 `Extra settings` 中写 `key=value`（分号分隔），再设置 Output config 和
+   Overwrite output。
+5. 提交前会显示等价命令；`--dry-run` 预检，确认后才写文件。
 
-```bash
-# 1. 投影：SCF 输入 -> PAO 投影输入
-arestools pao projection --from scf.toml --pao-basis upf --pao-interp \
-  -o pao_projection.toml
+功能开关在 `Extra settings` 中设置；生成器会把缺失的基础参数按 ARES-EPC 默认值补上。
+`calcRun` 默认是 `preprocess`，后处理需要显式设置 `postprocess`。
 
-# 2. U/V 迭代求解：SCF 输入 -> U/V 求解输入
-arestools pao uv --from scf.toml --pao-basis upf --pao-interp \
-  --pao-acbn0 --pao-eacbn0 --pao-eacbn0-v-cutoff 2.6 -o pao_uv.toml
+#### 4. Structure editing
 
-# 3. 性质计算：读取投影输入 -> ares-pao 性质输入
-arestools pao properties --from pao_projection.toml \
-  --pao-hk --pao-dos --pao-dos-grid 4 4 4 -o pao_properties.toml
-```
+先选 `Structure file (ares.cell)`，再选操作：
 
-`projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数通过
-命令行选项给出。`properties` 菜单的 `Function parameters` 可以设置 DOS、光学、输运、拓扑、
-电导和掺杂等参数；选中功能里没设置的参数会按 ARES 默认值写入输入文件。`properties` 必须
-读取已有 `calculation = pao`、`pao_mode = run` 的投影输入，只生成独立 `ares-pao` 的性质
-输入；投影之后的性质计算交给 `ares-pao`。可以直接指定 `--pao-hk`、`--pao-dos`、
-`--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
-`--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
+- `Supercell`：输入三个重复数。
+- `Fix atoms`：输入 1-based 原子编号/范围和固定方向（如 `xz`）。
+- `Add vacuum layer`：输入每侧真空厚度和轴。
+- `Center atoms along z`：把二维结构的原子沿 c 轴居中。
 
-### ARES-EPC 控制输入
+#### 5. Run inspection
 
-```bash
-# 1. phonon 预处理：默认 calcRun = preprocess
-arestools epc input --from scf.toml --calc-type phonon \
-  --qmesh 2 2 2 -o phonon.in
+设置运行目录、输入配置、prefix 和 outdir 后运行；表单会读取报告和产物清单，结果与
+`arestools inspect` 一致。
 
-# 2. phonon 后处理：打开热力学和 DOS，自动补基础参数
-arestools epc input --from scf.toml --calc-type phonon \
-  --calc-run postprocess --qmesh 2 2 2 \
-  --set calcPhononThermal=true --set calcPhononDos=true -o phonon_post.in
+#### 6. Bands extraction / plotting
 
-# 3. elph 后处理：打开 lambda/alpha2F
-arestools epc input --from scf.toml --calc-type elph \
-  --calc-run postprocess --qmesh 2 2 2 --kmesh 4 4 4 \
-  --set calcElphLambda=true --set calcElphAlpha2F=true -o elph.in
+选 `Extract bands/eigenvalues` 或 `Plot bands`。提取表单可选择 Config、Prefix、Outdir、
+File、格式、宽表和相对 Fermi；输出留空时，`.dat` 使用默认文件名。绘图表单使用已解析的
+能带/本征值数据。
 
-# 4. 超导输入不需要结构源
-arestools epc input --calc-type superconductor --calc-method Eliashberg \
-  --set scAlpha2FFile=elph_alpha2f.dat \
-  --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
-```
+#### 7. DOS/PDOS extraction / plotting
 
-`phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
-`superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理要显式传
-`--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
-基础参数会按 ARES-EPC 默认值补齐。生成的输入带整行字段注释。
+提供 `Extract total DOS`、`Extract PDOS`、`Plot total DOS`、`Plot PDOS`。提取表单同样提供
+Config、Prefix、Outdir、File、spin、格式、宽表和相对 Fermi。
 
-生成后要单独修改某个 EPC 参数，可以用 Python API 读取已有输入再写回：
+#### 8. PAO results extraction / plotting
+
+提供 `PAO result extraction` 和 `PAO result plot`。按 kind 选择 `eps`、`sigma`、`sigma-dc`、
+`hall`、`bands`、`dos`、`cond`、`linresp` 等；绘图表单支持 component/part、column、
+temperature、mu、spin 和 label。
+
+#### 9. Optics extraction / plotting
+
+提供 `Optics extraction` 和 `Optics plot`。绘图可设置分量和 real/imag/both。
+
+#### 10. ARES-EPC results
+
+提供 `EPC result extraction` 和 `EPC result plot`；EPC 结果使用固定文件名。提取表单可设置
+Result directory、Result file、Result kind 和输出；绘图表单可设置 Result kind 和图片输出。
+
+#### 11. Configuration check / apply
+
+`Check configuration` 运行本地配置检查；`Apply section fragment` 把简单顶层 section 片段
+合并到目标配置，默认先显示 diff，写入前保留备份。
+
+#### 12–13. Help / Version
+
+`Help` 显示命令帮助；`Version` 显示包版本和 ARES 报告 schema。
+
+### Python 导入
+
+包顶层直接导出常用输入、结构、结果和绘图接口；结果模块也可以按模块导入。
+
+| CLI 功能 | 导入入口 |
+| --- | --- |
+| `inspect` | `inspect_run`、`inspect_payload` |
+| `config init/check/apply` | `write_init_config`/`AresInput.from_init`、`check_config`、`apply_fragment` |
+| `nscf`、`pao projection/uv` | `AresInput.from_derived`、`derive_config` |
+| `pao properties` | `AresInput.from_pao_properties`、`build_pao_config`、`generate_pao_config` |
+| `epc input` | `EpcInput.from_ares`、`EpcInput.from_superconductor` |
+| `structure` | `read_structure`、`supercell`、`fix_atoms`、`vacuum`、`align_z`、`write_structure` |
+| `kpoints generate` | `build_fragment`、`render_fragment`、`ase_auto_path` |
+| `bands`/`dos`/`optics`/`pao`/`epc` 提取 | `resolve_data_source` + `read_*` + `*_to_dataset` + `render_dataset` |
+| `bands`/`dos`/`optics`/`pao`/`epc` 绘图 | `plot_*` |
+| `pao plot --kind cond/linresp` | `resolve_result_root` + `parameterized_cond_targets`/`parameterized_linresp_targets` + `read_pao_dataset` + `plot_pao_parameterized` |
+| 交互菜单 | `run_menu`、`main` |
+| `--help` / `--version` | `main(["--help"])`、`main(["--version"])`、`__version__` |
+
+#### 输入与配置
 
 ```python
-from ares_tools import EpcInput
-
-cfg = EpcInput.load("elph.in")
-cfg.set("calcRun", "postprocess")
-cfg.set("dispAmplitude", 0.02)
-cfg.set("calcElphLambda", True)  # 打开功能并补齐相关基础参数
-cfg.write("elph.in", force=True)
-```
-
-也可以重新生成时用 `--set KEY=VALUE` 覆盖单个键；`EpcInput.write` 默认拒绝覆盖已有文件，
-`force=True` 才替换。`EpcInput.load` 也兼容 ARES-EPC 原生的无引号标量、无方括号数组和
-整行注释。完整键表和 API 见 [Python 输入 API](docs/guides/PYTHON_API.md) 与
-[使用指南](docs/guides/USAGE.md)。
-
-### Python 脚本
-
-用 `AresInput` 可以生成、修改 ARES 输入。模板里没有的块会在设置参数时自动创建，写出时
-统一使用 ARES 大写名称、数字枚举和布尔值：
-
-```python
-from ares_tools import AresInput
+from ares_tools import AresInput, EpcInput
 
 cfg = AresInput.from_init(
     task="scf",
@@ -249,13 +335,290 @@ cfg = AresInput.from_init(
     prefix="si",
 )
 cfg.set("SYS.ECUT", 60.0)
-cfg.set("SYS.DIPOLE.AXIS", "z")
-cfg.set("CTRL.STATS.TIMING", "detailed")
-cfg.write("ares.toml", force=True)
+cfg.write("scf.toml", force=True)
+
+epc = EpcInput.from_ares(
+    source="scf.toml",
+    output="elph.in",
+    calc_type="elph",
+    q_mesh=(2, 2, 2),
+    k_mesh=(4, 4, 4),
+)
+epc.set("calcElphLambda", True)
+epc.write("elph.in")
 ```
 
-也可以读取已有输入，或用 `from_derived`、`from_pao_properties` 从固定势和 PAO 性质模板
-继续修改。完整 API、参数路径和示例见 [Python 输入 API](docs/guides/PYTHON_API.md)。
+固定势和 PAO 输入用 `from_derived`；PAO 性质输入用 `from_pao_properties`：
+
+```python
+from ares_tools import AresInput, build_fragment
+
+nscf = AresInput.from_derived(
+    source_path="scf.toml",
+    task="bands",
+    output_path="bands.toml",
+    kpoints_fragment=build_fragment("line", path=[["G", 0, 0, 0], ["X", 0.5, 0, 0]], npoints=20),
+)
+nscf.write("bands.toml", force=True)
+
+projection = AresInput.from_derived(
+    source_path="scf.toml",
+    task="pao",
+    output_path="pao_projection.toml",
+    pao_intent="projection",
+)
+projection.write("pao_projection.toml", force=True)
+uv = AresInput.from_derived(
+    source_path="scf.toml",
+    task="pao",
+    output_path="pao_uv.toml",
+    pao_intent="uv",
+    pao_options={"pao_acbn0": True},
+)
+uv.write("pao_uv.toml", force=True)
+properties = AresInput.from_pao_properties(
+    source_path="pao_projection.toml",
+    output_path="pao_properties.toml",
+    overrides={"pao_dos": True},
+)
+properties.write("pao_properties.toml", force=True)
+```
+
+已有 EPC 输入可以读取后单独修改：
+
+```python
+from ares_tools import EpcInput
+
+cfg = EpcInput.load("elph.in")
+cfg.set("calcRun", "postprocess")
+cfg.set("dispAmplitude", 0.02)
+cfg.write("elph.in", force=True)
+```
+
+`AresInput.render()` 和 `write()` 输出带字段注释的 ARES TOML；`EpcInput.render()` 输出
+ARES-EPC 整行注释。EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和
+整行注释。
+
+`EpcInput.write(..., dry_run=True)` 对应 `epc input --dry-run`。
+
+#### 结构与运行
+
+```python
+from ares_tools import inspect_payload, inspect_run, read_structure, supercell, write_structure
+
+run = inspect_run("RUN")
+payload = inspect_payload(run)
+structure = read_structure("ares.cell")
+write_structure(supercell(structure, (2, 2, 1)), "super.cell")
+```
+
+`inspect_run` 返回运行目录的 `RunContext`，包含配置、报告和 `artifacts` 清单；
+`inspect_payload` 返回 `inspect --json` 使用的字典。结构编辑还可使用 `vacuum`、`fix_atoms`
+和 `align_z`。
+
+#### 配置生成与检查
+
+```python
+from ares_tools import (
+    apply_fragment,
+    build_derived_config,
+    build_init_config,
+    build_pao_config,
+    check_config,
+    derive_config,
+    generate_pao_config,
+    write_init_config,
+)
+
+document = build_init_config(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="scf.toml",
+    kpoints_fragment={"mode": "gamma"},
+)
+report = check_config("scf.toml")
+```
+
+`build_init_config`/`build_derived_config`/`build_pao_config` 只返回文档，不写文件；
+`write_init_config`/`derive_config`/`generate_pao_config` 直接写出输入并保留覆盖保护；
+`check_config` 返回本地检查报告（`.as_dict()` 对应 `--json`），`apply_fragment` 合并简单
+顶层 section 片段。`derive_config`/`generate_pao_config` 的 `dry_run=True` 对应 CLI 的
+`--dry-run`。
+
+#### k 点
+
+```python
+from pathlib import Path
+from ares_tools import KPOINT_MODES, ase_auto_path, build_fragment, render_fragment
+
+fragment = build_fragment("automatic", grid=(4, 4, 4))
+Path("kpoints.toml").write_text(render_fragment(fragment), encoding="utf-8")
+```
+
+`KPOINT_MODES` 列出支持的采样模式；`ase_auto_path` 用于自动高对称路径。
+
+```python
+from ares_tools import ase_auto_path, build_fragment, read_structure
+
+nodes, notes = ase_auto_path(read_structure("ares.cell"), pbc=(1, 1, 0))
+fragment = build_fragment("line", path=nodes, npoints=20)
+```
+
+CLI 的 `--auto-path` 对应 `ase_auto_path` + `build_fragment`：把得到的 `fragment` 传给
+`write_init_config`、`AresInput.from_init` 或 `AresInput.from_derived`。
+
+#### 交互菜单
+
+```python
+from ares_tools import run_menu
+
+run_menu()
+```
+
+`run_menu()` 使用与 `arestools` 相同的编号菜单；`main(["--help"])` 和
+`main(["--version"])` 分别对应 CLI 的帮助和版本入口。
+
+#### 结果数据
+
+```python
+from ares_tools import (
+    bands_to_dataset,
+    read_bands,
+    read_dos,
+    read_epc_dataset,
+    read_epc_table,
+    read_optics,
+    read_pao_dataset,
+    read_pao_eps,
+    read_pao_table,
+    read_pdos,
+    read_phonon_dos,
+    read_phonon_spectrum,
+    read_phonon_thermal,
+    read_alpha2f,
+    render_dataset,
+)
+
+bands = read_bands("RUN/si.bands.dat")
+dos = read_dos("RUN/si.dos.dat")
+pdos = read_pdos("RUN/si.pdos.dat")
+optics = read_optics("RUN/si.optics.dat")
+pao_eps = read_pao_eps("RUN/workflow.pao.eps.dat")
+pao_table = read_pao_table("RUN/workflow.pao.sigma.dat")
+epc_alpha2f = read_alpha2f("RUN/elph_alpha2f.dat")
+epc_table = read_epc_table("RUN/elph_total_lambda.yaml")
+
+csv_text = render_dataset(bands_to_dataset(bands), "csv")
+```
+
+结果对象提供解析后的行和元数据；`*_to_dataset` 和 `render_dataset` 用于 CSV/TSV/`.dat`/
+JSON 导出。`read_bands` 也支持读取 eigen 表；`read_epc_dataset` 返回通用 `Dataset`。
+`detect_pao_plot_kind` 和 `detect_epc_kind` 用于按文件内容识别绘图类型。
+
+#### 从输入文件 / outdir（prefix）定位结果
+
+`resolve_data_source` 复用命令行相同的定位规则：输入配置中的 outdir/prefix 优先，显式
+prefix/outdir 可覆盖，目录匹配有多个 prefix 且未指定时要求指定，`file=` 是最后的兜底。
+
+```python
+from ares_tools import bands_to_dataset, read_bands, render_dataset, resolve_data_source
+
+source = resolve_data_source(
+    "RUN",
+    config="RUN/ares.toml",
+    prefix="si",
+    outdir="RUN/out",
+    kinds=("bands", "eigen"),
+)
+bands = read_bands(source.artifact)
+csv_text = render_dataset(bands_to_dataset(bands), "csv")
+```
+
+PAO 和 EPC 的结果类型使用对应常量和固定文件名：
+
+```python
+from ares_tools import (
+    EPC_FIXED_FILES,
+    EPC_KIND_ARTIFACTS,
+    PAO_KIND_ARTIFACTS,
+    read_alpha2f,
+    read_pao_eps,
+    resolve_data_source,
+)
+
+pao_source = resolve_data_source("RUN", prefix="workflow", kinds=(PAO_KIND_ARTIFACTS["eps"],))
+pao_eps = read_pao_eps(pao_source.artifact)
+
+artifact = EPC_KIND_ARTIFACTS["alpha2f"]
+epc_source = resolve_data_source(
+    "RUN",
+    kinds=(artifact,),
+    fixed_files={artifact: EPC_FIXED_FILES[artifact]},
+)
+epc = read_alpha2f(epc_source.artifact)
+```
+
+#### 自定义绘图
+
+读出的数据可以直接取 `rows`、`columns` 和 metadata 交给自己的 matplotlib 或导出流程：
+
+```python
+import matplotlib.pyplot as plt
+from ares_tools import read_dos, resolve_data_source
+
+source = resolve_data_source("RUN", prefix="si", kinds=("dos",))
+dos = read_dos(source.artifact)
+energy = [row.energy_ev for row in dos.rows]
+values = [row.dos_states_per_ev for row in dos.rows]
+plt.plot(energy, values)
+plt.xlabel("Energy (eV)")
+plt.ylabel("DOS (states/eV)")
+plt.savefig("my_dos.png")
+```
+
+也可以使用包内绘图函数：
+
+```python
+from ares_tools import (
+    plot_alpha2f,
+    plot_bands,
+    plot_dos,
+    plot_epc_table,
+    plot_optics,
+    plot_pao_eps,
+    plot_pao_table,
+    read_alpha2f,
+    read_bands,
+    read_dos,
+    read_epc_table,
+    read_optics,
+    read_pao_dataset,
+    read_pao_eps,
+)
+
+plot_bands(read_bands("RUN/si.bands.dat"), "bands.png")
+plot_dos(read_dos("RUN/si.dos.dat"), "dos.png")
+plot_optics(read_optics("RUN/si.optics.dat"), "optics.png")
+plot_pao_eps(read_pao_eps("RUN/workflow.pao.eps.dat"), "pao_eps.png")
+plot_pao_table("sigma", read_pao_dataset("RUN/workflow.pao.sigma.dat"), "pao_sigma.png")
+plot_epc_table("total-lambda", read_epc_table("RUN/elph_total_lambda.yaml"), "lambda.png")
+plot_alpha2f(read_alpha2f("RUN/elph_alpha2f.dat"), "alpha2f.png")
+```
+
+#### 模块级导入
+
+需要更细的类型或检测函数时，按模块导入：
+
+```python
+from ares_tools.results import bands, dos, optics, pao, epc
+from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_table, plot_epc_table
+
+bands_data = bands.read("RUN/si.bands.dat")
+dataset = bands.to_dataset(bands_data)
+```
+
+顶层还导出 `Dataset`、`ColumnSpec`、`resolve_result_root` 等辅助接口；完整列表见
+[Python API](docs/guides/PYTHON_API.md)。
 
 ## 功能
 
@@ -287,6 +650,8 @@ cfg.write("ares.toml", force=True)
 - `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
 - 交互菜单：常用操作都在编号菜单里。
 - Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
+- Python 数据接口：顶层导出 `read_*`、`*_to_dataset`、`render_dataset`、`resolve_data_source`
+  和 `plot_*`；结果模块也可以用 `from ares_tools.results import bands, dos, optics, pao, epc`。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
 - 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 使用 ARES-EPC 兼容的整行注释，枚举字段
@@ -300,7 +665,7 @@ cfg.write("ares.toml", force=True)
 ## 文档
 
 - [使用指南](docs/guides/USAGE.md)
-- [Python 输入 API](docs/guides/PYTHON_API.md)
+- [Python API](docs/guides/PYTHON_API.md)
 - [开发者文档](DEVELOPMENT.md)
 - [发布与兼容说明](docs/guides/RELEASE_AND_COMPATIBILITY.md)
 - [设计与任务文档](docs/README.md)
@@ -308,7 +673,7 @@ cfg.write("ares.toml", force=True)
 ## 开发者文档
 
 - [开发环境、模块边界、测试和贡献流程](DEVELOPMENT.md)
-- [Python 输入 API](docs/guides/PYTHON_API.md)
+- [Python API](docs/guides/PYTHON_API.md)
 - [代码规范](docs/guides/CODING_STANDARDS.md)
 - [项目规范](docs/guides/PROJECT_STANDARDS.md)
 
