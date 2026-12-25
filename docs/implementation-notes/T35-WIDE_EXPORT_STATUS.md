@@ -1,20 +1,20 @@
 # T35-WIDE_EXPORT 状态
 
-- 状态：已完成（R2）
+- 状态：已完成（R3）
 - 任务：`T35-WIDE_EXPORT`
 
 ## 实现结果
 
 - `core/units.py` 提供共享 `HARTREE_TO_EV`；绘图和 CLI 使用同一换算常量。
 - `core/export.py` 的 `render_dataset` 支持 `include_metadata=False`，宽表 CSV/TSV 不再写
-  `#` 元数据头；增加 `dat` 空格分隔格式。
+  `#` 元数据头；增加 `dat` 空格分隔格式，默认保留 `#` 元数据注释。
 - `results/bands.py` 增加 `to_wide_dataset`：`kline`、`bandN`、自旋后缀、可选相对 Fermi。
 - `results/dos.py` 增加 `to_wide_dataset`：总 DOS 的 `energy_ev,dos` / 自旋列，以及 PDOS
   的通道列。
 - `bands extract` 和 `dos extract` 增加 `--wide`、`--relative-to-fermi`；保留原长表行为。
 - 更新 T05/T06 设计入口和 `USAGE` 示例。
-- `bands extract`/`dos extract` 的 `--format dat` 直接输出空格分隔、可重命名的 `.dat`
-  表；长表和宽表都使用同一 plain 规则。
+- `bands extract`/`dos extract` 的 `--format dat` 直接输出空格分隔、带 `#` 注释的
+  `.dat` 表；长表和宽表都保留元数据注释。
 
 ## 验证
 

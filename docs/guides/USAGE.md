@@ -47,7 +47,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 `--wide` 把能带或 DOS 输出为一行一个 k 点/能量点的宽表，列出 `kline,band1,...` 或
 `energy_ev,dos`，方便直接导入 Origin 画图。可加 `--relative-to-fermi` 使用标量 Fermi
-平移；宽表 CSV/TSV 不带 `#` 注释头。
+平移；宽表 CSV/TSV 不带 `#` 注释头，`--format dat` 使用空格分隔并保留 `#` 元数据注释。
 
 ### 交互菜单
 

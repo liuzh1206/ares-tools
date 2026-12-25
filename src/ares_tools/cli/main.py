@@ -1304,13 +1304,13 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
                 fermi_energy_ev=fermi_ev,
             ),
             args.format,
-            include_metadata=args.format == "json",
+            include_metadata=args.format in {"json", "dat"},
         )
     else:
         text = render_dataset(
             to_dataset(data),
             args.format,
-            include_metadata=args.format != "dat",
+            include_metadata=True,
         )
     if args.output == "-":
         sys.stdout.write(text)
@@ -1370,13 +1370,13 @@ def _handle_dos_extract(args: argparse.Namespace) -> int:
                 fermi_energy_ev=fermi_ev,
             ),
             args.format,
-            include_metadata=args.format == "json",
+            include_metadata=args.format in {"json", "dat"},
         )
     else:
         text = render_dataset(
             to_dataset_dos(data, spin=args.spin),
             args.format,
-            include_metadata=args.format != "dat",
+            include_metadata=True,
         )
     if args.output == "-":
         sys.stdout.write(text)

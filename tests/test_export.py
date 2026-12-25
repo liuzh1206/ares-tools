@@ -97,14 +97,14 @@ def test_render_csv_can_omit_metadata_header():
     assert not any(line.startswith("#") for line in lines)
 
 
-def test_render_dat_is_plain_space_delimited():
+def test_render_dat_is_space_delimited():
     dataset = to_dataset(read(BANDS_SI))
 
-    text = render_dataset(dataset, "dat", include_metadata=False)
+    text = render_dataset(dataset, "dat")
     lines = text.splitlines()
 
-    assert lines[0].startswith("k_index path_coordinate")
-    assert not any(line.startswith("#") for line in lines)
+    assert lines[0] == "# schema=1"
+    assert lines[4].startswith("k_index path_coordinate")
 
 
 def test_render_preserves_value_precision():

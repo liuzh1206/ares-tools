@@ -1,6 +1,6 @@
 # T35-WIDE_EXPORT 设计
 
-- 状态：已完成（R2）
+- 状态：已完成（R3）
 - 任务：`T35-WIDE_EXPORT`
 - 依据：[T05-EXTRACT_BANDS](T05_EXTRACT_BANDS.md)、[T06-EXTRACT_DOS](T06_EXTRACT_DOS.md)、
   [T34-SCALAR_FERMI](T34_SCALAR_FERMI.md)
@@ -17,9 +17,8 @@ dos spin: energy_ev,dos_up,dos_down
 dos pdos: energy_ev,channel_1,channel_2,...
 ```
 
-宽表层使用 plain CSV/TSV/space-separated `.dat`（无 `#` 元数据头），每行一个 k 点或
-能量点。用户明确说明注释/描述可以自由处理，关键是列格式可直接进 Origin；数值单位分别
-为 eV 和 states/eV。
+宽表层支持 plain CSV/TSV 和带 `#` 元数据注释、空格分隔的 `.dat`，每行一个 k 点或
+能量点。用户明确要求 `.dat` 带注释；数值单位分别为 eV 和 states/eV。
 
 ## 2. CLI 与布局
 
@@ -28,8 +27,8 @@ dos pdos: energy_ev,channel_1,channel_2,...
 - 宽表命令保留 `--format csv|tsv|dat|json`、`--output`、`--force` 和筛选选项：
   - 能带：`--spin`、`--band-range`、`--energy-window` 在转置前生效；
   - DOS/PDOS：`--kind`、`--spin` 在转置前生效。
-- 宽表 CSV/TSV/`dat` 不输出 `#` 元数据行；`dat` 使用空格分隔。JSON 宽表仍使用
-  Dataset JSON 结构并包含宽列元数据。
+- 宽表 CSV/TSV 不输出 `#` 元数据行；`dat` 使用空格分隔并保留 `#` 元数据头；JSON 宽表
+  仍使用 Dataset JSON 结构并包含宽列元数据。
 - 长表输出保持不变。
 
 ## 3. 能带宽表

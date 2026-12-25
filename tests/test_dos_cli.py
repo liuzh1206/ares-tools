@@ -517,7 +517,7 @@ def test_dos_wide_relative_to_fermi_requires_wide(capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_dos_wide_dat_is_plain(capsys):
+def test_dos_wide_dat_has_comments(capsys):
     assert (
         main(
             [
@@ -534,5 +534,8 @@ def test_dos_wide_dat_is_plain(capsys):
     )
     lines = capsys.readouterr().out.splitlines()
 
-    assert lines[0] == "energy_ev dos"
-    assert not any(line.startswith("#") for line in lines)
+    assert lines[0] == "# schema=1"
+    assert lines[1] == "# kind=dos"
+    assert lines[2].startswith("# columns=")
+    assert lines[3].startswith("# metadata=")
+    assert lines[4] == "energy_ev dos"

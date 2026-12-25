@@ -12,7 +12,7 @@
 | WIDE-A8 | 现有长表/CLI 回归 | 现有 `tests/test_bands.py`、`tests/test_dos.py`、`tests/test_*_cli.py` | 通过 |
 | WIDE-A9 | 宽表 JSON 保留宽列元数据 | `test_bands_wide_json_has_metadata` | 通过 |
 | WIDE-A10 | 无 Fermi 时拒绝相对 Fermi | `test_to_wide_dataset_bands_relative_requires_fermi` | 通过 |
-| WIDE-A11 | `.dat` 空格分隔 plain 表 | `test_render_dat_is_plain_space_delimited`、`test_bands_wide_dat_is_plain`、`test_dos_wide_dat_is_plain` | 通过 |
+| WIDE-A11 | `.dat` 空格分隔并带 `#` 注释 | `test_render_dat_is_space_delimited`、`test_bands_wide_dat_has_comments`、`test_dos_wide_dat_has_comments` | 通过 |
 
 ## 执行证据
 
