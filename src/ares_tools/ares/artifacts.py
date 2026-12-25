@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
@@ -21,9 +21,11 @@ __all__ = [
     "Artifact",
     "ArtifactKind",
     "ReportStatus",
+    "DataSource",
     "RunContext",
     "inspect_payload",
     "inspect_run",
+    "resolve_data_source",
 ]
 
 ReportStatus = Literal["running", "completed", "failed", "stopped"]
@@ -51,6 +53,15 @@ _SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = (
     (".steps", "steps"),
     (".log", "log"),
 )
+
+_KIND_SUFFIXES: dict[ArtifactKind, str] = {
+    "eigen": ".eigen.dat",
+    "bands": ".bands.dat",
+    "bands_projection": ".bands.proj.dat",
+    "dos": ".dos.dat",
+    "pdos": ".pdos.dat",
+    "optics": ".optics.dat",
+}
 
 _CONTROL = vocabulary.canonical_name("", "CTRL")
 _PREFIX = vocabulary.canonical_name(_CONTROL, "PREFIX")
@@ -83,6 +94,19 @@ class RunContext:
     nbands: int | None
     nspin: int | None
     fermi_energy_ha: float | None
+
+
+@dataclass(frozen=True)
+class DataSource:
+    """Resolved data artifact for a post-processing command."""
+
+    directory: Path
+    config: Path | None
+    prefix: str
+    outdir: Path
+    report: Path | None
+    fermi_energy_ha: float | None
+    artifact: Path
 
 
 def inspect_run(
@@ -137,6 +161,214 @@ def inspect_run(
         nspin=nspin,
         fermi_energy_ha=fermi_energy_ha,
     )
+
+
+def resolve_data_source(
+    directory: str | Path = ".",
+    *,
+    config: str | Path | None = None,
+    prefix: str | None = None,
+    outdir: str | None = None,
+    file: str | Path | None = None,
+    kinds: Sequence[ArtifactKind],
+) -> DataSource:
+    """Resolve a data artifact by config, outdir search, or explicit file."""
+
+    if not kinds:
+        raise InputError("at least one artifact kind is required")
+    directory_path = Path(directory).resolve()
+    config_path = (
+        (directory_path / "ares.toml").resolve() if config is None else Path(config).resolve()
+    )
+    config_exists = config_path.is_file()
+    if config is not None and not config_exists:
+        load_config(config_path)
+
+    prefix_value: str | None = None
+    outdir_path: Path | None = None
+    if config_exists:
+        document = load_config(config_path)
+        control = document.get(_CONTROL, {})
+        if not isinstance(control, Mapping):
+            raise InputError(
+                f"configuration file {config_path}: field {_CONTROL!r} must be a table"
+            )
+        prefix_value = (
+            _nonempty_override("prefix", prefix)
+            if prefix is not None
+            else _config_text(control, _PREFIX, "ares", config_path)
+        )
+        outdir_value = (
+            _nonempty_override("outdir", outdir)
+            if outdir is not None
+            else _config_text(control, _OUTDIR, "./", config_path)
+        )
+        outdir_path = _resolve_relative(outdir_value, config_path.parent)
+    else:
+        if prefix is not None:
+            prefix_value = _nonempty_override("prefix", prefix)
+        if outdir is not None:
+            outdir_path = _resolve_relative(
+                _nonempty_override("outdir", outdir),
+                directory_path,
+            )
+
+    base = config_path.parent if config_exists else directory_path
+    if file is not None:
+        artifact = Path(file).resolve()
+        if not artifact.is_file():
+            raise ArtifactError(
+                f"data artifact not found: {artifact}",
+                hint="check the explicit --file path",
+            )
+        if prefix_value is None:
+            prefix_value = _prefix_from_artifact_name(artifact)
+        if outdir_path is None:
+            outdir_path = artifact.parent
+        report_path = (outdir_path / f"{prefix_value}.json").resolve()
+        _artifacts, fermi = _optional_report(report_path, base)
+        return DataSource(
+            directory=directory_path,
+            config=config_path if config_exists else None,
+            prefix=prefix_value,
+            outdir=outdir_path,
+            report=report_path if report_path.is_file() else None,
+            fermi_energy_ha=fermi,
+            artifact=artifact,
+        )
+
+    if outdir_path is None:
+        raise ArtifactError(
+            "cannot locate ARES output without an input configuration or --outdir",
+            hint="pass --outdir, --prefix with --outdir, or --file",
+        )
+
+    if prefix_value is None:
+        prefix_value, artifact = _search_outdir(outdir_path, kinds)
+        report_path = (outdir_path / f"{prefix_value}.json").resolve()
+        artifacts, fermi = _optional_report(report_path, base)
+        selected = _select_report_artifact(artifacts, kinds)
+        if selected is not None:
+            artifact = selected
+        return DataSource(
+            directory=directory_path,
+            config=config_path if config_exists else None,
+            prefix=prefix_value,
+            outdir=outdir_path,
+            report=report_path if report_path.is_file() else None,
+            fermi_energy_ha=fermi,
+            artifact=artifact,
+        )
+
+    report_path = (outdir_path / f"{prefix_value}.json").resolve()
+    artifacts, fermi = _optional_report(report_path, base)
+    artifact = _select_report_artifact(artifacts, kinds)
+    if artifact is None:
+        artifact = _canonical_artifact(outdir_path, prefix_value, kinds)
+    if artifact is None:
+        names = " or ".join(kinds)
+        raise ArtifactError(
+            f"no available {names} artifact for prefix {prefix_value!r} in {outdir_path}",
+            hint="check --prefix/--outdir, pass --file, or inspect the report",
+        )
+    return DataSource(
+        directory=directory_path,
+        config=config_path if config_exists else None,
+        prefix=prefix_value,
+        outdir=outdir_path,
+        report=report_path if report_path.is_file() else None,
+        fermi_energy_ha=fermi,
+        artifact=artifact,
+    )
+
+
+def _optional_report(
+    report_path: Path,
+    base: Path,
+) -> tuple[tuple[Artifact, ...], float | None]:
+    if not report_path.is_file():
+        return (), None
+    document = _read_report(report_path)
+    _calculation, _status, _converged, raw_artifacts = _validate_report(
+        document,
+        report_path,
+    )
+    return (
+        _discover_artifacts(raw_artifacts, base, report_path),
+        _report_fermi_energy_ha(document),
+    )
+
+
+def _select_report_artifact(
+    artifacts: Sequence[Artifact],
+    kinds: Sequence[ArtifactKind],
+) -> Path | None:
+    for kind in kinds:
+        for artifact in artifacts:
+            if artifact.kind == kind and artifact.exists:
+                return artifact.path
+    return None
+
+
+def _canonical_artifact(
+    outdir: Path,
+    prefix: str,
+    kinds: Sequence[ArtifactKind],
+) -> Path | None:
+    for kind in kinds:
+        suffix = _KIND_SUFFIXES.get(kind)
+        if suffix is None:
+            raise InputError(f"unsupported data artifact kind: {kind}")
+        artifact = (outdir / f"{prefix}{suffix}").resolve()
+        if artifact.is_file():
+            return artifact
+    return None
+
+
+def _search_outdir(
+    outdir: Path,
+    kinds: Sequence[ArtifactKind],
+) -> tuple[str, Path]:
+    if not outdir.is_dir():
+        raise ArtifactError(
+            f"ARES output directory not found: {outdir}",
+            hint="check --outdir",
+        )
+    for kind in kinds:
+        suffix = _KIND_SUFFIXES.get(kind)
+        if suffix is None:
+            raise InputError(f"unsupported data artifact kind: {kind}")
+        matches: dict[str, Path] = {}
+        for path in sorted(outdir.iterdir()):
+            if not path.is_file() or not path.name.lower().endswith(suffix.lower()):
+                continue
+            prefix = path.name[: -len(suffix)]
+            if prefix:
+                matches.setdefault(prefix, path)
+        if matches:
+            if len(matches) > 1:
+                names = ", ".join(sorted(matches))
+                raise ArtifactError(
+                    f"multiple prefixes found in {outdir} for {kind}: {names}",
+                    hint="disambiguate with --prefix or pass --file",
+                )
+            prefix, path = next(iter(matches.items()))
+            return prefix, path.resolve()
+    names = " or ".join(kinds)
+    raise ArtifactError(
+        f"no {names} artifact found in {outdir}",
+        hint="check --outdir, specify --prefix, or pass --file",
+    )
+
+
+def _prefix_from_artifact_name(path: Path) -> str:
+    name = path.name
+    for suffix in sorted(set(_KIND_SUFFIXES.values()), key=len, reverse=True):
+        if name.lower().endswith(suffix.lower()):
+            prefix = name[: -len(suffix)]
+            if prefix:
+                return prefix
+    return path.stem or "ares"
 
 
 def inspect_payload(context: RunContext) -> dict[str, object]:

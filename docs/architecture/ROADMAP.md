@@ -33,6 +33,7 @@
 | 能带能量窗口 | `T33-PLOT_WINDOW` 已完成 |
 | 绘图 Fermi 参考 | `T34-SCALAR_FERMI` 已完成 |
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
+| 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0` 和 `0.3.1` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 

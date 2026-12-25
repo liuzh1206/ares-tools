@@ -1,6 +1,6 @@
 # T35-WIDE_EXPORT 状态
 
-- 状态：已完成（R3）
+- 状态：已完成（R4）
 - 任务：`T35-WIDE_EXPORT`
 
 ## 实现结果
@@ -15,12 +15,14 @@
 - 更新 T05/T06 设计入口和 `USAGE` 示例。
 - `bands extract`/`dos extract` 的 `--format dat` 直接输出空格分隔、带 `#` 注释的
   `.dat` 表；长表和宽表都保留元数据注释。
+- `.dat` 省略 `-o` 时按 `<prefix>.arestools.<kind>.dat` 写文件；双自旋拆成
+  `.up.dat`/`.down.dat`，输出前缀来自已解析的数据源。
 
 ## 验证
 
 - 目标测试：`tests/test_bands.py`、`tests/test_dos.py`、`tests/test_export.py`、
-  `tests/test_bands_cli.py`、`tests/test_dos_cli.py` 共 156 passed。
-- 全量测试：846 passed。
-- `ruff check .` / `ruff format --check .`：通过；220 files already formatted。
+  `tests/test_bands_cli.py`、`tests/test_dos_cli.py` 共 163 passed。
+- 全量测试：856 passed。
+- `ruff check .` / `ruff format --check .`：通过。
 - cicd：提交 `8ce2935` 的 wheel 安装到 `plot-window-venv`；156 个相关测试通过；Si 能带
   和 DOS/PDOS `.dat` 宽表已用 CLI 生成。记录见 `~/Documents/dat-export-tests/README.md`。

@@ -39,8 +39,14 @@ arestools dos extract --dir RUN --wide --format dat -o dos_wide.dat
 arestools dos plot --dir RUN --kind pdos -o pdos.png
 ```
 
-结果默认写 stdout；`-o FILE` 写文件。覆盖已有输出需要 `--force`。图片支持 PNG/PDF/SVG，
-无显示环境默认使用 Agg；`--show` 显式显示。
+结果默认写 stdout；`-o FILE` 写文件。`--format dat` 省略 `-o` 时按
+`<prefix>.arestools.<kind>.dat` 写文件，双自旋拆成 `.up.dat`/`.down.dat`；覆盖已有输出
+需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
+
+数据和绘图的输入默认按输入配置的 outdir/prefix 定位；报告缺失或未声明该产物时按
+`<prefix>.bands.dat`、`<prefix>.eigen.dat`、`<prefix>.dos.dat`、`<prefix>.pdos.dat`
+查找。只给 `--outdir` 搜索时，若存在多个不同 prefix 会报错；`--file FILE` 是最后的显式
+兜底。
 
 能带图的 `--energy-window MIN MAX` 可选，默认不设置；窗口用 eV，有 Fermi 能时按
 `E - E_F` 解释，否则按绝对能量解释。DOS 的能量窗需要显式给出 `--energy-unit ha|ev`。

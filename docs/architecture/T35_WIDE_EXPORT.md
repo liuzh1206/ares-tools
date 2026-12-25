@@ -1,6 +1,6 @@
 # T35-WIDE_EXPORT 设计
 
-- 状态：已完成（R3）
+- 状态：已完成（R4）
 - 任务：`T35-WIDE_EXPORT`
 - 依据：[T05-EXTRACT_BANDS](T05_EXTRACT_BANDS.md)、[T06-EXTRACT_DOS](T06_EXTRACT_DOS.md)、
   [T34-SCALAR_FERMI](T34_SCALAR_FERMI.md)
@@ -29,7 +29,12 @@ dos pdos: energy_ev,channel_1,channel_2,...
   - DOS/PDOS：`--kind`、`--spin` 在转置前生效。
 - 宽表 CSV/TSV 不输出 `#` 元数据行；`dat` 使用空格分隔并保留 `#` 元数据头；JSON 宽表
   仍使用 Dataset JSON 结构并包含宽列元数据。
-- 长表输出保持不变。
+- `.dat` 的默认命名：省略 `-o` 时写 `<prefix>.arestools.band.dat`、
+  `<prefix>.arestools.dos.dat`、`<prefix>.arestools.pdos.dat`；CSV/TSV/JSON 默认仍写
+  stdout。显式 `-o` 时按给定路径写，自旋拆分时在扩展名前插入 `.up`/`.down`。
+- 自旋极化数据的 `.dat` 拆成 `<prefix>.arestools.<kind>.up.dat` 和 `.down.dat`，
+  拆分后的文件不再带 `_up`/`_down` 列后缀；CSV/TSV/JSON 保留合并的自旋视图。
+- 长表 CSV/TSV/JSON 输出保持不变；`.dat` 长表同样保留注释并按自旋拆分规则处理。
 
 ## 3. 能带宽表
 
@@ -57,7 +62,7 @@ dos pdos: energy_ev,channel_1,channel_2,...
 ## 5. 非目标
 
 - 不删除或改写现有长表，不改变筛选/单位/通道顺序。
-- 不追求固定注释或文件命名；重点是可直接导入 Origin 的宽表列数据形态。
+- 不增加新的原子/轨道聚合或新数据种类；重点是可直接导入 Origin 的宽表列数据形态。
 - 不新增原子/轨道汇总、展宽、平滑或插值。
 - 不改变 `bands plot`/`dos plot` 行为。
 
@@ -68,3 +73,5 @@ dos pdos: energy_ev,channel_1,channel_2,...
 - DOS 总宽表、自旋宽表、PDOS 通道宽表列正确。
 - `--relative-to-fermi` 使用标量 Fermi；缺少 Fermi 时报错。
 - 宽表 CSV/TSV 没有 `#` 注释头，现有长表/JSON/CLI 测试保持。
+- 省略 `-o` 且 `--format dat` 时使用 `<prefix>.arestools.<kind>.dat`；双自旋拆成
+  `.up.dat`/`.down.dat`，不生成合并文件。

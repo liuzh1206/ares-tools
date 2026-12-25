@@ -108,7 +108,7 @@ src/ares_tools/
 | `ares/pao.py` | PAO 三阶段字段分类、来源模型检查和性质输入合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
 | `ares/input.py` | 可写的 ARES 输入对象、参数路径、自动建块、模板包装和写出前本地检查 | 新 ARES 名称/枚举、CLI 解析、运行 ARES、完整科学校验 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
-| `ares/artifacts.py` | 由配置/报告解析运行上下文与产物路径 | 无条件扫描目录、读取 `.log` 作为科学数据 |
+| `ares/artifacts.py` | 由配置/报告/outdir 解析运行上下文、定位数据产物 | 读取 `.log` 作为科学数据、各自实现第二套搜索 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |
 | `results/bands.py` | `.eigen.dat`/`.bands.dat` 解析、筛选和 `Dataset` 转换 | 物理修正、绘图、发现文件 |
 | `results/dos.py` | `.dos.dat`/`.pdos.dat` 解析、筛选和转换 | 重算 DOS、物理修正 |
@@ -122,7 +122,7 @@ src/ares_tools/
 | --- | --- | --- |
 | `Structure` | `ares/structures.py` | 只读结构；不修改源结构 |
 | `AresInput` | `ares/input.py` | 可写的 ARES 输入文档；内部保存规范模型，写出时转为 ARES 形式 |
-| `RunContext`、`Artifact` | `ares/artifacts.py` | 运行目录、报告/配置解析结果和产物状态 |
+| `RunContext`、`Artifact`、`DataSource` | `ares/artifacts.py` | 运行目录、报告/配置解析结果、产物状态和后处理数据源 |
 | `BandData`、`EigenData` | `results/bands.py` | 保留 ARES 自旋编号、1-based k/band 索引和 Ha/eV 单位 |
 | `DosData`、`PdosData` | `results/dos.py` | 总 DOS、投影通道和自旋信息 |
 | `OpticsData` | `results/optics.py` | 六分量复介电数据、静态值和表头元数据 |

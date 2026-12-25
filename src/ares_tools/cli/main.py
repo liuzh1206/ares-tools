@@ -15,7 +15,12 @@ from typing import Any
 
 from ares_tools import __version__
 from ares_tools.ares import vocabulary
-from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
+from ares_tools.ares.artifacts import (
+    RunContext,
+    inspect_payload,
+    inspect_run,
+    resolve_data_source,
+)
 from ares_tools.ares.config import (
     INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
@@ -61,7 +66,6 @@ from ares_tools.core.errors import (
     EXIT_INPUT,
     EXIT_USAGE,
     AresToolsError,
-    ArtifactError,
     FileIOError,
     InputError,
     UsageError,
@@ -404,7 +408,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         "--file",
         default=None,
         metavar="FILE",
-        help="explicit eigen/bands file (default: report artifact)",
+        help="explicit eigen/bands file (last-resort override)",
     )
     extract_parser.add_argument(
         "--spin",
@@ -440,9 +444,9 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     extract_parser.add_argument(
         "-o",
         "--output",
-        default="-",
+        default=None,
         metavar="FILE",
-        help="output file (default: - for stdout)",
+        help=("output file (default: stdout; with --format dat, <prefix>.arestools.band.dat)"),
     )
     extract_parser.add_argument(
         "--force",
@@ -467,6 +471,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         description="Plot ARES bands or eigenvalue data to an image file.",
     )
     add_run_location_options(bands_plot_parser)
+    bands_plot_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit eigen/bands file (last-resort override)",
+    )
     bands_plot_parser.add_argument(
         "-o",
         "--output",
@@ -517,7 +527,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         "--file",
         default=None,
         metavar="FILE",
-        help="explicit DOS/PDOS file (default: report artifact)",
+        help="explicit DOS/PDOS file (last-resort override)",
     )
     dos_extract_parser.add_argument(
         "--kind",
@@ -540,9 +550,11 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     dos_extract_parser.add_argument(
         "-o",
         "--output",
-        default="-",
+        default=None,
         metavar="FILE",
-        help="output file (default: - for stdout)",
+        help=(
+            "output file (default: stdout; with --format dat, <prefix>.arestools.<dos|pdos>.dat)"
+        ),
     )
     dos_extract_parser.add_argument(
         "--force",
@@ -567,6 +579,12 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         description="Plot ARES DOS or PDOS data to an image file.",
     )
     add_run_location_options(dos_plot_parser)
+    dos_plot_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit DOS/PDOS file (last-resort override)",
+    )
     dos_plot_parser.add_argument(
         "--kind",
         choices=("total", "pdos"),
@@ -1247,6 +1265,61 @@ def _handle_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _spin_label(spin: int) -> str:
+    if spin == 1:
+        return "up"
+    if spin == 2:
+        return "down"
+    return f"spin{spin}"
+
+
+def _extract_output_targets(
+    args: argparse.Namespace,
+    prefix: str,
+    kind: str,
+    spins: Sequence[int],
+) -> list[tuple[int | None, str | None, Path | None]]:
+    """Resolve output paths, splitting spin-polarized dat files."""
+
+    if args.format != "dat":
+        path = None if args.output in (None, "-") else Path(args.output).resolve()
+        return [(None, None, path)]
+
+    if args.output is None:
+        base = f"{prefix}.arestools.{kind}"
+        if spins:
+            return [
+                (
+                    spin,
+                    _spin_label(spin),
+                    Path(f"{base}.{_spin_label(spin)}.dat").resolve(),
+                )
+                for spin in spins
+            ]
+        return [(None, None, Path(f"{base}.dat").resolve())]
+
+    if args.output == "-":
+        if len(spins) > 1:
+            raise UsageError("multiple spin .dat outputs require a file base path")
+        if spins:
+            spin = spins[0]
+            return [(spin, _spin_label(spin), None)]
+        return [(None, None, None)]
+
+    path = Path(args.output)
+    if not spins:
+        return [(None, None, path.resolve())]
+    targets: list[tuple[int | None, str | None, Path | None]] = []
+    for spin in spins:
+        label = _spin_label(spin)
+        if path.suffix:
+            target = path.with_name(f"{path.stem}.{label}{path.suffix}")
+        else:
+            target = path.with_name(f"{path.name}.{label}")
+        targets.append((spin, label, target.resolve()))
+    return targets
+
+
 def _handle_bands_extract(args: argparse.Namespace) -> int:
     if args.energy_window is not None and args.energy_unit is None:
         raise UsageError("--energy-window requires --energy-unit ha|ev")
@@ -1255,23 +1328,18 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
     if args.relative_to_fermi and not args.wide:
         raise UsageError("--relative-to-fermi requires --wide")
 
-    context = inspect_run(
+    source = resolve_data_source(
         args.dir,
         config=args.config,
         prefix=args.prefix,
         outdir=args.outdir,
+        file=args.file,
+        kinds=("bands", "eigen"),
     )
-    data_path = (
-        Path(args.file).resolve() if args.file is not None else _select_band_artifact(context)
-    )
-    output_path = None if args.output == "-" else Path(args.output).resolve()
-    if output_path is not None and output_path == data_path:
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+    data_path = source.artifact
 
     data = read_bands(data_path)
+    source_spins = sorted({row.spin for row in data.rows})
     spin = {"all": None, "up": 1, "down": 2}[args.spin]
     band_min: int | None = None
     band_max: int | None = None
@@ -1294,125 +1362,123 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
         energy_unit=energy_unit,
     )
     fermi_ev = (
-        context.fermi_energy_ha * HARTREE_TO_EV if context.fermi_energy_ha is not None else None
+        source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
     )
-    if args.wide:
-        text = render_dataset(
-            to_wide_bands(
-                data,
-                relative_to_fermi=args.relative_to_fermi,
-                fermi_energy_ev=fermi_ev,
-            ),
-            args.format,
-            include_metadata=args.format in {"json", "dat"},
-        )
-    else:
-        text = render_dataset(
-            to_dataset(data),
-            args.format,
-            include_metadata=True,
-        )
-    if args.output == "-":
-        sys.stdout.write(text)
-    else:
-        write_text(output_path, text, force=args.force)
+    selected_spins = sorted({row.spin for row in data.rows})
+    targets = _extract_output_targets(
+        args,
+        source.prefix,
+        "band",
+        selected_spins if len(source_spins) > 1 else [],
+    )
+    for target_spin, _label, output_path in targets:
+        if output_path is not None and output_path == data_path:
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        target_data = filter_bands(data, spin=target_spin) if target_spin is not None else data
+        if args.wide:
+            text = render_dataset(
+                to_wide_bands(
+                    target_data,
+                    relative_to_fermi=args.relative_to_fermi,
+                    fermi_energy_ev=fermi_ev,
+                ),
+                args.format,
+                include_metadata=args.format in {"json", "dat"},
+            )
+        else:
+            text = render_dataset(
+                to_dataset(target_data),
+                args.format,
+                include_metadata=True,
+            )
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
     return 0
-
-
-def _select_band_artifact(context: RunContext, *, mention_file: bool = True) -> Path:
-    for artifact in context.artifacts:
-        if artifact.kind == "bands" and artifact.exists:
-            return artifact.path
-    for artifact in context.artifacts:
-        if artifact.kind == "eigen" and artifact.exists:
-            return artifact.path
-    raise ArtifactError(
-        f"no available bands or eigen artifact in report {context.report}",
-        hint=(
-            "pass --file FILE or check the report artifact list"
-            if mention_file
-            else "check the report artifact list"
-        ),
-    )
 
 
 def _handle_dos_extract(args: argparse.Namespace) -> int:
     if args.relative_to_fermi and not args.wide:
         raise UsageError("--relative-to-fermi requires --wide")
-    context = inspect_run(
+    source = resolve_data_source(
         args.dir,
         config=args.config,
         prefix=args.prefix,
         outdir=args.outdir,
+        file=args.file,
+        kinds=("dos",) if args.kind == "total" else ("pdos",),
     )
-    data_path = (
-        Path(args.file).resolve()
-        if args.file is not None
-        else _select_dos_artifact(context, args.kind)
-    )
-    output_path = None if args.output == "-" else Path(args.output).resolve()
-    if output_path is not None and output_path == data_path:
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+    data_path = source.artifact
 
     data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
     fermi_ev = (
-        context.fermi_energy_ha * HARTREE_TO_EV if context.fermi_energy_ha is not None else None
+        source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
     )
-    if args.wide:
-        text = render_dataset(
-            to_wide_dos(
-                data,
-                spin=args.spin,
-                relative_to_fermi=args.relative_to_fermi,
-                fermi_energy_ev=fermi_ev,
-            ),
-            args.format,
-            include_metadata=args.format in {"json", "dat"},
-        )
+    if args.format == "dat":
+        to_dataset_dos(data, spin=args.spin)
+    if data.nspin == 2 and (
+        args.kind == "total" or all(channel.s_z is not None for channel in data.channels)
+    ):
+        if args.spin == "all":
+            target_spins = [1, 2]
+        else:
+            target_spins = [1 if args.spin == "up" else 2]
     else:
-        text = render_dataset(
-            to_dataset_dos(data, spin=args.spin),
-            args.format,
-            include_metadata=True,
-        )
-    if args.output == "-":
-        sys.stdout.write(text)
-    else:
-        write_text(output_path, text, force=args.force)
+        target_spins = []
+    targets = _extract_output_targets(
+        args,
+        source.prefix,
+        "dos" if args.kind == "total" else "pdos",
+        target_spins,
+    )
+    for target_spin, _label, output_path in targets:
+        if output_path is not None and output_path == data_path:
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        if args.format == "dat":
+            spin_arg = "all" if target_spin is None else ("up" if target_spin == 1 else "down")
+        else:
+            spin_arg = args.spin
+        if args.wide:
+            text = render_dataset(
+                to_wide_dos(
+                    data,
+                    spin=spin_arg,
+                    relative_to_fermi=args.relative_to_fermi,
+                    fermi_energy_ev=fermi_ev,
+                ),
+                args.format,
+                include_metadata=args.format in {"json", "dat"},
+            )
+        else:
+            text = render_dataset(
+                to_dataset_dos(data, spin=spin_arg),
+                args.format,
+                include_metadata=True,
+            )
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
     return 0
 
 
-def _select_dos_artifact(
-    context: RunContext,
-    kind: str,
-    *,
-    mention_file: bool = True,
-) -> Path:
-    artifact_kind = "dos" if kind == "total" else "pdos"
-    for artifact in context.artifacts:
-        if artifact.kind == artifact_kind and artifact.exists:
-            return artifact.path
-    raise ArtifactError(
-        f"no available {artifact_kind} artifact in report {context.report}",
-        hint=(
-            "pass --file FILE or use a matching --kind"
-            if mention_file
-            else "check the report artifact list or use a matching --kind"
-        ),
-    )
-
-
 def _handle_bands_plot(args: argparse.Namespace) -> int:
-    context = inspect_run(
+    source = resolve_data_source(
         args.dir,
         config=args.config,
         prefix=args.prefix,
         outdir=args.outdir,
+        file=args.file,
+        kinds=("bands", "eigen"),
     )
-    data_path = _select_band_artifact(context, mention_file=False)
+    data_path = source.artifact
     output_path, _ = resolve_image_path(args.output, "bands.png")
     if output_path == data_path.resolve():
         raise FileIOError(
@@ -1427,7 +1493,7 @@ def _handle_bands_plot(args: argparse.Namespace) -> int:
         force=args.force,
         energy_min=args.energy_window[0] if args.energy_window else None,
         energy_max=args.energy_window[1] if args.energy_window else None,
-        fermi_energy_ha=context.fermi_energy_ha,
+        fermi_energy_ha=source.fermi_energy_ha,
     )
     return 0
 
@@ -1437,13 +1503,15 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
         raise UsageError("--energy-window requires --energy-unit ha|ev")
     if args.energy_unit is not None and args.energy_window is None:
         raise UsageError("--energy-unit requires --energy-window")
-    context = inspect_run(
+    source = resolve_data_source(
         args.dir,
         config=args.config,
         prefix=args.prefix,
         outdir=args.outdir,
+        file=args.file,
+        kinds=("dos",) if args.kind == "total" else ("pdos",),
     )
-    data_path = _select_dos_artifact(context, args.kind, mention_file=False)
+    data_path = source.artifact
     output_path, _ = resolve_image_path(args.output, "dos.png")
     if output_path == data_path.resolve():
         raise FileIOError(

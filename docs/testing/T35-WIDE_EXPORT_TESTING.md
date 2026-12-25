@@ -13,14 +13,15 @@
 | WIDE-A9 | 宽表 JSON 保留宽列元数据 | `test_bands_wide_json_has_metadata` | 通过 |
 | WIDE-A10 | 无 Fermi 时拒绝相对 Fermi | `test_to_wide_dataset_bands_relative_requires_fermi` | 通过 |
 | WIDE-A11 | `.dat` 空格分隔并带 `#` 注释 | `test_render_dat_is_space_delimited`、`test_bands_wide_dat_has_comments`、`test_dos_wide_dat_has_comments` | 通过 |
+| WIDE-A12 | `.dat` 默认命名和自旋拆文件 | `test_dat_default_name_and_spin_split`（bands/dos） | 通过 |
 
 ## 执行证据
 
 - 目标测试：`tests/test_bands.py`、`tests/test_dos.py`、`tests/test_export.py`、
-  `tests/test_bands_cli.py`、`tests/test_dos_cli.py`：156 passed。
-- 全量测试：`.venv/bin/python -m pytest -q`：846 passed。
+  `tests/test_bands_cli.py`、`tests/test_dos_cli.py`：163 passed。
+- 全量测试：`.venv/bin/python -m pytest -q`：856 passed。
 - `ruff check .`：All checks passed。
-- `ruff format --check .`：220 files already formatted。
+- `ruff format --check .`：通过。
 - cicd：`~/Documents/dat-export-tests/` 下用提交 `8ce2935` 的 wheel 运行相关测试：
   156 passed；在 Si 工作目录生成能带/DOS/PDOS `.dat` 宽表。记录见
   `~/Documents/dat-export-tests/README.md`。

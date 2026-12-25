@@ -237,8 +237,6 @@ def test_no_available_artifact_is_an_artifact_error(tmp_path, capsys):
         "artifacts": [],
     }
     (run / "ares.json").write_text(json.dumps(report), encoding="utf-8")
-    (run / "ares.dos.dat").write_text("unlisted\n", encoding="utf-8")
-    (run / "ares.pdos.dat").write_text("unlisted\n", encoding="utf-8")
 
     assert main(["dos", "extract", "--dir", str(run)]) == EXIT_ARTIFACT
     captured = capsys.readouterr()
@@ -247,15 +245,15 @@ def test_no_available_artifact_is_an_artifact_error(tmp_path, capsys):
     assert "no available dos artifact" in captured.err
 
 
-def test_default_selection_does_not_scan_for_unlisted_pdos(tmp_path, capsys):
+def test_default_selection_uses_canonical_pdos_when_report_does_not_list_it(tmp_path, capsys):
     run = _copy_run(SCF_RUN, tmp_path)
-    (run / "ares.pdos.dat").write_text("unlisted\n", encoding="utf-8")
+    shutil.copyfile(SI_RUN / "ares.pdos.dat", run / "ares.pdos.dat")
 
-    assert main(["dos", "extract", "--dir", str(run), "--kind", "pdos"]) == EXIT_ARTIFACT
+    assert main(["dos", "extract", "--dir", str(run), "--kind", "pdos"]) == 0
     captured = capsys.readouterr()
 
-    assert captured.out == ""
-    assert "no available pdos artifact" in captured.err
+    assert captured.err == ""
+    assert captured.out.startswith("# schema=1\n# kind=pdos\n")
 
 
 def test_default_csv_to_stdout(capsys):
@@ -528,6 +526,8 @@ def test_dos_wide_dat_has_comments(capsys):
                 "--wide",
                 "--format",
                 "dat",
+                "-o",
+                "-",
             ]
         )
         == 0
@@ -539,3 +539,46 @@ def test_dos_wide_dat_has_comments(capsys):
     assert lines[2].startswith("# columns=")
     assert lines[3].startswith("# metadata=")
     assert lines[4] == "energy_ev dos"
+
+
+def test_dat_default_name_and_spin_split(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SPIN_RUN),
+                "--kind",
+                "total",
+                "--wide",
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+    assert (tmp_path / "ares.arestools.dos.up.dat").is_file()
+    assert (tmp_path / "ares.arestools.dos.down.dat").is_file()
+    assert not (tmp_path / "ares.arestools.dos.dat").exists()
+
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SPIN_RUN),
+                "--kind",
+                "pdos",
+                "--wide",
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+    assert (tmp_path / "ares.arestools.pdos.up.dat").is_file()
+    assert (tmp_path / "ares.arestools.pdos.down.dat").is_file()

@@ -13,7 +13,8 @@
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
-  `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT` 已完成；
+  `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、
+  `T36-ARTIFACT_LOOKUP` 已完成；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -62,6 +63,7 @@
 | `T33-PLOT_WINDOW` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 能带图可选能量窗口，默认全范围，只设置 y 轴显示范围 | 已完成 |
 | `T34-SCALAR_FERMI` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 绘图统一使用标量 Fermi 能；优先从 JSON 报告取标量，不画两条 Fermi 线 | 已完成 |
 | `T35-WIDE_EXPORT` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T34-SCALAR_FERMI` | 能带/DOS 宽表输出，方便直接导入 Origin 画图 | 已完成 |
+| `T36-ARTIFACT_LOOKUP` | 后续 | `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 数据后处理和绘图的输入产物定位：配置 outdir/prefix、outdir 搜索、`--file` 兜底 | 已完成 |
 
 依赖关系：
 
@@ -684,13 +686,27 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T35-WIDE_EXPORT_STATUS.md`、`T35-WIDE_EXPORT_TESTING.md`、
   `T35-WIDE_EXPORT_OPEN_QUESTIONS.md`。
 
+### `T36-ARTIFACT_LOOKUP`
+
+- 状态：已完成（R1）。
+- 范围：所有现有能带/DOS 提取和绘图命令统一使用共享 resolver：输入配置 outdir/prefix
+  优先，报告缺失时按规范文件名，只给 outdir 搜索时多 prefix 报错，`--file` 最后兜底。
+- 依赖：`T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`。
+- 不做：`inspect` 改为扫描；解析 `.log`；新建投影能带或光学后处理命令；改变科学数据解析。
+- 验收：报告缺失自动查找、outdir 唯一 prefix 搜索、多 prefix 报错、绘图命令复用规则、
+  `--file` 无配置仍可用。
+- 主要文件：`src/ares_tools/ares/artifacts.py`、`src/ares_tools/cli/main.py`、
+  `tests/test_bands_cli.py`、`tests/test_dos_cli.py`、`tests/test_plot_cli.py`。
+- 后续文档：`T36-ARTIFACT_LOOKUP_STATUS.md`、`T36-ARTIFACT_LOOKUP_TESTING.md`、
+  `T36-ARTIFACT_LOOKUP_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
 `T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
 `T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY`、`T32-PLOT_AXES` 已完成；
-`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT` 已完成。
+`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` 已完成。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

@@ -477,6 +477,8 @@ def test_bands_wide_dat_has_comments(capsys):
                 "--wide",
                 "--format",
                 "dat",
+                "-o",
+                "-",
             ]
         )
         == 0
@@ -488,3 +490,140 @@ def test_bands_wide_dat_has_comments(capsys):
     assert lines[2].startswith("# columns=")
     assert lines[3].startswith("# metadata=")
     assert lines[4].startswith("kline band1 band2")
+
+
+def test_dat_default_name_and_spin_split(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_O2_RUN),
+                "--wide",
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+
+    assert (tmp_path / "ares.arestools.band.up.dat").is_file()
+    assert (tmp_path / "ares.arestools.band.down.dat").is_file()
+    assert not (tmp_path / "ares.arestools.band.dat").exists()
+
+
+def test_uses_config_prefix_when_report_is_missing(tmp_path, capsys):
+    run = _copy_run(BANDS_SI_RUN, tmp_path)
+    (run / "ares.json").unlink()
+
+    assert main(["bands", "extract", "--dir", str(run), "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["kind"] == "bands"
+
+
+def test_outdir_search_finds_unique_prefix(tmp_path, capsys):
+    out = tmp_path / "out"
+    out.mkdir()
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "si2.bands.dat")
+    run = tmp_path / "run"
+    run.mkdir()
+
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(run),
+                "--outdir",
+                str(out),
+                "--format",
+                "json",
+            ]
+        )
+        == 0
+    )
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["kind"] == "bands"
+
+
+def test_outdir_search_multiple_prefixes_is_an_error(tmp_path, capsys):
+    out = tmp_path / "out"
+    out.mkdir()
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "alpha.bands.dat")
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "beta.bands.dat")
+    run = tmp_path / "run"
+    run.mkdir()
+
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(run),
+                "--outdir",
+                str(out),
+            ]
+        )
+        == EXIT_ARTIFACT
+    )
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "multiple prefixes" in captured.err
+    assert "alpha" in captured.err
+    assert "beta" in captured.err
+
+
+def test_prefix_disambiguates_outdir(tmp_path, capsys):
+    out = tmp_path / "out"
+    out.mkdir()
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "alpha.bands.dat")
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "beta.bands.dat")
+    run = tmp_path / "run"
+    run.mkdir()
+
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(run),
+                "--outdir",
+                str(out),
+                "--prefix",
+                "beta",
+                "--format",
+                "json",
+            ]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["kind"] == "bands"
+
+
+def test_explicit_file_without_config(tmp_path, capsys):
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(tmp_path),
+                "--file",
+                str(BANDS_SI_RUN / "ares.bands.dat"),
+                "--format",
+                "json",
+            ]
+        )
+        == 0
+    )
+
+    assert json.loads(capsys.readouterr().out)["kind"] == "bands"

@@ -26,3 +26,9 @@
 
 - 决定：增加 `--format dat`，用空格分隔，并在数据表前保留 `#` 元数据注释。
 - 理由：用户需要直接生成带注释的 `.dat` 数据文件。
+
+## T35-OQ-06：`.dat` 默认命名和自旋文件
+
+- 决定：省略 `-o` 且 `--format dat` 时写 `<prefix>.arestools.<kind>.dat`；双自旋数据
+  写 `<prefix>.arestools.<kind>.up.dat` 和 `.down.dat`，不生成合并的 `.dat`。
+- 理由：用户要求以 prefix 命名作为默认，并按自旋拆成两个文件，便于直接导入 Origin/gnuplot。

@@ -421,6 +421,48 @@ def test_bands_plot_missing_artifact_is_an_artifact_error(tmp_path, capsys):
     assert "no available bands or eigen artifact" in captured.err
 
 
+def test_bands_plot_uses_canonical_file_when_report_is_missing(tmp_path):
+    run = _copy_run(BANDS_SI_RUN, tmp_path)
+    (run / "ares.json").unlink()
+    output = tmp_path / "bands.png"
+
+    assert main(["bands", "plot", "--dir", str(run), "-o", str(output)]) == 0
+
+    _assert_png(output)
+
+
+def test_dos_plot_uses_canonical_file_when_report_is_missing(tmp_path):
+    run = _copy_run(SI_RUN, tmp_path)
+    (run / "ares.json").unlink()
+    output = tmp_path / "dos.png"
+
+    assert main(["dos", "plot", "--dir", str(run), "-o", str(output)]) == 0
+
+    _assert_png(output)
+
+
+def test_bands_plot_explicit_file_without_config(tmp_path):
+    output = tmp_path / "bands.png"
+
+    assert (
+        main(
+            [
+                "bands",
+                "plot",
+                "--dir",
+                str(tmp_path),
+                "--file",
+                str(BANDS_SI_RUN / "ares.bands.dat"),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    _assert_png(output)
+
+
 def test_plot_show_headless_does_not_wait(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
