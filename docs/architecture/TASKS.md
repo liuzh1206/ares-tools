@@ -13,7 +13,8 @@
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
-  `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI` 已完成；
+  `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI` 已完成；`T35-WIDE_EXPORT`
+  进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -61,6 +62,7 @@
 | `T32-PLOT_AXES` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 能带横轴高对称点/范围、纵轴 E-E_F；DOS/PDOS 纵轴规则和 Fermi 竖线 | 已完成 |
 | `T33-PLOT_WINDOW` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 能带图可选能量窗口，默认全范围，只设置 y 轴显示范围 | 已完成 |
 | `T34-SCALAR_FERMI` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 绘图统一使用标量 Fermi 能；优先从 JSON 报告取标量，不画两条 Fermi 线 | 已完成 |
+| `T35-WIDE_EXPORT` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T34-SCALAR_FERMI` | 能带/DOS 宽表输出，方便直接导入 Origin 画图 | 进行中（R0） |
 
 依赖关系：
 
@@ -670,13 +672,26 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T34-SCALAR_FERMI_STATUS.md`、`T34-SCALAR_FERMI_TESTING.md`、
   `T34-SCALAR_FERMI_OPEN_QUESTIONS.md`。
 
+### `T35-WIDE_EXPORT`
+
+- 状态：进行中（R0）。
+- 范围：`bands extract`/`dos extract` 增加 `--wide` 和 `--relative-to-fermi`；能带输出
+  `kline,band1,...`，DOS 输出 `energy_ev,dos` 或通道宽表；方便直接导入 Origin。
+- 依赖：`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T34-SCALAR_FERMI`。
+- 不做：不改变长表输出和现有筛选；不做原子/轨道聚合、展宽或平滑。
+- 验收：能带/DOS/PDOS 宽表列正确，自旋列可区分，窄表/宽表均通过测试。
+- 主要文件：`src/ares_tools/results/bands.py`、`src/ares_tools/results/dos.py`、
+  `src/ares_tools/cli/main.py`、`src/ares_tools/core/export.py`、测试。
+- 后续文档：`T35-WIDE_EXPORT_STATUS.md`、`T35-WIDE_EXPORT_TESTING.md`、
+  `T35-WIDE_EXPORT_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
 `T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
 `T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY`、`T32-PLOT_AXES` 已完成；
-`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI` 已完成。
+`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI` 已完成；`T35-WIDE_EXPORT` 进行中。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 
