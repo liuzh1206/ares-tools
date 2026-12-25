@@ -39,7 +39,8 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    prefixes, fail and tell the user to specify `--prefix`; an explicit config/CLI prefix wins.
    `--file` is the explicit fallback. Menus expose the same fields, auto-fill `Prefix` from a
    config or unique directory match, and show the Prefix field in error color when a
-   directory-only search has multiple prefixes. Do not add another path-discovery rule.
+   directory-only search has multiple prefixes. ARES-EPC results use the same resolver's
+   fixed-filename mode without a prefix or report. Do not add another path-discovery rule.
 
 ## Local context
 

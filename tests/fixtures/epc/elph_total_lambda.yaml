@@ -1,0 +1,62 @@
+format: ares-epc
+artifact: elph_total_lambda
+schema_version: 1
+units:
+  broadening: eV
+  fermi_energy: eV
+  dos_ef_per_spin: states/eV/cell
+  lambda: dimensionless
+phonon_self_energy_method: double-delta
+n_broadening: 10
+fermi_dos:
+  - broadening_ev: 0.05
+    fermi_energy_ev: 8.855857
+    dos_ef_per_spin: 0.214388
+  - broadening_ev: 0.1
+    fermi_energy_ev: 8.836204
+    dos_ef_per_spin: 0.187097
+  - broadening_ev: 0.15
+    fermi_energy_ev: 8.830045
+    dos_ef_per_spin: 0.188952
+  - broadening_ev: 0.2
+    fermi_energy_ev: 8.832689
+    dos_ef_per_spin: 0.190187
+  - broadening_ev: 0.25
+    fermi_energy_ev: 8.838763999999999
+    dos_ef_per_spin: 0.187243
+  - broadening_ev: 0.3
+    fermi_energy_ev: 8.845146
+    dos_ef_per_spin: 0.184444
+  - broadening_ev: 0.35
+    fermi_energy_ev: 8.850307000000001
+    dos_ef_per_spin: 0.183318
+  - broadening_ev: 0.4
+    fermi_energy_ev: 8.853845
+    dos_ef_per_spin: 0.183455
+  - broadening_ev: 0.45
+    fermi_energy_ev: 8.855935000000001
+    dos_ef_per_spin: 0.184283
+  - broadening_ev: 0.5
+    fermi_energy_ev: 8.856906
+    dos_ef_per_spin: 0.18551
+entries:
+  - broadening_ev: 0.05
+    lambda: 4.151734298751
+  - broadening_ev: 0.1
+    lambda: 3.714740705886
+  - broadening_ev: 0.15
+    lambda: 3.545901597705
+  - broadening_ev: 0.2
+    lambda: 3.414294344082
+  - broadening_ev: 0.25
+    lambda: 3.275676424625
+  - broadening_ev: 0.3
+    lambda: 3.172974384423
+  - broadening_ev: 0.35
+    lambda: 3.114005725285
+  - broadening_ev: 0.4
+    lambda: 3.086065526911
+  - broadening_ev: 0.45
+    lambda: 3.076689074819
+  - broadening_ev: 0.5
+    lambda: 3.07835786933

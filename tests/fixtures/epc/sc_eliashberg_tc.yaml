@@ -1,0 +1,8 @@
+format: ares-epc
+artifact: sc_eliashberg_tc
+schema_version: 1
+status: converged
+tc_k: 2.0
+t_low_k: 1.9
+t_high_k: 2.1
+half_width_k: 0.1

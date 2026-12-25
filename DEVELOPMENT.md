@@ -81,7 +81,8 @@ Keep these boundaries:
   neither config nor CLI supplies a prefix. If multiple prefixes are then found, fail and ask
   for `--prefix`; an explicit config/CLI prefix disambiguates. `--file` is the explicit fallback.
   Menu forms auto-fill `Prefix` from config or a unique directory match, and color the Prefix
-  field as an error when a directory-only search has multiple prefixes. Do not add a second
+  field as an error when a directory-only search has multiple prefixes. ARES-EPC results use
+  the same resolver's fixed-filename mode without a prefix or report. Do not add a second
   locator.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.

@@ -1,0 +1,19 @@
+format: ares-epc
+artifact: phonon_thermal
+schema_version: 1
+zero_point_energy_ev: 0.1
+num_temperatures: 2
+units:
+  temperature: K
+  free_energy: eV
+  entropy: eV/K
+  heat_capacity: eV/K
+temperatures:
+  - temperature_k: 0.0
+    free_energy_ev: 0.1
+    entropy_ev_per_k: 0.0
+    heat_capacity_v_ev_per_k: 0.0
+  - temperature_k: 300.0
+    free_energy_ev: 0.08
+    entropy_ev_per_k: 0.0002
+    heat_capacity_v_ev_per_k: 0.0005

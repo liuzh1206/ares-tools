@@ -37,14 +37,18 @@ src/ares_tools/
 ├── results/
 │   ├── __init__.py
 │   ├── _common.py           # 结果表的共享表头/数值解析辅助
+│   ├── _yaml.py             # ARES-EPC 的 stdlib YAML 子集/frontmatter 解析
 │   ├── bands.py             # .eigen.dat / .bands.dat
 │   ├── dos.py               # .dos.dat / .pdos.dat
-│   └── optics.py            # .optics.dat
+│   ├── optics.py            # .optics.dat
+│   ├── pao.py               # ares-pao 文本结果表
+│   └── epc.py               # ARES-EPC 文本/YAML 结果
 └── plotting/
     ├── __init__.py          # 对外的 plot_* 函数
     ├── _common.py           # 后端、保存、--show 等公共行为
     ├── bands.py
     ├── dos.py
+    ├── epc.py
     └── optics.py
 ```
 
@@ -113,6 +117,9 @@ src/ares_tools/
 | `results/bands.py` | `.eigen.dat`/`.bands.dat` 解析、筛选和 `Dataset` 转换 | 物理修正、绘图、发现文件 |
 | `results/dos.py` | `.dos.dat`/`.pdos.dat` 解析、筛选和转换 | 重算 DOS、物理修正 |
 | `results/optics.py` | `.optics.dat` 解析和转换 | 重算介电函数、带内项、平滑 |
+| `results/pao.py` | `ares-pao` 文本结果表和 PAO 谱/介电转换 | 读取模型/基组表、重算谱、发现文件 |
+| `results/epc.py` | ARES-EPC 文本/YAML 结果、声子谱/DOS/热力学/alpha2F | 读取 HDF5、运行 ARES-EPC、重算物理量 |
+| `results/_yaml.py` | ARES-EPC 的受限 YAML/frontmatter 解析 | 通用 YAML 1.2 的全部语法、读非 EPC 配置 |
 | `plotting/_common.py` | 后端选择、图尺寸/保存、`--show` 边界 | 解析数据、改变单位 |
 | `plotting/bands.py` 等 | 消费对应数据模型并生成图 | 读取原始 ARES 文件 |
 
@@ -126,6 +133,8 @@ src/ares_tools/
 | `BandData`、`EigenData` | `results/bands.py` | 保留 ARES 自旋编号、1-based k/band 索引和 Ha/eV 单位 |
 | `DosData`、`PdosData` | `results/dos.py` | 总 DOS、投影通道和自旋信息 |
 | `OpticsData` | `results/optics.py` | 六分量复介电数据、静态值和表头元数据 |
+| `PaoTable`、`PaoEpsData` | `results/pao.py` | PAO 文本结果表、PAO 介电谱 |
+| `EpcTable`、`PhononSpectrumData`、`PhononDosData`、`PhononThermalData`、`Alpha2fData` | `results/epc.py` | EPC 文本/YAML 结果和绘图层数据模型 |
 | `Dataset`、`ColumnSpec` | `core/schemas.py` | 导出层中立表示；不包含物理推断 |
 | 异常类型 | `core/errors.py` | 跨层共享；不反向依赖业务层 |
 

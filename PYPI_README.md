@@ -55,6 +55,8 @@ arestools optics extract --dir RUN --format csv -o optics.csv
 arestools optics plot --dir RUN -o optics.png
 arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
 arestools pao plot --dir RUN --kind eps -o pao_eps.png
+arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
+arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
 
 二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions，周期边界条件）是 a/b/c
@@ -207,6 +209,8 @@ cfg.write("ares.toml", force=True)
   `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
   ARES 默认值。
 - `pao extract`、`pao plot`：提取 `ares-pao` 文本结果；bands、DOS 和介电分量可以先画图。
+- `epc extract`、`epc plot`：提取 ARES-EPC 文本和 YAML 结果；声子谱、DOS、热力学和
+  alpha2F 可以先画图。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。
@@ -219,9 +223,9 @@ cfg.write("ares.toml", force=True)
 - Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 
-这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学和
-`ares-pao` 文本结果后处理已经支持；ARES-EPC 文本/YAML 后处理仍在 T37 设计中，尚未
-实现。作业提交和其余未实现范围见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
+`ares-pao` 文本结果和 ARES-EPC 文本/YAML 后处理已经支持。作业提交和其余未实现范围
+见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
 ## 文档
 

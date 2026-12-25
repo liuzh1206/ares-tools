@@ -74,7 +74,15 @@ from ares_tools.core.export import render_dataset
 from ares_tools.core.fs import write_text
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
 from ares_tools.core.units import HARTREE_TO_EV
-from ares_tools.plotting import plot_bands, plot_dos, plot_optics
+from ares_tools.plotting import (
+    plot_alpha2f,
+    plot_bands,
+    plot_dos,
+    plot_optics,
+    plot_phonon_dos,
+    plot_phonon_spectrum,
+    plot_phonon_thermal,
+)
 from ares_tools.plotting._common import resolve_image_path
 from ares_tools.results.bands import filter as filter_bands
 from ares_tools.results.bands import read as read_bands
@@ -84,6 +92,17 @@ from ares_tools.results.dos import read_projected as read_dos_projected
 from ares_tools.results.dos import read_total as read_dos_total
 from ares_tools.results.dos import to_dataset as to_dataset_dos
 from ares_tools.results.dos import to_wide_dataset as to_wide_dos
+from ares_tools.results.epc import (
+    EPC_FIXED_FILES,
+    EPC_KIND_ARTIFACTS,
+    EPC_PLOT_KINDS,
+    read_alpha2f,
+    read_phonon_dos,
+    read_phonon_spectrum,
+    read_phonon_thermal,
+)
+from ares_tools.results.epc import detect_kind as detect_epc_kind
+from ares_tools.results.epc import read_dataset as read_epc_dataset
 from ares_tools.results.optics import OPTICS_COMPONENTS
 from ares_tools.results.optics import read as read_optics
 from ares_tools.results.optics import to_dataset as optics_to_dataset
@@ -712,6 +731,101 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="display the figure when a display backend is available",
     )
     optics_plot_parser.set_defaults(handler=_handle_optics_plot)
+
+    epc_parser = subparsers.add_parser(
+        "epc",
+        help="extract or plot ARES-EPC text/YAML results",
+        description="Extract and plot text or YAML results written by ARES-EPC.",
+    )
+    epc_subparsers = epc_parser.add_subparsers(
+        dest="epc_command",
+        metavar="ACTION",
+        required=True,
+    )
+    epc_extract_parser = epc_subparsers.add_parser(
+        "extract",
+        help="extract an EPC result to CSV, TSV, or JSON",
+        description="Extract a text or YAML result written by ARES-EPC.",
+    )
+    epc_extract_parser.add_argument(
+        "--dir",
+        default=".",
+        metavar="RUN",
+        help="EPC result directory (default: current directory)",
+    )
+    epc_extract_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit EPC result file (last-resort override)",
+    )
+    epc_extract_parser.add_argument(
+        "--kind",
+        choices=tuple(EPC_KIND_ARTIFACTS),
+        default=None,
+        help="EPC result kind (required without --file)",
+    )
+    epc_extract_parser.add_argument(
+        "--format",
+        choices=("csv", "tsv", "json"),
+        default="csv",
+        help="output format (default: csv)",
+    )
+    epc_extract_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output file (default: stdout)",
+    )
+    epc_extract_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    epc_extract_parser.set_defaults(handler=_handle_epc_extract)
+
+    epc_plot_parser = epc_subparsers.add_parser(
+        "plot",
+        help="plot EPC phonon, thermal, or alpha2F results",
+        description="Plot a supported text or YAML result written by ARES-EPC.",
+    )
+    epc_plot_parser.add_argument(
+        "--dir",
+        default=".",
+        metavar="RUN",
+        help="EPC result directory (default: current directory)",
+    )
+    epc_plot_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit EPC result file (last-resort override)",
+    )
+    epc_plot_parser.add_argument(
+        "--kind",
+        choices=EPC_PLOT_KINDS,
+        default=None,
+        help="EPC result kind (required without --file)",
+    )
+    epc_plot_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="IMAGE",
+        help="output image (default: epc_<kind>.png)",
+    )
+    epc_plot_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output image",
+    )
+    epc_plot_parser.add_argument(
+        "--show",
+        action="store_true",
+        help="display the figure when a display backend is available",
+    )
+    epc_plot_parser.set_defaults(handler=_handle_epc_plot)
 
     config_parser = subparsers.add_parser(
         "config",
@@ -1853,6 +1967,88 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
             force=args.force,
             component=args.component,
             part=args.part,
+        )
+    return 0
+
+
+def _epc_kinds(args: argparse.Namespace) -> tuple[str, ...]:
+    if args.file is None and args.kind is None:
+        raise UsageError("--kind is required when --dir is used without --file")
+    if args.kind is None:
+        return tuple(EPC_KIND_ARTIFACTS.values())
+    return (EPC_KIND_ARTIFACTS[args.kind],)
+
+
+def _handle_epc_extract(args: argparse.Namespace) -> int:
+    source = resolve_data_source(
+        args.dir,
+        file=args.file,
+        kinds=_epc_kinds(args),
+        fixed_files=EPC_FIXED_FILES,
+    )
+    data_path = source.artifact
+    output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+    if output_path is not None and output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    text = render_dataset(read_epc_dataset(data_path), args.format)
+    if output_path is None:
+        sys.stdout.write(text)
+    else:
+        write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _handle_epc_plot(args: argparse.Namespace) -> int:
+    source = resolve_data_source(
+        args.dir,
+        file=args.file,
+        kinds=_epc_kinds(args),
+        fixed_files=EPC_FIXED_FILES,
+    )
+    data_path = source.artifact
+    kind = args.kind if args.kind is not None else detect_epc_kind(data_path)
+    if kind not in EPC_PLOT_KINDS:
+        raise InputError(
+            f"cannot plot EPC result kind {kind!r}",
+            hint="supported plot kinds: " + ", ".join(EPC_PLOT_KINDS),
+        )
+    default_name = f"epc_{kind.replace('-', '_')}.png"
+    output_path, _ = resolve_image_path(args.output, default_name)
+    if output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    if kind == "phonon-spectrum":
+        plot_phonon_spectrum(
+            read_phonon_spectrum(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    elif kind == "phonon-dos":
+        plot_phonon_dos(
+            read_phonon_dos(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    elif kind == "phonon-thermal":
+        plot_phonon_thermal(
+            read_phonon_thermal(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    else:
+        plot_alpha2f(
+            read_alpha2f(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
         )
     return 0
 

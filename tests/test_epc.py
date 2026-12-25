@@ -1,0 +1,105 @@
+"""Tests for ARES-EPC text/YAML result parsing."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from ares_tools.results.epc import (
+    detect_kind,
+    read_alpha2f,
+    read_dataset,
+    read_phonon_dos,
+    read_phonon_spectrum,
+    read_phonon_thermal,
+)
+
+EPC_FIXTURES = Path(__file__).parent / "fixtures" / "epc"
+ALPHA2F = EPC_FIXTURES / "elph_alpha2f.dat"
+TOTAL_LAMBDA = EPC_FIXTURES / "elph_total_lambda.yaml"
+PHONON_SPECTRUM = EPC_FIXTURES / "phonon_spectrum.dat"
+PHONON_DOS = EPC_FIXTURES / "phonon_dos.dat"
+PHONON_THERMAL = EPC_FIXTURES / "phonon_thermal.yaml"
+SC_MAD = EPC_FIXTURES / "sc_mad_tc.yaml"
+SC_ELIASHBERG = EPC_FIXTURES / "sc_eliashberg_tc.yaml"
+
+
+def test_detects_epc_result_kinds():
+    assert detect_kind(ALPHA2F) == "alpha2f"
+    assert detect_kind(TOTAL_LAMBDA) == "total-lambda"
+    assert detect_kind(PHONON_SPECTRUM) == "phonon-spectrum"
+    assert detect_kind(PHONON_DOS) == "phonon-dos"
+    assert detect_kind(PHONON_THERMAL) == "phonon-thermal"
+
+
+def test_reads_alpha2f_table():
+    table = read_dataset(ALPHA2F)
+
+    assert table.kind == "elph_alpha2f"
+    assert table.metadata["schema_version"] == 1
+    assert [column.name for column in table.columns] == [
+        "broadening_ev",
+        "omega_thz",
+        "alpha2f",
+        "lambda_cum",
+    ]
+    assert table.columns[0].unit == "eV"
+    assert len(table.rows) == 3010
+
+    blocks = read_alpha2f(ALPHA2F)
+    assert blocks.method == "double-delta"
+    assert len(blocks.blocks) == 10
+    assert blocks.blocks[0].broadening_ev == 0.05
+    assert len(blocks.blocks[0].omega_thz) == 301
+
+
+def test_reads_total_lambda_yaml_by_joining_sequences():
+    dataset = read_dataset(TOTAL_LAMBDA)
+
+    assert dataset.kind == "elph_total_lambda"
+    assert [column.name for column in dataset.columns] == [
+        "broadening_ev",
+        "fermi_energy_ev",
+        "dos_ef_per_spin",
+        "lambda",
+    ]
+    assert len(dataset.rows) == 10
+    assert dataset.columns[1].unit == "eV"
+    assert dataset.rows[0][3] > 0.0
+
+
+def test_reads_phonon_dispersion_and_dos():
+    spectrum = read_phonon_spectrum(PHONON_SPECTRUM)
+    dos = read_phonon_dos(PHONON_DOS)
+
+    assert spectrum.labels == ("G", "X", "L")
+    assert spectrum.counts == (1, 2, 1)
+    assert len(spectrum.distance) == 5
+    assert len(spectrum.frequencies[0]) == 3
+    assert dos.frequency_thz == (0.0, 1.0, 2.0, 3.0)
+    assert dos.total == (0.0, 0.2, 0.5, 0.3)
+    assert [name for name, _values in dos.cartesian] == ["dos_x", "dos_y", "dos_z"]
+    assert len(read_dataset(PHONON_DOS).rows) == 4
+
+
+def test_reads_phonon_thermal_yaml():
+    data = read_phonon_thermal(PHONON_THERMAL)
+
+    assert data.temperatures == (0.0, 300.0)
+    assert data.zero_point_energy_ev == 0.1
+    assert data.free_energy[0] == 0.1
+
+
+def test_reads_generic_entries_and_scalar_yaml():
+    mad = read_dataset(SC_MAD)
+    eliashberg = read_dataset(SC_ELIASHBERG)
+
+    assert mad.kind == "sc_mad_tc"
+    assert len(mad.rows) == 2
+    assert [column.name for column in mad.columns] == [
+        "broadening_ev",
+        "lambda_grid",
+        "tc_k",
+    ]
+    assert eliashberg.kind == "sc_eliashberg_tc"
+    assert len(eliashberg.rows) == 1
+    assert "tc_k" in [column.name for column in eliashberg.columns]

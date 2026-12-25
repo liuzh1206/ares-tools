@@ -44,9 +44,9 @@ pip install ares-tools
 4. 读取 ARES 的机器可读报告和文本结果：
    - 任务状态、产物清单、k 点数、带数、自旋；
    - 本征值/能带、DOS/PDOS、光学介电张量；
-   - `ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果（T37 设计）。
+   - `ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果（T37）。
 5. 将结果导出为 CSV/TSV/JSON 和带注释的宽表 `.dat`。
-6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱，以及 PAO/EPC 的文本结果图（T37 设计）。
+6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱，以及 PAO/EPC 的文本结果图（T37）。
 7. 所有功能都提供稳定的非交互命令行接口，供 shell 或 Python 脚本调用。
 8. 在交互终端提供可选的编号菜单，但菜单只是命令行的前端。
 
@@ -59,8 +59,8 @@ pip install ares-tools
 - 读取 `aresbin`、PAW 增广、全电子重构；
 - 执行 PAO 计算、读取 PAO 模型/基组数据或 WFC；PAO 输入生成由
   `T23-PAO_PROJECTION` 和 `T24-PAO_PROPERTIES` 支持，`ares-pao` 文本结果后处理由
-  T37 设计；
-- 读取 ARES-EPC HDF5 或运行 EPC 计算；T37 只设计文本/YAML 结果后处理；
+  T37 支持；
+- 读取 ARES-EPC HDF5 或运行 EPC 计算；T37 只处理文本/YAML 结果；
 - 生成 Wannier 输入（第一版暂不做）；
 - 自动识别磁空间群或磁高对称路径；
 - 生成 POTCAR、UPF，或自动猜测赝势；
@@ -885,7 +885,7 @@ arestools = "ares_tools.cli:main"
 - 磁空间群路径另行设计；
 - Python 输入对象 API 由 `T26-PYTHON_INPUT_API` 提供；批处理任务文件按需求决定。
 - 原生光学、PAO 文本结果和 ARES-EPC 文本/YAML 结果的后处理由
-  `T37-EXTENDED_POSTPROCESS` 设计并分阶段实现。
+  `T37-EXTENDED_POSTPROCESS` 提供；R1–R3 已实现，菜单和其余绘图属于 R4。
 
 ## 12. 待确认项
 

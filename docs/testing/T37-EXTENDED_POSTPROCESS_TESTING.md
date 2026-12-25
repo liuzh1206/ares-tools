@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 测试记录
 
-- 状态：R1、R2 已完成；R3 待实现
+- 状态：R1–R3 已完成；R4 待实现
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -15,10 +15,10 @@
 | T37-A05 | PAO 特殊表头和通道元数据 | `test_reads_pao_dos_and_pdos_tables`（8 个 PDOS 通道和单位） | 通过 |
 | T37-A06 | PAO kind 识别和定位 | `test_detects_pao_result_kinds`、`test_pao_extract_canonical_file_from_config`、`test_pao_extract_requires_kind_without_file`、`test_pao_extract_missing_artifact`、`test_model_tables_are_rejected` | 通过 |
 | T37-A07 | PAO 第一阶段绘图 | `test_pao_plot_bands`、`test_pao_plot_dos_and_eps`、`test_pao_plot_unsupported_kind` | 通过 |
-| T37-A08 | EPC frontmatter 和 YAML | 真实 `elph_alpha2f.dat`、`elph_total_lambda.yaml` fixture 测试 | 未执行 |
-| T37-A09 | EPC 表格和 YAML 提取 | phonon spectrum/DOS/thermal、alpha2f、lambda 的列和单位测试 | 未执行 |
-| T37-A10 | EPC 固定文件定位 | `--dir` + kind、`--file`、缺失文件和多块 broadening 测试 | 未执行 |
-| T37-A11 | EPC 第一阶段绘图 | phonon spectrum/DOS/thermal/alpha2f 绘图 smoke 测试 | 未执行 |
+| T37-A08 | EPC frontmatter 和 YAML | `test_reads_alpha2f_table`、`test_reads_total_lambda_yaml_by_joining_sequences`、`test_reads_phonon_thermal_yaml` | 通过 |
+| T37-A09 | EPC 表格和 YAML 提取 | `test_reads_phonon_dispersion_and_dos`、`test_reads_generic_entries_and_scalar_yaml`、`test_epc_extract_alpha2f_json` | 通过 |
+| T37-A10 | EPC 固定文件定位 | `test_epc_extract_fixed_file_from_dir`、`test_epc_extract_requires_kind_without_file`、`test_epc_extract_missing_fixed_file` | 通过 |
+| T37-A11 | EPC 第一阶段绘图 | `test_epc_plot_alpha2f`、`test_epc_plot_phonon_and_thermal_from_dir` | 通过 |
 | T37-A12 | 错误路径 | 不支持 schema、坏头、坏行、缺列和非 TTY 测试 | 未执行 |
 
 ## 夹具来源
@@ -36,5 +36,5 @@
 
 ```text
 .venv/bin/python -m pytest -q
-882 passed
+909 passed
 ```

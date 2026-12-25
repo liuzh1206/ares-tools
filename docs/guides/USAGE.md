@@ -41,6 +41,8 @@ arestools optics extract --dir RUN --format csv -o optics.csv
 arestools optics plot --dir RUN -o optics.png
 arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
 arestools pao plot --dir RUN --kind eps -o pao_eps.png
+arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
+arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
 
 结果默认写 stdout；`-o FILE` 写文件。`--format dat` 省略 `-o` 时按
@@ -333,9 +335,10 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 ## 当前范围限制
 
 - ARES 原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的后处理已列入 T37
-  设计。原生 ARES 光学已经支持 `optics extract/plot`；PAO 文本结果已经支持
-  `pao extract/plot`；EPC 文本/YAML 结果尚未实现。PAO 投影/ACBN0、性质计算和独立
-  `ares-pao` 输入生成已经支持；Wannier 输入生成不在范围内。
+  设计。原生 ARES 光学已经支持 `optics extract/plot`；PAO 文本结果支持
+  `pao extract/plot`；EPC 文本/YAML 结果支持 `epc extract/plot`（HDF5 不在范围内）。
+  PAO 投影/ACBN0、性质计算和独立 `ares-pao` 输入生成已经支持；Wannier 输入生成不在
+  范围内。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
 - 当前发布版本是 `0.3.2`。

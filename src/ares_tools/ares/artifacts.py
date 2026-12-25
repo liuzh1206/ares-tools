@@ -64,6 +64,20 @@ ArtifactKind = Literal[
     "pao_weyl",
     "pao_hall_ac",
     "pao_polarization",
+    "epc_phonon_spectrum",
+    "epc_phonon_spectrum_connected",
+    "epc_phonon_dos",
+    "epc_phonon_dos_projected",
+    "epc_phonon_thermal",
+    "epc_alpha2f",
+    "epc_total_lambda",
+    "epc_mode_coupling",
+    "epc_electron_self_energy",
+    "epc_sc_mad",
+    "epc_sc_mcmillan",
+    "epc_sc_eliashberg",
+    "epc_sc_eliashberg_search",
+    "epc_sc_eliashberg_gap",
     "other",
 ]
 
@@ -287,11 +301,19 @@ def resolve_data_source(
     outdir: str | None = None,
     file: str | Path | None = None,
     kinds: Sequence[ArtifactKind],
+    fixed_files: Mapping[ArtifactKind, str] | None = None,
 ) -> DataSource:
     """Resolve a data artifact by config, outdir search, or explicit file."""
 
     if not kinds:
         raise InputError("at least one artifact kind is required")
+    if fixed_files is not None:
+        return _resolve_fixed_source(
+            directory,
+            file=file,
+            kinds=kinds,
+            fixed_files=fixed_files,
+        )
     directory_path = Path(directory).resolve()
     config_path = (
         (directory_path / "ares.toml").resolve() if config is None else Path(config).resolve()
@@ -395,6 +417,59 @@ def resolve_data_source(
         report=report_path if report_path.is_file() else None,
         fermi_energy_ha=fermi,
         artifact=artifact,
+    )
+
+
+def _resolve_fixed_source(
+    directory: str | Path,
+    *,
+    file: str | Path | None,
+    kinds: Sequence[ArtifactKind],
+    fixed_files: Mapping[ArtifactKind, str],
+) -> DataSource:
+    """Resolve an EPC-style result that uses a fixed filename, not a prefix."""
+
+    directory_path = Path(directory).resolve()
+    if file is not None:
+        artifact = Path(file).resolve()
+        if not artifact.is_file():
+            raise ArtifactError(
+                f"data artifact not found: {artifact}",
+                hint="check the explicit --file path",
+            )
+        return DataSource(
+            directory=directory_path,
+            config=None,
+            prefix="",
+            outdir=artifact.parent,
+            report=None,
+            fermi_energy_ha=None,
+            artifact=artifact,
+        )
+    if not directory_path.is_dir():
+        raise ArtifactError(
+            f"EPC result directory not found: {directory_path}",
+            hint="check --dir",
+        )
+    for kind in kinds:
+        name = fixed_files.get(kind)
+        if name is None:
+            raise InputError(f"unsupported fixed result kind: {kind}")
+        candidate = (directory_path / name).resolve()
+        if candidate.is_file():
+            return DataSource(
+                directory=directory_path,
+                config=None,
+                prefix="",
+                outdir=directory_path,
+                report=None,
+                fermi_energy_ha=None,
+                artifact=candidate,
+            )
+    names = " or ".join(fixed_files[kind] for kind in kinds if kind in fixed_files)
+    raise ArtifactError(
+        f"no {names} artifact found in {directory_path}",
+        hint="check --dir or pass --file",
     )
 
 

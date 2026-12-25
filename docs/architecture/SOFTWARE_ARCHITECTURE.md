@@ -25,7 +25,7 @@
 | A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，枚举值接受 ARES 枚举词或永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
 | A-05 | 内部 `derive_config`/`build_derived_config` 为 `nscf` 和 PAO 保留源配置复制语义；公开的 `nscf` 只接受匹配的 SCF 来源，保持结构、赝势映射、XC、nspin、cutoff 和 FFT grid 等源态参数，k 点/optics 可直接生成或用补充片段。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
-| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；所有现有和后续 `extract`/`plot` 数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底；新增命令必须复用同一 resolver。菜单自动填入可识别的 prefix，多 prefix 且未指定时把 Prefix 字段显示为错误色。 |
+| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；所有现有和后续 `extract`/`plot` 数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底；新增命令必须复用同一 resolver。`ares-pao` 结果使用 prefix 和规范文件后缀；ARES-EPC 结果使用同一 resolver 的固定文件名模式。菜单自动填入可识别的 prefix，多 prefix 且未指定时把 Prefix 字段显示为错误色。 |
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
@@ -100,7 +100,9 @@
 | `results/bands.py` | 读取、筛选和导出能带/本征值 | `read`、`filter`、`to_dataset` |
 | `results/dos.py` | 读取、筛选和导出 DOS/PDOS | `read_total`、`read_projected`、`to_dataset` |
 | `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
-| `plotting/` | 用 matplotlib 输出图片；matplotlib 是基础依赖 | `plot_bands`、`plot_dos`、`plot_optics` |
+| `results/pao.py` | 读取和导出 `ares-pao` 文本结果表 | `read_dataset`、`read_table`、`read_pao_eps` |
+| `results/epc.py` | 读取和导出 ARES-EPC 文本/YAML 结果 | `read_dataset`、`read_table`、声子/热力学/alpha2F 数据模型 |
+| `plotting/` | 用 matplotlib 输出图片；matplotlib 是基础依赖 | `plot_bands`、`plot_dos`、`plot_optics`、`plot_epc` |
 
 ### 数据模型
 
@@ -113,7 +115,9 @@
 - `Artifact`：`kind`、路径、是否存在、所属报告/显式来源；`kind` 使用稳定的内部标识，不把
   文件名猜测结果当事实。
 - 解析结果：`BandData`、`EigenData`、`DosData`、`PdosData`、`OpticsData`。字段名必须带单位
-  后缀（如 `_ha`、`_ev`、`_bohr`），并保留 ARES 的 1-based 索引和自旋编号约定。
+  后缀（如 `_ha`、`_ev`、`_bohr`），并保留 ARES 的 1-based 索引和自旋编号约定。PAO/EPC
+  的通用表用 `PaoTable`/`EpcTable`，需要筛选或绘图时再转领域模型；PAO epsilon 由
+  `PaoEpsData` 供光学绘图使用，EPC 声子/热力学/alpha2F 使用各自数据模型。
 - `Dataset`：导出层的中立表示，含 `schema`、`kind`、`metadata`、`columns`、`rows`；CSV/TSV/JSON/`.dat`
   都从它生成，绘图不经过它。
 
