@@ -58,7 +58,7 @@ def _color_line(line: str, code: str, stream: object) -> str:
 def _print_error(message: str) -> None:
     lines = message.splitlines() or [""]
     for line in lines:
-        print(_color_line(f"! {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
+        print(_color_line(f"!!! ERROR {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
 
 
 class _MenuQuit(Exception):
@@ -795,7 +795,7 @@ class _Screen:
     def _header_lines(self) -> list[str]:
         lines = [] if self._header is None else [*self._header()]
         if self._notice:
-            lines.append(_color_line(f"! {self._notice}", _COLOR_ERROR, sys.stdout))
+            lines.append(_color_line(f"!!! ERROR {self._notice}", _COLOR_ERROR, sys.stdout))
         if lines:
             lines.append("")
         return lines
@@ -1339,7 +1339,7 @@ def _ask_clearable(
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
-    command_line = f"$ arestools {shlex.join(argv)}"
+    command_line = f">>> arestools {shlex.join(argv)}"
     print(_color_line(command_line, _COLOR_COMMAND, sys.stdout))
     ctx.screen.set_command_lines(1)
     if confirm and not _ask_yes_no("Run this command?", default=True):
@@ -1353,11 +1353,21 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
         code = int(ctx.execute(argv))
     diagnostics = stderr.getvalue()
     if diagnostics:
-        marker = "!" if code != 0 else "*"
         color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
         lines = diagnostics.splitlines()
         for line in lines:
-            sys.stderr.write(_color_line(f"{marker} {line}", color, sys.stderr) + "\n")
+            if line.startswith("Hint:"):
+                print(
+                    _color_line(f"    HINT {line[len('Hint:') :].strip()}", color, sys.stderr),
+                    file=sys.stderr,
+                )
+            elif code != 0:
+                print(_color_line(f"!!! ERROR {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
+            else:
+                print(
+                    _color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr),
+                    file=sys.stderr,
+                )
         sys.stderr.flush()
         ctx.screen.set_command_lines(1 + len(lines))
     return code

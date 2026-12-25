@@ -16,8 +16,8 @@
 ## 执行证据
 
 - `tests/test_pao_input.py`：`10 passed`。
-- `tests/test_cli.py`：`51 passed`。
+- `tests/test_cli.py`：`54 passed`。
 - `tests/test_vocabulary.py`：`46 passed`。
-- 全量测试：`724 passed`。
+- 全量测试：`727 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`165 files already formatted`。

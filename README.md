@@ -74,7 +74,8 @@ arestools --menu
 Version。
 
 各菜单表单都会在顶部显示 `Current settings`，命令失败时保留设置并留在当前表单；
-命令预览以 `$` 开头，错误以 `!` 开头；交互终端下用基础 ANSI 颜色给命令/错误/warning 整行上色，
+命令预览以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以 `*** WARNING` 开头；
+交互终端下用基础 ANSI 颜色给整行上色，
 下一次执行会替换上一次的命令和错误。
 `Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置的参数。
 `Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced 和 Output，

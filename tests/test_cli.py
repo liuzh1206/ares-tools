@@ -531,9 +531,9 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
 
     captured = capsys.readouterr()
     assert "Command exited with code" not in captured.err
-    assert "$ arestools structure supercell" in captured.out
-    assert "! arestools: output file already exists" in captured.err
-    assert "! Hint:" in captured.err
+    assert ">>> arestools structure supercell" in captured.out
+    assert "!!! ERROR arestools: output file already exists" in captured.err
+    assert "    HINT choose a different path or pass --force to replace it" in captured.err
     assert read_structure(output).natoms == 8
 
 
@@ -547,7 +547,7 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
 
     captured = capsys.readouterr()
     assert "Command exited with code" not in captured.err
-    assert "! arestools:" in captured.err
+    assert "!!! ERROR arestools:" in captured.err
     assert f"Directory = {run_dir}" in captured.out
 
 
@@ -583,9 +583,9 @@ def test_menu_clears_previous_command_and_error_block(monkeypatch):
 
     output = out.getvalue()
     assert output.count("arestools config init") == 2
-    assert "\033[36m$ arestools config init" in output
+    assert "\033[36m>>> arestools config init" in output
     assert "\033[2A" in output
-    assert "\033[31m! arestools: boom" in err.getvalue()
+    assert "\033[31m!!! ERROR arestools: boom" in err.getvalue()
     assert "arestools: boom" in err.getvalue()
 
 
@@ -635,7 +635,7 @@ def test_menu_validation_error_is_red_in_tty(monkeypatch):
     screen.error("K-points are not set; choose option 3 first.")
     screen.draw(["1. Test"])
 
-    assert "\033[31m! K-points are not set; choose option 3 first." in out.getvalue()
+    assert "\033[31m!!! ERROR K-points are not set; choose option 3 first." in out.getvalue()
 
 
 def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
@@ -701,6 +701,51 @@ def test_menu_cell_constraints_wrong_task_notice(monkeypatch, capsys):
     assert menu.run(lambda argv: 0) == 0
 
     assert "Cell constraints are only used by vc-relax" in capsys.readouterr().out
+
+
+def test_menu_warning_uses_warning_prefix(monkeypatch, capsys):
+    def execute(argv):
+        print("arestools: warn", file=sys.stderr)
+        print("Hint: check the input", file=sys.stderr)
+        return 0
+
+    ctx = menu.MenuContext(execute=execute, screen=menu._Screen())
+    menu._execute(ctx, ["--version"])
+
+    captured = capsys.readouterr()
+    assert ">>> arestools --version" in captured.out
+    assert "*** WARNING arestools: warn" in captured.err
+    assert "    HINT check the input" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("code", "prefix", "color"),
+    [
+        (5, "!!! ERROR", "31"),
+        (0, "*** WARNING", "33"),
+    ],
+)
+def test_menu_hint_uses_diagnostic_color(monkeypatch, code, prefix, color):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+
+    def execute(argv):
+        print("arestools: diagnostic", file=sys.stderr)
+        print("Hint: fix the input", file=sys.stderr)
+        return code
+
+    ctx = menu.MenuContext(execute=execute, screen=menu._Screen())
+    menu._execute(ctx, ["--version"])
+
+    diagnostics = err.getvalue()
+    assert f"\033[{color}m{prefix} arestools: diagnostic" in diagnostics
+    assert f"\033[{color}m    HINT fix the input" in diagnostics
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():
