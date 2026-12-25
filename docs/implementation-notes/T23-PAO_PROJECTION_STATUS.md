@@ -36,7 +36,7 @@
 - `ares/config.py`：新增 `pao` 目标和 PAO 直接参数合并/校验；支持 SCF→PAO 与
   `nscf --attach-pao`；检查 `disk_io="none"`、源 WFC/eigen 禁用、eACBN0 前置和 restart 约束。
 - `cli/main.py`：新增 `pao projection`、`pao uv` 和 `nscf --attach-pao` 的直接选项。
-- `cli/menu.py`：PAO 菜单提供投影/U/V 直接设置（含 NBND 字段）；NSCF input
+- `cli/menu.py`：NSCF 菜单内的 PAO input generation 提供投影/U/V 直接设置（含 NBND 字段）；NSCF input
   generation 提供 Attach PAO。生成前确认、warning 预检和字段/摘要状态颜色沿用 T20。
 - 测试：`tests/test_pao_input.py`（11 passed）覆盖词表、SCF/NSCF 输入、U/V 依赖、NBND、
   来源约束和菜单等价 argv；`tests/test_cli.py` 覆盖 PAO 表单确认与预检 warning。全量

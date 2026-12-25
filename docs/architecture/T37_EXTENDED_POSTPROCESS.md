@@ -196,9 +196,10 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
 
 ## 7. 菜单、依赖和实现边界
 
-- 用户确认 optics/PAO 结果是 ARES 自身结果，不放在 `Other results` 下。Optics 与
-  Bands/DOS 并列；PAO 结果提取/绘图并回现有 `PAO` 菜单，和 PAO 输入生成共用入口。
-  `Other results` 目前只保留 EPC 结果提取和绘图。
+- 用户确认 optics/PAO 结果是 ARES 自身结果，不放在 `Other results` 下。PAO 结果提取/
+  绘图是 `PAO result extraction / plotting` 一级入口（第 7 项，放在 DOS 处理下面）；
+  PAO 输入生成在 `NSCF input generation` 内的 `PAO input generation`。Optics 与
+  Bands/DOS 并列。`Other results` 目前只保留 EPC 结果提取和绘图。
 - Optics/PAO 结果先解析输入配置的 outdir/prefix，再按规范文件名查找；菜单沿用
   `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `Other results` 入口。
 - ARES-EPC 控制输入生成由 T38 单独提供顶层 `EPC input generation` 入口，不属于结果

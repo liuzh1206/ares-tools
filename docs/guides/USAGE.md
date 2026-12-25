@@ -104,9 +104,9 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 4. Run inspection
 5. Bands extraction / plotting
 6. DOS/PDOS extraction / plotting
-7. Optics extraction / plotting
-8. Configuration check / apply
-9. PAO
+7. PAO result extraction / plotting
+8. Optics extraction / plotting
+9. Configuration check / apply
 10. EPC input generation
 11. Help
 12. Version
@@ -115,10 +115,11 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
-`7. Optics` 与 `5. Bands`、`6. DOS/PDOS` 并列，先按输入配置的 outdir/prefix 定位
-结果；PAO 的结果提取/绘图放在 `9. PAO` 菜单内，与 PAO 输入生成共用入口。
-`10. EPC input generation` 从 ARES TOML 源生成 ARES-EPC 控制输入；`13. Other results`
-目前提供 ARES-EPC 文本/YAML 结果的提取与绘图表单。
+`7. PAO result extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
+`2. NSCF input generation` 子菜单的 `PAO input generation` 里。`8. Optics` 与
+Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. EPC input generation` 从
+ARES TOML 源生成 ARES-EPC 控制输入；`13. Other results` 目前提供 ARES-EPC 文本/YAML
+结果的提取与绘图表单。
 
 `Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
 Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
@@ -162,9 +163,10 @@ settings、Output config 和 Overwrite。提交前显示等价命令并确认；
 
 #### 生成 PAO 输入
 
-PAO 用第 9 项，按投影、U/V 迭代、性质计算三步生成：
+PAO 输入在 `2. NSCF input generation` → `2. PAO input generation`，按投影、U/V 迭代、
+性质计算三步生成：
 
-1. 选 `9. PAO`。
+1. 选 `2. NSCF input generation`，再选 `2. PAO input generation`。
 2. `Generate PAO projection input`：填 `Source SCF input` 和投影设置，生成 projection 输入。
 3. 需要 U/V 迭代时用 `Generate PAO U/V solve input`；不需要就跳到下一步。
 4. `Generate PAO properties input`：把第 2 步生成的投影文件填到

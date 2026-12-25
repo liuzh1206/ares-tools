@@ -35,9 +35,9 @@ arestools nscf --from SCF.toml
 4. Run inspection
 5. Bands extraction / plotting
 6. DOS/PDOS extraction / plotting
-7. Optics extraction / plotting
-8. Configuration check / apply
-9. PAO
+7. PAO result extraction / plotting
+8. Optics extraction / plotting
+9. Configuration check / apply
 10. EPC input generation
 11. Help
 12. Version

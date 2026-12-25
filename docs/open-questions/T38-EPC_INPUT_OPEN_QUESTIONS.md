@@ -12,7 +12,7 @@
 - `calcType` 默认 `elph`；默认方法分别为 `nondiagonal`/`MAD`；默认文件为
   `phonon.in`/`elph.in`/`superconduct.in`。
 - 不读取已有 ARES-EPC 输入；不复制逐键默认值和完整科学校验。
-- 一级菜单命名为 `EPC input generation`，放在 `PAO` 之后；
+- 一级菜单命名为 `EPC input generation`，放在 `Configuration check / apply` 之后；
   `Other results` 只保留 EPC 结果后处理。
 
 无未决问题。

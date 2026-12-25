@@ -13,26 +13,30 @@ EPC_PHONON = FIXTURES / "epc" / "phonon_spectrum.dat"
 
 
 def test_menu_lists_result_entries(monkeypatch, capsys):
-    responses = iter(["9", "0", "13", "0", "0"])
+    responses = iter(["2", "2", "0", "0", "7", "0", "13", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert "7. Optics extraction / plotting" in output
-    assert "8. Configuration check / apply" in output
-    assert "9. PAO" in output
+    assert "2. NSCF input generation" in output
+    assert "1. NSCF/bands/DOS/PDOS/optics input" in output
+    assert "2. PAO input generation" in output
+    assert "7. PAO result extraction / plotting" in output
+    assert "8. Optics extraction / plotting" in output
+    assert "9. Configuration check / apply" in output
     assert "10. EPC input generation" in output
     assert "11. Help" in output
     assert "12. Version" in output
     assert "13. Other results" in output
-    assert "PAO result extraction / plotting" not in output
-    assert "4. PAO result extraction" in output
-    assert "5. PAO result plot" in output
+    assert "1. PAO result extraction" in output
+    assert "2. PAO result plot" in output
+    assert "1. Generate PAO projection input" in output
+    assert "1. EPC result extraction" in output
 
 
 def test_menu_optics_extract_form(monkeypatch, capsys):
-    responses = iter(["7", "1", "5", str(OPTICS), "9"])
+    responses = iter(["8", "1", "5", str(OPTICS), "9"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -53,7 +57,7 @@ def test_menu_optics_extract_form(monkeypatch, capsys):
 
 
 def test_menu_pao_extract_form_carries_kind(monkeypatch, capsys):
-    responses = iter(["9", "4", "5", str(PAO_EPS), "6", "eps", "10"])
+    responses = iter(["7", "1", "5", str(PAO_EPS), "6", "eps", "10"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -103,7 +107,7 @@ def test_menu_optics_plot_autofills_prefix_from_directory(monkeypatch, capsys, t
     out.mkdir()
     (out / "si2.optics.dat").write_text("data", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    responses = iter(["7", "2", "1", "out", "q"])
+    responses = iter(["8", "2", "1", "out", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -116,7 +120,7 @@ def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_
     out.mkdir()
     (out / "workflow.pao.eps.dat").write_text("data", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    responses = iter(["9", "5", "1", "out", "q"])
+    responses = iter(["7", "2", "1", "out", "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -127,7 +131,7 @@ def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_
 def test_menu_optics_plot_form_carries_component_and_part(monkeypatch, capsys):
     responses = iter(
         [
-            "7",
+            "8",
             "2",
             "5",
             str(OPTICS),

@@ -72,13 +72,14 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 - `properties` 不提供 `--program`；不再生成主程序 run 性质输入。
 - 直接参数校验后统一以 ARES 大写名称、数字枚举和布尔写出。
 
-菜单顶层 `PAO` 含三个输入生成状态化表单：PAO projection、PAO U/V solve、PAO
+`NSCF input generation` 菜单内的 `PAO input generation` 含三个状态化表单：PAO projection、PAO U/V solve、PAO
 properties。projection/U/V 表单直接编辑投影和 ACBN0/eACBN0 设置；properties 表单按编号多选 16 个 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6` 形式，并提供
 `Function parameters` 子菜单，按功能组设置全部直接性质参数（DOS、optics、transport、topology、
 conductivity、fermi surface/doping 和任务文件）。每个参数提示显示 ARES 默认值；未设置时由
 生成器补默认值，显式设置则覆盖。表单保留来源、设置、输出和覆盖，并打印等价多行命令；生成前
 确认、预检 warning 和字段/摘要状态颜色沿用 T20 规则。PAO 不提供片段文件入口。
-T37 在同一个 `PAO` 菜单追加 PAO 结果提取和绘图操作。
+PAO 结果提取/绘图由 T37 提供独立的 `PAO result extraction / plotting` 一级入口，放在
+DOS 处理下面。
 
 ## 3. 阶段约束
 
