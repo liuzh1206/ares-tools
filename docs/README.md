@@ -19,7 +19,7 @@
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |
 | [ares.cell 结构格式](guides/ARES_CELL.md) | ARES 原生结构格式、运动标志及与 POSCAR 的差异 |
 | [使用指南](guides/USAGE.md) | 安装、命令示例、输入/输出约定和当前范围 |
-| [Python 输入 API](guides/PYTHON_API.md) | 用 `AresInput` 构造模板、修改参数、自动补块和写出 ARES 输入 |
+| [Python 输入 API](guides/PYTHON_API.md) | 用 `AresInput`/`EpcInput` 构造模板、修改参数和写出输入 |
 | [发布与兼容说明](guides/RELEASE_AND_COMPATIBILITY.md) | 版本状态、ARES 格式兼容、变更规则和发布检查 |
 | [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
 
@@ -78,7 +78,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T37-EXTENDED_POSTPROCESS`：R1–R3、R4 菜单入口和 PAO 绘图已完成，覆盖原生光学、
   `ares-pao` 文本结果、ARES-EPC 文本/YAML 结果；已完成；
 - `T38-EPC_INPUT`：已完成，提供 `epc input` 和顶层 `ARES-EPC input generation` 菜单，
-  生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 控制输入；
+  生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 控制输入，并提供可写
+  `EpcInput` Python API；
 - `T39-PAO_PLOTS`：已完成，为 PAO 文本结果提供独立绘图模块和按类型分派；
 - `T40-FRAMEWORK_REFRESH`：已完成，处理菜单表述/文档、EPC 输入规范、
   `main`/`menu` 拆分和功能审计（[审计记录](implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)）；

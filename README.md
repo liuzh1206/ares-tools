@@ -117,7 +117,7 @@ arestools
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
 `8. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
+`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`9. Optics` 与
 Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC input generation` 从
 ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
@@ -241,7 +241,7 @@ cfg.write("ares.toml", force=True)
 - `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
 - `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
 - 交互菜单：常用操作都在编号菜单里。
-- Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
+- Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
 

@@ -38,5 +38,5 @@
 
 ```text
 .venv/bin/python -m pytest -q
-916 passed
+974 passed
 ```

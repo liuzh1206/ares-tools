@@ -26,7 +26,8 @@ EPC 14 个注册类型全部可绘图；`status` 等字符串列在 `.dat` 中�
 
 - 一级菜单 1–13 的文案已与 README/USAGE、T20/T37 同步；`NSCF / PAO input generation`
   直接含固定势输入和三个 PAO 输入动作；PAO 结果位于 DOS 下面；
-  `ARES-EPC results` 只含 EPC 结果。
+  `ARES-EPC results` 只含 EPC 结果；`ARES-EPC input generation` 与 SCF/NSCF 输入一起放在
+  顶层第 3 项，Help/Version 保持最后。
 - 菜单和 CLI 共用 `PAO_KIND_ARTIFACTS`、`PAO_PLOT_KINDS`、`PAO_ALL_PLOT_KINDS` 和
   `EPC_KIND_ARTIFACTS`/`EPC_PLOT_KINDS`，不再各自维护 kind 列表。
 - 菜单 PAO plot 已提供 `Column`、`Temperature`、`Mu`、`Spin`、`Label` 字段；与 CLI 的

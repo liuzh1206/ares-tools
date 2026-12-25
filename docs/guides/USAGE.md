@@ -122,7 +122,7 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
 `8. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
+`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`9. Optics` 与
 Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC input generation` 从
 ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
@@ -205,6 +205,9 @@ cfg.write("ares.toml", force=True)
 模板里没有的块会在设置参数时自动创建，写出时统一使用 ARES 大写名称、数字枚举和布尔值。
 读取已有输入、固定势模板、PAO 性质模板、参数路径、数组和检查方式见
 [Python 输入 API](PYTHON_API.md)。
+
+ARES-EPC 控制输入也有对应的 `EpcInput`：可用 `from_ares()`/`from_superconductor()`
+构造模板、`set()` 修改参数、`write()` 写出，或用 `load()` 读取已有 EPC 输入。
 
 ### PAO 投影、U/V 求解与性质计算
 

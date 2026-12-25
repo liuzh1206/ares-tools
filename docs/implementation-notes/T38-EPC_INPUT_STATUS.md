@@ -6,7 +6,8 @@
 
 ## 当前结果
 
-- 新增 `ares/epc.py`：89 个 ARES-EPC 键的清单、`EpcInput`、`build_epc_input`、
+- 新增 `ares/epc.py`：89 个 ARES-EPC 键的清单、`EpcInput`（`load`/`from_ares`/
+  `from_superconductor`/`set`/`write`/`copy`）、`build_epc_input`、
   `default_epc_method` 和 `default_epc_output`。
 - 新增 `epc input` CLI：从 ARES TOML 源生成 `phonon`/`elph` 控制输入，不依赖 ARES-EPC
   运行时；`superconductor` 无需源文件。
