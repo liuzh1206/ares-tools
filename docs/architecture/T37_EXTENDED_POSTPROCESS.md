@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 设计
 
-- 状态：设计完成（R0），未实现
+- 状态：进行中（R1 已完成；R2、R3 待实现）
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 依据：ARES2026 `d9745854e` 的
   `crates/ares-io/src/spectrum/optics.rs`、`docs/guides/LINEAR_OPTICS.md`、

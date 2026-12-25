@@ -78,7 +78,7 @@
 | `.eigen.dat` | schema 1；支持 `unavailable` 明确标记 | 缺列/坏行/不支持 schema 失败 |
 | `.bands.dat` | schema 1（标量）和 schema 2（共线自旋） | 缺列/坏行/不支持 schema 失败 |
 | `.dos.dat`/`.pdos.dat` | schema 1；标量/自旋、通道标签和 `unavailable` | 缺列/坏行/不支持 schema 失败 |
-| `.optics.dat` | T07 用户跳过，当前不提供解析/导出兼容承诺 | 不提供解析器 |
+| `.optics.dat` | schema 1，13 列，当前提供解析和 CSV/TSV/JSON 导出；缺少当前 `momentum_unit`/`normalization` 头时明确失败 | 缺头/坏行/不支持 schema 失败 |
 
 单位按文件里的声明保留；需要 eV/Ha 双列时只作为显式导出列，不做自动换算。`inspect` 以
 报告和 `artifacts` 为准；数据后处理按总体设计 7.1.1 的输入配置 outdir/prefix、outdir

@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 测试记录
 
-- 状态：R0 计划，尚未测试
+- 状态：R1 已完成；R2、R3 待实现
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -8,9 +8,9 @@
 
 | 编号 | 场景 | 计划证据 | 结果 |
 | --- | --- | --- | --- |
-| T37-A01 | 原生 `.optics.dat` 表头、13 列和静态值 | 真实 ARES 光学输出 fixture；解析测试 | 未执行 |
-| T37-A02 | 原生光学导出和定位 | CSV/TSV/JSON、stdout/`-o`、T36 定位、`--file` 测试 | 未执行 |
-| T37-A03 | 原生光学绘图 | `--component`、`--part`、输出命名和确定图片格式测试 | 未执行 |
+| T37-A01 | 原生 `.optics.dat` 表头、13 列和静态值 | `test_reads_native_optics_fixture`、`test_optics_to_dataset_keeps_columns_and_metadata` 及负例 | 通过 |
+| T37-A02 | 原生光学导出和定位 | `test_optics_extract_json`、`test_optics_extract_default_csv`、`test_optics_extract_uses_config_canonical_file`、`test_optics_extract_writes_file_and_refuses_overwrite` | 通过 |
+| T37-A03 | 原生光学绘图 | `test_optics_plot_default_output`、`test_optics_plot_component_and_part`、`test_optics_plot_refuses_to_overwrite_input` | 通过 |
 | T37-A04 | PAO 常规结果表 | bands/DOS/PDOS/eps 代表文件解析和导出测试 | 未执行 |
 | T37-A05 | PAO 特殊表头和通道元数据 | `pao-pdos` schema 2 和 manifest 解析测试 | 未执行 |
 | T37-A06 | PAO kind 识别和定位 | `--file` 自动识别、`--kind`、prefix/多 prefix、缺失文件测试 | 未执行 |
@@ -32,4 +32,9 @@
 
 ## 当前证据
 
-本轮只新增设计文档，没有运行新增测试。
+当前证据：
+
+```text
+.venv/bin/python -m pytest -q
+882 passed
+```

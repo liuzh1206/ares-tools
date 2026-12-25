@@ -51,6 +51,8 @@ arestools kpoints generate --mode automatic --grid 4 4 4 -o kpoints.toml
 arestools bands extract --dir RUN --format csv -o bands.csv
 arestools bands extract --dir RUN --wide --format dat
 arestools dos plot --dir RUN -o dos.png
+arestools optics extract --dir RUN --format csv -o optics.csv
+arestools optics plot --dir RUN -o optics.png
 ```
 
 二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions，周期边界条件）是 a/b/c
@@ -209,13 +211,14 @@ cfg.write("ares.toml", force=True)
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
   也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
+- `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON，或画六个介电分量。
 - 交互菜单：常用操作都在编号菜单里。
 - Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 
-这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生光学、`ares-pao`
-文本结果和 ARES-EPC 文本/YAML 结果的后处理已列入 T37 设计，尚未实现。作业提交和其余
-未实现范围见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学后处理已经
+支持；`ares-pao` 文本结果和 ARES-EPC 文本/YAML 后处理仍在 T37 设计中，尚未实现。作业
+提交和其余未实现范围见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
 ## 文档
 

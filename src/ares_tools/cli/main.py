@@ -74,7 +74,7 @@ from ares_tools.core.export import render_dataset
 from ares_tools.core.fs import write_text
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
 from ares_tools.core.units import HARTREE_TO_EV
-from ares_tools.plotting import plot_bands, plot_dos
+from ares_tools.plotting import plot_bands, plot_dos, plot_optics
 from ares_tools.plotting._common import resolve_image_path
 from ares_tools.results.bands import filter as filter_bands
 from ares_tools.results.bands import read as read_bands
@@ -84,6 +84,9 @@ from ares_tools.results.dos import read_projected as read_dos_projected
 from ares_tools.results.dos import read_total as read_dos_total
 from ares_tools.results.dos import to_dataset as to_dataset_dos
 from ares_tools.results.dos import to_wide_dataset as to_wide_dos
+from ares_tools.results.optics import OPTICS_COMPONENTS
+from ares_tools.results.optics import read as read_optics
+from ares_tools.results.optics import to_dataset as optics_to_dataset
 
 from . import menu
 
@@ -621,6 +624,91 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="display the figure when a display backend is available",
     )
     dos_plot_parser.set_defaults(handler=_handle_dos_plot)
+
+    optics_parser = subparsers.add_parser(
+        "optics",
+        help="extract or plot native ARES optics results",
+        description="Native ARES optics extraction and plotting commands.",
+    )
+    optics_subparsers = optics_parser.add_subparsers(
+        dest="optics_command",
+        metavar="ACTION",
+        required=True,
+    )
+    optics_extract_parser = optics_subparsers.add_parser(
+        "extract",
+        help="extract an ARES optics table to CSV, TSV, or JSON",
+        description="Extract the 13-column native ARES optics table.",
+    )
+    add_run_location_options(optics_extract_parser)
+    optics_extract_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit optics file (last-resort override)",
+    )
+    optics_extract_parser.add_argument(
+        "--format",
+        choices=("csv", "tsv", "json"),
+        default="csv",
+        help="output format (default: csv)",
+    )
+    optics_extract_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output file (default: stdout)",
+    )
+    optics_extract_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    optics_extract_parser.set_defaults(handler=_handle_optics_extract)
+
+    optics_plot_parser = optics_subparsers.add_parser(
+        "plot",
+        help="plot native ARES optics components",
+        description="Plot a native ARES optics table to an image file.",
+    )
+    add_run_location_options(optics_plot_parser)
+    optics_plot_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit optics file (last-resort override)",
+    )
+    optics_plot_parser.add_argument(
+        "--component",
+        choices=("all", *OPTICS_COMPONENTS),
+        default="all",
+        help="dielectric component to plot (default: all)",
+    )
+    optics_plot_parser.add_argument(
+        "--part",
+        choices=("real", "imag", "both"),
+        default="both",
+        help="real part, imaginary part, or both (default: both)",
+    )
+    optics_plot_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="IMAGE",
+        help="output image (default: optics.png)",
+    )
+    optics_plot_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output image",
+    )
+    optics_plot_parser.add_argument(
+        "--show",
+        action="store_true",
+        help="display the figure when a display backend is available",
+    )
+    optics_plot_parser.set_defaults(handler=_handle_optics_plot)
 
     config_parser = subparsers.add_parser(
         "config",
@@ -1533,6 +1621,58 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
         energy_min=energy_min,
         energy_max=energy_max,
         energy_unit=energy_unit,
+    )
+    return 0
+
+
+def _handle_optics_extract(args: argparse.Namespace) -> int:
+    source = resolve_data_source(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+        file=args.file,
+        kinds=("optics",),
+    )
+    data_path = source.artifact
+    output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+    if output_path is not None and output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    data = read_optics(data_path)
+    text = render_dataset(optics_to_dataset(data), args.format)
+    if output_path is None:
+        sys.stdout.write(text)
+    else:
+        write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _handle_optics_plot(args: argparse.Namespace) -> int:
+    source = resolve_data_source(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+        file=args.file,
+        kinds=("optics",),
+    )
+    data_path = source.artifact
+    output_path, _ = resolve_image_path(args.output, "optics.png")
+    if output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    plot_optics(
+        read_optics(data_path),
+        output_path,
+        show=args.show,
+        force=args.force,
+        component=args.component,
+        part=args.part,
     )
     return 0
 

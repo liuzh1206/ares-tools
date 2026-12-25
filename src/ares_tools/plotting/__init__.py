@@ -2,5 +2,6 @@
 
 from ares_tools.plotting.bands import plot_bands
 from ares_tools.plotting.dos import plot_dos
+from ares_tools.plotting.optics import plot_optics
 
-__all__ = ["plot_bands", "plot_dos"]
+__all__ = ["plot_bands", "plot_dos", "plot_optics"]
