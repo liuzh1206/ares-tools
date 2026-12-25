@@ -17,3 +17,8 @@
 - 全量测试：`.venv/bin/python -m pytest -q`：817 passed。
 - `ruff check .`：All checks passed。
 - `ruff format --check .`：211 files already formatted。
+- cicd：`~/Documents/plot-tests-window/` 下用提交 `a782b1c` 的 build 运行
+  `tests/test_plotting.py` 和 `tests/test_plot_cli.py`：50 passed；Si 实跑的
+  `--energy-window -5 5` 输出在
+  `~/Documents/test/scf/si-toolgen-relax-scf-bands-dos/results/bands_si_window.png`。
+- 远程记录：`~/Documents/plot-tests-window/README.md`。

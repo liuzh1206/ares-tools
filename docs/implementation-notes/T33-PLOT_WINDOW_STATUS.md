@@ -16,3 +16,6 @@
 - 目标测试：`tests/test_plotting.py`、`tests/test_plot_cli.py` 50 passed。
 - 全量测试：817 passed。
 - `ruff check .` / `ruff format --check .`：通过；211 files already formatted。
+- cicd：提交 `a782b1c` 的 build 在 `plot-window-venv` 中安装；50 个绘图测试通过；Si 能带
+  用 `--energy-window -5 5` 生成 `results/bands_si_window.png`。记录见
+  `~/Documents/plot-tests-window/README.md`。
