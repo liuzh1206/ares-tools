@@ -136,7 +136,7 @@ def test_bands_plot_energy_window_invalid(tmp_path, capsys):
 
 
 def test_bands_plot_uses_report_scalar_fermi(tmp_path, monkeypatch):
-    cli_module = importlib.import_module("ares_tools.cli.main")
+    cli_module = importlib.import_module("ares_tools.cli.commands.results")
     captured = {}
 
     def fake_plot_bands(data, output, **kwargs):
