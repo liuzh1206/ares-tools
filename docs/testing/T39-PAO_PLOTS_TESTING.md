@@ -22,4 +22,4 @@
 - 其余 PAO 结果使用紧凑 schema 夹具，列名和表头来自 ARES2026 的
   `crates/ares-pao/src/pao/output/` 写出器；这些夹具不是计算运行结果，只用于绘图
   分派和坐标轴 smoke test。
-- 全量验证：`981 passed`，`ruff check .` 和 `ruff format --check .` 通过。
+- 全量验证：`984 passed`，`ruff check .` 和 `ruff format --check .` 通过。

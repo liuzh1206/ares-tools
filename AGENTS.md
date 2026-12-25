@@ -46,7 +46,8 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    do not invent `automatic` values or write `false` for disabled features. PAO property
    defaults and ARES-EPC feature/method defaults follow this rule. Generated input files
    carry field comments: inline comments for ARES TOML fields and full-line comments for
-   ARES-EPC fields, using documented field semantics rather than invented text.
+   ARES-EPC fields, using documented field semantics rather than invented text. Enum fields
+   name their numeric code meanings in the comment.
 
 ## Local context
 

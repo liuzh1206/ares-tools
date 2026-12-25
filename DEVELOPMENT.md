@@ -94,7 +94,7 @@ Keep these boundaries:
   defaults (`PAO_PROPERTY_DEFAULTS`) and ARES-EPC defaults (`EPC_FEATURE_DEFAULTS`/
   `EPC_METHOD_DEFAULTS`) are the reference implementations. Generated inputs include field
   comments from `ares/input_comments.py`: inline comments for ARES TOML and full-line comments
-  for ARES-EPC, never invented descriptions.
+  for ARES-EPC, never invented descriptions; enum fields spell out their code meanings.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and

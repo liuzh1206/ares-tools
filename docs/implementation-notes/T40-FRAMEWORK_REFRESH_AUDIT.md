@@ -2,7 +2,7 @@
 
 - 状态：已完成
 - 任务：`T40-FRAMEWORK_REFRESH`
-- 基线：菜单展开/字段补齐/Origin `.dat` 导出/EpcInput API/功能默认值后的 981 项测试
+- 基线：菜单展开/字段补齐/Origin `.dat` 导出/EpcInput API/功能默认值后的 984 项测试
 - 对照：README、`docs/guides/USAGE.md`、TASKS、T37/T38/T39、CLI `--help`、菜单树
 
 ## 1. 结果后处理覆盖
@@ -44,7 +44,8 @@ EPC 14 个注册类型全部可绘图；`status` 等字符串列在 `.dat` 中�
 - 输入生成的功能默认值规则已写入总体设计、软件架构、`AGENTS.md` 和 `DEVELOPMENT.md`；
   PAO 性质默认值与 EPC 功能/方法默认值都按“显式值优先、只补缺失基础参数”执行。
 - 生成输入的字段注释规则已统一：ARES TOML 使用行内注释，ARES-EPC 使用整行注释，注释表
-  集中在 `ares/input_comments.py`；PAO/EPC 生成路径均使用带注释渲染。
+  集中在 `ares/input_comments.py`；PAO/EPC 生成路径均使用带注释渲染，枚举字段的注释给出
+  数值码含义，`tests/test_input_comments.py` 覆盖键覆盖率和枚举码说明。
 - PAO 投影/U/V 已补常用默认参数：投影基组/阈值/shift/spinor，ACBN0/eACBN0 的迭代上限、
   容差和 mixing；性质阶段继续按 `PAO_PROPERTY_DEFAULTS` 补所选任务默认值。
 

@@ -13,18 +13,18 @@ __all__ = ["EPC_KEY_COMMENTS", "PAO_FIELD_COMMENTS"]
 PAO_FIELD_COMMENTS = MappingProxyType(
     {
         "PAO.PAOMOD": (
-            "`off`, `run` (assemble the pair) or `files` (post-process the pair on disk)."
+            "Mode codes: 0=off, 1=run (assemble the pair), 2=files (post-process the pair on disk)."
         ),
-        "PAO.PAOBAS": "PAO basis source: auto, UPF, or explicit radial tables.",
+        "PAO.PAOBAS": "Basis codes: 0=auto, 1=UPF, 2=generated radial tables.",
         "PAO.PAOPTH": "PAO basis threshold.",
-        "PAO.PAOSHF": "PAOFLOW shift type.",
+        "PAO.PAOSHF": "Shift codes: 0=projector, 1=overlap, 2=none.",
         "PAO.PAOBSP": "Root of the PAOFLOW two-column radial tables.",
-        "PAO.PAOBPR": "Shell preset used when the basis is not the minimal UPF basis.",
+        "PAO.PAOBPR": "Basis preset codes: 0=minimal, 1=standard, 2=extended, 3=explicit.",
         "PAO.PAOBSH": "Explicit per-element shell labels; overrides the preset for that element.",
-        "PAO.PAOPSO": "Per-species/upf/table source for the pseudo-orbital shells.",
+        "PAO.PAOPSO": "Pseudo-orbital codes: 0=auto, 1=UPF, 2=table.",
         "PAO.PAOSEV": "Numeric completion energy in eV; `None` uses the automatic band edge.",
         "PAO.PAOOUT": "PAO output directory.",
-        "PAO.PAONSP": "Number of spinor components.",
+        "PAO.PAONSP": "Number of spinor components: 1 or 2.",
         "PAO.PAOINT": "Writes the real-space pair `.pao.hr.tb`/`.pao.sr.tb` (T24a).",
         "PAO.PAOHFF": "Writes the odd-padded full-grid FFT `HRs` table `<prefix>.pao.hr.full.dat`.",
         "PAO.PAOPD": "Enables the position-dipole velocity correction in optics and transport.",
@@ -41,7 +41,7 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         "PAO.PAOENE": "PAOFLOW `[emin, emax, ne]` frequency grid in eV.",
         "PAO.PAOISM": "PAOFLOW `intrasmear` in eV.",
         "PAO.PAODGS": "PAOFLOW optics Gaussian `degauss` in eV.",
-        "PAO.PAOJDK": "PAOFLOW `jdos_smeartype`.",
+        "PAO.PAOJDK": "JDOS smearing kernel: gauss or lorentz.",
         "PAO.PAOEMV": "PAOFLOW `emissivity=True` derived-spectrum output.",
         "PAO.PAOCON": "PAOFLOW direct Kubo conductivity output.",
         "PAO.PAOCNE": "Direct-conductivity `[emin, emax, ne]` energy grid.",
@@ -71,8 +71,13 @@ PAO_FIELD_COMMENTS = MappingProxyType(
             "frequency-grid spacing for the optics dielectric."
         ),
         "PAO.PAOTOP": "Writes `.pao.berry.dat`/`.pao.chern.dat`/`.pao.wilson.dat`/`.pao.weyl.dat`.",
-        "PAO.PAOTPM": "Which topology table a run writes.",
-        "PAO.PAOTPL": "Plane of the 2D topology output.",
+        "PAO.PAOTPM": (
+            "Topology codes: 0=berry, 1=chern, 2=wilson, 3=weyl, 4=spin_hall, "
+            "5=orbital_hall, 6=anomalous_hall, 7=rashba_edelstein, 8=spin_texture, "
+            "9=orbital_texture, 10=berry_phase, 11=mirror_chern, 12=z2, "
+            "13=linear_response."
+        ),
+        "PAO.PAOTPL": "Plane codes: 0=xy, 1=yz, 2=zx.",
         "PAO.PAOTPG": (
             "`[N1, N2]` plane sampling; `None` keeps the declared mesh.  For "
             '`pao_berry_kspace_method = "track"` this is `[nk1, nk2]`; for '
@@ -89,12 +94,12 @@ PAO_FIELD_COMMENTS = MappingProxyType(
             "(`topology/do_berry_phase.py:279`); only `berry_phase` reads it."
         ),
         "PAO.PAOBRM": (
-            "PAOFLOW `berry_phase(method=...)`: `berry` is the ordinary phase and "
-            "`zak` forces the boundary link and adds the `exp(-i G.tau)` factor."
+            "Berry method codes: 0=berry (ordinary phase), 1=zak (adds the "
+            "boundary-link exp(-i G.tau) factor)."
         ),
         "PAO.PAOBKM": (
-            "PAOFLOW `berry_phase(kspace_method=...)`; `None` keeps the legacy "
-            "inference: a path file means path, otherwise square."
+            "Berry k-space codes: 0=path, 1=track, 2=circle, 3=square; omitted "
+            "keeps the legacy path/square inference."
         ),
         "PAO.PAOBRA": "PAOFLOW `berry_phase(kradius=...)`, crystal coordinate radius.",
         "PAO.PAOBCN": "PAOFLOW `berry_phase(kcenter=...)`, crystal coordinate center.",
@@ -120,7 +125,7 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         "PAO.PAOCUT": "Clears the `H`/`S` blocks with `R_i != 0` on the selected axes.",
         "PAO.PAOZ2P": "Writes the Z2Pack/Wannier90 `.hr` real-space table.",
         "PAO.PAOHK": "Writes the post-transform k-space Hamiltonian as a text `.tb` table.",
-        "PAO.PAOSPR": "Saves or loads the sparse package `<prefix>.pao.sparse.json`.",
+        "PAO.PAOSPR": "Sparse package codes: 0=off, 1=save, 2=load.",
         "PAO.PAOAPJ": "Reads a QE `atomic_proj.xml` instead of projecting the wavefunctions.",
         "PAO.PAOSYM": "Averages the real-space pair over the detected space group (T25d).",
         "PAO.PAOEMS": "Writes the effective-mass table (T26).",
@@ -150,7 +155,7 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         ),
         "PAO.PAOR2": "Thin-layer normalization for SHC/OHC Hall responses (T28/E4).",
         "PAO.PAORA": "PAOFLOW `do_ac` frequency Hall output.",
-        "PAO.PAOLK": "PAOFLOW `linear_response` selector and equation flags.",
+        "PAO.PAOLK": "Linear-response kind: shc, ahc, ree, or cond (default shc).",
         "PAO.PAOLG": "Linear-response coupling constant in eV.",
         "PAO.PAOLE": "Linear-response [emin, emax, ne] grid in eV.",
         "PAO.PAOL2": "Enable the two-dimensional linear-response normalization.",
@@ -167,7 +172,7 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         "PAO.PAORK": "Resta sampling count; `0` uses the declared mesh.",
         "PAO.PAODSE": (
             "`[emin, emax, ne]` of the PAO DOS/PDOS energy grid, in eV. "
-            "Independent of `[output] dos_*` (the plane-wave DOS contract) and of "
+            "Independent of `[OUT] dos_*` (the plane-wave DOS contract) and of "
             "`pao_dos_delta`: `emax` is clipped at the PAO completion energy, and "
             "the grid is PAOFLOW's `linspace(emin, min(emax, shift), ne)`."
         ),
@@ -187,7 +192,7 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         "PAO.PAOVCT": "Automatic V pair cutoff in Angstrom.",
         "PAO.PAOVIN": "Initial intersite V in Ha.",
         "PAO.PAOVPR": "Explicit intersite pair file.",
-        "PAO.PAORST": "Raw ACBN0/ACBN0 restart mode.",
+        "PAO.PAORST": "Raw ACBN0 restart codes: 0=off, 1=save, 2=load.",
         "PAO.PAORDI": "Raw ACBN0/ACBN0 restart directory.",
         "PAO.PAOHCD": "Writes the external HUBBARD card and optional `.occ`.",
     }
@@ -195,9 +200,14 @@ PAO_FIELD_COMMENTS = MappingProxyType(
 
 EPC_KEY_COMMENTS = MappingProxyType(
     {
-        "calcType": "Selects the phonon, EPC or Tc workflow.",
-        "calcMethod": "Supercell method (phonon/elph) or Tc method (superconductor).",
-        "calcRun": "Run stage: preprocess writes the DFT inputs, postprocess reads the results.",
+        "calcType": "Workflow: phonon, elph, or superconductor.",
+        "calcMethod": (
+            "phonon/elph: diagonal or nondiagonal; superconductor: MAD, McMillan, or Eliashberg."
+        ),
+        "calcRun": (
+            "Run stage: preprocess or postprocess; preprocess writes the DFT inputs, "
+            "postprocess reads the results."
+        ),
         "structFile": "Structure file; its format follows dftCode.",
         "elementsName": (
             "Element names; detected from the structure file when omitted. "
@@ -206,7 +216,7 @@ EPC_KEY_COMMENTS = MappingProxyType(
         ),
         "findPrimitiveCell": "Reduce the structure to its primitive cell.",
         "idealizeStructure": "Symmetrize the structure.",
-        "dftCode": "External DFT interface.",
+        "dftCode": "External DFT interface: vasp, qe, ares, or acnn.",
         "dftForceFile": (
             "DFT force output file, for dftCode=acnn. Not a key for vasp "
             "(vasprun.xml), qe (<outdir>/<prefix>.xml of structFile) or ares "
@@ -216,7 +226,9 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "polarDataFile": (
             "Born charges and dielectric tensor; read only with usePolarLongRange=true."
         ),
-        "bornChargeSumRule": "Born charge sum rule; simple subtracts the mean Born tensor.",
+        "bornChargeSumRule": (
+            "Born charge sum rule: none or simple; simple subtracts the mean Born tensor."
+        ),
         "superMatrix": "Supercell matrix of the diagonal method.",
         "useCentralDiff": "Central instead of forward finite differences.",
         "forceExplicitMinusDisplacement": (
@@ -236,8 +248,11 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "qMesh": "Commensurate q mesh of the nondiagonal method.",
         "dispAmplitude": "Finite-displacement amplitude.",
         "dispDirection": "Displacement direction.",
-        "acousticSumRule": "Acoustic sum rule of the force constants.",
-        "scfKPointsMode": "How the SCF k meshes of the written cells follow the structure mesh.",
+        "acousticSumRule": "Acoustic sum rule: none, simple, crystal, or all.",
+        "scfKPointsMode": (
+            "SCF k-mesh mode: spacing, bvk, or folded; how the SCF k meshes of the "
+            "written cells follow the structure mesh."
+        ),
         "qMeshFine": "Fine q mesh of the phonon thermal and DOS calculations.",
         "qMeshFineShift": "Shift of the fine q mesh.",
         "minPhononFreq": (
@@ -253,18 +268,20 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "phononDosSmearingWidthTHz": "Gaussian smearing width of the phonon DOS.",
         "alpha2FSmearingWidthTHz": "alpha2F smearing width.",
         "restart": (
-            "none computes U/V and g; uv rebuilds g from the U/V HDF5 files; elph "
-            "reads the final g from elph_matrix.h5."
+            "Restart mode: none computes U/V and g; uv rebuilds g from the U/V HDF5 "
+            "files; elph reads the final g from elph_matrix.h5."
         ),
         "checkProjectability": "Check overlap projectability/completeness.",
         "projectabilityTolerance": "Projectability failure tolerance.",
         "elphNumBands": "Number of lowest primitive bands used for EPC.",
-        "elphWfcSource": "Run that gives the EPC wavefunctions.",
+        "elphWfcSource": "Wavefunction source: nscf or scf.",
         "elphWfcKPoints": (
-            "k list of the wavefunction runs; ibz writes the irreducible part and "
+            "Wavefunction k list: full or ibz; ibz writes the irreducible part and "
             "unfolds in memory."
         ),
-        "phononSelfEnergyMethod": "Phonon self-energy, lambda and alpha2F method.",
+        "phononSelfEnergyMethod": (
+            "Phonon self-energy, lambda and alpha2F method: double-delta or finite-frequency."
+        ),
         "phononSelfEnergyEtaEV": "Finite-frequency phonon self-energy broadening.",
         "electronSelfEnergyEtaEV": "Electron self-energy broadening.",
         "phononSelfEnergyDoubleDeltaSmearingEV": "Double-delta smearing value or scan.",
@@ -293,7 +310,10 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "scEliashbergTemperatureRangeK": (
             "Temperatures of the Eliashberg solution ('auto' is case-insensitive)."
         ),
-        "verbosity": "Output level; high and debug print the detailed input block.",
+        "verbosity": (
+            "Output level: low, normal, high, or debug; high and debug print the detailed "
+            "input block."
+        ),
         "saveForceConstants": "Write the force constants.",
         "saveDynamicMatrix": "Write the dynamical matrices.",
         "savePhononFreq": "Write the phonon frequencies.",

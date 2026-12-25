@@ -59,7 +59,9 @@ def test_pao_projection_generates_from_scf(tmp_path):
     assert "PAOMOD = 1" in raw
     assert "PAOBAS = 1" in raw
     assert "# " in raw
-    assert "# `off`, `run` (assemble the pair) or `files` (post-process the pair on disk)." in raw
+    assert (
+        "# Mode codes: 0=off, 1=run (assemble the pair), 2=files (post-process the pair on disk)."
+    ) in raw
     document = config.load(output)
     pao = document["pao"]
     assert document["control"]["calculation"] == "pao"
@@ -92,7 +94,7 @@ def test_pao_projection_adds_common_defaults(tmp_path):
     assert pao["pao_shift"] == "overlap"
     assert pao["pao_nspinor"] == 1
     text = output.read_text(encoding="utf-8")
-    assert "# PAO basis source" in text
+    assert "# Basis codes: 0=auto, 1=UPF, 2=generated radial tables." in text
 
 
 def test_pao_projection_rejects_uv_and_property_fields(tmp_path):
@@ -390,7 +392,7 @@ def test_pao_properties_generate_sparse_files_mode(tmp_path):
     assert pao["pao_mode"] == "files"
     assert pao["pao_sparse"] == "save"
     text = output.read_text(encoding="utf-8")
-    assert "# Saves or loads the sparse package `<prefix>.pao.sparse.json`." in text
+    assert "# Sparse package codes: 0=off, 1=save, 2=load." in text
 
 
 def test_pao_properties_require_projection_input(tmp_path):
