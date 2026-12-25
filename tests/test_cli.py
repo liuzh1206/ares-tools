@@ -631,10 +631,12 @@ def test_menu_validation_error_is_red_in_tty(monkeypatch):
     monkeypatch.setattr(sys, "stdin", _TtyInput())
 
     screen = menu._Screen()
-    screen.error("K-points are not set; choose option 3 first.")
+    screen.error("K-points are not set.", hint="choose option 3 (K-points).")
     screen.draw(["1. Test"])
 
-    assert "\033[31m!!! ERROR K-points are not set; choose option 3 first." in out.getvalue()
+    output = out.getvalue()
+    assert "\033[31m!!! ERROR K-points are not set." in output
+    assert "\033[31m    HINT choose option 3 (K-points)." in output
 
 
 def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
@@ -644,8 +646,9 @@ def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
     assert menu.run(lambda argv: 0) == 0
 
     captured = capsys.readouterr()
-    assert "K-points are not set; choose option 3 first." in captured.out
-    assert captured.out.count("K-points are not set; choose option 3 first.") == 1
+    assert "!!! ERROR K-points are not set." in captured.out
+    assert "    HINT choose option 3 (K-points)." in captured.out
+    assert captured.out.count("!!! ERROR K-points are not set.") == 1
 
 
 def test_menu_derive_missing_target_task_notice(monkeypatch, capsys):
@@ -654,7 +657,9 @@ def test_menu_derive_missing_target_task_notice(monkeypatch, capsys):
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Target task is not set; choose Target task first." in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "!!! ERROR Target task is not set." in output
+    assert "    HINT choose option 2 (Target task)." in output
 
 
 def test_menu_derive_missing_kpoint_notice(monkeypatch, capsys):
@@ -663,10 +668,9 @@ def test_menu_derive_missing_kpoint_notice(monkeypatch, capsys):
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert (
-        "nscf needs a k-point fragment; choose K-point fragment file first."
-        in capsys.readouterr().out
-    )
+    output = capsys.readouterr().out
+    assert "!!! ERROR nscf needs a k-point fragment." in output
+    assert "    HINT choose option 4 (K-point fragment file)." in output
 
 
 def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
@@ -675,7 +679,9 @@ def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Fragment file is not set; choose option 2 first." in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "!!! ERROR Fragment file is not set." in output
+    assert "    HINT choose option 2 (Fragment file)." in output
 
 
 def test_menu_structure_fix_missing_atoms_notice(monkeypatch, capsys, tmp_path):
@@ -690,7 +696,9 @@ def test_menu_structure_fix_missing_atoms_notice(monkeypatch, capsys, tmp_path):
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Atoms are not set; choose Atoms first." in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "!!! ERROR Atoms are not set." in output
+    assert "    HINT choose option 1 (Atoms)." in output
 
 
 def test_menu_cell_constraints_wrong_task_notice(monkeypatch, capsys):
@@ -699,7 +707,9 @@ def test_menu_cell_constraints_wrong_task_notice(monkeypatch, capsys):
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Cell constraints are only used by vc-relax" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "!!! ERROR Cell constraints are only used by vc-relax" in output
+    assert "    HINT go back and set option 1 (Task) to vc-relax." in output
 
 
 def test_menu_warning_uses_warning_prefix(monkeypatch, capsys):

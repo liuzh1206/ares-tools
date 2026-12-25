@@ -774,14 +774,17 @@ class _Screen:
         self._form_lines = 0
         self._command_lines = 0
         self._notice: str | None = None
+        self._notice_hint: str | None = None
         self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
 
-    def set_notice(self, message: str) -> None:
+    def set_notice(self, message: str, hint: str | None = None) -> None:
         self._notice = message
+        self._notice_hint = hint
 
     def clear_notice(self) -> None:
         self._notice = None
+        self._notice_hint = None
 
     def set_header(self, header: Callable[[], Sequence[str]]) -> None:
         self._header = header
@@ -796,6 +799,14 @@ class _Screen:
         lines = [] if self._header is None else [*self._header()]
         if self._notice:
             lines.append(_color_line(f"!!! ERROR {self._notice}", _COLOR_ERROR, sys.stdout))
+            if self._notice_hint:
+                lines.append(
+                    _color_line(
+                        f"    HINT {self._notice_hint}",
+                        _COLOR_ERROR,
+                        sys.stdout,
+                    )
+                )
         if lines:
             lines.append("")
         return lines
@@ -833,8 +844,8 @@ class _Screen:
         self._form_lines = len(lines) + 1
         return value
 
-    def error(self, message: str) -> None:
-        self.set_notice(message)
+    def error(self, message: str, hint: str | None = None) -> None:
+        self.set_notice(message, hint)
 
     def draw(self, lines: Sequence[str], prompt: str = "Select: ") -> None:
         self.clear()
@@ -1760,7 +1771,10 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            ctx.screen.error("Output structure must differ from the input structure.")
+            ctx.screen.error(
+                "Output structure must differ from the input structure.",
+                hint="choose option 2 (Output structure).",
+            )
             return
         argv = [
             "structure",
@@ -1803,7 +1817,10 @@ def _action_structure_fix(ctx: MenuContext) -> None:
         try:
             structure = read_structure(outer.current_source())
         except AresToolsError as error:
-            ctx.screen.error(str(error))
+            ctx.screen.error(
+                str(error),
+                hint="go back and set option 1 (Structure file).",
+            )
             return
         draft.atoms = _ask_text(
             "Atoms (1-based; e.g. 1-3,5)",
@@ -1827,10 +1844,13 @@ def _action_structure_fix(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if not draft.atoms:
-            ctx.screen.error("Atoms are not set; choose Atoms first.")
+            ctx.screen.error("Atoms are not set.", hint="choose option 1 (Atoms).")
             return
         if Path(draft.output).resolve() == Path(source).resolve():
-            ctx.screen.error("Output structure must differ from the input structure.")
+            ctx.screen.error(
+                "Output structure must differ from the input structure.",
+                hint="choose option 3 (Output structure).",
+            )
             return
         argv = [
             "structure",
@@ -1896,7 +1916,10 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            ctx.screen.error("Output structure must differ from the input structure.")
+            ctx.screen.error(
+                "Output structure must differ from the input structure.",
+                hint="choose option 3 (Output structure).",
+            )
             return
         argv = [
             "structure",
@@ -1948,7 +1971,10 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            ctx.screen.error("Output structure must differ from the input structure.")
+            ctx.screen.error(
+                "Output structure must differ from the input structure.",
+                hint="choose option 1 (Output structure).",
+            )
             return
         argv = ["structure", "align-z", source, "-o", draft.output]
         if draft.force:
@@ -2049,11 +2075,15 @@ def _action_config_derive(ctx: MenuContext) -> None:
 
     def execute() -> None:
         if draft.task is None:
-            ctx.screen.error("Target task is not set; choose Target task first.")
+            ctx.screen.error(
+                "Target task is not set.",
+                hint="choose option 2 (Target task).",
+            )
             return
         if draft.task in {"nscf", "bands"} and not draft.kpoints:
             ctx.screen.error(
-                f"{draft.task} needs a k-point fragment; choose K-point fragment file first."
+                f"{draft.task} needs a k-point fragment.",
+                hint="choose option 4 (K-point fragment file).",
             )
             return
         _execute_and_exit(ctx, draft.argv())
@@ -2109,7 +2139,10 @@ def _action_config_apply(ctx: MenuContext) -> None:
 
     def execute() -> None:
         if not draft.fragment:
-            ctx.screen.error("Fragment file is not set; choose option 2 first.")
+            ctx.screen.error(
+                "Fragment file is not set.",
+                hint="choose option 2 (Fragment file).",
+            )
             return
         _execute_and_exit(ctx, draft.argv())
 
@@ -2335,7 +2368,8 @@ def _edit_config_cell_dofree(ctx: MenuContext) -> None:
     draft = ctx.config_init
     if draft.task != "vc-relax":
         ctx.screen.error(
-            f"Cell constraints are only used by vc-relax; current task is {draft.task!r}."
+            f"Cell constraints are only used by vc-relax; current task is {draft.task!r}.",
+            hint="go back and set option 1 (Task) to vc-relax.",
         )
         return
     draft.cell_dofree = _ask_choice(
@@ -2412,7 +2446,10 @@ def _action_config_init(ctx: MenuContext) -> None:
             elif choice == "7":
                 screen.clear_command()
                 if draft.kpoints.mode is None:
-                    screen.error("K-points are not set; choose option 3 first.")
+                    screen.error(
+                        "K-points are not set.",
+                        hint="choose option 3 (K-points).",
+                    )
                     continue
                 _execute_and_exit(ctx, draft.to_argv(), confirm=True)
             else:

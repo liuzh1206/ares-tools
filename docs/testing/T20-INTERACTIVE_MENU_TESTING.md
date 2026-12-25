@@ -19,7 +19,7 @@
 | MENU-A12 | 执行失败保留设置 | 命令失败后留在当前表单，设置不丢；覆盖和文件缺失错误可见 | `test_menu_structure_failure_keeps_form_settings`、`test_menu_inspect_missing_file_keeps_form_settings` | Passed |
 | MENU-A13 | 命令/错误/warning 标识与清除 | 命令预览 `>>>`，错误 `!!! ERROR`，Hint `HINT`，warning `*** WARNING`；新命令执行时清除旧块 | `test_menu_clears_previous_command_and_error_block`、`test_menu_structure_failure_keeps_form_settings`、`test_menu_inspect_missing_file_keeps_form_settings`、`test_menu_warning_uses_warning_prefix`、`test_menu_hint_uses_diagnostic_color` | Passed |
 | MENU-A14 | 颜色与终端兼容 | 只在交互终端使用基础 ANSI 颜色；NO_COLOR/TERM=dumb/CLICOLOR=0 关闭 | `test_menu_clears_previous_command_and_error_block`、`test_menu_disables_color_from_environment`、`test_menu_validation_error_is_red_in_tty`、`test_menu_config_init_validation_error_is_form_managed` | Passed |
-| MENU-A15 | 参数校验提示 | K 点缺失、目标任务缺失、k 点片段缺失、配置片段缺失、原子未选、错误的任务约束都显示为可清除的红色 `!!! ERROR` 提示 | `test_menu_config_init_validation_error_is_form_managed`、`test_menu_derive_missing_target_task_notice`、`test_menu_derive_missing_kpoint_notice`、`test_menu_config_apply_missing_fragment_notice`、`test_menu_structure_fix_missing_atoms_notice`、`test_menu_cell_constraints_wrong_task_notice` | Passed |
+| MENU-A15 | 参数校验提示 | K 点缺失、目标任务缺失、k 点片段缺失、配置片段缺失、原子未选、错误的任务约束都显示为可清除的红色 `!!! ERROR` 提示，并在 `HINT` 中给出菜单编号 | `test_menu_config_init_validation_error_is_form_managed`、`test_menu_derive_missing_target_task_notice`、`test_menu_derive_missing_kpoint_notice`、`test_menu_config_apply_missing_fragment_notice`、`test_menu_structure_fix_missing_atoms_notice`、`test_menu_cell_constraints_wrong_task_notice` | Passed |
 | MENU-A16 | 质量门 | 完整 pytest、ruff check、ruff format --check | 下方执行证据 | Passed |
 
 ## 执行证据
