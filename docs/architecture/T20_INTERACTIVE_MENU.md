@@ -116,7 +116,7 @@ Current settings:
   不依赖第三方库，不使用 256 色/真彩色。非 TTY、`NO_COLOR`、`CLICOLOR=0` 或 `TERM=dumb` 时
   自动关闭颜色。
 - 菜单自身的校验错误（缺少必填设置、非法选择、没有设置 k 点等）也以红色 `!` 输出，不只给
-  CLI 错误上色。
+  CLI 错误上色；这些错误属于当前表单区域，下一次重绘时清除，不会永久留在终端。
 - 执行成功（返回码 0）后退出菜单。
 - 结构操作表单额外显示外层当前结构文件，并为每个操作保留 repeat/atoms/thickness/axes、
   output 和 overwrite 设置。

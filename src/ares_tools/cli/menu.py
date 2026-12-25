@@ -825,7 +825,7 @@ class _Screen:
 
     def error(self, message: str) -> None:
         _print_error(message)
-        self._form_lines += 1
+        self._form_lines += max(1, len(message.splitlines()))
 
     def draw(self, lines: Sequence[str], prompt: str = "Select: ") -> None:
         self.clear()
@@ -1368,7 +1368,7 @@ def _run_form(
             if choice in {"0", "b"}:
                 return
             if not choice.isdigit():
-                _print_error(f"Invalid selection: {choice!r}")
+                screen.error(f"Invalid selection: {choice!r}")
                 continue
             index = int(choice)
             if 1 <= index <= len(current):
@@ -1377,7 +1377,7 @@ def _run_form(
                 screen.clear_command()
                 execute()
             else:
-                _print_error(f"Invalid selection: {choice!r}")
+                screen.error(f"Invalid selection: {choice!r}")
     finally:
         screen.clear_header()
         screen.clear()
@@ -1404,11 +1404,11 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
                 raise _MenuQuit
             return
         if not choice.isdigit():
-            _print_error(f"Invalid selection: {choice!r}")
+            ctx.screen.error(f"Invalid selection: {choice!r}")
             continue
         index = int(choice)
         if not 1 <= index <= len(node.items):
-            _print_error(f"Invalid selection: {choice!r}")
+            ctx.screen.error(f"Invalid selection: {choice!r}")
             continue
         item = node.items[index - 1]
         if item.node is not None:
@@ -1684,7 +1684,7 @@ def _action_structure(ctx: MenuContext) -> None:
             elif choice == "5":
                 _action_structure_align_z(ctx)
             else:
-                _print_error(f"Invalid selection: {choice!r}")
+                screen.error(f"Invalid selection: {choice!r}")
     finally:
         screen.clear_header()
         screen.clear()
@@ -1710,7 +1710,7 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            _print_error("Output structure must differ from the input structure.")
+            ctx.screen.error("Output structure must differ from the input structure.")
             return
         argv = [
             "structure",
@@ -1753,7 +1753,7 @@ def _action_structure_fix(ctx: MenuContext) -> None:
         try:
             structure = read_structure(outer.current_source())
         except AresToolsError as error:
-            _print_error(str(error))
+            ctx.screen.error(str(error))
             return
         draft.atoms = _ask_text(
             "Atoms (1-based; e.g. 1-3,5)",
@@ -1777,10 +1777,10 @@ def _action_structure_fix(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if not draft.atoms:
-            _print_error("Atoms are not set; choose Atoms first.")
+            ctx.screen.error("Atoms are not set; choose Atoms first.")
             return
         if Path(draft.output).resolve() == Path(source).resolve():
-            _print_error("Output structure must differ from the input structure.")
+            ctx.screen.error("Output structure must differ from the input structure.")
             return
         argv = [
             "structure",
@@ -1846,7 +1846,7 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            _print_error("Output structure must differ from the input structure.")
+            ctx.screen.error("Output structure must differ from the input structure.")
             return
         argv = [
             "structure",
@@ -1898,7 +1898,7 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
     def execute() -> None:
         source = outer.current_source()
         if Path(draft.output).resolve() == Path(source).resolve():
-            _print_error("Output structure must differ from the input structure.")
+            ctx.screen.error("Output structure must differ from the input structure.")
             return
         argv = ["structure", "align-z", source, "-o", draft.output]
         if draft.force:
@@ -1999,10 +1999,10 @@ def _action_config_derive(ctx: MenuContext) -> None:
 
     def execute() -> None:
         if draft.task is None:
-            _print_error("Target task is not set; choose Target task first.")
+            ctx.screen.error("Target task is not set; choose Target task first.")
             return
         if draft.task in {"nscf", "bands"} and not draft.kpoints:
-            _print_error(
+            ctx.screen.error(
                 f"{draft.task} needs a k-point fragment; choose K-point fragment file first."
             )
             return
@@ -2059,7 +2059,7 @@ def _action_config_apply(ctx: MenuContext) -> None:
 
     def execute() -> None:
         if not draft.fragment:
-            _print_error("Fragment file is not set; choose option 2 first.")
+            ctx.screen.error("Fragment file is not set; choose option 2 first.")
             return
         _execute_and_exit(ctx, draft.argv())
 
@@ -2284,7 +2284,9 @@ def _edit_config_advanced_prefix(ctx: MenuContext) -> None:
 def _edit_config_cell_dofree(ctx: MenuContext) -> None:
     draft = ctx.config_init
     if draft.task != "vc-relax":
-        _print_error(f"Cell constraints are only used by vc-relax; current task is {draft.task!r}.")
+        ctx.screen.error(
+            f"Cell constraints are only used by vc-relax; current task is {draft.task!r}."
+        )
         return
     draft.cell_dofree = _ask_choice(
         "Cell degrees of freedom",
@@ -2357,11 +2359,11 @@ def _action_config_init(ctx: MenuContext) -> None:
             elif choice == "7":
                 screen.clear_command()
                 if draft.kpoints.mode is None:
-                    _print_error("K-points are not set; choose option 3 first.")
+                    screen.error("K-points are not set; choose option 3 first.")
                     continue
                 _execute_and_exit(ctx, draft.to_argv(), confirm=True)
             else:
-                _print_error(f"Invalid selection: {choice!r}")
+                screen.error(f"Invalid selection: {choice!r}")
     finally:
         screen.clear_header()
         screen.clear()

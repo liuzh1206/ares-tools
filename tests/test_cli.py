@@ -632,6 +632,21 @@ def test_menu_validation_error_is_red_in_tty(monkeypatch):
     assert "\033[31m! K-points are not set; choose option 3 first." in err.getvalue()
 
 
+def test_menu_config_init_validation_error_is_form_managed(monkeypatch):
+    messages = []
+    monkeypatch.setattr(
+        menu._Screen,
+        "error",
+        lambda self, message: messages.append(message),
+    )
+    responses = iter(["1", "7", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    assert "K-points are not set; choose option 3 first." in messages
+
+
 def test_menu_kpoint_pbc_summary_explains_periodicity():
     draft = menu.KPointDraft(mode="line", auto_path=True, npoints="20", pbc="1 1 0")
 

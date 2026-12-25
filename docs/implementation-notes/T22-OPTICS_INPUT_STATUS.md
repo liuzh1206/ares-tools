@@ -37,6 +37,6 @@
 - `cli/menu.py`：Create from existing config 在 optics 目标下提供 direct/fragment 两种输入。
 - 测试：`tests/test_config_derive.py`、`tests/test_config_derive_cli.py`、
   `tests/test_config_check.py`、`tests/test_cli.py` 覆盖直接参数、合并、互斥、旧字段和菜单。
-- 全量：`718 passed`；`test_cli.py`：45 passed；ruff 通过。
+- 全量：`719 passed`；`test_cli.py`：46 passed；ruff 通过。
 
 任务已关闭。
