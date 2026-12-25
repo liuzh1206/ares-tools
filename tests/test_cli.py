@@ -1118,6 +1118,35 @@ def test_menu_bands_kpoints_warns_after_scf_source(monkeypatch):
     assert "\033[33m  K-points" in output
 
 
+def test_menu_bands_warns_for_auto_source_line_kpoints(monkeypatch, tmp_path):
+    source = tmp_path / "scf.toml"
+    source.write_text(
+        SCF_INPUT.read_text(encoding="utf-8").split("[kpoints]")[0]
+        + (
+            "[kpoints]\nmode = 4\nnpoints = 20\n"
+            'path = [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]]\n'
+        ),
+        encoding="utf-8",
+    )
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    responses = iter(["2", "1", "bands", "2", str(source), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "K-points    = line path=text npoints=20" in output
+    assert "\033[33m3. K-points" in output
+    assert "\033[33m  K-points" in output
+
+
 def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
     for key in ("NO_COLOR", "CLICOLOR"):
         monkeypatch.delenv(key, raising=False)

@@ -25,6 +25,6 @@
 ## 验证
 
 - 相关测试：能带/DOS 提取、绘图、产物解析和导出模块全部通过。
-- 全量测试：868 passed。
+- 全量测试：869 passed。
 - `ruff check .`：通过。
 - `ruff format --check .`：通过。

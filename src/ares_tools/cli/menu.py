@@ -663,6 +663,7 @@ class NscfDraft:
     pao: PaoDraft = field(default_factory=PaoDraft)
     optics: OpticsDraft = field(default_factory=OpticsDraft)
     force: bool = False
+    kpoints_warning: bool = False
 
     def argv(self) -> list[str]:
         argv = ["nscf", "--task", self.task]
@@ -703,7 +704,7 @@ class NscfDraft:
             _summary_line(
                 f"  K-points    = {kpoints_display}",
                 required=self.task in {"nscf", "bands"} and self.kpoints.mode is None,
-                warning=_nscf_band_kpoints_warning(self),
+                warning=self.kpoints_warning,
                 keys=("K-points",),
             ),
             _summary_line(f"  Output      = {output_display}", keys=("Output config",)),
@@ -2907,6 +2908,9 @@ def _source_kpoint_draft(document: Mapping[str, object], task: str) -> KPointDra
 
 def _sync_nscf_source(draft: NscfDraft, ctx: MenuContext) -> None:
     touched = ctx.field_touched.setdefault("Create input", set())
+    draft.kpoints_warning = (
+        draft.task == "bands" and draft.source is not None and "K-points" not in touched
+    )
     document: Mapping[str, object] | None = None
     if draft.source:
         try:
@@ -2929,10 +2933,6 @@ def _sync_nscf_source(draft: NscfDraft, ctx: MenuContext) -> None:
         draft.nbnd = (
             str(nbnd) if isinstance(nbnd, int) and not isinstance(nbnd, bool) and nbnd > 0 else None
         )
-
-
-def _nscf_band_kpoints_warning(draft: NscfDraft) -> bool:
-    return draft.task == "bands" and draft.source is not None and draft.kpoints.mode is None
 
 
 def _action_inspect(ctx: MenuContext) -> None:
@@ -3652,6 +3652,7 @@ def _action_nscf(ctx: MenuContext) -> None:
 
     def edit_kpoints(_: MenuContext) -> None:
         _edit_kpoints(draft.kpoints)
+        draft.kpoints_warning = False
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_clearable("Output config (default <task>.toml)", draft.output)
@@ -3686,7 +3687,7 @@ def _action_nscf(ctx: MenuContext) -> None:
                 "K-points",
                 edit_kpoints,
                 required=lambda: draft.task in {"nscf", "bands"} and draft.kpoints.mode is None,
-                warning=lambda: _nscf_band_kpoints_warning(draft),
+                warning=lambda: draft.kpoints_warning,
             ),
             _FormField("Output config (default <task>.toml)", edit_output),
             _FormField("NBND (optional)", edit_nbnd),

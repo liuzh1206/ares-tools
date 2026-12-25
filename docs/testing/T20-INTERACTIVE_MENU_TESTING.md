@@ -31,11 +31,11 @@
 | MENU-A24 | Bands/DOS 表单定位字段 | Config/Prefix/Outdir/File 进入等价 argv；提取表单 dat/宽表/Fermi；plot 表单 File | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | Passed |
 | MENU-A25 | 自动 prefix 与歧义错误色 | Config/Directory 自动识别唯一 prefix；目录多 prefix 且未指定时 Prefix 字段/摘要红色 | `test_menu_bands_plot_autofills_prefix_from_config`、`test_menu_bands_plot_autofills_prefix_from_directory`、`test_menu_prefix_error_color_for_ambiguous_directory` | Passed |
 | MENU-A26 | Source SCF 自动字段与颜色 | 自动填入 K-points/NBND 但不变绿；手动设置后变绿；生成输入保留未显示源态 | `test_menu_nscf_autofills_source_kpoints_and_nbnd`、`test_menu_nscf_auto_values_stay_neutral_until_manual`、`test_nscf_generates_from_scf` | Passed |
-| MENU-A27 | bands 的 SCF k 点警告色 | bands 计算选定 SCF 后 K-points 字段和摘要使用 warning 色 | `test_menu_bands_kpoints_warns_after_scf_source` | Passed |
+| MENU-A27 | bands 的 SCF k 点警告色 | bands 计算选定 SCF 后 K-points 字段和摘要使用 warning 色，含源 line 路径 | `test_menu_bands_kpoints_warns_after_scf_source`、`test_menu_bands_warns_for_auto_source_line_kpoints` | Passed |
 
 ## 执行证据
 
-- `tests/test_cli.py`：`85 passed`。
-- 全量测试：`868 passed`。
+- `tests/test_cli.py`：`86 passed`。
+- 全量测试：`869 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：通过。
