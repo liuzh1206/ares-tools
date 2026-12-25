@@ -1,8 +1,11 @@
-# Python 输入 API
+# Python API
 
-`AresInput` 用来在 Python 脚本里生成和修改 ARES 输入。它把现有配置模板和 ARES 名称/枚举
-规则包装成一个可写对象：模板里没有的块会在设置参数时自动创建，写出时统一成 ARES 大写名称、
-数字枚举和布尔值。
+这个文档覆盖输入与结果数据的 Python 接口：`AresInput`/`EpcInput` 生成和修改输入，
+`resolve_data_source`/`read_*`/`*_to_dataset` 定位、读取和转换结果，`render_dataset` 导出，
+`plot_*` 绘图。
+
+`AresInput` 把现有配置模板和 ARES 名称/枚举规则包装成一个可写对象：模板里没有的块会在
+设置参数时自动创建，写出时统一成 ARES 大写名称、数字枚举和布尔值。
 
 ## 1. 从模板开始
 
@@ -228,35 +231,178 @@ cfg.write("elph.in", force=True)
 `write` 默认拒绝覆盖已有文件，`force=True` 才替换。启用功能开关时，缺失的基础参数按
 ARES-EPC 默认值补齐，显式设置优先；例如 `cfg.set("calcElphLambda", True)` 会补
 `phononSelfEnergyMethod` 和 double-delta smearing。`EpcInput` 已从 `ares_tools` 顶层导出。
+`write(..., dry_run=True)` 只做输出检查和渲染，不写文件，对应 `epc input --dry-run`。
 
-## 7. 其他顶层接口
+## 7. 结果定位、读取、导出与绘图
+
+结果读取函数接收文件路径。需要从输入配置、outdir 或 prefix 定位结果时，先用
+`resolve_data_source`，定位规则和 CLI 完全一致：
+
+```python
+from ares_tools import bands_to_dataset, read_bands, render_dataset, resolve_data_source
+
+source = resolve_data_source(
+    "RUN",
+    config="RUN/ares.toml",
+    prefix="si",
+    outdir="RUN/out",
+    kinds=("bands", "eigen"),
+)
+bands = read_bands(source.artifact)
+text = render_dataset(bands_to_dataset(bands), "csv")
+```
+
+`resolve_data_source` 的 `kinds` 支持 `bands`/`eigen`、`dos`/`pdos`、`optics` 以及 PAO/EPC
+的 artifact 类型。PAO/EPC 可用顶层常量取得类型和固定文件名：
+
+```python
+from ares_tools import (
+    EPC_FIXED_FILES,
+    EPC_KIND_ARTIFACTS,
+    EPC_PLOT_KINDS,
+    PAO_KIND_ARTIFACTS,
+    read_alpha2f,
+    read_pao_eps,
+    resolve_data_source,
+)
+
+pao_source = resolve_data_source("RUN", prefix="workflow", kinds=(PAO_KIND_ARTIFACTS["eps"],))
+pao_eps = read_pao_eps(pao_source.artifact)
+artifact = EPC_KIND_ARTIFACTS["alpha2f"]
+epc_source = resolve_data_source(
+    "RUN",
+    kinds=(artifact,),
+    fixed_files={artifact: EPC_FIXED_FILES[artifact]},
+)
+epc = read_alpha2f(epc_source.artifact)
+```
+
+读取和导出接口：
+
+- 能带：`read_bands`、`filter_bands`、`bands_to_dataset`、`bands_to_wide_dataset`。
+- DOS：`read_dos`、`read_pdos`、`dos_to_dataset`、`dos_to_wide_dataset`。
+- 光学：`read_optics`、`optics_to_dataset`。
+- PAO：`read_pao_table`、`read_pao_eps`、`read_pao_dataset`。
+- EPC：`read_epc_table`、`read_epc_dataset`、`read_phonon_spectrum`、`read_phonon_dos`、
+  `read_phonon_thermal`、`read_alpha2f`。
+- 通用导出：`render_dataset`、`Dataset`、`ColumnSpec`。
+
+绘图接口为 `plot_bands`、`plot_dos`、`plot_optics`、`plot_pao_bands`、`plot_pao_dos`、
+`plot_pao_eps`、`plot_pao_table`、`plot_pao_parameterized`、`plot_epc_table`、
+`plot_phonon_spectrum`、`plot_phonon_dos`、`plot_phonon_thermal`、`plot_alpha2f`。
+PAO 的 `cond`/`linresp` 参数化绘图先用 `resolve_result_root` 和
+`parameterized_cond_targets`/`parameterized_linresp_targets` 取一组文件，再交给
+`plot_pao_parameterized`；`detect_pao_plot_kind` 和 `detect_epc_kind` 对应 CLI 的文件类型
+自动识别。
+读出的数据也可以直接访问 `rows`/`columns` 自定义绘图：
+
+```python
+import matplotlib.pyplot as plt
+from ares_tools import read_dos, resolve_data_source
+
+source = resolve_data_source("RUN", prefix="si", kinds=("dos",))
+dos = read_dos(source.artifact)
+plt.plot(
+    [row.energy_ev for row in dos.rows],
+    [row.dos_states_per_ev for row in dos.rows],
+)
+plt.savefig("my_dos.png")
+```
+
+## 8. 其他顶层接口
 
 包顶层导出这些接口，配置生成函数返回的字典可以直接交给 `AresInput.from_document`：
 
 ```python
 from ares_tools import (
     AresInput,
+    ColumnSpec,
+    Dataset,
     EpcInput,
+    EPC_FIXED_FILES,
+    EPC_KIND_ARTIFACTS,
+    EPC_PLOT_KINDS,
+    KPOINT_MODES,
+    PAO_ALL_PLOT_KINDS,
+    PAO_KIND_ARTIFACTS,
+    PAO_PARAMETERIZED_PLOT_KINDS,
     __version__,
     align_z,
+    apply_fragment,
+    ase_auto_path,
+    bands_to_dataset,
+    bands_to_wide_dataset,
     build_derived_config,
+    build_fragment,
     build_init_config,
     build_pao_config,
     check_config,
+    derive_config,
+    detect_epc_kind,
+    detect_pao_plot_kind,
+    dos_to_dataset,
+    dos_to_wide_dataset,
+    filter_bands,
     fix_atoms,
+    generate_pao_config,
+    inspect_payload,
     inspect_run,
     main,
+    optics_to_dataset,
+    parameterized_cond_targets,
+    parameterized_linresp_targets,
+    parse_explicit_points,
+    parse_generators,
+    parse_manual_path,
+    plot_alpha2f,
+    plot_bands,
+    plot_dos,
+    plot_epc_table,
+    plot_optics,
+    plot_pao_bands,
+    plot_pao_dos,
+    plot_pao_eps,
+    plot_pao_parameterized,
+    plot_pao_table,
+    plot_phonon_dos,
+    plot_phonon_spectrum,
+    plot_phonon_thermal,
+    read_alpha2f,
+    read_bands,
+    read_dos,
+    read_epc_dataset,
+    read_epc_table,
+    read_explicit_points,
+    read_manual_path,
+    read_optics,
+    read_pao_dataset,
+    read_pao_eps,
+    read_pao_table,
+    read_pdos,
+    read_phonon_dos,
+    read_phonon_spectrum,
+    read_phonon_thermal,
     read_structure,
+    render_dataset,
+    render_fragment,
     render_structure,
+    resolve_data_source,
+    resolve_result_root,
+    run_menu,
     supercell,
     vacuum,
+    write_init_config,
     write_structure,
 )
 ```
 
 `build_init_config`、`build_derived_config`（返回文档和提示）、`build_pao_config` 只返回
-字典，不写文件；对应的对象可以通过 `AresInput.from_document` 包装。结构编辑仍用
-`read_structure`、`supercell`、`write_structure` 等函数，命令行入口仍可从 Python 调用：
+字典，不写文件；对应的对象可以通过 `AresInput.from_document` 包装。
+`write_init_config`、`derive_config`、`generate_pao_config` 直接写文件并保留覆盖保护；
+`apply_fragment` 对应 `config apply`，`inspect_payload` 对应 `inspect --json`，`run_menu`
+调用交互菜单。k 点接口为 `build_fragment`/`render_fragment`/`ase_auto_path` 及路径解析
+函数。结构编辑仍用 `read_structure`、`supercell`、`write_structure` 等函数，命令行入口
+仍可从 Python 调用：
 
 ```python
 from ares_tools import main, read_structure, supercell, write_structure

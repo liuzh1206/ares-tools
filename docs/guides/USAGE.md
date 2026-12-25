@@ -208,10 +208,14 @@ cfg.write("ares.toml", force=True)
 
 模板里没有的块会在设置参数时自动创建，写出时统一使用 ARES 大写名称、数字枚举和布尔值。
 读取已有输入、固定势模板、PAO 性质模板、参数路径、数组和检查方式见
-[Python 输入 API](PYTHON_API.md)。
+[Python API](PYTHON_API.md)。
 
 ARES-EPC 控制输入也有对应的 `EpcInput`：可用 `from_ares()`/`from_superconductor()`
 构造模板、`set()` 修改参数、`write()` 写出，或用 `load()` 读取已有 EPC 输入。
+
+结果后处理同样可以从 Python 调用：`resolve_data_source()` 按输入配置/outdir/prefix 定位
+输出，`read_*`/`*_to_dataset` 读取和转换数据，`render_dataset()` 导出，`plot_*` 绘图；
+完整 CLI 与导入接口对应关系见 [README](../../README.md) 和 [Python API](PYTHON_API.md)。
 
 ### PAO 投影、U/V 求解与性质计算
 

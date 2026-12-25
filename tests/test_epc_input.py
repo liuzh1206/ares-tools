@@ -5,10 +5,12 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
 from ares_tools import EpcInput
 from ares_tools.ares.epc import EPC_INPUT_KEYS
 from ares_tools.cli import main
-from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
+from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE, FileIOError
 
 FIXTURE_SCF = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
 
@@ -372,6 +374,24 @@ def test_epc_input_api_load_modify_write(tmp_path):
     text = modified.read_text(encoding="utf-8")
     assert 'calcType = "elph"' in text
     assert "dispAmplitude = 0.02" in text
+
+
+def test_epc_input_api_write_dry_run(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+    )
+    target = tmp_path / "dry.in"
+    assert config.write(target, dry_run=True) == target
+    assert not target.exists()
+
+    target.write_text("existing", encoding="utf-8")
+    with pytest.raises(FileIOError):
+        config.write(target, dry_run=True)
+    config.write(target, force=True, dry_run=True)
+    assert target.read_text(encoding="utf-8") == "existing"
 
 
 def test_epc_input_feature_defaults_for_phonon(tmp_path):

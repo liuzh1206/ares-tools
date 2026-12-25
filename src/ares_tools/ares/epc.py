@@ -373,7 +373,13 @@ class EpcInput:
             lines.append(f"{key} = {value}")
         return "\n".join(lines) + "\n"
 
-    def write(self, path: str | Path, *, force: bool = False) -> Path:
+    def write(
+        self,
+        path: str | Path,
+        *,
+        force: bool = False,
+        dry_run: bool = False,
+    ) -> Path:
         """Write the input atomically; existing files require ``force``."""
 
         if str(path) == "-":
@@ -382,6 +388,14 @@ class EpcInput:
                 hint="use render() for text or write a real file path",
             )
         target = Path(path)
+        if dry_run:
+            if target.exists() and not force:
+                raise FileIOError(
+                    f"output file already exists: {target}",
+                    hint="choose a different path or pass force=True to replace it",
+                )
+            self.render()
+            return target
         write_text(target, self.render(), force=force)
         return target
 

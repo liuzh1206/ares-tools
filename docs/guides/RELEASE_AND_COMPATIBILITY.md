@@ -115,15 +115,19 @@
 ## 变更与弃用
 
 - 公开 CLI 选项、退出码、JSON/CSV/TSV/`.dat` schema、列名和单位属于兼容契约。
-- Python 包顶层稳定导出包括 `main`、`AresInput`、结构读写/编辑、配置构建/检查
-  （`build_init_config`、`build_derived_config`、`build_pao_config`、`check_config`）、
-  `inspect_run` 和 `__version__`；内部模块不承诺稳定。
+- Python 包顶层稳定导出包括 `main`、`run_menu`、`AresInput`、`EpcInput`、结构读写/编辑、
+  配置构建/检查/写入（`build_init_config`、`build_derived_config`、`build_pao_config`、
+  `write_init_config`、`derive_config`、`generate_pao_config`、`check_config`、
+  `apply_fragment`）、k 点生成与解析（`build_fragment`、`render_fragment`、`ase_auto_path`
+  等）、结果定位/读取/转换（`resolve_data_source`、`read_*`、`*_to_dataset`）、导出
+  （`render_dataset`、`Dataset`、`ColumnSpec`）、绘图（`plot_*`）、`inspect_run`、
+  `inspect_payload` 和 `__version__`；内部模块不承诺稳定。
 - 遇到不支持的格式或 schema 会直接报错，不会悄悄退回 legacy 模式。以后如果加 legacy 模式，
   需要显式开启，并附迁移说明。
 - 破坏性接口变化先在设计和开放问题中记录，再提供迁移说明和版本说明。
 - 配置文本合并保留未触及内容；新功能不改变既有 k 点/配置字段语义。
-- 还没做的功能会在 README 和使用指南里标明，例如光学提取/绘图和 Wannier。PAO 输入生成由
-  T23/T24 支持；实际计算和结果解析由外部程序负责。
+- 还没做的功能会在 README 和使用指南里标明。PAO 输入生成由 T23/T24 支持；实际计算和
+  结果解析由外部程序负责。
 
 ## 发布检查
 
