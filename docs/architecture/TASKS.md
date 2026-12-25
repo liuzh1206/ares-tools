@@ -15,7 +15,7 @@
   `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT`、`T31-NOTE_SEVERITY` 已完成；
   `T32-PLOT_AXES`、`T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、
   `T36-ARTIFACT_LOOKUP`、`T37-EXTENDED_POSTPROCESS`（R1–R3 和 R4 菜单入口）已完成；
-  `T38-EPC_INPUT` 已完成；
+  `T38-EPC_INPUT` 已完成；`T39-PAO_PLOTS`、`T40-FRAMEWORK_REFRESH` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -67,6 +67,8 @@
 | `T36-ARTIFACT_LOOKUP` | 后续 | `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 数据后处理和绘图的输入产物定位：配置 outdir/prefix、outdir 搜索、`--file` 兜底 | 已完成 |
 | `T37-EXTENDED_POSTPROCESS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` | 原生 ARES 光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的提取与绘图 | R1–R3 和 R4 菜单入口已完成，剩余绘图待实现 |
 | `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `EPC input generation` 菜单 | 已完成 |
+| `T39-PAO_PLOTS` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | PAO 独立绘图模块和按类型分派的 PAO 结果绘图 | 进行中（R0） |
+| `T40-FRAMEWORK_REFRESH` | 后续 | `T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 菜单表述/文档、EPC 输入规范、`main`/`menu` 拆分、功能审计 | 进行中（R0） |
 
 依赖关系：
 
@@ -82,6 +84,8 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T22-OPTICS_INPUT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION -> T24-PAO_PROPERTIES
 T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T08-PLOTTING, T35-WIDE_EXPORT, T36-ARTIFACT_LOOKUP -> T37-EXTENDED_POSTPROCESS
 T09-CONFIG_INIT, T25-NSCF_INPUT, T20-INTERACTIVE_MENU -> T38-EPC_INPUT
+T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T08-PLOTTING, T37-EXTENDED_POSTPROCESS -> T39-PAO_PLOTS
+T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT -> T40-FRAMEWORK_REFRESH
 ```
 
 ## M1：核心基础与 `inspect`（目标版本 `0.2.0`）
@@ -738,6 +742,31 @@ T09-CONFIG_INIT, T25-NSCF_INPUT, T20-INTERACTIVE_MENU -> T38-EPC_INPUT
 - 后续文档：`T38-EPC_INPUT_STATUS.md`、`T38-EPC_INPUT_TESTING.md`、
   `T38-EPC_INPUT_OPEN_QUESTIONS.md`。
 
+### `T39-PAO_PLOTS`
+
+- 状态：进行中（R0）。
+- 范围：`plotting/pao.py`、PAO 结果按类型分派、现有 `pao plot` 四类迁移、其余 PAO
+  结果家族绘图、参数化表和注册表。
+- 依赖：`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT`。
+- 不做：运行 `ares-pao`、读取 PAO 模型、增加依赖、改 PAO schema/提取语义。
+- 主要文件：`src/ares_tools/plotting/pao.py`、`src/ares_tools/results/pao.py`、
+  `src/ares_tools/cli/main.py`、`tests/test_pao*.py`。
+- 后续文档：`T39-PAO_PLOTS_STATUS.md`、`T39-PAO_PLOTS_TESTING.md`、
+  `T39-PAO_PLOTS_OPEN_QUESTIONS.md`。
+
+### `T40-FRAMEWORK_REFRESH`
+
+- 状态：进行中（R0）。
+- 范围：菜单表述和文档、EPC 输入路径/默认值、`cli/main.py` 和 `cli/menu.py` 纯拆分、
+  功能审计。
+- 依赖：`T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、
+  `T38-EPC_INPUT`。
+- 不做：夹带新功能；改变 CLI 语义；重构中修改测试断言。
+- 主要文件：`src/ares_tools/cli/main.py`、`src/ares_tools/cli/menu.py`、
+  `src/ares_tools/cli/`、`tests/test_cli.py`、相关文档。
+- 后续文档：`T40-FRAMEWORK_REFRESH_STATUS.md`、`T40-FRAMEWORK_REFRESH_TESTING.md`、
+  `T40-FRAMEWORK_REFRESH_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
@@ -747,7 +776,7 @@ T09-CONFIG_INIT, T25-NSCF_INPUT, T20-INTERACTIVE_MENU -> T38-EPC_INPUT
 `T33-PLOT_WINDOW`、`T34-SCALAR_FERMI`、`T35-WIDE_EXPORT`、`T36-ARTIFACT_LOOKUP` 已完成。
 `T37-EXTENDED_POSTPROCESS` 的 R1–R3（原生光学、PAO 文本结果、EPC 文本/YAML）和 R4
 菜单入口已完成，剩余 PAO/EPC 绘图待实现。`T38-EPC_INPUT` 已完成 ARES-EPC 控制输入
-生成和一级菜单。
+生成和一级菜单。`T39-PAO_PLOTS`、`T40-FRAMEWORK_REFRESH` 按计划推进中。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

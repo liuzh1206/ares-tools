@@ -1,0 +1,51 @@
+# T39-PAO_PLOTS 设计
+
+- 状态：进行中（R0）
+- 任务：`T39-PAO_PLOTS`
+- 依据：ARES2026 `crates/ares-pao/src/pao/output/` 的 PAO 结果写出器；
+  `docs/architecture/P2_T29e_Pao_PAOfLOW_Full_Path_Alignment.md` 的表头清单；
+  当前 `results/pao.py`、`plotting/optics.py`、`tests/fixtures/pao/`
+- 相关设计：[T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md) R2/R4
+- 范围：为 `ares-pao` 文本结果提供独立的 PAO 绘图模块，按结果类型分派并补齐当前
+  `pao plot` 缺失的类型
+- 非目标：解析新的 PAO 模型或二进制结果；运行 `ares-pao`；增加依赖；改变
+  `pao extract` 的表头/schema 规则；把 PAO 图塞进 ARES 原生 `plot_optics`
+
+## 1. 架构
+
+新增 `src/ares_tools/plotting/pao.py`。`plotting/optics.py` 只保留 ARES 原生光学，
+不再接收 `PaoEpsData`。`plotting/__init__.py` 导出 PAO 公开绘图函数。
+
+`pao plot` 只负责定位和分派，按 `kind` 调 PAO 自己的绘图函数；`PAO_PLOT_KINDS` 由
+可绘图种类注册表产生。现有 `bands`、`bands-eigen`、`dos`、`eps` 的行为保持不变，但
+统一经过 PAO 绘图入口。`pdos-manifest` 是元数据，不绘图；`cond_*`/`linresp.*` 作为
+参数化表单独处理，不伪装成普通 kind。
+
+## 2. 类型矩阵
+
+| 家族 | kind | 计划图型 |
+| --- | --- | --- |
+| 带/DOS | `bands`、`bands-eigen`、`dos` | 沿用现有能带、总 DOS 规则 |
+| 投影/分波 | `pdos`、`pbands`、`bocc` | PDOS 通道曲线；投影带按路径/能量和权重；带-轨道占据图 |
+| 光谱 | `eps`、`sigma`、`derived`、`jdos`、`emissivity`、`emist` | 分量/实虚部、分组光谱、JDOS、方向发射率、温度发射率 |
+| 输运 | `transport`、`sigma-dc`、`hall`、`nernst`、`mobility` | 单点分量图；`(T, mu)` 网格热图或选定切片 |
+| 拓扑/响应 | `berry`、`chern`、`wilson`、`weyl`、`hall-ac`、`polarization` | k 图/热图、WCC 曲线、点阵散点、能量/方向图 |
+| 参数化 | `cond_*`、`linresp.*` | 能量曲线；`--file` 和明确的目录匹配规则 |
+
+多轴表不猜默认物理切片：`(T, mu)` 表默认按表头给出的两轴画热图，并允许用显式轴值或
+列选择器切到一维曲线；拓扑表按表头给出的 `k1/k2`、`k2/wcc`、`band/energy` 等轴画图。
+具体列名和默认选择在实现前用真实输出表头冻结。
+
+## 3. CLI/菜单
+
+`pao plot` 的 `--kind` 接受全部可绘图 kind；`--file` 由文件头识别种类。`eps` 保留
+`--component`/`--part`；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
+`--dir` 定位仍走 `resolve_data_source`，不带第二套 prefix/文件搜索规则。菜单的 PAO
+result plot 使用同一 kind 注册表，不再显示不完整的手写列表。
+
+## 4. 测试
+
+- 现有 `bands`/`bands-eigen`/`dos`/`eps` 行为回归。
+- 每个新增家族至少一个真实 PAO 输出夹具和一张冒烟图；夹具来源写入测试文档。
+- 多轴表的默认图型、切片参数和列不存在错误都要覆盖。
+- 所有图只做展示，不重算物理量；`--force`、`--show`、默认文件名沿用绘图公共规则。

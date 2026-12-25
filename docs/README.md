@@ -79,6 +79,9 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
   文本结果、ARES-EPC 文本/YAML 结果；剩余 PAO/EPC 绘图待实现；
 - `T38-EPC_INPUT`：已完成，提供 `epc input` 和顶层 `EPC input generation` 菜单，
   生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 控制输入；
+- `T39-PAO_PLOTS`：进行中（R0），为 PAO 文本结果提供独立绘图模块和按类型分派；
+- `T40-FRAMEWORK_REFRESH`：进行中（R0），处理菜单表述/文档、EPC 输入规范、
+  `main`/`menu` 拆分和功能审计；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
