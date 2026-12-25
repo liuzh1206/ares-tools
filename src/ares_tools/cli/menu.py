@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import math
+import os
 import shlex
 import sys
 from collections.abc import Callable, Sequence
@@ -31,6 +32,27 @@ from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
 from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import EXIT_OK, AresToolsError, InputError
+
+_COLOR_RESET = "\033[0m"
+_COLOR_COMMAND = "36"
+_COLOR_ERROR = "31"
+_COLOR_WARNING = "33"
+
+
+def _color_enabled(stream: object) -> bool:
+    if os.environ.get("NO_COLOR"):
+        return False
+    if os.environ.get("CLICOLOR") == "0":
+        return False
+    if os.environ.get("TERM", "").lower() == "dumb":
+        return False
+    return bool(getattr(stream, "isatty", lambda: False)())
+
+
+def _color_marker(marker: str, code: str, stream: object) -> str:
+    if not _color_enabled(stream):
+        return marker
+    return f"\033[{code}m{marker}{_COLOR_RESET}"
 
 
 class _MenuQuit(Exception):
@@ -1283,7 +1305,7 @@ def _ask_clearable(
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
-    print(f"$ arestools {shlex.join(argv)}")
+    print(f"{_color_marker('$', _COLOR_COMMAND, sys.stdout)} arestools {shlex.join(argv)}")
     ctx.screen.set_command_lines(1)
     if confirm and not _ask_yes_no("Run this command?", default=True):
         ctx.screen.clear_form()
@@ -1297,6 +1319,8 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
     diagnostics = stderr.getvalue()
     if diagnostics:
         marker = "!" if code != 0 else "*"
+        color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
+        marker = _color_marker(marker, color, sys.stderr)
         lines = diagnostics.splitlines()
         sys.stderr.write("".join(f"{marker} {line}\n" for line in lines))
         sys.stderr.flush()

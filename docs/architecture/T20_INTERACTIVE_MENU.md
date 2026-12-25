@@ -112,6 +112,8 @@ Current settings:
   菜单不再额外追加通用的 `Command exited with code ...` 行。
 - 命令预览以 `$ ` 开头；CLI 的诊断行以 `! `（非零退出）或 `* `（成功但带 warning）开头。
   下一次执行或确认新命令时，先清除上一次的命令预览和诊断块，避免重复堆叠。
+- 交互终端下只用基础 ANSI SGR 给标识上色（`$` 青色、`!` 红色、`*` 黄色），不依赖第三方库，
+  不使用 256 色/真彩色。非 TTY、`NO_COLOR`、`CLICOLOR=0` 或 `TERM=dumb` 时自动关闭颜色。
 - 执行成功（返回码 0）后退出菜单。
 - 结构操作表单额外显示外层当前结构文件，并为每个操作保留 repeat/atoms/thickness/axes、
   output 和 overwrite 设置。

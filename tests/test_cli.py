@@ -561,6 +561,9 @@ class _TtyInput:
 
 
 def test_menu_clears_previous_command_and_error_block(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
     out = _TtyBuffer()
     err = _TtyBuffer()
     monkeypatch.setattr(sys, "stdout", out)
@@ -578,9 +581,43 @@ def test_menu_clears_previous_command_and_error_block(monkeypatch):
     menu._execute(ctx, ["config", "init"])
 
     output = out.getvalue()
-    assert output.count("$ arestools config init") == 2
+    assert output.count("arestools config init") == 2
+    assert "\033[36m$" in output
     assert "\033[2A" in output
-    assert "! arestools: boom" in err.getvalue()
+    assert "\033[31m!" in err.getvalue()
+    assert "arestools: boom" in err.getvalue()
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"NO_COLOR": "1"},
+        {"TERM": "dumb"},
+        {"CLICOLOR": "0"},
+    ],
+)
+def test_menu_disables_color_from_environment(monkeypatch, env):
+    for key in ("NO_COLOR", "TERM", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+
+    def execute(argv):
+        print("arestools: boom", file=sys.stderr)
+        return 5
+
+    ctx = menu.MenuContext(execute=execute, screen=menu._Screen())
+    menu._execute(ctx, ["config", "init"])
+
+    assert "\033[" not in out.getvalue()
+    assert "\033[" not in err.getvalue()
+    assert "arestools: boom" in err.getvalue()
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():
