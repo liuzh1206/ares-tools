@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](https://github.com/liuzh1206/ares-tools/blob/main/LICENSE)
 
 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md) ·
+[开发文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md) ·
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
 这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
@@ -139,26 +140,30 @@ arestools pao properties --from pao_projection.toml \
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
 
-### Python 导入（import）
+### Python 脚本
 
-包顶层导出 `__version__`、`main`、`read_structure`、`render_structure`、`write_structure`、
-`supercell`、`fix_atoms`、`vacuum`、`align_z`、`build_init_config`、`build_derived_config`、
-`check_config` 和 `inspect_run`。
+用 `AresInput` 可以生成、修改 ARES 输入。模板里没有的块会在设置参数时自动创建，写出时
+统一使用 ARES 大写名称、数字枚举和布尔值：
 
 ```python
-from ares_tools import check_config, main, read_structure, supercell, write_structure
+from ares_tools import AresInput
 
-structure = read_structure("ares.cell")
-write_structure(supercell(structure, (2, 2, 1)), "super.cell")
-
-report = check_config("ares.toml")
-if not report.ok:
-    print(report.errors)
-
-exit_code = main(["inspect", "--dir", "RUN"])
+cfg = AresInput.from_init(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="ares.toml",
+    kpoints_fragment={"mode": "gamma"},
+    prefix="si",
+)
+cfg.set("SYS.ECUT", 60.0)
+cfg.set("SYS.DIPOLE.AXIS", "z")
+cfg.set("CTRL.STATS.TIMING", "detailed")
+cfg.write("ares.toml", force=True)
 ```
 
-`main(argv)` 和 `arestools` 使用同一套参数解析，返回退出码。
+也可以读取已有输入，或用 `from_derived`、`from_pao_properties` 从固定势和 PAO 性质模板
+继续修改。完整 API、参数路径和示例见
+[Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)。
 
 ## 功能
 
@@ -177,11 +182,14 @@ exit_code = main(["inspect", "--dir", "RUN"])
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
 - 交互菜单：常用操作都在编号菜单里，表单会显示当前设置。
+- Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
 ## 文档与支持
 
 - [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)
+- [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)
+- [开发文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md)
 - [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md)
 - [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 

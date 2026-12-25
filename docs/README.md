@@ -19,6 +19,7 @@
 | [项目规范](guides/PROJECT_STANDARDS.md) | 包结构、兼容性、依赖、文档、Git 和发布规则 |
 | [ares.cell 结构格式](guides/ARES_CELL.md) | ARES 原生结构格式、运动标志及与 POSCAR 的差异 |
 | [使用指南](guides/USAGE.md) | 安装、命令示例、输入/输出约定和当前范围 |
+| [Python 输入 API](guides/PYTHON_API.md) | 用 `AresInput` 构造模板、修改参数、自动补块和写出 ARES 输入 |
 | [发布与兼容说明](guides/RELEASE_AND_COMPATIBILITY.md) | 版本状态、ARES 格式兼容、变更规则和发布检查 |
 | [设计待确认项](open-questions/DESIGN_OPEN_QUESTIONS.md) | 实现前必须冻结的 OQ 跟踪 |
 
@@ -39,7 +40,7 @@
 
 ## 当前状态
 
-项目已完成 M1–M5 的主要功能：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
+项目已完成 M1–M6 的主要功能：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
 `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 和 `T13-KPOINTS_GENERATE` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
@@ -150,7 +151,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T25` 已完成，
-`T26-PYTHON_INPUT_API` 进行中。任务顺序见
+`T26-PYTHON_INPUT_API` 已完成。任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见

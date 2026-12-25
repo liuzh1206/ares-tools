@@ -6,7 +6,8 @@
 [![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](LICENSE)
 
 [PyPI](https://pypi.org/project/ares-tools/) · [GitHub](https://github.com/liuzh1206/ares-tools) ·
-[使用指南](docs/guides/USAGE.md) · [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
+[使用指南](docs/guides/USAGE.md) · [开发者文档](DEVELOPMENT.md) ·
+[问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
 这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
 `ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画能带和 DOS 图。
@@ -144,47 +145,29 @@ arestools pao properties --from pao_projection.toml \
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
 
-### Python 导入（import）
+### Python 脚本
 
-包顶层导出这些函数：
+用 `AresInput` 可以生成、修改 ARES 输入。模板里没有的块会在设置参数时自动创建，写出时
+统一使用 ARES 大写名称、数字枚举和布尔值：
 
 ```python
-from ares_tools import (
-    __version__,
-    align_z,
-    build_derived_config,
-    build_init_config,
-    check_config,
-    fix_atoms,
-    inspect_run,
-    main,
-    read_structure,
-    render_structure,
-    supercell,
-    vacuum,
-    write_structure,
+from ares_tools import AresInput
+
+cfg = AresInput.from_init(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="ares.toml",
+    kpoints_fragment={"mode": "gamma"},
+    prefix="si",
 )
+cfg.set("SYS.ECUT", 60.0)
+cfg.set("SYS.DIPOLE.AXIS", "z")
+cfg.set("CTRL.STATS.TIMING", "detailed")
+cfg.write("ares.toml", force=True)
 ```
 
-结构编辑示例：
-
-```python
-from ares_tools import read_structure, supercell, write_structure
-
-structure = read_structure("ares.cell")
-write_structure(supercell(structure, (2, 2, 1)), "super.cell")
-```
-
-也可以从 Python 调用命令行入口：
-
-```python
-from ares_tools import main
-
-exit_code = main(["inspect", "--dir", "RUN"])
-```
-
-`main(argv)` 和 `arestools` 使用同一套参数解析，返回退出码，不会直接结束进程；是否交给
-`sys.exit` 由调用方决定。`write_structure(..., force=True)` 才覆盖已有文件。
+也可以读取已有输入，或用 `from_derived`、`from_pao_properties` 从固定势和 PAO 性质模板
+继续修改。完整 API、参数路径和示例见 [Python 输入 API](docs/guides/PYTHON_API.md)。
 
 ## 功能
 
@@ -203,6 +186,7 @@ exit_code = main(["inspect", "--dir", "RUN"])
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
 - 交互菜单：常用操作都在编号菜单里。
+- Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
 - 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。作业提交和未实现范围见
@@ -211,10 +195,15 @@ exit_code = main(["inspect", "--dir", "RUN"])
 ## 文档
 
 - [使用指南](docs/guides/USAGE.md)
+- [Python 输入 API](docs/guides/PYTHON_API.md)
+- [开发者文档](DEVELOPMENT.md)
 - [发布与兼容说明](docs/guides/RELEASE_AND_COMPATIBILITY.md)
 - [设计与任务文档](docs/README.md)
 
-## 开发
+## 开发者文档
+
+开发环境、模块边界、测试和贡献流程见 [DEVELOPMENT.md](DEVELOPMENT.md)；Python 脚本生成
+和修改输入的专门说明见 [Python 输入 API](docs/guides/PYTHON_API.md)。
 
 ```bash
 python -m pip install -e ".[dev]"

@@ -23,12 +23,12 @@
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
 | 交互菜单 | `T20-INTERACTIVE_MENU` 已完成 |
 | 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成 |
-| Python 输入 API | `T26-PYTHON_INPUT_API` 进行中 |
+| Python 输入 API | `T26-PYTHON_INPUT_API` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0` 和 `0.3.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前进行中任务为 `T26-PYTHON_INPUT_API`；M3、T16、T17 和 T20 已完成；
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，
+当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
+`T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
 见[任务拆分](TASKS.md)。
 
 ## 里程碑
@@ -118,14 +118,14 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 | `T24-PAO_PROPERTIES`（已完成） | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入 | 三阶段入口使用直接选项；`properties` 读取 projection 输入，只生成 ares-pao 性质输入 |
 | `T25-NSCF_INPUT`（已完成） | `nscf --task nscf/bands/dos/pdos/optics` 与菜单第二项；删除 `config derive` | 五种固定势任务可生成；菜单第 1/2 项改名；PAO 附加和 optics 保持 |
 
-### M6：Python 输入 API（T26，进行中）
+### M6：Python 输入 API（T26，已完成）
 
 目标：让 Python 脚本能从现有模板继续修改 ARES 输入。新增 `AresInput`，支持按 ARES 名称
 读写参数、自动创建缺失块、追加表数组条目，并按 ARES 大写名称、数字枚举和布尔写法输出。
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T26-PYTHON_INPUT_API`（进行中） | 可写 `AresInput`、模板构造入口、`build_pao_config`、文档级本地检查、Python API 指南和 README 开发者文档入口 | 任意词表内参数可修改；缺失块自动补齐；写出前可检查；不改变现有 builder/CLI 行为 |
+| `T26-PYTHON_INPUT_API`（已完成） | 可写 `AresInput`、模板构造入口、`build_pao_config`、文档级本地检查、Python API 指南和 README 开发者文档入口 | 任意词表内参数可修改；缺失块自动补齐；写出前可检查；不改变现有 builder/CLI 行为 |
 
 ## 发布节奏
 

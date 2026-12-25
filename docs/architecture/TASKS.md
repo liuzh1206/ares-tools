@@ -11,7 +11,7 @@
   `T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO`、`T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` 已完成；
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
-  `T26-PYTHON_INPUT_API` 进行中；
+  `T26-PYTHON_INPUT_API` 已完成；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -50,7 +50,7 @@
 | `T23-PAO_PROJECTION` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入生成 | 已完成 |
 | `T24-PAO_PROPERTIES` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入；使用直接选项 | 已完成 |
 | `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF/bands/DOS/PDOS/optics 输入生成合并为顶层 `nscf` 命令和菜单第二项；重命名菜单第 1/2 项；删除 `config derive` | 已完成 |
-| `T26-PYTHON_INPUT_API` | M6 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` | 可写的 `AresInput` Python 输入对象；模板构造、自动建块、任意参数读写和写出检查 | 进行中 |
+| `T26-PYTHON_INPUT_API` | M6 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` | 可写的 `AresInput` Python 输入对象；模板构造、自动建块、任意参数读写和写出检查 | 已完成 |
 
 依赖关系：
 
@@ -533,7 +533,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 
 ### `T26-PYTHON_INPUT_API`
 
-- 状态：进行中（R0）。
+- 状态：已完成（R1）。
 - 范围：新增 `AresInput`，把现有配置模板、ARES 词表和配置写出包装成可脚本操作的 Python
   输入对象；支持读取/修改任意当前词表内的参数，自动创建缺失块，追加列表/表数组条目，并
   按 ARES 大写名称、数字枚举和布尔写法输出。
@@ -552,8 +552,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
-`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；`T26-PYTHON_INPUT_API`
-进行中。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
+`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API` 已完成。每个任务开始时先创建三件套 R0 文档，再修改生产代码。
 
 ## 不在本拆分内
 

@@ -1,7 +1,7 @@
 # T26-PYTHON_INPUT_API 开放问题
 
 - 设计：[T26-PYTHON_INPUT_API](../architecture/T26_PYTHON_INPUT_API.md)
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 
 ### T26-OQ-01：路径语法
 

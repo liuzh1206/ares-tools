@@ -3,8 +3,8 @@
 - 任务：`T26-PYTHON_INPUT_API`
 - 分支：`dev`（用户要求不新建分支）
 - 基线：`4a81abc docs: move version history to README end`
-- 当前阶段：进行中（R0）
-- 首个未完成阶段：R1
+- 当前阶段：已完成（R1）
+- 首个未完成阶段：无
 
 ## 范围
 
@@ -27,4 +27,13 @@
 
 ## 实现结果
 
-- 待 R1。
+- `ares/input.py`：新增 `AresInput`，支持 `from_document`/`load`/`from_init`/`from_derived`/
+  `from_pao_properties`、`get`/`set`/`append`/`remove`、规范模型与 ARES 形式的转换、
+  `render`/`write` 和本地 `validate`；非法路径、未知名称和越界数组有明确错误。
+- `ares/config.py`：新增 `build_pao_config`、`check_config_document` 和 `render_toml`；
+  `generate_pao_config`/`check_config` 的既有行为保持。
+- `src/ares_tools/__init__.py`：顶层导出 `AresInput` 和 `build_pao_config`。
+- 文档：新增 `docs/guides/PYTHON_API.md`；README 增加开发者文档入口、Python 脚本示例和
+  Python API 链接；PyPI 说明与使用指南同步；`DEVELOPMENT.md`、源码架构和设计文档记录新模块。
+- 测试：新增 `tests/test_python_input.py`（12 项）；`tests/test_package.py` 同步公开导出和
+  模块列表。

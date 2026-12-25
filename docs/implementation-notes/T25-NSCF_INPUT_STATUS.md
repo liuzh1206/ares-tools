@@ -48,4 +48,4 @@
 - `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量：`761 passed`。
+- 全量：`773 passed`。

@@ -11,11 +11,7 @@
 python -m pip install ares-tools
 ```
 
-开发环境：
-
-```bash
-python -m pip install -e ".[dev]"
-```
+开发环境和贡献流程见 [DEVELOPMENT.md](../../DEVELOPMENT.md)。
 
 ## 快速开始
 
@@ -102,49 +98,29 @@ PAO 用第 8 项，按投影、U/V 迭代、性质计算三步生成：
    `Source PAO projection input`，选择性质任务和 `Function parameters`，生成 `ares-pao` 输入。
    没设置的参数会按 ARES 默认值写入。
 
-### Python 导入（import）
+### Python 脚本
 
-包顶层导出这些稳定接口（包括 `__version__`）：
+用 `AresInput` 可以从模板或已有文件生成、修改 ARES 输入：
 
 ```python
-from ares_tools import (
-    __version__,
-    align_z,
-    build_derived_config,
-    build_init_config,
-    check_config,
-    fix_atoms,
-    inspect_run,
-    main,
-    read_structure,
-    render_structure,
-    supercell,
-    vacuum,
-    write_structure,
+from ares_tools import AresInput
+
+cfg = AresInput.from_init(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="ares.toml",
+    kpoints_fragment={"mode": "gamma"},
+    prefix="si",
 )
+cfg.set("SYS.ECUT", 60.0)
+cfg.set("SYS.DIPOLE.AXIS", "z")
+cfg.set("CTRL.STATS.TIMING", "detailed")
+cfg.write("ares.toml", force=True)
 ```
 
-结构编辑示例：
-
-```python
-from ares_tools import read_structure, supercell, write_structure
-
-structure = read_structure("ares.cell")
-write_structure(supercell(structure, (2, 2, 1)), "super.cell")
-```
-
-`write_structure` 默认拒绝覆盖，需要覆盖时传 `force=True`。命令行入口也可以从 Python
-调用：
-
-```python
-from ares_tools import main
-
-exit_code = main(["inspect", "--dir", "RUN"])
-```
-
-`main(argv)` 传入显式参数时不读取 `sys.argv`，返回退出码，不会直接结束进程。
-`build_init_config` 和 `build_derived_config` 只返回配置字典，不写文件；需要写文件时用
-`main(["config", ...])` 或 CLI。
+模板里没有的块会在设置参数时自动创建，写出时统一使用 ARES 大写名称、数字枚举和布尔值。
+读取已有输入、固定势模板、PAO 性质模板、参数路径、数组和检查方式见
+[Python 输入 API](PYTHON_API.md)。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -324,7 +300,7 @@ arestools kpoints generate --mode line --npoints 20 \
   生成已经支持；Wannier 输入生成不在范围内。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
-- 当前发布版本是 `0.3.0`。后续版本和发布节奏由发布任务决定。
+- 当前发布版本是 `0.3.0`。
 - 支持 Python 3.11、3.12 和 3.13，CI 在 Ubuntu 上验证。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。

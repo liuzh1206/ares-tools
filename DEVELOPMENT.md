@@ -153,6 +153,13 @@ Use the pre-commit sequence in
 [the workflow](docs/AI_END_TO_END_WORKFLOW.md#pre-commit-sequence). Do not weaken assertions,
 skip needed checks or claim unrun tests passed.
 
+## Packaging
+
+```bash
+python -m build --no-isolation
+python -m twine check dist/*
+```
+
 ## Documentation ownership
 
 | Location | Responsibility |
@@ -160,6 +167,7 @@ skip needed checks or claim unrun tests passed.
 | [README.md](README.md) | User-facing purpose, installation and planned commands |
 | [AGENTS.md](AGENTS.md) | Short operating contract and entry points |
 | `DEVELOPMENT.md` | Toolchain, module boundaries, dependencies and verification |
+| [Python input API](docs/guides/PYTHON_API.md) | Scripting `AresInput`, templates and parameter edits |
 | [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages, evidence and local context |
 | [docs/architecture](docs/architecture/) | Design and task requirements |
 | [docs/guides](docs/guides/) | User guides, coding standards and project standards |

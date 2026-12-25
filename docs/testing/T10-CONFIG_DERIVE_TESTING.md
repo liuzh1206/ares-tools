@@ -26,9 +26,9 @@
 ## 执行证据
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_derive.py -q`：`51 passed`。
-- 全量测试：`.venv/bin/python -m pytest -q`：`761 passed`。
+- 全量测试：`.venv/bin/python -m pytest -q`：`773 passed`。
 - `ruff check .`：`All checks passed!`。
-- `ruff format --check .`：`175 files already formatted`。
+- `ruff format --check .`：`182 files already formatted`。
 - 真实 ARES `dump-input`：从 T04 SCF 夹具派生的 `bands`、`nscf`、`relax`、
   `scf-from-relax` 和带源 `[OUT]` 的 `optics` 共 5 份配置均退出 0。
 - 仅验证 ARES 输入解析/规范化；未运行完整 SCF，也不把 ARES 加入默认测试依赖。

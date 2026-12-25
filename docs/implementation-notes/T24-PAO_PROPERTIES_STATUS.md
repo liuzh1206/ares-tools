@@ -41,4 +41,4 @@ projection 输入并只生成独立 `ares-pao` 输入。
 - `tests/test_pao_input.py`：`11 passed`。
 - `tests/test_cli.py`：`75 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`761 passed`。
+- 全量测试：`773 passed`。

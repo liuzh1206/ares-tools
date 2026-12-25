@@ -1,0 +1,217 @@
+# Python 输入 API
+
+`AresInput` 用来在 Python 脚本里生成和修改 ARES 输入。它把现有配置模板和 ARES 名称/枚举
+规则包装成一个可写对象：模板里没有的块会在设置参数时自动创建，写出时统一成 ARES 大写名称、
+数字枚举和布尔值。
+
+## 1. 从模板开始
+
+`from_init` 生成自包含任务模板；`from_derived` 生成固定势任务；`from_pao_properties`
+生成独立 `ares-pao` 性质模板。这些入口只构造对象，不写文件：
+
+```python
+from ares_tools import AresInput
+
+cfg = AresInput.from_init(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="ares.toml",
+    kpoints_fragment={"mode": "gamma"},
+    prefix="si",
+)
+
+cfg.set("SYS.ECUT", 60.0)
+cfg.set("SYS.DIPOLE.AXIS", "z")
+cfg.set("CTRL.STATS.TIMING", "detailed")
+cfg.set("SPEC[0].PSEUDO", "Si.upf")
+
+cfg.set("ADV.DFTU.DFTUON", True)
+cfg.append("ADV.DFTU.UHUBB", {"SPECTYPE": "Si", "ORBITAL": "3d", "U": 0.35})
+
+cfg.write("ares.toml", force=True)
+```
+
+`output_path` 用来计算模板里的相对路径，所以一般填最终的输出路径。之后修改参数再写出时，
+路径字段按你填入的值保留；如果换目录输出，需要同步修改 `CTRL.STRUCT`、`CTRL.PPDIR` 等
+路径字段。
+
+其他入口：
+
+```python
+# 读取已有输入
+cfg = AresInput.load("scf.toml")
+cfg.set("SYS.NBND", 16)
+cfg.write("scf.toml", force=True)
+```
+
+```python
+# 从已有 SCF 源派生 fixed-potential 任务
+cfg = AresInput.from_derived(
+    source_path="scf.toml",
+    task="bands",
+    output_path="bands.toml",
+    kpoints_path="kpoints.toml",
+    nbnd=16,
+)
+```
+
+```python
+# 从投影输入生成独立 ares-pao 性质输入
+cfg = AresInput.from_pao_properties(
+    source_path="pao_projection.toml",
+    output_path="pao_properties.toml",
+    overrides={"pao_dos": True},
+)
+```
+
+`from_derived` 和 `from_pao_properties` 的生成提示放在 `cfg.notices` 里：
+
+```python
+for notice in cfg.notices:
+    print(notice)
+```
+
+也可以包装已有字典：
+
+```python
+from ares_tools import AresInput, build_derived_config
+
+document, notices = build_derived_config(...)
+cfg = AresInput.from_document(document, notices=notices)
+```
+
+## 2. 修改参数
+
+参数路径用 ARES 块和键名，点号分隔；表数组用 `[index]`：
+
+```python
+cfg.set("CTRL.PREFIX", "si")
+cfg.set("SYS.ECUT", 60.0)
+cfg.set("SYS.DIPOLE.AXIS", "z")  # 自动创建 [SYS.DIPOLE]
+cfg.set("CTRL.STATS.TIMING", "detailed")  # 自动创建 [CTRL.STATS]
+cfg.set("SPEC[0].PSEUDO", "Si.upf")
+```
+
+每一段都接受两种写法：
+
+- ARES 官方大写名，例如 `SYS`、`CTRL`、`SPEC`、`PAO`、`KMODE`；
+- 规范小写名，例如 `system`、`control`、`species`、`pao`、`mode`。
+
+`SYSTEM`、`CONTROL` 这类不是合法拼写；`SYS` 的规范名是 `system`。值接受 ARES 枚举词或
+数字编号，布尔值接受 `true`/`false` 或 `1`/`0`。`get` 返回规范化后的值：
+
+```python
+cfg.set("KPTS.KMODE", "automatic")
+cfg.set("OUT.SAVEWFC", 0)
+cfg.get("KPTS.KMODE")  # "automatic"
+cfg.get("OUT.SAVEWFC")  # False
+```
+
+常用路径示例：
+
+| 路径 | 含义 |
+| --- | --- |
+| `CTRL.CALC` | 计算类型 |
+| `CTRL.STRUCT` / `CTRL.PPDIR` | 结构和赝势目录 |
+| `CTRL.PREFIX` / `CTRL.OUTDIR` | 前缀和输出目录 |
+| `SYS.ECUT` / `SYS.ERHO` | 波函数和电荷密度截断 |
+| `SYS.DFT` / `SYS.XCBACK` | 泛函和 XC backend |
+| `SYS.NSPIN` / `SYS.NBND` | 自旋和带数 |
+| `KPTS.KMODE` / `KPTS.KGRID` / `KPTS.KSHIFT` | k 点模式和网格 |
+| `SPEC[0].LABEL` / `SPEC[0].PSEUDO` | 第 1 个物种 |
+| `ADV.DFTU.DFTUON` / `ADV.DFTU.UHUBB` | DFT+U 开关和 Hubbard 条目 |
+| `PAO.PAODOS` / `PAO.PAOOPT` | PAO 任务开关 |
+
+## 3. 自动建块和数组
+
+- 设置参数时，中间缺少的表会自动创建。例如模板里没有 `[SYS]` 或 `[SYS.DIPOLE]`，执行
+  `cfg.set("SYS.DIPOLE.AXIS", "z")` 就会补出这两层。
+- 标量参数直接 `set`；表数组先保持已有条目，用 `[index]` 改已有条目，用 `append` 加新条目。
+- 表数组不会因为索引越界自动补空条目，索引越界会报错并提示先用 `append`。可用的 append
+  写法例如：
+
+  ```python
+  cfg.append("ADV.DFTU.UHUBB", {"SPECTYPE": "Si", "ORBITAL": "3d", "U": 0.35})
+  ```
+
+- `remove` 删除参数；它不会自动重排列表或清理空的父块。
+- `get` 读不到路径时返回 `default`（默认 `None`）。
+
+## 4. 写出和检查
+
+```python
+print(cfg.render())  # ARES TOML 文本
+cfg.write("ares.toml")  # 默认拒绝覆盖已有文件
+cfg.write("ares.toml", force=True)
+```
+
+- `render` 和 `write` 使用 ARES 官方大写名称、数字枚举、`true`/`false`。
+- `write` 默认先做本地 `config check`；有 error 时不写文件，可以先用 `validate()` 查看：
+  ```python
+  report = cfg.validate()
+  print(report.ok)
+  print(report.errors)
+  ```
+  本地检查覆盖名称、类型、基本范围、块和部分任务一致性；完整的源态和科学检查仍由 ARES
+  自身完成。确实需要写出未通过本地检查的中间稿时，传 `validate=False`。
+- `to_dict()` 返回规范小写名称和枚举词的模型；`to_ares_dict()` 返回 ARES 写出形式。
+- 从文件读入的未知字段会保留，`cfg.unknown_fields()` 和 `validate().warnings` 会报告。
+  `set` 不接受当前词表之外的名称，避免把拼写错误写进可运行输入。
+
+## 5. 完整示例：批量修改派生任务
+
+```python
+from pathlib import Path
+from ares_tools import AresInput
+
+source = Path("scf.toml")
+
+for nbnd in (16, 20, 24):
+    cfg = AresInput.from_derived(
+        source_path=source,
+        task="bands",
+        output_path=f"bands_nbnd{nbnd}.toml",
+        kpoints_path="kpoints.toml",
+        nbnd=nbnd,
+    )
+    cfg.set("SYS.DFT", "pbe0")
+    cfg.set("SYS.DIPOLE.AXIS", "z")
+    cfg.write(f"bands_nbnd{nbnd}.toml", force=True)
+```
+
+运行前建议先调用一次 `cfg.validate()`，再交给 `ares` 运行。
+
+## 6. 其他顶层接口
+
+包顶层导出这些接口，配置生成函数返回的字典可以直接交给 `AresInput.from_document`：
+
+```python
+from ares_tools import (
+    AresInput,
+    __version__,
+    align_z,
+    build_derived_config,
+    build_init_config,
+    build_pao_config,
+    check_config,
+    fix_atoms,
+    inspect_run,
+    main,
+    read_structure,
+    render_structure,
+    supercell,
+    vacuum,
+    write_structure,
+)
+```
+
+`build_init_config`、`build_derived_config`（返回文档和提示）、`build_pao_config` 只返回
+字典，不写文件；对应的对象可以通过 `AresInput.from_document` 包装。结构编辑仍用
+`read_structure`、`supercell`、`write_structure` 等函数，命令行入口仍可从 Python 调用：
+
+```python
+from ares_tools import main, read_structure, supercell, write_structure
+
+write_structure(supercell(read_structure("ares.cell"), (2, 2, 1)), "super.cell")
+exit_code = main(["inspect", "--dir", "RUN"])
+```

@@ -1,6 +1,6 @@
 # T26-PYTHON_INPUT_API 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T26-PYTHON_INPUT_API`
 - 依据：用户要求“用 Python 脚本改输入的所有参数，不只限交互模板”；现有
   `build_init_config`、`build_derived_config`、`generate_pao_config` 和 ARES 词表
@@ -23,7 +23,7 @@ cfg = AresInput.from_init(
 )
 cfg.set("SYS.ECUT", 60.0)
 cfg.set("SYS.DIPOLE.AXIS", "z")
-cfg.set("CTRL.STATISTICS.TIMING", True)
+cfg.set("CTRL.STATS.TIMING", "detailed")
 cfg.write("ares.toml", force=True)
 ```
 
@@ -115,13 +115,13 @@ cfg.append("SPEC", {"LABEL": "O", "PSEUDO": "O.upf"})
 - 新增 `docs/guides/PYTHON_API.md`，按脚本使用场景写成使用说明，包含构造、参数读写、自动
   建块、数组、检查和写出示例。
 - README 增加“开发者文档”入口，链接到 `DEVELOPMENT.md` 和 Python 输入 API 指南。
-- 审查 README、PyPI 说明、USEAGE 和开发相关教程，去掉只讲实现细节的段落，改成用户能照做
+- 审查 README、PyPI 说明、USAGE 和开发相关教程，去掉只讲实现细节的段落，改成用户能照做
   的步骤。
 - 更新源码架构、项目设计和文档索引，记录新模块和公开入口。
 
 ## 7. 测试与验收
 
-- `tests/test_input.py`：路径解析、块自动创建、枚举/布尔规范化、整文档跨字段规则、数组、
+- `tests/test_python_input.py`：路径解析、块自动创建、枚举/布尔规范化、整文档跨字段规则、数组、
   索引、删除、未知字段、错误路径、模板构造、写回和本地检查。
 - `tests/test_package.py`：同步顶层导出和模块列表。
 - 现有全量测试、ruff check 和 ruff format --check 通过。
