@@ -256,6 +256,42 @@ arestools pao properties --from pao_projection.toml \
   默认值补入，显式参数优先。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
+### 本地生成 PAO/EPC 示例输入
+
+示例文件建议放在仓库外，避免把一次性的演示输入提交进仓库。下面从一份 SCF
+`ares.toml` 生成 PAO 和 EPC 输入：
+
+```bash
+SAMPLE_DIR="${HOME}/Documents/arestools-samples/pao-epc-demo"
+mkdir -p "$SAMPLE_DIR"
+cp ares.toml "$SAMPLE_DIR/scf.toml"
+
+arestools pao projection --from "$SAMPLE_DIR/scf.toml" \
+  -o "$SAMPLE_DIR/pao_projection.toml"
+arestools pao uv --from "$SAMPLE_DIR/scf.toml" --pao-acbn0 \
+  -o "$SAMPLE_DIR/pao_uv.toml"
+arestools pao properties --from "$SAMPLE_DIR/pao_projection.toml" \
+  --pao-dos --pao-optics --pao-transport \
+  -o "$SAMPLE_DIR/pao_properties.toml"
+
+arestools epc input --from "$SAMPLE_DIR/scf.toml" --calc-type phonon \
+  --calc-run postprocess --qmesh 2 2 2 \
+  --set calcPhononThermal=true --set calcPhononDos=true \
+  -o "$SAMPLE_DIR/epc_phonon.in"
+arestools epc input --from "$SAMPLE_DIR/scf.toml" --calc-type elph \
+  --calc-run postprocess --qmesh 2 2 2 --kmesh 4 4 4 \
+  --set calcElphLambda=true --set calcElphAlpha2F=true \
+  --set calcElphElectronSelfEnergy=true \
+  -o "$SAMPLE_DIR/epc_elph.in"
+arestools epc input --calc-type superconductor --calc-method Eliashberg \
+  --set scAlpha2FFile=elph_alpha2f.dat \
+  --set scLambdaTotalFile=elph_total_lambda.yaml \
+  -o "$SAMPLE_DIR/epc_superconduct.in"
+```
+
+PAO properties 写入所选任务的 ARES 默认参数；EPC 写入所选功能或 Eliashberg 方法的
+缺失基础参数；两者都保留显式设置的值。
+
 ### 结构编辑
 
 ```bash
