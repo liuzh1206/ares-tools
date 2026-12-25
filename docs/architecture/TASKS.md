@@ -12,7 +12,7 @@
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、
-  `T29-TOML_RENDERING` 已完成；`T30-CONFIG_INIT_OUTPUT` 进行中；
+  `T29-TOML_RENDERING`、`T30-CONFIG_INIT_OUTPUT` 已完成；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -55,7 +55,7 @@
 | `T27-PAO_STAGE_SYNC` | M7 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API` | 对齐 ARES2026 的 PAO 阶段规则：`pao_sparse`、`pao_hrs_full_fft`、模型变换和 standalone post-processing | 已完成 |
 | `T28-NSCF_KPOINT_RULES` | M5 | `T25-NSCF_INPUT` | 修正固定势 k 点规则：`nscf` 接受全部模式，`bands` 继续要求 line/explicit，其他任务任意模式只对 ARES 不支持的 line 给 warning | 已完成 |
 | `T29-TOML_RENDERING` | 后续 | `T09-CONFIG_INIT`、`T13-KPOINTS_GENERATE`、`T22-OPTICS_INPUT` | 双层数组多行化、共享 TOML 渲染器、派生输入和 optics 字段注释 | 已完成 |
-| `T30-CONFIG_INIT_OUTPUT` | 后续 | `T09-CONFIG_INIT` | `config init` 默认输出改为 `<task>.toml`，菜单同步 | 进行中（R0） |
+| `T30-CONFIG_INIT_OUTPUT` | 后续 | `T09-CONFIG_INIT` | `config init` 默认输出改为 `<task>.toml`，菜单同步 | 已完成 |
 
 依赖关系：
 
@@ -260,7 +260,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
     relax/vc-relax 使用 ARES 默认优化器，不猜收敛阈值；md 给出当前 ARES 不支持的可见警告；
     默认 `PREFIX` 由 cell 物种标签与原子数按顺序拼接（如 `Si2O2`），默认 `OUTDIR = "out"`，
     两者显式写入且可覆盖；wannier/pao 与固定势任务不在本任务生成。
-  - `CFI-04` 写出安全：默认 `ares.toml`；原子写入、默认不覆盖已有输出、显式 `--force`
+  - `CFI-04` 写出安全：默认 `<task>.toml`；原子写入、默认不覆盖已有输出、显式 `--force`
     才覆盖、失败不留下半成品、不覆盖源结构。
   - `CFI-05` 测试：四个自包含任务的配置生成、`CALC` 映射、md 警告、默认/覆盖
     `PREFIX`/`OUTDIR`、显式 cutoff/FFT grid；`NSPIN`/`DFT`/`XCBACK`/`VDWCORR`/
@@ -601,7 +601,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 
 ### `T30-CONFIG_INIT_OUTPUT`
 
-- 状态：进行中（R0）。
+- 状态：已完成（R1）。
 - 范围：`config init` 省略 `-o` 时写 `<task>.toml`；菜单默认输出和等价命令同步；
   README/USAGE/Python 示例统一使用 `scf.toml`。
 - 依赖：`T09-CONFIG_INIT`。
@@ -616,8 +616,8 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
-`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING` 已完成；
-`T30-CONFIG_INIT_OUTPUT` 进行中。
+`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES`、`T29-TOML_RENDERING`、
+`T30-CONFIG_INIT_OUTPUT` 已完成。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

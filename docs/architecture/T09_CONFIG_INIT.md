@@ -10,7 +10,7 @@
   科学校验、自动选择赝势/泛函/物理参数、运行 ARES
 - 用户决定：自旋包含 `NSPIN=1/2/4`、SOC、初始磁化/角度；DFT+U/V 支持物种/原子级和
   `VPAIRS`；vdW 只支持 D3/D3M；hybrid 只传 `DFT`/`XCBACK`，不暴露高级 EXX；
-  默认输出 `ares.toml`、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
+  默认输出 `<task>.toml`（SCF 即 `scf.toml`）、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
   SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
   `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma；
   `--kpoints` 可直接给模式或片段文件；生成字段带集中维护的英文行尾注释。
@@ -32,7 +32,7 @@
 - `--structure` 和 `--pseudo-dir`（默认 `.`）从当前工作目录解析；生成 TOML 中的 `STRUCT`/`PPDIR`
   写为相对输出 TOML 所在目录的路径（跨卷/无法相对表示时写绝对路径）。`--species` 中的
   `PSEUDO` 保持相对 `PPDIR` 的字符串，不自动加路径。
-- 默认输出文件为当前目录 `ares.toml`；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
+- 默认输出文件为当前目录 `<task>.toml`（SCF 即 `scf.toml`）；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
   `--force` 才替换；原子写入；输出路径解析为源结构文件或 `VPAIRS` 输入文件时拒绝；
   `-o -` 不支持。
 - 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ADV]`（如需要）、
@@ -244,7 +244,7 @@ SAVEEIG = true
    `--dftu-projector`。
 3. vdW：默认不写 `VDWCORR`；可选 D3/D3M recipe；不支持 D2 C6/半径参数。
 4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
-5. 输出：默认 `ares.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
+5. 输出：默认 `<task>.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
 6. 模板补强：SCF/优化基础参数和 `[OUT]` 默认控制显式写入；默认不写 vdW 字段。
 
 ## 9. R 阶段

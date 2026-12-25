@@ -277,8 +277,11 @@ class ConfigInitDraft:
     species: list[str] = field(default_factory=list)
     pseudo_dir: str = "."
     prefix: str | None = None
-    output: str = "ares.toml"
+    output: str | None = None
     force: bool = False
+
+    def resolved_output(self) -> str:
+        return self.output or f"{self.task}.toml"
 
     def advanced_summary(self) -> str:
         parts: list[str] = []
@@ -349,7 +352,7 @@ class ConfigInitDraft:
             argv += ["--prefix", self.prefix]
         if self.task == "vc-relax":
             argv += ["--cell-dofree", self.cell_dofree]
-        argv += ["-o", self.output]
+        argv += ["-o", self.resolved_output()]
         if self.force:
             argv.append("--force")
         return argv
@@ -3777,7 +3780,7 @@ def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
             keys=("kpoints",),
         ),
         _summary_line(f"  Advanced  = {draft.advanced_summary()}", keys=("advanced",)),
-        _summary_line(f"  Output    = {draft.output}", keys=("output",)),
+        _summary_line(f"  Output    = {draft.resolved_output()}", keys=("output",)),
         _summary_line(
             f"  Overwrite = {'yes' if draft.force else 'no'}",
             keys=("overwrite",),
@@ -3855,7 +3858,7 @@ def _action_config_init(ctx: MenuContext) -> None:
                 _run_node(_ADVANCED_INIT_MENU, ctx)
                 touched.add("advanced")
             elif choice == "5":
-                draft.output = _ask_text("Output config", default=draft.output)
+                draft.output = _ask_text("Output config", default=draft.resolved_output())
                 touched.add("output")
             elif choice == "6":
                 draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)

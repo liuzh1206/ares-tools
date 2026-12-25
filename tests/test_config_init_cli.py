@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import toml
 
 from ares_tools.cli import main
@@ -54,7 +55,7 @@ def _base_args(structure: Path) -> list[str]:
     ]
 
 
-def test_init_writes_default_ares_toml(tmp_path, monkeypatch, capsys):
+def test_init_writes_task_named_default(tmp_path, monkeypatch, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     monkeypatch.chdir(tmp_path)
 
@@ -63,7 +64,7 @@ def test_init_writes_default_ares_toml(tmp_path, monkeypatch, capsys):
 
     assert captured.out == ""
     assert captured.err == ""
-    path = tmp_path / "ares.toml"
+    path = tmp_path / "scf.toml"
     assert path.is_file()
     parsed = toml.loads(path.read_text(encoding="utf-8"))
     assert parsed["CTRL"]["PREFIX"] == "Si2O2"
@@ -99,7 +100,7 @@ def test_init_accepts_default_species_and_pseudo_dir(tmp_path, monkeypatch, caps
 
     assert captured.out == ""
     assert captured.err == ""
-    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    parsed = toml.loads((tmp_path / "scf.toml").read_text(encoding="utf-8"))
     assert parsed["SPEC"] == [
         {"LABEL": "Si", "PSEUDO": "Si.upf"},
         {"LABEL": "O", "PSEUDO": "O.upf"},
@@ -114,7 +115,7 @@ def test_init_defaults_structure_to_current_ares_cell(tmp_path, monkeypatch, cap
     assert main(["config", "init", "--task", "scf", "--kpoints", str(KPOINTS)]) == 0
     capsys.readouterr()
 
-    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    parsed = toml.loads((tmp_path / "scf.toml").read_text(encoding="utf-8"))
     assert parsed["CTRL"]["STRUCT"] == "ares.cell"
 
 
@@ -141,7 +142,7 @@ def test_init_uses_final_cell_from_explicit_outdir(tmp_path, monkeypatch, capsys
     )
     capsys.readouterr()
 
-    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    parsed = toml.loads((tmp_path / "scf.toml").read_text(encoding="utf-8"))
     assert parsed["CTRL"]["STRUCT"] == "out/Si2.final.cell"
     assert parsed["CTRL"]["OUTDIR"] == "out"
 
@@ -171,7 +172,7 @@ def test_init_accepts_direct_kpoints_mode(tmp_path, monkeypatch, capsys):
     )
     capsys.readouterr()
 
-    parsed = toml.loads((tmp_path / "ares.toml").read_text(encoding="utf-8"))
+    parsed = toml.loads((tmp_path / "scf.toml").read_text(encoding="utf-8"))
     assert parsed["KPTS"] == {"KMODE": 1, "KGRID": [2, 2, 2]}
 
 
@@ -220,6 +221,37 @@ def test_md_prints_warning_and_writes_template(tmp_path, capsys):
     assert "md" in captured.err
 
 
+@pytest.mark.parametrize("task", ["relax", "vc-relax", "md"])
+def test_init_other_tasks_use_task_named_default(tmp_path, monkeypatch, capsys, task):
+    structure = _write_cell(tmp_path / "si.cell")
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        main(
+            [
+                "config",
+                "init",
+                "--task",
+                task,
+                "--structure",
+                str(structure),
+                "--kpoints",
+                str(KPOINTS),
+                "--species",
+                "Si:Si.UPF",
+                "--species",
+                "O:O.UPF",
+                "--pseudo-dir",
+                "pot",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    assert (tmp_path / f"{task}.toml").is_file()
+
+
 def test_existing_output_requires_force(tmp_path, capsys):
     structure = _write_cell(tmp_path / "si.cell")
     output = tmp_path / "ares.toml"
@@ -254,7 +286,7 @@ def test_invalid_species_mapping_is_input_error(tmp_path, capsys):
 
     assert captured.out == ""
     assert "not present in the structure" in captured.err
-    assert not (tmp_path / "ares.toml").exists()
+    assert not (tmp_path / "scf.toml").exists()
 
 
 def test_lspinorb_without_spin_4_is_input_error(tmp_path, capsys):

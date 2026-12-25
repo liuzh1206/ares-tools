@@ -31,7 +31,7 @@ python -m pip install ares-tools
 arestools inspect --dir RUN
 
 # 从 ares.cell 生成 SCF 输入
-arestools config init --task scf --kpoints automatic --grid 4 4 4 -o ares.toml
+arestools config init --task scf --kpoints automatic --grid 4 4 4 -o scf.toml
 
 # 从已有 SCF 输入生成固定势任务输入
 arestools nscf --from scf.toml --task bands \
@@ -161,7 +161,7 @@ from ares_tools import AresInput
 cfg = AresInput.from_init(
     task="scf",
     structure_path="ares.cell",
-    output_path="ares.toml",
+    output_path="scf.toml",
     kpoints_fragment={"mode": "gamma"},
     prefix="si",
 )

@@ -76,7 +76,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
    `K-points`。
 3. 需要时修改 `Advanced settings`、`Output path` 和 `Overwrite output`。
 4. 选 `Generate input file and exit`，检查命令后确认。
-5. 生成的输入写到 `Output path`，默认是 `ares.toml`。
+5. 生成的输入写到 `Output path`，默认是 `<task>.toml`（SCF 即 `scf.toml`）。
 
 #### 生成 NSCF/bands/DOS/PDOS/optics 输入
 
@@ -108,7 +108,7 @@ from ares_tools import AresInput
 cfg = AresInput.from_init(
     task="scf",
     structure_path="ares.cell",
-    output_path="ares.toml",
+    output_path="scf.toml",
     kpoints_fragment={"mode": "gamma"},
     prefix="si",
 )
@@ -187,10 +187,10 @@ arestools structure align-z ares.cell -o centered.cell
 从 `ares.cell` 生成 SCF 配置（k 点必须显式指定，可直接写模式或传片段文件）：
 
 ```bash
-arestools config init --task scf --kpoints gamma -o ares.toml
+arestools config init --task scf --kpoints gamma -o scf.toml
 arestools config init --task scf \
   --kpoints automatic --grid 4 4 4 \
-  -o ares.toml
+  -o scf.toml
 ```
 
 省略 `--structure` 时默认读取当前目录的 `ares.cell`；显式给出 `--outdir` 时从该目录的
@@ -233,7 +233,7 @@ arestools nscf --from scf.toml --task optics \
 ### 检查与合并配置
 
 ```bash
-arestools config check ares.toml
+arestools config check scf.toml
 arestools config apply --target ares.toml --fragment update.toml --dry-run
 arestools config apply --target ares.toml --fragment update.toml --replace
 ```

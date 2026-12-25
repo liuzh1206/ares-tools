@@ -164,7 +164,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
             "2",
             "2",
             "-o",
-            "ares.toml",
+            "relax.toml",
         )
     ]
 

@@ -15,7 +15,7 @@
 | CFI-A5 | XC/hybrid | `--input-dft` 名称/编号/数字对、`--xc-backend`；输出 `DFT/XCBACK` 按数字/名称规则；hybrid 写 `SYMMET/SYMM=false`；不生成 `[ADV.EXX]` | `test_xc_mapping`、`test_xc_validation`、`test_hybrid_adds_disabled_symmetry` | Passed |
 | CFI-A6 | vdW | 默认不写 `VDWCORR`；接受 `none`（不写）和 D3/D3M recipe（2..9）；不支持 D2；不生成旧 `VDW` | `test_vdw_mapping`、`test_vdw_defaults_to_none_and_rejects_d2` | Passed |
 | CFI-A7 | DFT+U/V | 物种/原子级 Hubbard、`U/J`、`DFTUON/FORM/UTPROJ/VPAIRS`；U/J/原子/物种校验；V file 不解析科学内容 | `test_dftu_species_atom_vpairs_and_options`、`test_dftu_validation`、`test_dftu_vpairs_requires_hubbard_and_readable_file` | Passed |
-| CFI-A8 | 输出安全 | 默认 `ares.toml`、`--force`、原子写入、不覆盖源结构、失败无半成品 | `test_write_section_order_and_parseable_output`、`test_write_output_safety`、`test_write_refuses_to_overwrite_vpairs`、`tests/test_fs.py` | Passed |
+| CFI-A8 | 输出安全 | 默认 `<task>.toml`（T30 后）、`--force`、原子写入、不覆盖源结构、失败无半成品 | `test_write_section_order_and_parseable_output`、`test_write_output_safety`、`test_write_refuses_to_overwrite_vpairs`、`tests/test_fs.py` | Passed |
 | CFI-A9 | 质量门/ARES | 完整测试、ruff、文档；生成配置可被 ARES 解析/准备检查（能提供时） | 下方执行证据 | Passed |
 | CFI-A10 | 基础模板默认值 | SCF/relax/vc-relax/md 写基础 `ELEC`/`ION`/`LATT`/`OUT`；vdW 默认不写；生成配置通过本地检查 | `test_build_task_codes`、`test_vdw_mapping`、`test_vdw_defaults_to_none_and_rejects_d2`、`test_generated_init_passes_local_config_check` | Passed |
 | CFI-A11 | 赝势默认 | 省略 `--species` 时生成 `<LABEL>.upf`；省略 `--pseudo-dir` 时 `PPDIR = "."`；显式参数可覆盖 | `test_species_default_to_label_upf_and_pseudo_dir_default_dot`、`test_init_accepts_default_species_and_pseudo_dir` | Passed |

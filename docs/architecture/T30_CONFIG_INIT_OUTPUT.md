@@ -1,6 +1,6 @@
 # T30-CONFIG_INIT_OUTPUT 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T30-CONFIG_INIT_OUTPUT`
 - 依据：[配置初始化](T09_CONFIG_INIT.md)、[输入派生](T10_CONFIG_DERIVE.md)
 - 依赖：`T09-CONFIG_INIT`

@@ -37,7 +37,7 @@
 - 结构：未给 `--structure` 时默认当前目录 `ares.cell`；显式给 `--outdir` 时从该目录的
   `<prefix>.final.cell` 或 `final.cell` 取最终结构；多个候选需 `--prefix`/`--structure`。
 - hybrid：只通过 `--input-dft`/`--xc-backend` 设置；不暴露 `[ADV.EXX]` 高级参数。
-- 输出：默认 `ares.toml`；覆盖需 `--force`；`STRUCT`/`PPDIR` 路径相对输出 TOML。
+- 输出：默认 `<task>.toml`（T30 后）；覆盖需 `--force`；`STRUCT`/`PPDIR` 路径相对输出 TOML。
 
 ## 后续模板补强（2026-12-24）
 
@@ -61,7 +61,7 @@
 - `config.build_init_config`/`write_init_config` 实现结构读取、物种映射、相对路径、任务
   `CALC`、默认/覆盖 `PREFIX`/`OUTDIR`、自旋/SOC/磁化、XC/hybrid、D3/D3M vdW、DFT+U/V、
   `VPAIRS`、cutoff/FFT、原子写和源输入保护。
-- `config init` CLI 实现全部选项、默认 `ares.toml`、`--force`、md 可见警告。
+- `config init` CLI 实现全部选项、默认 `<task>.toml`、`--force`、md 可见警告。
 - hybrid 自动写 `[SYMMET] SYMM = false`，使默认 Gamma 配置可被 ARES 解析检查。
 - 真实 T03 `ares.cell` 生成配置经 ARES `dump-input` 解析检查通过；未运行完整 SCF。
 - T09 目标测试：`81 passed`；全量：`413 passed`。

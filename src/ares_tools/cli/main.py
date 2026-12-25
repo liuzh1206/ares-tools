@@ -741,9 +741,9 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     init_parser.add_argument(
         "-o",
         "--output",
-        default="ares.toml",
+        default=None,
         metavar="FILE",
-        help="output configuration file (default: ares.toml)",
+        help="output configuration file (default: <task>.toml)",
     )
     init_parser.add_argument(
         "--force",
@@ -1509,8 +1509,9 @@ def _handle_config_init(args: argparse.Namespace) -> int:
                 hint="pass --kpoints gamma|automatic|spacing|reduced|explicit|line",
             )
         kpoints_path = args.kpoints
+    output_path = args.output if args.output is not None else f"{args.task}.toml"
     write_init_config(
-        output_path=args.output,
+        output_path=output_path,
         force=args.force,
         task=args.task,
         structure_path=structure_path,

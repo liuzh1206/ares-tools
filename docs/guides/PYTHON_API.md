@@ -15,7 +15,7 @@ from ares_tools import AresInput
 cfg = AresInput.from_init(
     task="scf",
     structure_path="ares.cell",
-    output_path="ares.toml",
+    output_path="scf.toml",
     kpoints_fragment={"mode": "gamma"},
     prefix="si",
 )

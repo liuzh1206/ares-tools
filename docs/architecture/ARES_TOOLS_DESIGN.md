@@ -327,7 +327,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 - 可选显式设置：`NSPIN=1/2/4`、SOC、初始磁化/角度、XC/hybrid、D3/D3M vdW、DFT+U/V
   和 Hubbard `VPAIRS`；hybrid 自动写 `[SYMMET] SYMM = false`；完整字段映射、条件校验和
   CLI 语法见 T09 设计；
-- 默认输出当前目录 `ares.toml`，已有文件需 `--force`；`STRUCT`/`PPDIR` 写相对输出 TOML
+- 默认输出当前目录 `<task>.toml`，已有文件需 `--force`；`STRUCT`/`PPDIR` 写相对输出 TOML
   的路径；
 - 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
   和结构/赝势决定，不做“科学最优”猜测；

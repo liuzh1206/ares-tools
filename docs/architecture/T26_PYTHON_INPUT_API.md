@@ -18,7 +18,7 @@ from ares_tools import AresInput
 cfg = AresInput.from_init(
     task="scf",
     structure_path="ares.cell",
-    output_path="ares.toml",
+    output_path="scf.toml",
     kpoints_fragment={"mode": "automatic", "grid": [4, 4, 4]},
 )
 cfg.set("SYS.ECUT", 60.0)
