@@ -389,34 +389,9 @@ class PaoDraft:
         return ", ".join(parts)
 
 
-_PAO_PROPERTY_TASK_NAMES = tuple(
-    flag.removeprefix("--pao-").replace("-", "_") for _field, flag in PAO_PROPERTY_FLAGS
-)
-_PAO_PROPERTY_TASK_BY_NAME = {
-    flag.removeprefix("--pao-").replace("-", "_"): field for field, flag in PAO_PROPERTY_FLAGS
+_PAO_PROPERTY_NAME_BY_FIELD = {
+    field: flag.removeprefix("--pao-").replace("-", "_") for field, flag in PAO_PROPERTY_FLAGS
 }
-
-
-def _parse_pao_property_tasks(value: str) -> tuple[str, ...]:
-    names: list[str] = []
-    for raw in value.replace(",", " ").split():
-        name = raw.strip().lower().replace("-", "_")
-        if name.startswith("pao_"):
-            name = name[4:]
-        if name not in _PAO_PROPERTY_TASK_BY_NAME:
-            raise ValueError(
-                f"unknown property task {raw!r}; choose from: {', '.join(_PAO_PROPERTY_TASK_NAMES)}"
-            )
-        if name not in names:
-            names.append(name)
-    return tuple(names)
-
-
-def _validate_pao_property_tasks(value: str) -> str:
-    names = _parse_pao_property_tasks(value)
-    if not names:
-        raise ValueError("choose at least one ares-pao property task")
-    return ", ".join(names)
 
 
 @dataclass
@@ -424,26 +399,30 @@ class PaoPropertyDraft:
     """Persistent source/property/output settings for the ares-pao form."""
 
     source: str | None = None
-    tasks: str = ""
+    tasks: set[str] = field(default_factory=set)
     output: str = "pao_properties.toml"
     force: bool = False
 
     def argv(self) -> list[str]:
         argv = ["pao", "properties", "--from", self.source or "", "-o", self.output]
-        for name in _parse_pao_property_tasks(self.tasks):
-            field = _PAO_PROPERTY_TASK_BY_NAME[name]
-            flag = next(flag for candidate, flag in PAO_PROPERTY_FLAGS if candidate == field)
-            argv.append(flag)
+        for field_name, flag in PAO_PROPERTY_FLAGS:
+            if field_name in self.tasks:
+                argv.append(flag)
         if self.force:
             argv.append("--force")
         return argv
 
     def header_lines(self) -> list[str]:
+        enabled = [
+            _PAO_PROPERTY_NAME_BY_FIELD[field_name]
+            for field_name, _flag in PAO_PROPERTY_FLAGS
+            if field_name in self.tasks
+        ]
         return [
             "PAO properties input (ares-pao)",
             "Current settings:",
             f"  Source    = {self.source or 'not set (required)'}",
-            f"  Tasks     = {self.tasks or '(none)'}",
+            f"  Tasks     = {', '.join(enabled) or '(none)'}",
             f"  Output    = {self.output}",
             f"  Overwrite = {'yes' if self.force else 'no'}",
         ]
@@ -2579,13 +2558,15 @@ def _action_pao_properties(ctx: MenuContext) -> None:
             validator=_validate_file,
         )
 
-    def edit_tasks(_: MenuContext) -> None:
-        task_list = ", ".join(_PAO_PROPERTY_TASK_NAMES)
-        draft.tasks = _ask_text(
-            f"ares-pao property tasks\n  {task_list}",
-            default=draft.tasks or None,
-            validator=_validate_pao_property_tasks,
+    def toggle_task(field_name: str, name: str) -> None:
+        enabled = _ask_yes_no(
+            f"Enable ares-pao {name}?",
+            default=field_name in draft.tasks,
         )
+        if enabled:
+            draft.tasks.add(field_name)
+        else:
+            draft.tasks.discard(field_name)
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_text(
@@ -2603,23 +2584,36 @@ def _action_pao_properties(ctx: MenuContext) -> None:
                 hint="choose option 1 (Source PAO projection input).",
             )
             return
-        if not _parse_pao_property_tasks(draft.tasks):
+        if not draft.tasks:
             ctx.screen.error(
                 "At least one ares-pao property task is required.",
-                hint="choose option 2 (ares-pao property tasks).",
+                hint="enable one of options 2-17 (ares-pao property tasks).",
             )
             return
         _execute_and_exit(ctx, draft.argv())
 
+    def fields() -> list[_FormField]:
+        task_fields = [
+            _FormField(
+                f"ares-pao {name} ({'yes' if field_name in draft.tasks else 'no'})",
+                lambda _ctx, field_name=field_name, name=name: toggle_task(field_name, name),
+            )
+            for field_name, name in (
+                (field_name, _PAO_PROPERTY_NAME_BY_FIELD[field_name])
+                for field_name, _flag in PAO_PROPERTY_FLAGS
+            )
+        ]
+        return [
+            _FormField("Source PAO projection input", edit_source),
+            *task_fields,
+            _FormField("Output config", edit_output),
+            _FormField("Overwrite output", edit_force),
+        ]
+
     _run_form(
         ctx,
         header=draft.header_lines,
-        fields=lambda: (
-            _FormField("Source PAO projection input", edit_source),
-            _FormField("ares-pao property tasks", edit_tasks),
-            _FormField("Output config", edit_output),
-            _FormField("Overwrite output", edit_force),
-        ),
+        fields=fields,
         execute=execute,
         run_label="Create PAO properties input",
     )

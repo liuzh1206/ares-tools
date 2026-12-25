@@ -23,7 +23,7 @@
 - `Input file generation` 使用 `ConfigInitDraft` 和 `KPointDraft` 保留跨菜单设置，最后统一
   生成 argv；k 点使用直接模式参数，不依赖片段或 `kpoints generate`。
 - 顶层 `PAO input generation` 提供 projection、U/V solve、properties 三个状态化表单：
-  前两者直接编辑 PAO 参数，properties 直接选择 ares-pao 性质任务；不使用 PAO 片段。
+  前两者直接编辑 PAO 参数，properties 以编号字段切换 ares-pao 性质任务；不使用 PAO 片段。
 - 所有编号菜单和表单摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。
 - 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在当前表单并保留草稿。
 - 命令预览以 `>>> ` 开头，带选项的命令按多行形式显示；CLI 失败诊断以 `!!! ERROR ` 开头，

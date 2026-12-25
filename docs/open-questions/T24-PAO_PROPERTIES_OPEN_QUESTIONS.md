@@ -32,5 +32,5 @@
 ### T24-OQ-05：详细性质参数如何设置
 
 - 决定：直接给出行参数和枚举：DOS/optics 网格与能窗、adaptive、JDOS smearing、
-  transport、topology、conductivity 等；菜单先提供常用性质任务选择。
+  transport、topology、conductivity 等；菜单先提供按编号切换的常用性质任务。
 - 理由：这些字段是当前 `ares-pao` 性质输入的组成；不引入片段文件。
