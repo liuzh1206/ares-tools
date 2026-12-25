@@ -53,6 +53,8 @@
   - `EigenData`：`k_index`（1-based k 点索引）。
 - 纵轴：有 Fermi 能时使用 `eigenvalue_ev - E_F`（eV），标题为 `E - E_F (eV)`；没有
   Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。
+- 可选能量窗口（T33）：`--energy-window MIN MAX`，默认不设置；只设置纵轴显示范围，不删除
+  数据行；有 Fermi 能时窗口按 `E - E_F` 解释，否则按绝对能量解释。
 - 自旋：
   - 标量数据单轴；
   - 含 spin 1/2 的数据按 spin 分成并排子图，共享纵轴。
