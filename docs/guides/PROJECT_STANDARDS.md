@@ -29,8 +29,8 @@
 - `src/ares_tools/` 按 `cli`、`core`、`ares`、`results`、`plotting` 分层；精确布局、依赖
   方向和新增功能的放置规则见[源码架构](../architecture/SOURCE_ARCHITECTURE.md)。
 - 开发/维护脚本放 `tools/`，不进入 wheel；CI 和发布工作流放 `.github/workflows/`。
-- 生成物（`.venv/`、`__pycache__/`、构建产物、`*.egg-info`、本地上下文
-  `arestools-local-notes/`、`.pypirc`、`.env`）不提交；缓存、密钥和本地路径永远不进入 Git。
+- 生成物（`.venv/`、`__pycache__/`、构建产物、`*.egg-info`、`.pypirc`、`.env`）不提交；
+  缓存、密钥和本地路径永远不进入 Git。
 - 包名为 `ares-tools`、导入名为 `ares_tools`、命令为 `arestools`，三者不要混用。
 - 新增模块前先检查架构中的层级和依赖方向；新增顶层文件前先检查是否应放入既有目录。
 - 一次性实验、个人脚本和未验证数据不进入源码目录；需要保留的复现材料放任务文档或夹具，

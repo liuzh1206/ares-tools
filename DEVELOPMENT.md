@@ -211,7 +211,7 @@ python -m twine check dist/*
 | [AGENTS.md](AGENTS.md) | Short operating contract and entry points |
 | `DEVELOPMENT.md` | Toolchain, module boundaries, dependencies and verification |
 | [Python input API](docs/guides/PYTHON_API.md) | Scripting `AresInput`, templates and parameter edits |
-| [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages, evidence and local context |
+| [AI workflow](docs/AI_END_TO_END_WORKFLOW.md) | Branch isolation, R0, stages and evidence |
 | [docs/architecture](docs/architecture/) | Design and task requirements |
 | [docs/guides](docs/guides/) | User guides, coding standards and project standards |
 | [docs/implementation-notes](docs/implementation-notes/) | Task status, stage history and recovery point |

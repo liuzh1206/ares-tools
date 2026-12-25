@@ -10,6 +10,5 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
-arestools-local-notes/
 .pypirc
 .env

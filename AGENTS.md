@@ -49,20 +49,6 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    ARES-EPC fields, using documented field semantics rather than invented text. Enum fields
    name their numeric code meanings in the comment.
 
-## Local context
-
-Use the shared, **untracked** `arestools-local-notes/context/` directory for local session
-notes, following the [context procedures](docs/AI_END_TO_END_WORKFLOW.md#local-context).
-
-- Run **Bootstrap** only on an explicit user request. Recover read-only and report in chat.
-- Run **Handoff** only on an explicit user request. Update local context only, without a Git
-  commit. Create or change `LATEST.md` only on Handoff or an explicit request to update it.
-  Starting a session, compaction, a stage boundary or a task switch never triggers either
-  operation.
-- At stage close, review `DECISIONS.md` and `PITFALLS.md`. Search both first and improve the
-  existing entry for the same decision or underlying issue. A review can result in no changes.
-  Keep task evidence in the tracked task documents.
-
 ## Workspace rules
 
 - This is a pure Python package with a `src/` layout. `pyproject.toml` owns metadata,
