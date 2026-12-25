@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, EXIT_IO, EXIT_USAGE
@@ -130,6 +133,34 @@ def test_bands_plot_energy_window_invalid(tmp_path, capsys):
 
     assert captured.out == ""
     assert not output.exists()
+
+
+def test_bands_plot_uses_report_scalar_fermi(tmp_path, monkeypatch):
+    cli_module = importlib.import_module("ares_tools.cli.main")
+    captured = {}
+
+    def fake_plot_bands(data, output, **kwargs):
+        captured["fermi_energy_ha"] = kwargs["fermi_energy_ha"]
+        return Path(output)
+
+    monkeypatch.setattr(cli_module, "plot_bands", fake_plot_bands)
+    output = tmp_path / "bands.png"
+
+    assert (
+        main(
+            [
+                "bands",
+                "plot",
+                "--dir",
+                str(BANDS_O2_RUN),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    assert captured["fermi_energy_ha"] == pytest.approx(-0.2887704956510988)
 
 
 def test_dos_plot_default_output(tmp_path, monkeypatch, capsys):

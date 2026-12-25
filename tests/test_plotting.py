@@ -193,6 +193,21 @@ def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
         assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
 
 
+def test_plot_bands_uses_fermi_override(tmp_path, monkeypatch):
+    data = read_bands(BANDS_O2)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "bands_spin.png", fermi_energy_ha=-0.1)
+
+    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+        band_one = sorted(
+            (row for row in data.rows if row.spin == spin and row.band_index == 1),
+            key=lambda row: row.k_index,
+        )
+        expected = [row.eigenvalue_ev - (-0.1 * HARTREE_TO_EV) for row in band_one]
+        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+
+
 def test_plot_eigen_uses_index_axis(tmp_path):
     output = plot_bands(read_bands(SCF_EIGEN), tmp_path / "eigen.png")
     _assert_png(output)

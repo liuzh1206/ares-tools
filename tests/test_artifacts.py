@@ -77,6 +77,7 @@ def test_inspect_real_fixture():
     assert context.nkpoints == 1
     assert context.nbands == 8
     assert context.nspin == 1
+    assert context.fermi_energy_ha == pytest.approx(0.29305229735446225)
     assert [artifact.kind for artifact in context.artifacts] == [
         "log",
         "report",

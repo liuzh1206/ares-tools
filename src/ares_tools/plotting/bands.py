@@ -26,6 +26,7 @@ def plot_bands(
     force: bool = False,
     energy_min: float | None = None,
     energy_max: float | None = None,
+    fermi_energy_ha: float | None = None,
 ) -> Path:
     """Plot an ARES band/eigen table, optionally clipped to a visible energy window."""
 
@@ -51,7 +52,7 @@ def plot_bands(
     is_band_path = isinstance(data, BandData)
     x_label = "" if is_band_path else "k index"
     node_positions = _node_positions(data) if isinstance(data, BandData) else {}
-    fermi = _fermi_ev(data)
+    fermi = fermi_energy_ha * HARTREE_TO_EV if fermi_energy_ha is not None else _fermi_ev(data)
     shifted = fermi is not None
 
     for index, spin in enumerate(spins):

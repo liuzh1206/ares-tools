@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,6 +82,7 @@ class RunContext:
     nkpoints: int | None
     nbands: int | None
     nspin: int | None
+    fermi_energy_ha: float | None
 
 
 def inspect_run(
@@ -117,6 +119,7 @@ def inspect_run(
     report = _read_report(report_path)
     calculation, status, converged, raw_artifacts = _validate_report(report, report_path)
     nkpoints, nbands, nspin = _report_counts(report)
+    fermi_energy_ha = _report_fermi_energy_ha(report)
     artifacts = _discover_artifacts(raw_artifacts, config_path.parent, report_path)
 
     return RunContext(
@@ -132,6 +135,7 @@ def inspect_run(
         nkpoints=nkpoints,
         nbands=nbands,
         nspin=nspin,
+        fermi_energy_ha=fermi_energy_ha,
     )
 
 
@@ -304,6 +308,19 @@ def _optional_count(value: object) -> int | None:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         return None
     return value
+
+
+def _report_fermi_energy_ha(document: Mapping[str, object]) -> float | None:
+    summary = document.get("summary")
+    if not isinstance(summary, Mapping):
+        return None
+    value = summary.get("fermi_energy_ha")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    fermi = float(value)
+    if not math.isfinite(fermi):
+        return None
+    return fermi
 
 
 def _discover_artifacts(

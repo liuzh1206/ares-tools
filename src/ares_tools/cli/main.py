@@ -1363,6 +1363,7 @@ def _handle_bands_plot(args: argparse.Namespace) -> int:
         force=args.force,
         energy_min=args.energy_window[0] if args.energy_window else None,
         energy_max=args.energy_window[1] if args.energy_window else None,
+        fermi_energy_ha=context.fermi_energy_ha,
     )
     return 0
 
