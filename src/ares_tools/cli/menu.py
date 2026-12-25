@@ -1274,10 +1274,7 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
         return None
     if confirm:
         ctx.screen.clear_form()
-    code = int(ctx.execute(argv))
-    if code != 0:
-        print(f"Command exited with code {code}.", file=sys.stderr)
-    return code
+    return int(ctx.execute(argv))
 
 
 def _execute_and_exit(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> None:

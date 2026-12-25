@@ -528,7 +528,7 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
     assert menu.run(main) == 0
 
     captured = capsys.readouterr()
-    assert "Command exited with code 5." in captured.err
+    assert "Command exited with code" not in captured.err
     assert "already exists" in captured.err
     assert read_structure(output).natoms == 8
 
@@ -542,7 +542,7 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
     assert menu.run(main) == 0
 
     captured = capsys.readouterr()
-    assert "Command exited with code 5." in captured.err
+    assert "Command exited with code" not in captured.err
     assert f"Directory = {run_dir}" in captured.out
 
 
