@@ -44,7 +44,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 ### 交互菜单
 
-在交互终端直接运行 `arestools`，或显式运行 `arestools --menu`，会进入编号菜单。菜单只是
+在交互终端直接运行 `arestools` 会进入编号菜单。菜单只是
 命令行前端：每个动作先打印等价命令，再调用同一个 CLI 入口。
 
 ```text

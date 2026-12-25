@@ -11,7 +11,7 @@
 ## 范围
 
 - 实现 `core/errors.py` 的项目异常层级和退出码映射。
-- 实现 `cli/main.py` 的根 parser、子命令注册接口、统一分派、`--version`、`--menu`、
+- 实现 `cli/main.py` 的根 parser、子命令注册接口、统一分派、`--version`、
   无参数/TTY 行为、公共运行选项辅助。
 - 实现 `cli/menu.py` 的最小交互菜单（help/version/exit）。
 - 增加 `core/schemas.py` 的 ARES 报告 schema 常量。
@@ -48,7 +48,6 @@
 
 - 根 parser 的 `prog` 固定为 `arestools`，`python -m ares_tools` 复用同一 parser。
 - 无参数非 TTY：帮助写 stdout，诊断写 stderr，退出码 2，不读取 stdin。
-- `--menu` 非 TTY：项目用法错误，退出码 2，不读取 stdin。
 - 子命令注册通过 `_register_subcommands(subparsers)`，handler 由
   `parser.set_defaults(handler=...)` 提供。
 - 运行类公共选项由 `add_run_location_options(parser)` 提供；`--config` 默认值为 `None`，
@@ -56,7 +55,7 @@
 - 未预期异常不被吞掉；只有 `AresToolsError` 被 CLI 映射为退出码。
 - `--version` 输出 `arestools <version> (ARES report schema <schema>)`。
 - 退出码 1 作为未分类 `AresToolsError` 的兜底，2–6 为具体错误子类；设计 4.4 同步补充。
-- TTY 无参数或 `--menu` 进入最小菜单（help/version/exit），菜单调用同一个 `main(argv)`。
+- TTY 无参数进入最小菜单（help/version/exit），菜单调用同一个 `main(argv)`。
 - CLI 帮助/错误/菜单文本使用英文；项目文档保持中文。
 
 ## 已知限制

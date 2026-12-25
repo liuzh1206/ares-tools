@@ -62,10 +62,10 @@ arestools kpoints generate --mode line --npoints 20 \
 ### 交互菜单
 
 ```bash
-arestools --menu
+arestools
 ```
 
-在交互终端直接运行 `arestools` 也会进入菜单。菜单第一项是 `Input file generation`，
+在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `Input file generation`，
 后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
 Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
 `Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置参数。命令失败时

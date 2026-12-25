@@ -25,7 +25,7 @@
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_check.py tests/test_config_check_cli.py -q`：
   `64 passed`。
-- 全量测试：`.venv/bin/python -m pytest -q`：`727 passed`。
+- 全量测试：`.venv/bin/python -m pytest -q`：`726 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`124 files already formatted`。
 - JSON 报告字段顺序为 `schema`、`file`、`ok`、`errors`、`warnings`；issue 字段固定为

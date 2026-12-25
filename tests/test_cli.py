@@ -63,7 +63,7 @@ def test_help(capsys):
     captured = capsys.readouterr()
     assert "usage: arestools" in captured.out
     assert "--version" in captured.out
-    assert "--menu" in captured.out
+    assert "--menu" not in captured.out
     assert captured.err == ""
 
 
@@ -75,21 +75,20 @@ def test_no_args_non_tty(monkeypatch, capsys):
     assert "non-interactive" in captured.err
 
 
-def test_menu_non_tty(monkeypatch, capsys):
+def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
     _set_non_tty(monkeypatch)
     assert main(["--menu"]) == EXIT_USAGE
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "interactive terminal" in captured.err
+    assert "unrecognized arguments: --menu" in captured.err
 
 
-@pytest.mark.parametrize("argv", [[], ["--menu"]])
-def test_tty_menu_runs_equivalent_cli(argv, monkeypatch, capsys):
+def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
     responses = iter(["7", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
-    assert main(argv) == 0
+    assert main([]) == 0
 
     captured = capsys.readouterr()
     assert "arestools menu" in captured.out

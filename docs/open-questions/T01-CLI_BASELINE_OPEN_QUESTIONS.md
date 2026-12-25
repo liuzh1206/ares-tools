@@ -19,7 +19,7 @@
     `arestools --version`）、`0 exit`。
   - 执行菜单项前打印等价命令行，并调用同一个 `main(argv)`。
   - 执行 help/version 后返回菜单；`0`/`q`/`quit` 或 EOF 退出 0；非法输入写 stderr 并继续。
-  - 菜单只通过 TTY 入口进入，非 TTY 的 `--menu` 返回 2 且不读取 stdin。
+  - 菜单只通过 TTY 入口进入，非 TTY 返回 2 且不读取 stdin。
 - 理由：满足最小可用交互体验，同时保持“菜单只是命令行前端”，后续任务在菜单表中增量
   增加业务命令。
 - 影响：`cli/menu.py`、`cli/main.py`、测试和后续菜单扩展。
@@ -47,7 +47,6 @@
 ## 已确定的边界（不作为开放项）
 
 - 无参数且非 TTY：不读取 stdin，帮助在 stdout、诊断在 stderr，返回 2。
-- `--menu` 且非 TTY：返回 2，不读取 stdin。
 - 有子命令时严格非交互；本任务不实现具体子命令。
 - 子命令注册入口：`_register_subcommands(subparsers)`；公共选项辅助：
   `add_run_location_options(parser)`。

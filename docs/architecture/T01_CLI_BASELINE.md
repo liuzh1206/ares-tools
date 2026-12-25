@@ -13,7 +13,7 @@
 
 1. 建立项目异常层级和退出码映射。
 2. 建立根 parser、子命令注册接口和统一分派入口。
-3. 实现 `--version`、`--menu`、最小交互菜单、无参数/TTY 行为和公共运行选项约定。
+3. 实现 `--version`、最小交互菜单、无参数/TTY 行为和公共运行选项约定。
 4. 保证 `arestools` 与 `python -m ares_tools` 行为一致。
 5. 用单元测试和子进程集成测试固定 stdout/stderr/退出码契约。
 
@@ -24,11 +24,10 @@
 ### 2.1 入口与根选项
 
 ```text
-arestools [-h] [--version] [--menu] <command> ...
+arestools [-h] [--version] <command> ...
 ```
 
 - `--version`：打印包版本和当前支持的 ARES 报告 schema。
-- `--menu`：仅在交互式 TTY 中进入菜单。
 - `-h/--help`：打印帮助并成功退出。
 - 根 parser 使用 `prog="arestools"`，即使通过 `python -m ares_tools` 启动也保持相同的
   usage 文本。
@@ -44,9 +43,6 @@ main(argv):
   解析参数:
     argparse 的 help/version 正常退出 -> 保留其输出，转换退出码为 0
     argparse 用法错误                 -> 保留 argparse stderr，返回 2
-  --menu:
-    非 TTY -> 用法/交互错误，返回 2，不读取 stdin
-    TTY    -> 菜单边界
   子命令:
     取得 handler -> 调用 handler(args)
     AresToolsError -> stderr 输出可操作消息，返回该错误的 exit_code
@@ -119,8 +115,7 @@ arestools <version> (ARES report schema <schema>)
 - 有子命令调用时严格非交互，不读取 stdin。
 - 无参数且非 TTY：帮助输出到 stdout，诊断（含可用子命令提示）输出到 stderr，退出码 2；
   不等待 stdin。
-- `--menu` 在非 TTY：以 `UsageError` 返回 2，提示在终端中使用子命令；不等待 stdin。
-- 无参数且 TTY，或 `--menu` 且 TTY：进入 `cli.menu.run(execute=main)`。
+- 无参数且 TTY：进入 `cli.menu.run(execute=main)`。
 - T01 的最小菜单：
   - 标题 `arestools menu`；
   - `1 help`（等价 `arestools --help`）、`2 version`（等价 `arestools --version`）、
@@ -138,8 +133,7 @@ arestools <version> (ARES report schema <schema>)
 | 版本输出 | 精确断言 stdout 格式、版本号和报告 schema，stderr 为空，返回 0 |
 | 帮助输出 | `--help` 返回 0，stdout 含 usage 和根选项 |
 | 无参数非 TTY | 不读取 stdin，返回 2，帮助在 stdout，诊断在 stderr |
-| `--menu` 非 TTY | 不读取 stdin，返回 2，stderr 有修复提示 |
-| TTY 菜单边界 | 用 fake TTY + monkeypatch `menu.run` 验证无参数和 `--menu` 都走同一入口 |
+| TTY 菜单边界 | 用 fake TTY + monkeypatch `menu.run` 验证无参数进入菜单 |
 | 最小菜单交互 | 输入 1/2/0；检查等价命令行、帮助、版本、退出；非法输入和 EOF 行为 |
 | argparse 用法错误 | 未知选项/未知子命令返回 2，stderr 有 usage |
 | 错误映射 | dummy handler 抛出各项目异常，返回对应 1–6 退出码，stderr 含 hint |

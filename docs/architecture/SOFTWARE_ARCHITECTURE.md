@@ -83,7 +83,7 @@
 
 | 模块（源码路径） | 职责 | 主要接口（语义） |
 | --- | --- | --- |
-| `cli/main.py` | argparse 子命令、`--menu`、TTY 判断、错误到退出码映射 | `main(argv) -> int`；每个子命令调用一个业务函数 |
+| `cli/main.py` | argparse 子命令、TTY 判断、错误到退出码映射 | `main(argv) -> int`；每个子命令调用一个业务函数 |
 | `core/errors.py` | 错误层级、退出码常量和带有修复建议的消息 | `AresToolsError` 及用法/输入/产物/I/O/可选依赖子类 |
 | `core/fs.py` | 路径解析、原子写入、备份、stdout/文件输出 | 安全的写入和替换辅助 |
 | `core/schemas.py` | 数据契约、schema、列、单位和导出格式 | `Dataset`/`ColumnSpec`、schema 常量和校验辅助 |

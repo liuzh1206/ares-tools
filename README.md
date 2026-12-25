@@ -66,10 +66,10 @@ arestools kpoints generate --mode line --npoints 20 \
 ### 交互菜单
 
 ```bash
-arestools --menu
+arestools
 ```
 
-在交互终端直接运行 `arestools` 也会进入菜单。菜单第一项是 `Input file generation`，
+在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `Input file generation`，
 后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、Help 和
 Version。
 

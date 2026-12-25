@@ -74,13 +74,12 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
   - `CLI-01` 错误层级与退出码：在 `core/errors.py` 定义 `AresToolsError` 基类（兜底退出码 1）
     及 `UsageError`/`InputError`/`ArtifactError`/`FileIOError`/`OptionalDependencyError`；
     定义退出码 0–6 的映射规则。
-  - `CLI-02` 参数框架：根 parser、`--version`、`--menu` 选项、子命令注册接口和统一分派入口；
+  - `CLI-02` 参数框架：根 parser、`--version`、子命令注册接口和统一分派入口；
     为后续命令预留 `--dir`/`--config`/`--prefix`/`--outdir` 公共选项约定。
   - `CLI-03` 入口行为：`arestools` 和 `python -m ares_tools` 都能进入 `main(argv) -> int`；
     `--version` 输出包版本及支持的 ARES 报告 schema；有子命令时严格不等待 stdin。
   - `CLI-04` 无参数与菜单：TTY 时进入最小菜单（`1 help`、`2 version`、`0 exit`，菜单调用
-    同一个 `main(argv)` 并打印等价命令行）；非 TTY 时打印帮助并以退出码 2 退出，不阻塞；
-    `--menu` 在非 TTY 返回 2。
+    同一个 `main(argv)` 并打印等价命令行）；非 TTY 时打印帮助并以退出码 2 退出，不阻塞。
   - `CLI-05` 错误到退出码：统一捕获项目异常，写 stderr 可操作消息（英文）；未知内部异常
     不被伪装为成功。
   - `CLI-06` 测试：`--version`、最小菜单、无参数非 TTY、退出码 1–6、stdout/stderr 分离、

@@ -2,7 +2,7 @@
 
 - 任务：`T20-INTERACTIVE_MENU`
 - 状态：已完成（R2）
-- 范围：`arestools` / `arestools --menu` 的 VASPKIT 风格编号菜单；菜单仅是 CLI 前端
+- 范围：`arestools` 的 VASPKIT 风格编号菜单；菜单仅是 CLI 前端
 - 非目标：全屏 TUI、第三方 TUI 依赖、持久化用户配置、作业提交、替代命令行参数校验
 
 ## 1. 用户决定
@@ -137,7 +137,7 @@ Current settings:
 - 业务命令成功（返回码 0）后退出菜单；失败或取消时留在当前表单。
 - Help/Version 执行后仍返回菜单。
 - 路径使用 `shlex.join` 显示，执行时使用 argv 列表，不拼 shell 字符串。
-- 非 TTY 下 `--menu` 仍返回用法错误；无参数非 TTY 行为不变。
+- 非 TTY 下无参数运行仍返回用法错误，不进入菜单。
 - EOF/Ctrl-C 退出菜单且不输出 traceback。
 
 ## 4. 摘要刷新

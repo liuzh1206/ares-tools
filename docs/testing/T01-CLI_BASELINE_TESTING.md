@@ -9,10 +9,10 @@
 | Gate/test ID | 用例/输入 | 参考/期望 | 容差或限制 | 命令/产物 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | T01-A1 版本输出 | `main(["--version"])`、`python -m ares_tools --version`、console script | `arestools <version> (ARES report schema 1)`；stdout 一行；stderr 空；返回 0 | 精确字符串 | `pytest tests/test_cli.py tests/test_cli_entry.py` | Passed |
-| T01-A2 帮助输出 | `main(["--help"])` | 返回 0；stdout 含 usage、`--version`、`--menu`；stderr 空 | 关键字匹配 | `pytest tests/test_cli.py` | Passed |
+| T01-A2 帮助输出 | `main(["--help"])` | 返回 0；stdout 含 usage、`--version`；stderr 空 | 关键字匹配 | `pytest tests/test_cli.py` | Passed |
 | T01-A3 无参数非 TTY | fake 非 TTY stdin/stdout，无参数调用 | 不读取 stdin；返回 2；帮助在 stdout；诊断在 stderr | 不阻塞（测试秒级结束） | `pytest tests/test_cli.py` | Passed |
-| T01-A4 `--menu` 非 TTY | fake 非 TTY stdin/stdout，`--menu` | 不读取 stdin；返回 2；stderr 含 interactive terminal 提示 | — | `pytest tests/test_cli.py tests/test_cli_entry.py` | Passed |
-| T01-A5 TTY 菜单边界 | fake TTY + 替换 input，无参数和 `--menu` | 两者都进入最小菜单，菜单调用 `main(["--help"])` 等同一入口 | 菜单入口由 `main` 传入 | `pytest tests/test_cli.py` | Passed |
+| T01-A4 `--menu` 已移除 | fake 非 TTY stdin/stdout，`--menu` | 不读取 stdin；返回 2；stderr 含 unrecognized arguments | — | `pytest tests/test_cli.py tests/test_cli_entry.py` | Passed |
+| T01-A5 TTY 菜单边界 | fake TTY + 替换 input，无参数 | 进入最小菜单，菜单调用 `main(["--help"])` 等同一入口 | 菜单入口由 `main` 传入 | `pytest tests/test_cli.py` | Passed |
 | T01-A6 argparse 用法错误 | 未知选项 | 返回 2；stderr 含 usage；不抛出 `SystemExit` 给调用方 | — | `pytest tests/test_cli.py` | Passed |
 | T01-A7 错误到退出码 | dummy handler 抛出基类及五个具体子类 | 返回 1/2/3/4/5/6；stderr 含 message 和 hint；stdout 为空 | 仅在测试内注册 dummy command | `pytest tests/test_cli.py` | Passed |
 | T01-A8 未预期异常 | dummy handler 抛出普通异常 | 异常继续抛出，不返回成功 | — | `pytest tests/test_cli.py` | Passed |

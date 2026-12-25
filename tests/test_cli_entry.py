@@ -39,11 +39,11 @@ def test_python_module_no_args_non_tty():
     assert "non-interactive" in result.stderr
 
 
-def test_python_module_menu_non_tty():
+def test_python_module_removed_menu_flag():
     result = _run_module("--menu")
     assert result.returncode == 2
     assert result.stdout == ""
-    assert "interactive terminal" in result.stderr
+    assert "unrecognized arguments: --menu" in result.stderr
 
 
 def _console_script() -> pathlib.Path | None:

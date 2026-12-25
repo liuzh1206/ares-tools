@@ -1512,11 +1512,6 @@ def build_parser() -> argparse.ArgumentParser:
         version=_version_text(),
         help="show the package version and supported ARES report schema",
     )
-    parser.add_argument(
-        "--menu",
-        action="store_true",
-        help="enter the interactive menu (interactive terminal only)",
-    )
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
     _register_subcommands(subparsers)
     return parser
@@ -1534,7 +1529,7 @@ def _fail(error: AresToolsError) -> int:
 def _run_menu() -> int:
     if not _is_interactive():
         raise UsageError(
-            "--menu requires an interactive terminal",
+            "the interactive menu requires an interactive terminal",
             hint="run arestools from a terminal or use a subcommand",
         )
     return menu.run(execute=main)
@@ -1575,8 +1570,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         code = exc.code
         return code if isinstance(code, int) else EXIT_USAGE
     try:
-        if args.menu:
-            return _run_menu()
         return _dispatch(args, parser)
     except AresToolsError as error:
         return _fail(error)

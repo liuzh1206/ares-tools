@@ -5,7 +5,7 @@
 
 | 验收项 | 内容 | 证据 | 状态 |
 | --- | --- | --- | --- |
-| MENU-A1 | 菜单入口/顺序 | TTY 无参数和 `--menu` 进入同一菜单；Input file generation 为首项；非 TTY 保持用法错误 | `tests/test_cli.py` 菜单入口用例 | Passed |
+| MENU-A1 | 菜单入口/顺序 | TTY 无参数进入菜单；Input file generation 为首项；非 TTY 保持用法错误；`--menu` 已移除 | `tests/test_cli.py` 菜单入口用例 | Passed |
 | MENU-A2 | 菜单导航 | 编号选择、`0` 返回/退出、`q`、无效选择、EOF | `tests/test_cli.py` 的菜单用例 | Passed |
 | MENU-A3 | 等价命令 | 菜单执行 Help/Version/命令前打印等价命令行 | `test_menu_version_entry`、`test_tty_menu_runs_equivalent_cli` | Passed |
 | MENU-A4 | 状态化 Input file generation | K-points、Task 设置后返回菜单仍保留；摘要更新；最终 argv 正确包含直接 k 点参数 | `test_menu_config_init_remembers_settings` | Passed |
@@ -24,7 +24,7 @@
 
 ## 执行证据
 
-- `tests/test_cli.py`：`54 passed`。
-- 全量测试：`727 passed`。
+- `tests/test_cli.py`：`53 passed`。
+- 全量测试：`726 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`165 files already formatted`。
