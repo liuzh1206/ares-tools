@@ -582,9 +582,9 @@ def test_menu_clears_previous_command_and_error_block(monkeypatch):
 
     output = out.getvalue()
     assert output.count("arestools config init") == 2
-    assert "\033[36m$" in output
+    assert "\033[36m$ arestools config init" in output
     assert "\033[2A" in output
-    assert "\033[31m!" in err.getvalue()
+    assert "\033[31m! arestools: boom" in err.getvalue()
     assert "arestools: boom" in err.getvalue()
 
 
@@ -629,8 +629,7 @@ def test_menu_validation_error_is_red_in_tty(monkeypatch):
 
     menu._print_error("K-points are not set; choose option 3 first.")
 
-    assert "\033[31m!" in err.getvalue()
-    assert "K-points are not set; choose option 3 first." in err.getvalue()
+    assert "\033[31m! K-points are not set; choose option 3 first." in err.getvalue()
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():

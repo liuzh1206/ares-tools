@@ -49,15 +49,16 @@ def _color_enabled(stream: object) -> bool:
     return bool(getattr(stream, "isatty", lambda: False)())
 
 
-def _color_marker(marker: str, code: str, stream: object) -> str:
+def _color_line(line: str, code: str, stream: object) -> str:
     if not _color_enabled(stream):
-        return marker
-    return f"\033[{code}m{marker}{_COLOR_RESET}"
+        return line
+    return f"\033[{code}m{line}{_COLOR_RESET}"
 
 
 def _print_error(message: str) -> None:
-    marker = _color_marker("!", _COLOR_ERROR, sys.stderr)
-    print(f"{marker} {message}", file=sys.stderr)
+    lines = message.splitlines() or [""]
+    for line in lines:
+        print(_color_line(f"! {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
 
 
 class _MenuQuit(Exception):
@@ -1310,7 +1311,8 @@ def _ask_clearable(
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
-    print(f"{_color_marker('$', _COLOR_COMMAND, sys.stdout)} arestools {shlex.join(argv)}")
+    command_line = f"$ arestools {shlex.join(argv)}"
+    print(_color_line(command_line, _COLOR_COMMAND, sys.stdout))
     ctx.screen.set_command_lines(1)
     if confirm and not _ask_yes_no("Run this command?", default=True):
         ctx.screen.clear_form()
@@ -1325,9 +1327,9 @@ def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) ->
     if diagnostics:
         marker = "!" if code != 0 else "*"
         color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
-        marker = _color_marker(marker, color, sys.stderr)
         lines = diagnostics.splitlines()
-        sys.stderr.write("".join(f"{marker} {line}\n" for line in lines))
+        for line in lines:
+            sys.stderr.write(_color_line(f"{marker} {line}", color, sys.stderr) + "\n")
         sys.stderr.flush()
         ctx.screen.set_command_lines(1 + len(lines))
     return code
