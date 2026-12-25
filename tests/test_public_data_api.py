@@ -5,7 +5,10 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
 import ares_tools
+from ares_tools.core.errors import InputError
 from ares_tools.results import bands as bands_module
 from ares_tools.results import dos as dos_module
 from ares_tools.results import epc as epc_module
@@ -96,6 +99,63 @@ def test_resolve_data_source_from_input_config(tmp_path):
     assert ares_tools.PAO_KIND_ARTIFACTS["eps"] == "pao_eps"
     assert ares_tools.EPC_KIND_ARTIFACTS["alpha2f"] == "epc_alpha2f"
     assert ares_tools.EPC_FIXED_FILES["epc_alpha2f"] == "elph_alpha2f.dat"
+
+
+def test_ares_run_and_result_reader_facade():
+    run = ares_tools.AresRun(ROOT / "ares_runs" / "bands_si_gamma", prefix="ares")
+    assert run.inspect().prefix == "ares"
+    assert run.inspect_payload()["schema"] == 1
+    assert isinstance(run.results, ares_tools.ResultReader)
+    assert isinstance(run.results.bands(), bands_module.BandData)
+
+    reader = ares_tools.ResultReader(ROOT / "ares_runs" / "pdos_si_gamma", prefix="ares")
+    assert isinstance(reader.dos(), dos_module.DosData)
+    assert isinstance(reader.bands(file=BANDS), bands_module.BandData)
+    assert isinstance(reader.optics(file=OPTICS), optics_module.OpticsData)
+    assert isinstance(reader.pao("sigma", file=PAO_SIGMA), ares_tools.Dataset)
+    assert isinstance(reader.pao_eps(file=PAO_EPS), pao_module.PaoEpsData)
+    assert isinstance(reader.epc("alpha2f", file=EPC_ALPHA2F), ares_tools.Dataset)
+    assert isinstance(
+        reader.phonon_spectrum(file=ROOT / "epc" / "phonon_spectrum.dat"),
+        epc_module.PhononSpectrumData,
+    )
+    with pytest.raises(InputError):
+        reader.pao("not-a-kind", file=PAO_SIGMA)
+
+
+def test_result_reader_uses_config_outdir_and_prefix(tmp_path):
+    run = tmp_path / "run"
+    out = run / "out"
+    out.mkdir(parents=True)
+    (run / "ares.toml").write_text(
+        '[control]\nprefix = "si"\noutdir = "out"\n',
+        encoding="utf-8",
+    )
+    shutil.copy(BANDS, out / "si.bands.dat")
+
+    reader = ares_tools.ResultReader(run)
+
+    assert isinstance(reader.bands(), bands_module.BandData)
+
+
+def test_result_reader_pao_series(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ares.toml").write_text(
+        '[control]\nprefix = "workflow"\noutdir = "."\n\n'
+        "[system]\nnspin = 1\n\n"
+        "[pao]\n"
+        "pao_conductivity = true\n"
+        "pao_conductivity_components = [[0, 0]]\n",
+        encoding="utf-8",
+    )
+    shutil.copy(ROOT / "pao" / "workflow.pao.cond_xx_up.dat", run / "workflow.pao.cond_xx_0.dat")
+
+    series = ares_tools.ResultReader(run).pao_series("cond")
+
+    assert len(series) == 1
+    assert series[0][0] == "xx_0"
+    assert isinstance(series[0][1], ares_tools.Dataset)
 
 
 def test_cli_parity_imports(monkeypatch):

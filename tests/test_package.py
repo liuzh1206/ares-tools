@@ -45,6 +45,7 @@ def test_public_api_exports():
     expected = {
         "__version__",
         "AresInput",
+        "AresRun",
         "ColumnSpec",
         "Dataset",
         "EPC_FIXED_FILES",
@@ -111,6 +112,7 @@ def test_public_api_exports():
         "read_explicit_points",
         "read_manual_path",
         "read_structure",
+        "ResultReader",
         "render_dataset",
         "render_fragment",
         "render_structure",

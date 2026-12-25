@@ -85,6 +85,7 @@ from ares_tools.results.pao import (
 from ares_tools.results.pao import detect_plot_kind as detect_pao_plot_kind
 from ares_tools.results.pao import read_dataset as read_pao_dataset
 from ares_tools.results.pao import read_table as read_pao_table
+from ares_tools.run import AresRun, ResultReader
 
 __version__ = "0.4.0"
 
@@ -113,6 +114,7 @@ def run_menu(
 __all__ = [
     "__version__",
     "AresInput",
+    "AresRun",
     "ColumnSpec",
     "Dataset",
     "EpcInput",
@@ -176,6 +178,7 @@ __all__ = [
     "read_phonon_dos",
     "read_phonon_spectrum",
     "read_phonon_thermal",
+    "ResultReader",
     "read_explicit_points",
     "read_manual_path",
     "read_structure",
