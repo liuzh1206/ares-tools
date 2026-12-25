@@ -1131,8 +1131,7 @@ class EpcInputDraft:
         if self.calc_type != "superconductor":
             lines.append(
                 _summary_line(
-                    f"  Source    = {self.source or '-'}",
-                    required=not self.source,
+                    f"  Source    = {self.source or 'ares.toml (default)'}",
                     keys=("Source ARES TOML (structFile)",),
                 )
             )

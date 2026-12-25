@@ -504,7 +504,10 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         dest="source",
         default=None,
         metavar="SCF",
-        help="ARES TOML input used as structFile (phonon/elph only)",
+        help=(
+            "ARES TOML input used as structFile (phonon/elph only; "
+            "default: ./ares.toml, written as an absolute path)"
+        ),
     )
     epc_input_parser.add_argument(
         "--calc-type",

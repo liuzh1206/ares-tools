@@ -197,8 +197,12 @@ def build_epc_input(
     super_matrix: Sequence[int] | None = None,
     extra: Mapping[str, str] | None = None,
 ) -> EpcInput:
-    """Build an ARES-EPC input from an ARES TOML source and explicit overrides."""
+    """Build a native ARES-EPC input from explicit overrides.
 
+    ``phonon``/``elph`` default ``structFile`` to ``ares.toml`` in the current
+    working directory, matching ARES-EPC's own default.  Pass ``source`` to
+    point at a different ARES TOML and to validate it up front.
+    """
     if calc_type not in EPC_CALC_TYPES:
         raise UsageError(
             f"unsupported ARES-EPC calculation type: {calc_type!r}",
@@ -226,17 +230,15 @@ def build_epc_input(
         struct_file: str | None = None
     else:
         if source is None:
-            raise UsageError(
-                f"--from SCF is required for calcType={calc_type}",
-                hint="pass an ARES TOML input used as structFile",
-            )
-        source_path = Path(source).resolve()
-        if not source_path.is_file():
-            raise InputError(
-                f"source ARES input not found: {source_path}",
-                hint="check --from",
-            )
-        load_config(source_path)
+            source_path = Path("ares.toml").resolve()
+        else:
+            source_path = Path(source).resolve()
+            if not source_path.is_file():
+                raise InputError(
+                    f"source ARES input not found: {source_path}",
+                    hint="check --from",
+                )
+            load_config(source_path)
         run = calc_run or "preprocess"
         if run not in EPC_CALC_RUNS:
             raise UsageError(

@@ -227,8 +227,9 @@ cfg.write("ares.toml", force=True)
   `--temperature`、`--mu` 选择列或切片。
 - `epc extract`、`epc plot`：提取 ARES-EPC 文本和 YAML 结果；声子谱、DOS、热力学和
   alpha2F 可以先画图。
-- `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
-  不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
+- `epc input`：生成 ARES-EPC `phonon`/`elph` 控制输入；`structFile` 默认指向当前目录
+  `ares.toml`，也可用 `--from` 指定 ARES TOML 源；`superconductor` 不需要结构源。
+  核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
   超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
   默认 `calcType` 为 `phonon`。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z

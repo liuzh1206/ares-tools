@@ -58,8 +58,8 @@ arestools epc input --calc-type superconductor \
   --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
 ```
 
-`phonon`/`elph` 需要 `--from` 源 ARES TOML，生成的输入把 `structFile` 指向该源并写
-`dftCode = "ares"`；`superconductor` 不使用源。默认输出分别是 `phonon.in`、`elph.in`
+`phonon`/`elph` 默认把 `structFile` 指向当前目录的 `ares.toml`，也可用 `--from` 指定
+源并校验；生成时写 `dftCode = "ares"`，`superconductor` 不使用源。默认输出分别是 `phonon.in`、`elph.in`
 和 `superconduct.in`，默认 `calcType` 是 `phonon`。`structFile` 写绝对路径，避免
 ARES-EPC 从其他工作目录运行时按 cwd 找不到源；`--set KEY=VALUE` 可设置 ARES-EPC 的
 其他注册键；`--dry-run` 只检查不写入。
@@ -132,8 +132,8 @@ Result file；EPC result 表单使用 Result directory、Result file 和 Result 
 `--file` 仍是单表覆盖入口。菜单 PAO plot 表单提供 `Column`、`Temperature`、`Mu`、
 `Spin`、`Label`，CLI 对应 `--column`、`--temperature`、`--mu`、`--spin`、`--label`。
 
-`10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
-SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
+`10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下可留空 Source ARES TOML (structFile)
+（默认当前目录 `ares.toml`），并设置网格或 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
 settings、Output config 和 Overwrite。提交前显示等价命令并确认；失败时保留当前设置。
 
 先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
