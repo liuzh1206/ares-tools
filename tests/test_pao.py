@@ -14,6 +14,8 @@ from ares_tools.results.pao import (
     PAO_PLOT_KINDS,
     detect_kind,
     detect_plot_kind,
+    parameterized_cond_targets,
+    parameterized_linresp_targets,
     read_dataset,
     read_pao_eps,
 )
@@ -53,6 +55,35 @@ def test_detects_plot_kinds():
     assert detect_plot_kind(SIGMA_DC) == "sigma-dc"
     assert detect_plot_kind(COND) == "cond"
     assert detect_plot_kind(LINRESP) == "linresp"
+
+
+def test_parameterized_targets_follow_input_configuration(tmp_path):
+    cond = parameterized_cond_targets(
+        {
+            "system": {"nspin": 1},
+            "pao": {
+                "pao_conductivity": True,
+                "pao_conductivity_components": [[0, 0]],
+            },
+        },
+        prefix="workflow",
+        outdir=tmp_path,
+    )
+    linresp = parameterized_linresp_targets(
+        {
+            "pao": {
+                "pao_topology": True,
+                "pao_topology_mode": "linear_response",
+                "pao_linear_response_kind": "shc",
+                "pao_linear_response_components": [[0, 0, 0]],
+            },
+        },
+        prefix="workflow",
+        outdir=tmp_path,
+    )
+
+    assert cond == (("xx_1", tmp_path / "workflow.pao.cond_xx_1.dat"),)
+    assert linresp == (("SHC_EVEN_xxx", tmp_path / "workflow.pao.linresp.SHC_EVEN_xxx.dat"),)
 
 
 def test_reads_generic_pao_table():

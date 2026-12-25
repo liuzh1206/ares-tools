@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 测试记录
 
-- 状态：R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图待后续任务
+- 状态：已完成
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -18,7 +18,8 @@
 | T37-A08 | EPC frontmatter 和 YAML | `test_reads_alpha2f_table`、`test_reads_total_lambda_yaml_by_joining_sequences`、`test_reads_phonon_thermal_yaml` | 通过 |
 | T37-A09 | EPC 表格和 YAML 提取 | `test_reads_phonon_dispersion_and_dos`、`test_reads_generic_entries_and_scalar_yaml`、`test_epc_extract_alpha2f_json` | 通过 |
 | T37-A10 | EPC 固定文件定位 | `test_epc_extract_fixed_file_from_dir`、`test_epc_extract_requires_kind_without_file`、`test_epc_extract_missing_fixed_file` | 通过 |
-| T37-A11 | EPC 第一阶段绘图 | `test_epc_plot_alpha2f`、`test_epc_plot_phonon_and_thermal_from_dir` | 通过 |
+| T37-A11 | EPC 基础绘图 | `test_epc_plot_alpha2f`、`test_epc_plot_phonon_and_thermal_from_dir` | 通过 |
+| T37-A14 | EPC 其余类型绘图 | `test_epc_plot_each_result_kind`（connected/projected/total-lambda/mode-coupling/self-energy/sc-mad/sc-mcmillan/sc-eliashberg/search/gap）、`test_plot_kinds_cover_all_registered_epc_results` | 通过 |
 | T37-A12 | 错误路径 | 不支持 schema、坏头、坏行、缺列和非 TTY 测试 | 未执行 |
 | T37-A13 | 结果菜单 | `test_menu_lists_result_entries`、`test_menu_optics_extract_form`、`test_menu_pao_extract_form_carries_kind`、`test_menu_epc_extract_form`、`test_menu_optics_plot_autofills_prefix_from_directory` | 通过 |
 

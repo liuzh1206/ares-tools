@@ -26,6 +26,7 @@ __all__ = [
     "detect_data_prefix",
     "inspect_payload",
     "inspect_run",
+    "resolve_result_root",
     "resolve_data_source",
 ]
 
@@ -178,6 +179,84 @@ class DataSource:
     report: Path | None
     fermi_energy_ha: float | None
     artifact: Path
+
+
+@dataclass(frozen=True)
+class ResultRoot:
+    """Resolved output location without selecting one artifact file."""
+
+    directory: Path
+    config: Path | None
+    prefix: str
+    outdir: Path
+    report: Path | None
+    fermi_energy_ha: float | None
+    document: Mapping[str, object] | None
+
+
+def resolve_result_root(
+    directory: str | Path = ".",
+    *,
+    config: str | Path | None = None,
+    prefix: str | None = None,
+    outdir: str | None = None,
+) -> ResultRoot:
+    """Resolve an output directory/prefix from an input configuration."""
+
+    directory_path = Path(directory).resolve()
+    config_path = (
+        (directory_path / "ares.toml").resolve() if config is None else Path(config).resolve()
+    )
+    config_exists = config_path.is_file()
+    if config is not None and not config_exists:
+        load_config(config_path)
+
+    document: Mapping[str, object] | None = None
+    prefix_value: str | None = None
+    outdir_path: Path | None = None
+    if config_exists:
+        document = load_config(config_path)
+        control = document.get(_CONTROL, {})
+        if not isinstance(control, Mapping):
+            raise InputError(
+                f"configuration file {config_path}: field {_CONTROL!r} must be a table"
+            )
+        prefix_value = (
+            _nonempty_override("prefix", prefix)
+            if prefix is not None
+            else _config_text(control, _PREFIX, "ares", config_path)
+        )
+        outdir_value = (
+            _nonempty_override("outdir", outdir)
+            if outdir is not None
+            else _config_text(control, _OUTDIR, "./", config_path)
+        )
+        outdir_path = _resolve_relative(outdir_value, config_path.parent)
+    else:
+        if prefix is not None:
+            prefix_value = _nonempty_override("prefix", prefix)
+        if outdir is not None:
+            outdir_path = _resolve_relative(
+                _nonempty_override("outdir", outdir),
+                directory_path,
+            )
+    if prefix_value is None or outdir_path is None:
+        raise ArtifactError(
+            "cannot locate ARES output without an input configuration or prefix/outdir",
+            hint="pass --dir with ares.toml, or pass --prefix and --outdir",
+        )
+    base = config_path.parent if config_exists else directory_path
+    report_path = (outdir_path / f"{prefix_value}.json").resolve()
+    _artifacts, fermi = _optional_report(report_path, base)
+    return ResultRoot(
+        directory=directory_path,
+        config=config_path if config_exists else None,
+        prefix=prefix_value,
+        outdir=outdir_path,
+        report=report_path if report_path.is_file() else None,
+        fermi_energy_ha=fermi,
+        document=document,
+    )
 
 
 def inspect_run(

@@ -194,8 +194,63 @@ def test_pao_plot_detects_parameterized_file(tmp_path, filename):
     _assert_png(output)
 
 
-def test_pao_plot_parameterized_kind_requires_file(tmp_path):
-    assert main(["pao", "plot", "--dir", str(tmp_path), "--kind", "cond"]) == EXIT_USAGE
+def test_pao_plot_parameterized_kind_uses_input_configuration(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ares.toml").write_text(
+        '[control]\nprefix = "workflow"\noutdir = "."\n\n'
+        "[system]\nnspin = 1\n\n"
+        "[pao]\n"
+        "pao_conductivity = true\n"
+        "pao_conductivity_components = [[0, 0]]\n"
+        "pao_topology = true\n"
+        'pao_topology_mode = "linear_response"\n'
+        'pao_linear_response_kind = "shc"\n'
+        "pao_linear_response_components = [[0, 0, 0]]\n",
+        encoding="utf-8",
+    )
+    shutil.copy(PAO_FIXTURES / "workflow.pao.cond_xx_up.dat", run / "workflow.pao.cond_xx_1.dat")
+    shutil.copy(
+        PAO_FIXTURES / "workflow.pao.linresp.dos.dat",
+        run / "workflow.pao.linresp.SHC_EVEN_xxx.dat",
+    )
+    cond_output = tmp_path / "cond.png"
+    linresp_output = tmp_path / "linresp.png"
+
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--dir",
+                str(run),
+                "--kind",
+                "cond",
+                "-o",
+                str(cond_output),
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--dir",
+                str(run),
+                "--kind",
+                "linresp",
+                "--label",
+                "SHC_EVEN_xxx",
+                "-o",
+                str(linresp_output),
+            ]
+        )
+        == 0
+    )
+    _assert_png(cond_output)
+    _assert_png(linresp_output)
 
 
 def test_pao_plot_grid_slice(tmp_path):

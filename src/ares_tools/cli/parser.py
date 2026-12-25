@@ -1046,8 +1046,8 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         choices=PAO_ALL_PLOT_KINDS,
         default=None,
         help=(
-            "PAO result kind (required for directory lookup; omitted kinds are "
-            "detected from --file)"
+            "PAO result kind (cond/linresp are derived from the input configuration; "
+            "file-detected kinds may omit --kind)"
         ),
     )
     pao_plot_parser.add_argument(
@@ -1084,6 +1084,19 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         default=None,
         metavar="MU",
         help="slice a (T, mu) grid at this mu value in the table's mu unit",
+    )
+    pao_plot_parser.add_argument(
+        "--spin",
+        type=int,
+        choices=(1, 2),
+        default=None,
+        help="select one spin channel for a conductivity-family plot",
+    )
+    pao_plot_parser.add_argument(
+        "--label",
+        default=None,
+        metavar="LABEL",
+        help="select one linear-response label from the input-derived set",
     )
     pao_plot_parser.add_argument(
         "-o",

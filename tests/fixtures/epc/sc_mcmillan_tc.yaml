@@ -1,0 +1,11 @@
+format: ares-epc
+artifact: sc_mcmillan_tc
+schema_version: 1
+mu_star: 0.1
+entries:
+  - broadening_ev: 0.05
+    lambda_grid: 0.4
+    tc_k: 1.5
+  - broadening_ev: 0.1
+    lambda_grid: 0.3
+    tc_k: 0.8

@@ -5,12 +5,28 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from ares_tools.cli import main
-from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, EXIT_USAGE
+from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_USAGE
 
 EPC_FIXTURES = Path(__file__).parent / "fixtures" / "epc"
 ALPHA2F = EPC_FIXTURES / "elph_alpha2f.dat"
 TOTAL_LAMBDA = EPC_FIXTURES / "elph_total_lambda.yaml"
+PAO_SAMPLE = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.transport.dat"
+
+NEW_PLOT_FIXTURES = [
+    ("phonon-spectrum-connected", "phonon_spectrum_connected.dat"),
+    ("phonon-dos-projected", "phonon_dos_projected.dat"),
+    ("total-lambda", "elph_total_lambda.yaml"),
+    ("mode-coupling", "elph_phonon_mode_coupling.dat"),
+    ("electron-self-energy", "elph_electron_self_energy.dat"),
+    ("sc-mad", "sc_mad_tc.yaml"),
+    ("sc-mcmillan", "sc_mcmillan_tc.yaml"),
+    ("sc-eliashberg", "sc_eliashberg_tc.yaml"),
+    ("sc-eliashberg-search", "sc_eliashberg_tc_search.dat"),
+    ("sc-eliashberg-gap", "sc_eliashberg_gap_t.dat"),
+]
 
 
 def _assert_png(path: Path) -> None:
@@ -127,4 +143,25 @@ def test_epc_plot_phonon_and_thermal_from_dir(tmp_path, capsys):
 
 
 def test_epc_plot_unsupported_kind(tmp_path):
-    assert main(["epc", "plot", "--file", str(TOTAL_LAMBDA)]) == EXIT_INPUT
+    assert main(["epc", "plot", "--file", str(PAO_SAMPLE)]) == EXIT_ARTIFACT
+
+
+@pytest.mark.parametrize(("kind", "filename"), NEW_PLOT_FIXTURES)
+def test_epc_plot_each_result_kind(tmp_path, kind, filename):
+    output = tmp_path / f"{kind}.png"
+    assert (
+        main(
+            [
+                "epc",
+                "plot",
+                "--file",
+                str(EPC_FIXTURES / filename),
+                "--kind",
+                kind,
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    _assert_png(output)

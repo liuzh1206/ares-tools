@@ -76,7 +76,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T36-ARTIFACT_LOOKUP`：已完成，数据后处理和绘图统一按配置 outdir/prefix、outdir
   搜索和 `--file` 兜底定位输入；
 - `T37-EXTENDED_POSTPROCESS`：R1–R3、R4 菜单入口和 PAO 绘图已完成，覆盖原生光学、
-  `ares-pao` 文本结果、ARES-EPC 文本/YAML 结果；剩余 EPC 绘图待后续；
+  `ares-pao` 文本结果、ARES-EPC 文本/YAML 结果；已完成；
 - `T38-EPC_INPUT`：已完成，提供 `epc input` 和顶层 `ARES-EPC input generation` 菜单，
   生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 控制输入；
 - `T39-PAO_PLOTS`：已完成，为 PAO 文本结果提供独立绘图模块和按类型分派；

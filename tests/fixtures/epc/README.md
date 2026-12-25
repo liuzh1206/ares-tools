@@ -9,3 +9,9 @@
 - `input_keys.txt`: the 89 ARES-EPC input-key names from ARES-EPC `7907333`
   (`src/inputKeys.h`, copied via `utils/submit.py`); used to guard the generated
   input-key registry from drift.
+- `phonon_spectrum_connected.dat`, `phonon_dos_projected.dat`,
+  `elph_phonon_mode_coupling.dat`, `elph_electron_self_energy.dat`,
+  `sc_mcmillan_tc.yaml`, `sc_eliashberg_tc_search.dat`, and
+  `sc_eliashberg_gap_t.dat`: compact schema fixtures written from the documented
+  ARES-EPC output formats in `docs/en/user/03_reference/outputs.md`; they are not
+  computed runs.

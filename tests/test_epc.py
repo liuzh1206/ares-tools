@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from ares_tools.results.epc import (
+    EPC_KIND_ARTIFACTS,
+    EPC_PLOT_KINDS,
     detect_kind,
     read_alpha2f,
     read_dataset,
@@ -21,6 +23,8 @@ PHONON_DOS = EPC_FIXTURES / "phonon_dos.dat"
 PHONON_THERMAL = EPC_FIXTURES / "phonon_thermal.yaml"
 SC_MAD = EPC_FIXTURES / "sc_mad_tc.yaml"
 SC_ELIASHBERG = EPC_FIXTURES / "sc_eliashberg_tc.yaml"
+PHONON_SPECTRUM_CONNECTED = EPC_FIXTURES / "phonon_spectrum_connected.dat"
+PHONON_DOS_PROJECTED = EPC_FIXTURES / "phonon_dos_projected.dat"
 
 
 def test_detects_epc_result_kinds():
@@ -29,6 +33,12 @@ def test_detects_epc_result_kinds():
     assert detect_kind(PHONON_SPECTRUM) == "phonon-spectrum"
     assert detect_kind(PHONON_DOS) == "phonon-dos"
     assert detect_kind(PHONON_THERMAL) == "phonon-thermal"
+    assert detect_kind(PHONON_SPECTRUM_CONNECTED) == "phonon-spectrum-connected"
+    assert detect_kind(PHONON_DOS_PROJECTED) == "phonon-dos-projected"
+
+
+def test_plot_kinds_cover_all_registered_epc_results():
+    assert set(EPC_PLOT_KINDS) == set(EPC_KIND_ARTIFACTS)
 
 
 def test_reads_alpha2f_table():
@@ -70,6 +80,7 @@ def test_reads_total_lambda_yaml_by_joining_sequences():
 def test_reads_phonon_dispersion_and_dos():
     spectrum = read_phonon_spectrum(PHONON_SPECTRUM)
     dos = read_phonon_dos(PHONON_DOS)
+    projected = read_phonon_dos(PHONON_DOS_PROJECTED)
 
     assert spectrum.labels == ("G", "X", "L")
     assert spectrum.counts == (1, 2, 1)
@@ -78,6 +89,8 @@ def test_reads_phonon_dispersion_and_dos():
     assert dos.frequency_thz == (0.0, 1.0, 2.0, 3.0)
     assert dos.total == (0.0, 0.2, 0.5, 0.3)
     assert [name for name, _values in dos.cartesian] == ["dos_x", "dos_y", "dos_z"]
+    assert dos.projected == ()
+    assert [name for name, _values in projected.projected] == ["elem_Si", "atom_Si0"]
     assert len(read_dataset(PHONON_DOS).rows) == 4
 
 

@@ -222,7 +222,7 @@ cfg.write("ares.toml", force=True)
   `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
   ARES 默认值。
 - `pao extract`、`pao plot`：提取和绘制 `ares-pao` 文本结果；`plot` 覆盖 23 个注册类型，
-  另支持 `cond_*`/`linresp.*` 文件入口；`(T, mu)` 网格默认热图，可用 `--column`、
+  另支持输入配置驱动的 `cond_*`/`linresp.*`；`(T, mu)` 网格默认热图，可用 `--column`、
   `--temperature`、`--mu` 选择列或切片。
 - `epc extract`、`epc plot`：提取 ARES-EPC 文本和 YAML 结果；声子谱、DOS、热力学和
   alpha2F 可以先画图。

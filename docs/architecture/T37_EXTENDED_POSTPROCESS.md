@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 设计
 
-- 状态：R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图仍待后续任务
+- 状态：R1–R4 已完成
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 依据：ARES2026 `d9745854e` 的
   `crates/ares-io/src/spectrum/optics.rs`、`docs/guides/LINEAR_OPTICS.md`、
@@ -193,9 +193,11 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
 - `sc_*` 按每个 smearing/temperature 条目展开；
 - `elph_alpha2f`、`phonon_spectrum` 等直接导出文件中的表。
 
-第一阶段绘图覆盖 `phonon-spectrum`、`phonon-dos`、`phonon-thermal`、
-`alpha2f`；其余类型先支持提取，Tc/超导曲线和杂化图的完整绘图放到后续阶段。
-`phonon_dos_projected` 的投影选择和 Eliashberg 曲线不在第一阶段强制要求。
+全部 14 个注册类型都可绘图：phonon spectrum/dos（含 connected/projected）、
+phonon thermal、alpha2f、total lambda、mode coupling、electron self-energy、
+MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`；
+`phonon_spectrum_connected` 和 `phonon_dos_projected` 复用对应读者并保留
+投影列。超导 Tc 文件保留一维 Tc 视图，搜索轨迹画 eta(T)，gap 扫描画 Δ0(T)。
 
 ## 7. 菜单、依赖和实现边界
 
@@ -225,7 +227,7 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
   绘图；T39 补齐其余 PAO 类型。
 - R3：真实 EPC frontmatter/YAML 样例；`phonon_spectrum`/`phonon_dos`/`phonon_thermal`/
   `alpha2f`/`elph_total_lambda` 解析和导出；路径标签、单位、多 broadening 块；固定
-  文件名定位和 `--file`；第一阶段绘图。
+  文件名定位和 `--file`；类型化绘图。
 - 所有阶段：非 TTY、退出码、stdout 纯净性、覆盖保护和全量 pytest/ruff。
 - 测试夹具来源和生成命令记录在 `docs/testing/T37-EXTENDED_POSTPROCESS_TESTING.md`。
 

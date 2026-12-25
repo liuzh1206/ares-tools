@@ -16,4 +16,5 @@
 - `(T, mu)` 表默认画热图；`--temperature`/`--mu` 显式切片，`--column` 选择数值列。
 - `sigma-dc` 默认 `sigma_xx`，`hall` 默认 `r_h_trace`，`nernst` 默认 `n_xxx`，
   `mobility` 默认 `mobility_xx`；可用 `--column` 覆盖。
-- `cond`/`linresp` 必须通过 `--file` 绘图；不做参数化文件名的目录猜测。
+- `cond`/`linresp` 从输入配置推导参数化文件集合；`--component`/`--spin`/`--label`
+  只过滤已推导的集合，`--file` 仍是单表覆盖入口。不做无配置的模糊目录搜索。

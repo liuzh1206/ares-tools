@@ -69,6 +69,5 @@
 ## 6. 审计结果
 
 审计记录见 [T40 功能审计](../implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)。
-PAO 的 23 个注册结果类型和 `cond`/`linresp` 文件入口已覆盖；仍待后续的是 10 个 EPC
-结果类型的绘图、PAO 参数化文件的目录查找，以及菜单里的 `Column`/`Temperature`/`Mu`
-字段。
+PAO 的 23 个注册结果类型和 `cond`/`linresp` 输入配置驱动入口已覆盖；EPC 14 个类型
+全部可绘图；菜单里的 `Column`/`Temperature`/`Mu`/`Spin`/`Label` 字段仍待后续。

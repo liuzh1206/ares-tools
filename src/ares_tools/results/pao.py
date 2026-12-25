@@ -30,6 +30,8 @@ __all__ = [
     "PaoTable",
     "detect_kind",
     "detect_plot_kind",
+    "parameterized_cond_targets",
+    "parameterized_linresp_targets",
     "read_dataset",
     "read_pao_eps",
     "read_table",
@@ -64,6 +66,7 @@ PAO_KIND_ARTIFACTS = {
 PAO_PLOT_KINDS = tuple(kind for kind in PAO_KIND_ARTIFACTS if kind != "pdos-manifest")
 PAO_PARAMETERIZED_PLOT_KINDS = ("cond", "linresp")
 PAO_ALL_PLOT_KINDS = (*PAO_PLOT_KINDS, *PAO_PARAMETERIZED_PLOT_KINDS)
+_PAO_DEFAULT_COMPONENT_PAIRS = ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))
 
 _MODEL_KINDS = frozenset({"pao-tb", "pao-real-space"})
 _SCHEMA_BY_KIND = {
@@ -154,6 +157,167 @@ def detect_plot_kind(path: str | Path) -> str:
             return "sigma-dc" if read_table(path).schema == 2 else "sigma"
         return kind[len("pao-") :]
     return kind
+
+
+def parameterized_cond_targets(
+    document: Mapping[str, object],
+    *,
+    prefix: str,
+    outdir: str | Path,
+    component: str = "all",
+    spin: int | None = None,
+) -> tuple[tuple[str, Path], ...]:
+    """Derive direct-conductivity output files from the input configuration."""
+
+    pao = _pao_section(document)
+    if pao.get("pao_conductivity") is not True:
+        raise ArtifactError("input configuration does not request PAO conductivity")
+    raw_components = pao.get("pao_conductivity_components")
+    if raw_components is None:
+        pairs = _PAO_DEFAULT_COMPONENT_PAIRS
+    else:
+        pairs = _component_pairs(raw_components, what="pao_conductivity_components")
+    labels = tuple(_component_label(pair) for pair in pairs)
+    if component != "all":
+        if component not in labels:
+            raise ArtifactError(
+                f"PAO conductivity component {component!r} is not requested by the input",
+                hint="requested components: " + ", ".join(labels),
+            )
+        pairs = (pairs[labels.index(component)],)
+        labels = (component,)
+    nspin = _pao_nspin(document)
+    spins = (1, 2) if nspin == 2 else (1,)
+    if spin is not None:
+        if spin not in spins:
+            raise ArtifactError(f"PAO conductivity spin {spin} is not produced for nspin={nspin}")
+        spins = (spin,)
+    base = Path(outdir)
+    return tuple(
+        (
+            f"{label}_{spin_value}",
+            base / f"{prefix}.pao.cond_{label}_{spin_value}.dat",
+        )
+        for label in labels
+        for spin_value in spins
+    )
+
+
+def parameterized_linresp_targets(
+    document: Mapping[str, object],
+    *,
+    prefix: str,
+    outdir: str | Path,
+    label: str | None = None,
+) -> tuple[tuple[str, Path], ...]:
+    """Derive linear-response output files from the input configuration."""
+
+    pao = _pao_section(document)
+    if pao.get("pao_topology") is not True:
+        raise ArtifactError("input configuration does not request PAO topology")
+    if pao.get("pao_topology_mode") != "linear_response":
+        raise ArtifactError("input configuration is not in pao_topology_mode = linear_response")
+    kind = str(pao.get("pao_linear_response_kind", "shc")).lower()
+    if kind not in {"shc", "ahc", "ree", "cond"}:
+        raise ArtifactError(f"unsupported PAO linear-response kind: {kind!r}")
+    raw_components = pao.get("pao_linear_response_components")
+    if raw_components is None:
+        components = _linear_response_defaults(kind)
+    else:
+        components = _linear_response_components(raw_components)
+    t_odd = pao.get("pao_linear_response_t_odd") is True
+    names = tuple(_linear_response_label(kind, component, t_odd=t_odd) for component in components)
+    if label is not None:
+        if label not in names:
+            raise ArtifactError(
+                f"PAO linear-response label {label!r} is not requested by the input",
+                hint="requested labels: "
+                + ", ".join(names[:12])
+                + (" ..." if len(names) > 12 else ""),
+            )
+        names = (label,)
+    base = Path(outdir)
+    return tuple((name, base / f"{prefix}.pao.linresp.{name}.dat") for name in names)
+
+
+def _pao_section(document: Mapping[str, object]) -> Mapping[str, object]:
+    pao = document.get("pao")
+    return pao if isinstance(pao, Mapping) else {}
+
+
+def _pao_nspin(document: Mapping[str, object]) -> int:
+    system = document.get("system")
+    if not isinstance(system, Mapping):
+        return 1
+    raw = system.get("nspin", 1)
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise ArtifactError("input configuration has an invalid system.nspin")
+    return raw
+
+
+def _component_pairs(raw: object, *, what: str) -> tuple[tuple[int, int], ...]:
+    if not isinstance(raw, list) or not raw:
+        raise ArtifactError(f"input configuration has an invalid {what}")
+    pairs: list[tuple[int, int]] = []
+    for item in raw:
+        if (
+            not isinstance(item, list)
+            or len(item) != 2
+            or any(isinstance(value, bool) or not isinstance(value, int) for value in item)
+            or any(value < 0 or value > 2 for value in item)
+        ):
+            raise ArtifactError(f"input configuration has an invalid {what} entry")
+        pairs.append((item[0], item[1]))
+    return tuple(pairs)
+
+
+def _component_label(pair: tuple[int, int]) -> str:
+    axes = ("x", "y", "z")
+    return axes[pair[0]] + axes[pair[1]]
+
+
+def _linear_response_components(raw: object) -> tuple[tuple[int, int, int], ...]:
+    if not isinstance(raw, list) or not raw:
+        raise ArtifactError("input configuration has invalid pao_linear_response_components")
+    components: list[tuple[int, int, int]] = []
+    for item in raw:
+        if (
+            not isinstance(item, list)
+            or len(item) != 3
+            or any(isinstance(value, bool) or not isinstance(value, int) for value in item)
+            or any(value < 0 or value > 2 for value in item)
+        ):
+            raise ArtifactError(
+                "input configuration has an invalid pao_linear_response_components entry"
+            )
+        components.append((item[0], item[1], item[2]))
+    return tuple(components)
+
+
+def _linear_response_defaults(kind: str) -> tuple[tuple[int, int, int], ...]:
+    if kind == "shc":
+        return tuple(
+            (spin, flow, field) for spin in range(3) for flow in range(3) for field in range(3)
+        )
+    return tuple((flow, field, 0) for flow in range(3) for field in range(3))
+
+
+def _linear_response_label(
+    kind: str,
+    component: tuple[int, int, int],
+    *,
+    t_odd: bool,
+) -> str:
+    axes = ("x", "y", "z")
+    parity = "ODD" if t_odd else "EVEN"
+    spin, flow, field = component
+    if kind == "shc":
+        return f"SHC_{parity}_{axes[spin]}{axes[flow]}{axes[field]}"
+    if kind == "ree":
+        return f"REE_{parity}_{axes[flow]}{axes[field]}"
+    if kind == "ahc":
+        return f"AHC_{axes[flow]}{axes[field]}"
+    return f"Cond_{axes[flow]}{axes[field]}"
 
 
 def read_dataset(path: str | Path) -> Dataset:

@@ -20,7 +20,10 @@
 可绘图种类注册表产生。现有 `bands`、`bands-eigen`、`dos`、`eps` 的行为保持不变，但
 统一经过 PAO 绘图入口。`pdos-manifest` 是元数据，不绘图；`cond_*`/`linresp.*` 作为
 参数化表单独处理，不伪装成普通 kind：它们进入 `PAO_ALL_PLOT_KINDS` 供 `--kind` 和
-菜单选择，但要求同时给 `--file`，目录查找不猜参数化文件名。
+菜单选择。输入配置会给出 `pao_conductivity_components`、`nspin`、
+`pao_linear_response_kind`、`pao_linear_response_components` 等参数；参数化类型从这些
+配置推导文件名集合，而不是做模糊搜索。目录模式可用 `--component`/`--spin` 过滤
+`cond`，用 `--label` 过滤 `linresp`；`--file` 保留为单表覆盖入口。
 
 ## 2. 类型矩阵
 
@@ -31,7 +34,7 @@
 | 光谱 | `eps`、`sigma`、`derived`、`jdos`、`emissivity`、`emist` | 分量/实虚部、分组光谱、JDOS、方向发射率、温度发射率 |
 | 输运 | `transport`、`sigma-dc`、`hall`、`nernst`、`mobility` | 单点分量图；`(T, mu)` 网格热图或选定切片 |
 | 拓扑/响应 | `berry`、`chern`、`wilson`、`weyl`、`hall-ac`、`polarization` | k 图/热图、WCC 曲线、点阵散点、能量/方向图 |
-| 参数化 | `cond_*`、`linresp.*` | 能量曲线；要求 `--file`，文件头识别 |
+| 参数化 | `cond_*`、`linresp.*` | 能量曲线；从输入配置推导文件集合，可用 `--component`/`--spin`/`--label` 过滤 |
 
 多轴表不猜默认物理切片：`(T, mu)` 表默认按表头给出的两轴画热图，并允许用显式轴值或
 列选择器切到一维曲线；拓扑表按表头给出的 `k1/k2`、`k2/wcc`、`band/energy` 等轴画图。
@@ -41,8 +44,9 @@
 
 `pao plot` 的 `--kind` 接受全部可绘图 kind；`--file` 由文件头识别种类。`eps` 保留
 `--component`/`--part`；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
-`--dir` 定位仍走 `resolve_data_source`，不带第二套 prefix/文件搜索规则。菜单的 PAO
-result plot 使用同一 kind 注册表，不再显示不完整的手写列表。
+普通 kind 的 `--dir` 定位仍走 `resolve_data_source`；`cond`/`linresp` 的位置由
+`resolve_result_root` 从输入配置的 prefix/outdir 解析，再用参数集合构造文件名。菜单的
+PAO result plot 使用同一 kind 注册表，不再显示不完整的手写列表。
 
 ## 4. 测试
 

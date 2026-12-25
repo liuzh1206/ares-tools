@@ -1,0 +1,10 @@
+# ---
+# format: ares-epc
+# artifact: elph_electron_self_energy
+# schema_version: 1
+# columns: [temperature_k, broadening_ev, spin, ik, band, re_sigma_ev, im_sigma_ev]
+# ---
+300.0 0.1 1 1 1 -0.01 -0.002
+300.0 0.1 1 1 2 0.02 -0.003
+300.0 0.1 2 1 1 -0.02 -0.001
+300.0 0.1 2 1 2 0.01 -0.004

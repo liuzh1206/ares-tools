@@ -80,7 +80,7 @@ EPC_ARTIFACT_NAMES = {
     "epc_sc_eliashberg_search": "sc_eliashberg_tc_search",
     "epc_sc_eliashberg_gap": "sc_eliashberg_gap_t",
 }
-EPC_PLOT_KINDS = ("phonon-spectrum", "phonon-dos", "phonon-thermal", "alpha2f")
+EPC_PLOT_KINDS = tuple(EPC_KIND_ARTIFACTS)
 
 _ARTIFACT_TO_KIND = {
     document_artifact: kind
@@ -95,6 +95,7 @@ _UNIT_ALIASES = {
     "temperature_k": "temperature",
     "fermi_energy_ev": "fermi_energy",
 }
+_STRING_COLUMNS = frozenset({"status"})
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ class PhononDosData:
     frequency_thz: tuple[float, ...]
     total: tuple[float, ...]
     cartesian: tuple[tuple[str, tuple[float, ...]], ...]
+    projected: tuple[tuple[str, tuple[float, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -263,10 +265,16 @@ def read_phonon_dos(path: str | Path) -> PhononDosData:
         for name in ("dos_x", "dos_y", "dos_z")
         if name in index
     )
+    projected = tuple(
+        (name, tuple(row[index[name]] for row in rows))
+        for name in names
+        if name not in {"freq_thz", "total", "dos_x", "dos_y", "dos_z"}
+    )
     return PhononDosData(
         frequency_thz=frequency,
         total=total,
         cartesian=cartesian,
+        projected=projected,
     )
 
 
@@ -357,7 +365,12 @@ def _read_dat(
             raise ArtifactError(
                 f"{source}: data row {number}: expected {len(columns)} columns, found {len(parts)}"
             )
-        rows.append(tuple(_number(part, source, number) for part in parts))
+        rows.append(
+            tuple(
+                part if column.name in _STRING_COLUMNS else _number(part, source, number)
+                for column, part in zip(columns, parts, strict=True)
+            )
+        )
     if not rows:
         raise ArtifactError(f"{source}: EPC result has no data rows")
     return EpcTable(

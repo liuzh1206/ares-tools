@@ -25,6 +25,7 @@ __all__ = [
     "plot_pao_bands",
     "plot_pao_dos",
     "plot_pao_eps",
+    "plot_pao_parameterized",
     "plot_pao_table",
 ]
 
@@ -203,6 +204,46 @@ def plot_pao_table(
     raise InputError(
         f"cannot plot PAO result kind {kind!r}",
         hint="expected a supported PAO result table",
+    )
+
+
+def plot_pao_parameterized(
+    kind: str,
+    series: list[tuple[str, Dataset]],
+    output: str | Path | None = None,
+    *,
+    show: bool = False,
+    force: bool = False,
+) -> Path:
+    """Plot the parameterized conductivity or linear-response family."""
+
+    if kind not in {"cond", "linresp"}:
+        raise InputError(f"unsupported parameterized PAO plot kind: {kind!r}")
+    if not series:
+        raise InputError("cannot plot an empty parameterized PAO result set")
+    value_column = "sigma" if kind == "cond" else "chi"
+    output_path, image_format = resolve_image_path(output, f"pao_{kind}.png")
+    pyplot = import_pyplot(show=show)
+    figure, axis = pyplot.subplots(figsize=(7.5, 5.0))
+    for label, data in series:
+        axis.plot(
+            _values(data, "energy_ev"),
+            _values(data, value_column),
+            linewidth=1.0,
+            label=label,
+        )
+    axis.set_xlabel("Energy (eV)")
+    axis.set_ylabel(value_column)
+    if len(series) > 1:
+        axis.legend(fontsize=7, ncol=2)
+    figure.tight_layout()
+    return finalize_figure(
+        pyplot,
+        figure,
+        output=output_path,
+        image_format=image_format,
+        show=show,
+        force=force,
     )
 
 

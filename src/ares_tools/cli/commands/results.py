@@ -8,8 +8,10 @@ from pathlib import Path
 
 from ares_tools.ares.artifacts import (
     resolve_data_source,
+    resolve_result_root,
 )
 from ares_tools.core.errors import (
+    ArtifactError,
     FileIOError,
     InputError,
     UsageError,
@@ -21,10 +23,12 @@ from ares_tools.plotting import (
     plot_alpha2f,
     plot_bands,
     plot_dos,
+    plot_epc_table,
     plot_optics,
     plot_pao_bands,
     plot_pao_dos,
     plot_pao_eps,
+    plot_pao_parameterized,
     plot_pao_table,
     plot_phonon_dos,
     plot_phonon_spectrum,
@@ -50,12 +54,15 @@ from ares_tools.results.epc import (
 )
 from ares_tools.results.epc import detect_kind as detect_epc_kind
 from ares_tools.results.epc import read_dataset as read_epc_dataset
+from ares_tools.results.epc import read_table as read_epc_table
 from ares_tools.results.optics import read as read_optics
 from ares_tools.results.optics import to_dataset as optics_to_dataset
 from ares_tools.results.pao import (
     PAO_ALL_PLOT_KINDS,
     PAO_KIND_ARTIFACTS,
     PAO_PARAMETERIZED_PLOT_KINDS,
+    parameterized_cond_targets,
+    parameterized_linresp_targets,
     read_pao_eps,
 )
 from ares_tools.results.pao import detect_plot_kind as detect_pao_plot_kind
@@ -368,10 +375,7 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
     if args.file is None and args.kind is None:
         raise UsageError("--kind is required when --dir is used without --file")
     if args.file is None and args.kind in PAO_PARAMETERIZED_PLOT_KINDS:
-        raise UsageError(
-            f"PAO kind {args.kind!r} requires --file",
-            hint="parameterized conductivity/linear-response tables use file detection",
-        )
+        return _plot_parameterized_pao(args, args.kind)
     kinds = (
         (PAO_KIND_ARTIFACTS[args.kind],)
         if args.kind is not None and args.kind in PAO_KIND_ARTIFACTS
@@ -438,6 +442,57 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
     return 0
 
 
+def _plot_parameterized_pao(args: argparse.Namespace, kind: str) -> int:
+    root = resolve_result_root(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+    )
+    if root.config is None or root.document is None:
+        raise InputError(
+            f"PAO kind {kind!r} requires an input configuration",
+            hint="pass --dir with ares.toml or --config FILE",
+        )
+    if kind == "cond":
+        targets = parameterized_cond_targets(
+            root.document,
+            prefix=root.prefix,
+            outdir=root.outdir,
+            component=args.component,
+            spin=args.spin,
+        )
+    else:
+        targets = parameterized_linresp_targets(
+            root.document,
+            prefix=root.prefix,
+            outdir=root.outdir,
+            label=args.label,
+        )
+    missing = [path for _label, path in targets if not path.is_file()]
+    if missing:
+        raise ArtifactError(
+            f"input requests PAO {kind} outputs that are missing: "
+            + ", ".join(str(path) for path in missing),
+            hint="rerun ares-pao or pass --file for an existing table",
+        )
+    output_path, _ = resolve_image_path(args.output, f"pao_{kind}.png")
+    if any(output_path == path.resolve() for _label, path in targets):
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    series = [(label, read_pao_dataset(path)) for label, path in targets]
+    plot_pao_parameterized(
+        kind,
+        series,
+        output_path,
+        show=args.show,
+        force=args.force,
+    )
+    return 0
+
+
 def _epc_kinds(args: argparse.Namespace) -> tuple[str, ...]:
     if args.file is None and args.kind is None:
         raise UsageError("--kind is required when --dir is used without --file")
@@ -489,14 +544,14 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             "refusing to overwrite the selected input artifact",
             hint="choose a different --output path",
         )
-    if kind == "phonon-spectrum":
+    if kind in {"phonon-spectrum", "phonon-spectrum-connected"}:
         plot_phonon_spectrum(
             read_phonon_spectrum(data_path),
             output_path,
             show=args.show,
             force=args.force,
         )
-    elif kind == "phonon-dos":
+    elif kind in {"phonon-dos", "phonon-dos-projected"}:
         plot_phonon_dos(
             read_phonon_dos(data_path),
             output_path,
@@ -510,9 +565,17 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             show=args.show,
             force=args.force,
         )
-    else:
+    elif kind == "alpha2f":
         plot_alpha2f(
             read_alpha2f(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    else:
+        plot_epc_table(
+            kind,
+            read_epc_table(data_path),
             output_path,
             show=args.show,
             force=args.force,

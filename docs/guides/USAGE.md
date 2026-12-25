@@ -128,8 +128,9 @@ ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 
 Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
 和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
 多 prefix 错误色沿用能带/DOS 表单的规则。PAO plot 的 Result kind 包含全部注册绘图类型，
-并额外列出只能通过 Result file 使用的 `cond` 和 `linresp`；`--column`、`--temperature`、
-`--mu` 目前通过 CLI 提供，菜单绘图使用各 kind 的默认列/热图。
+并额外列出 `cond` 和 `linresp`；这两个类型从输入配置的组件/开关推导文件集合，
+`--file` 仍是单表覆盖入口。`--column`、`--temperature`、`--mu`、`--spin`、`--label`
+目前通过 CLI 提供，菜单绘图使用各 kind 的默认列/默认集合。
 
 `10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra

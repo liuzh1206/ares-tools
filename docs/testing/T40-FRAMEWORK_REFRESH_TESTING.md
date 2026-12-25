@@ -13,3 +13,5 @@
 | T40-A03 | `main` 拆分 | 现有 CLI 测试全部通过；`test_plot_cli` 改为 patch 新 handler 模块 | 通过 |
 | T40-A04 | `menu` 拆分 | 现有菜单测试和兼容导出通过；`menu.shutil`、`_execute` 等钩子保留 | 通过 |
 | T40-A05 | 功能审计 | [T40 审计记录](../implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md) | 通过 |
+
+后续 EPC/PAO 缺口审计补齐后的全量验证：`966 passed`。

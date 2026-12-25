@@ -1,0 +1,9 @@
+# ---
+# format: ares-epc
+# artifact: sc_eliashberg_gap_t
+# schema_version: 1
+# columns: [temperature_k, delta0_ev, z0, n_matsubara, n_coulomb, iterations, residual, eta, status]
+# ---
+1.5 0.03 1.2 20 8 10 0.001 0.7 converged
+1.8 0.02 1.1 20 8 12 0.002 0.9 converged
+2.0 0.0 1.0 20 8 5 0.001 1.2 converged
