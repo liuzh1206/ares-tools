@@ -9,8 +9,7 @@
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
 这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
-`ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画基础图。它不运行 ARES，也不从
-`.log` 里读科学数据。
+`ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画能带和 DOS 图。
 
 ## 0.3.0 主要变化
 
@@ -73,15 +72,18 @@ arestools
 
 在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `SCF/relax input generation`，
 第二项是 `NSCF input generation`，后面依次是 `Structure editing`、`Run inspection`、
-Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
+Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。各表单顶部显示 `Current settings`，
+`Structure editing` 会持续显示当前结构文件。
+
 `NSCF input generation` 用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接
-设置 mode 和参数（片段是补充入口），并保留 Output、NBND、PAO 附加和 optics 设置。
-命令失败时保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，
-warning 以 `*** WARNING` 开头；菜单校验和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；
-终端下超长 `ERROR`/`WARNING`/`HINT` 会按词换行，续行与消息正文对齐；
-终端下使用基础 ANSI 颜色给整行上色：必填未设置字段红色、用户设置后绿色、默认字段不染色。
-SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 默认 `[y/N]`，无 warning 默认 `[Y/n]`。
-下一次执行会替换旧块，业务命令执行成功后退出。
+设置 mode 和参数（片段是补充入口），并保留 Output、NBND、PAO 附加和 optics 设置。命令
+失败时保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以
+`*** WARNING` 开头。菜单校验和 CLI 错误里的 `HINT` 会指出该进入的菜单编号；终端太窄时，
+`ERROR`/`WARNING`/`HINT` 会按词换行，续行和正文对齐。
+
+交互终端下用基础 ANSI 颜色给整行上色：必填未设置字段红色，设置后绿色，默认字段不染色。
+SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 时默认 `[y/N]`，无 warning 时默认
+`[Y/n]`。下一次执行会替换上一次的命令和错误；命令返回 0 后退出菜单。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -99,19 +101,18 @@ arestools pao properties --from pao_projection.toml \
   --pao-hk --pao-dos --pao-dos-grid 4 4 4 -o pao_properties.toml
 ```
 
-`projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数
-通过直接选项设置。`properties` 菜单的 `Function parameters` 可设置 DOS、光学、输运、
-拓扑、电导和掺杂等参数；未显式设置的选中功能基础参数会按 ARES 默认值写入输入文件。
-`properties` 必须读取已有
-`calculation = pao`、`pao_mode = run` 的投影输入，并只生成独立 `ares-pao` 的
-性质输入；主程序 `ares` 不再承担投影之后的性质计算。可直接设置 `--pao-hk`、`--pao-dos`、
+`projection`、`uv`、`properties` 分别对应投影、U/V 迭代求解和性质计算；PAO 参数通过
+命令行选项给出。`properties` 菜单的 `Function parameters` 可以设置 DOS、光学、输运、拓扑、
+电导和掺杂等参数；选中功能里没设置的参数会按 ARES 默认值写入输入文件。`properties` 必须
+读取已有 `calculation = pao`、`pao_mode = run` 的投影输入，只生成独立 `ares-pao` 的性质
+输入；投影之后的性质计算交给 `ares-pao`。可以直接指定 `--pao-hk`、`--pao-dos`、
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
 
 ### Python 导入（import）
 
-包顶层提供 `__version__`、`main`、`read_structure`、`render_structure`、`write_structure`、`supercell`、
-`fix_atoms`、`vacuum`、`align_z`、`build_init_config`、`build_derived_config`、
+包顶层导出 `__version__`、`main`、`read_structure`、`render_structure`、`write_structure`、
+`supercell`、`fix_atoms`、`vacuum`、`align_z`、`build_init_config`、`build_derived_config`、
 `check_config` 和 `inspect_run`。
 
 ```python
@@ -145,7 +146,7 @@ exit_code = main(["inspect", "--dir", "RUN"])
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
-- 交互菜单：常用操作都可以从编号菜单执行，并显示当前设置状态。
+- 交互菜单：常用操作都在编号菜单里，表单会显示当前设置。
 - 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
 
 ## 文档与支持

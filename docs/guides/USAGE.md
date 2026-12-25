@@ -1,18 +1,17 @@
 # 使用指南
 
 `ares-tools`（命令 `arestools`）处理 ARES 输入/输出文件：生成配置、检查/合并配置、生成 k 点
-片段、读取运行报告、提取结果数据和绘图。它不运行 ARES、不提交作业，也不解析 `.log` 获取
-科学数据。
+片段、读取运行报告、提取结果数据和绘图。
 
 ## 安装
 
-Python 最低版本为 3.11。基础安装包含 ASE 和 matplotlib：
+需要 Python 3.11 或更高版本。基础安装会带上 ASE 和 matplotlib：
 
 ```bash
 python -m pip install ares-tools
 ```
 
-开发/测试环境：
+开发环境：
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -61,47 +60,52 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 0. Exit
 ```
 
-`SCF/relax input generation`、`NSCF input generation`、`Structure editing`、Run inspection、
-Bands/DOS 的提取和绘图、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
-值，命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `>>>` 开头，错误以
-`!!! ERROR` 开头，Hint 缩进为 `HINT`，warning 以 `*** WARNING` 开头；下一次执行会替换上一次的
-命令和错误块。交互终端下用基础 ANSI 颜色给整行上色；字段和 `Current settings` 摘要中，必填未设置字段为
-红色、用户设置后为绿色、默认字段不染色，用户把默认字段改成显式值后也显示绿色。`NO_COLOR`、
+`SCF/relax input generation`、`NSCF input generation`、`Structure editing`、`Run inspection`、
+Bands/DOS 的提取和绘图、配置检查和配置合并都使用状态化表单。表单会持续显示已设置的值；
+命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `>>>` 开头，错误以
+`!!! ERROR` 开头，Hint 缩进为 `HINT`，warning 以 `*** WARNING` 开头；下一次执行会替换
+上一次的命令和错误块。
+
+交互终端下用基础 ANSI 颜色给整行上色。字段和 `Current settings` 摘要里，必填未设置字段为
+红色，用户设置后为绿色，默认字段不染色，用户把默认字段改成显式值后也显示绿色。`NO_COLOR`、
 `CLICOLOR=0`、`TERM=dumb` 或非 TTY 时自动关闭颜色；`HINT` 行继承所属错误/警告的颜色。
-菜单自身的校验错误也使用 `!!! ERROR`，并在 `HINT` 行给出应进入的菜单编号；文件已存在时也会指出当前表单的输出/覆盖编号；其他 CLI Hint 会尽量指出当前或上一层菜单的编号。`SCF/relax input generation` 的 Output path
-与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号
-菜单和摘要区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
-选择类参数可以直接输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）；必须填写的
-参数在设置前以红色显示，设置后显示绿色；K-points 等设置后菜单项显示当前模式
-（如 `3. K-points (automatic)`）。摘要中的默认值会直接显示并标注 `(default)`，例如
-`Structure = ares.cell (default)`。泛函/杂化泛函和 XC backend 等枚举也使用编号列表。
+菜单自身的校验错误也使用 `!!! ERROR`，并在 `HINT` 行给出该进入的菜单编号；文件已存在时
+也会指出当前表单的输出/覆盖编号；其他 CLI Hint 会尽量指出当前或上一层菜单的编号。
+`SCF/relax input generation` 的 Output path 与 Overwrite output 是两个独立菜单项，摘要中的
+`Overwrite = yes/no` 显示当前状态。所有编号菜单和摘要区域在 TTY 下使用固定区域刷新，不做
+全屏 TUI；非 TTY 不会进入菜单。
 
-选择项分行显示，用户输入从新的一行 `> ` 开始。所有多步骤表单都显示固定的
-`Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构文件，NSCF/PAO 表单显示对应的 Calculation、PAO 附加或 optics 设置。
+选择类参数可以输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）。必须填写的参数在
+设置前显示红色，设置后显示绿色；K-points 等设置后菜单项会显示当前模式（如
+`3. K-points (automatic)`）。摘要中的默认值会直接显示并标注 `(default)`，例如
+`Structure = ares.cell (default)`。泛函、杂化泛函和 XC backend 也使用编号列表。
+
+选择项按编号显示，过长的列表会按终端宽度折行；用户输入从新的一行 `> ` 开始。所有多步骤
+表单都显示固定的 `Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构
+文件，NSCF/PAO 表单显示对应的 Calculation、PAO 附加或 optics 设置。
 
 SCF/relax、NSCF 和 PAO 输入生成前会显示最终命令并确认；有预检 warning 时默认 `[y/N]`，
 无 warning 时默认 `[Y/n]`，warning 不阻止生成。取消后留在当前表单并保留设置。NSCF 的
-K-points 直接设置 mode 和参数，片段文件是补充入口；所有生成功能的 fragment 都不再是前置
-要求。
+K-points 可以直接设置 mode 和参数，片段文件是补充入口；所有生成功能都不再把 fragment 当成
+前置要求。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
 矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。交互终端下超长的
 `ERROR`、`WARNING`、`HINT` 会按词换行，续行缩进与消息正文对齐；非 TTY 保持整行原文。
 
-业务命令执行成功（返回码 0）后退出菜单；失败或取消时留在菜单并保留设置。Help/Version
-执行后返回菜单。
+命令返回 0 时退出菜单；失败或取消时留在菜单并保留设置。Help/Version 执行后返回菜单。
 
 `Structure editing` 先通过 `Structure file` 选择结构，摘要会一直显示该路径，再选择超胞、
 固定原子、真空层或沿 z 居中。每个操作有自己的参数表单；命令失败时留在该操作表单，保留
 当前结构文件和参数。
 
-`kpoints` 可在 Init 和 NSCF 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
-`--kpoints FILE` 仍是 Init/NSCF 的补充片段入口。
+`kpoints` 可在 SCF/relax 和 NSCF 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
+`--kpoints FILE` 仍是补充片段入口。
 
 ### Python 导入（import）
 
-包顶层提供一组稳定接口（`__version__` 也在其中）：
+包顶层导出这些稳定接口（包括 `__version__`）：
 
 ```python
 from ares_tools import (
@@ -139,13 +143,13 @@ from ares_tools import main
 exit_code = main(["inspect", "--dir", "RUN"])
 ```
 
-`main(argv)` 接收显式参数时不会读取 `sys.argv`，返回退出码，不会直接退出 Python 进程。
-`build_init_config` 和 `build_derived_config` 返回内部配置字典，不直接写文件；需要写文件时
-可以沿用 `main(["config", ...])` 或 CLI。
+`main(argv)` 传入显式参数时不读取 `sys.argv`，返回退出码，不会直接结束进程。
+`build_init_config` 和 `build_derived_config` 只返回配置字典，不写文件；需要写文件时用
+`main(["config", ...])` 或 CLI。
 
 ### PAO 投影、U/V 求解与性质计算
 
-三块功能分别命名为 `projection`、`uv`、`properties`，使用直接选项设置：
+三个子命令是 `projection`、`uv`、`properties`，参数都用命令行选项给出：
 
 ```bash
 # 1. PAO 投影：SCF 输入生成投影/模型输入
@@ -162,9 +166,9 @@ arestools pao properties --from pao_projection.toml \
   --pao-dos-energy -10 2 121 -o pao_properties.toml
 ```
 
-`properties` 必须读取已有投影输入（`calculation = pao` 且 `[pao] pao_mode = run`），
-不会重新做投影；它只生成独立 `ares-pao` 的性质输入，主程序 `ares` 不再承担投影之后的
-性质计算。`ares-pao pao_properties.toml` 是独立程序入口。
+`properties` 必须读取已有投影输入（`calculation = pao` 且 `[pao] pao_mode = run`），并沿用
+这份投影，只生成独立 `ares-pao` 的性质输入；投影之后的性质计算由 `ares-pao` 完成，运行
+方式是 `ares-pao pao_properties.toml`。
 
 - `projection` 不允许 U/V 或性质任务字段。
 - `uv` 要求 `--pao-acbn0` 或 `--pao-eacbn0`，不允许性质任务字段。
@@ -173,13 +177,13 @@ arestools pao properties --from pao_projection.toml \
   `--pao-optics`、`--pao-transport`、`--pao-topology`、`--pao-band-occ`、
   `--pao-effective-mass`、`--pao-density`、`--pao-ipr`、`--pao-kappa`、`--pao-hall`、
   `--pao-mobility`、`--pao-emissivity`、`--pao-conductivity`。
-- 常用参数也直接给出，例如 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-dos-delta`、
+- 常用参数也直接支持，例如 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-dos-delta`、
   `--pao-optics-grid`、`--pao-optics-energy`、`--pao-temperature-k`、`--pao-tau-fs`、
   `--pao-topology-mode`、`--pao-topology-grid`、`--pao-adaptive`、`--pao-fermi-surface`、
   `--pao-doping` 等。
 - `properties` 菜单的 `Function parameters` 子菜单按 DOS、光学、输运、拓扑、电导、
-  Fermi surface/doping 和任务文件分组设置全部直接参数；未显式设置的选中功能基础参数由
-  生成器按 ARES 默认值补入，显式参数优先。
+  Fermi surface/doping 和任务文件分组设置直接参数；选中功能里没设置的参数由生成器按 ARES
+  默认值补入，显式参数优先。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
 ### 结构编辑
@@ -219,7 +223,7 @@ arestools config init --task scf \
 
 常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成
 `<元素>.upf` 映射，`PPDIR` 默认 `.`；需要其他赝势时用 `--species`/`--pseudo-dir` 覆盖，
-工具不检查赝势文件是否存在，也不自动猜测其他文件名。固定势任务（`nscf`/`bands`/`dos`/
+工具不会检查赝势文件是否存在，也不会猜其他文件名。固定势任务（`nscf`/`bands`/`dos`/
 `pdos`/`optics`）通过 `nscf` 命令从 SCF 配置生成：
 
 ```bash
@@ -229,7 +233,7 @@ arestools nscf --from scf.toml --task bands \
 arestools nscf --from scf.toml --task dos -o dos.toml
 ```
 
-光学输入可用片段或直接 Hartree 参数（与片段互斥）：
+光学输入可以用片段，也可以直接给 Hartree 参数（两种方式不能同时用）：
 
 ```bash
 arestools nscf --from scf.toml --task optics \
@@ -317,11 +321,11 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ## 当前范围限制
 
-- ARES 原生光学提取和光学绘图按用户要求暂缓；PAO 投影/ACBN0、性质计算和独立
-  `ares-pao` 输入生成已支持；
-  Wannier 输入生成不在范围。
-- 不运行 ARES、不做作业提交、不解析 `.log`、不重构 PAW/WFC/PAW 数据。
-- 当前已发布版本为 `0.3.0`；后续版本提升和发布决策由发布任务决定。
-- 支持的 Python 为 3.11、3.12、3.13；CI 在 Ubuntu 上验证。
+- ARES 原生光学提取和光学绘图暂时不做；PAO 投影/ACBN0、性质计算和独立 `ares-pao` 输入
+  生成已经支持；Wannier 输入生成不在范围内。
+- ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
+  包内。
+- 当前发布版本是 `0.3.0`。后续版本和发布节奏由发布任务决定。
+- 支持 Python 3.11、3.12 和 3.13，CI 在 Ubuntu 上验证。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。
