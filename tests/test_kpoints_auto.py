@@ -28,13 +28,13 @@ def _labels(path):
     return [node[0] for node in path]
 
 
-def test_ase_auto_path_3d_cubic_uses_first_segment_and_warns():
-    nodes, warnings = ase_auto_path(_structure([[3, 0, 0], [0, 3, 0], [0, 0, 3]]))
+def test_ase_auto_path_3d_cubic_uses_first_segment_and_notes():
+    nodes, notes = ase_auto_path(_structure([[3, 0, 0], [0, 3, 0], [0, 0, 3]]))
 
     assert _labels(nodes) == ["G", "X", "M", "G", "R", "X"]
-    assert len(warnings) == 1
-    assert "disconnected segments" in warnings[0]
-    assert "first segment" in warnings[0]
+    assert len(notes) == 1
+    assert "disconnected segments" in notes[0]
+    assert "first segment" in notes[0]
 
 
 @pytest.mark.parametrize(
@@ -61,17 +61,17 @@ def test_ase_auto_path_3d_cubic_uses_first_segment_and_warns():
     ],
 )
 def test_ase_auto_path_low_dimensional_pbc(lattice, pbc, labels, pbc_text):
-    nodes, warnings = ase_auto_path(_structure(lattice), pbc=pbc)
+    nodes, notes = ase_auto_path(_structure(lattice), pbc=pbc)
 
     assert _labels(nodes) == labels
-    assert any(pbc_text in warning for warning in warnings)
+    assert any(pbc_text in note for note in notes)
 
 
 def test_ase_auto_path_does_not_split_multi_character_labels():
-    nodes, warnings = ase_auto_path(_structure([[3, 0, 0], [0, 4, 0], [0.5, 0, 5]]))
+    nodes, notes = ase_auto_path(_structure([[3, 0, 0], [0, 4, 0], [0.5, 0, 5]]))
 
     assert _labels(nodes) == ["G", "Y", "H", "C", "E", "M1", "A", "X", "H1"]
-    assert any("disconnected segments" in warning for warning in warnings)
+    assert any("disconnected segments" in note for note in notes)
 
 
 @pytest.mark.parametrize(

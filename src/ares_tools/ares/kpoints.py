@@ -332,7 +332,7 @@ def ase_auto_path(
     *,
     pbc: Sequence[Any] = (1, 1, 1),
 ) -> tuple[list[list[Any]], tuple[str, ...]]:
-    """Generate a line-path node list with ASE's default special path."""
+    """Generate a line-path node list and informational notes from ASE's default path."""
 
     flags = _validate_pbc(pbc)
     from ase.cell import Cell
@@ -344,17 +344,17 @@ def ase_auto_path(
         raise InputError("ASE did not return a k-point path")
     first_segment = segments[0]
     nodes = _ase_path_nodes(first_segment, band_path.special_points)
-    warnings: list[str] = []
+    notes: list[str] = []
     if len(segments) > 1:
-        warnings.append(
+        notes.append(
             "ASE default path has "
             f"{len(segments)} disconnected segments; using the first segment "
             f"{first_segment!r}; provide --path for the other segments"
         )
     if flags != (True, True, True):
         values = ", ".join("1" if flag else "0" for flag in flags)
-        warnings.append(f"ASE band path uses pbc = [{values}]")
-    return nodes, tuple(warnings)
+        notes.append(f"ASE band path uses pbc = [{values}]")
+    return nodes, tuple(notes)
 
 
 def _binary_shift(shift: Sequence[Any]) -> list[int]:

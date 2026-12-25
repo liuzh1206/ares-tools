@@ -25,8 +25,9 @@
 - 选择类输入显示编号，可输入数字或唯一前缀；泛函/杂化泛函等枚举也使用编号列表。
   必填且未设置的字段以红色显示，设置后变绿色；默认字段不染色，用户设置后显示绿色；
   `Current settings` 摘要中的值沿用同一状态颜色。默认值仍标注 `(default)`。
-- 输入生成命令（SCF/relax、NSCF、PAO）在执行前确认，确认时显示最终命令和预检 warning；
-  有 warning 时默认 `[y/N]`，无 warning 时默认 `[Y/n]`。warning 不阻止生成，选择继续即可；
+- 输入生成命令（SCF/relax、NSCF、PAO）在执行前确认，确认时显示最终命令、预检 note 和
+  warning；只有 warning 会把默认改成 `[y/N]`，note 不改变 `[Y/n]`。warning 不阻止生成，
+  选择继续即可；
   取消后回到表单，设置保留。其他设置表单不强制增加确认。
 - 片段是补充入口：NSCF 的 k 点、optics 等都能直接生成，不要求用户先准备片段文件。
   NSCF 的 k 点 `K-points` 字段直接设置 mode/参数；`--kpoints FILE` 只作为片段补充。
@@ -129,8 +130,9 @@ Current settings:
 - 执行失败时不退出表单、不丢草稿；CLI 的文件不存在、输入范围或强制覆盖提示会留在终端，
   菜单不再额外追加通用的 `Command exited with code ...` 行。
 - 输入生成命令在执行前确认。菜单先用 `--dry-run` 预检，确认页显示最终命令与该命令的
-  warning（不重复显示已经展示的 warning）；有 warning 时默认 `[y/N]`，无 warning 时默认
-  `[Y/n]`。warning 不阻止生成；`y` 继续，直接回车按默认值处理。取消时清除命令块并回到
+  warning（不重复显示已经展示的 warning/note）；有 warning 时默认 `[y/N]`，无 warning 时默认
+  `[Y/n]`，note 不改变默认。warning 不阻止生成；`y` 继续，直接回车按默认值处理。取消时清除
+  命令块并回到
   同一表单，设置保留。SCF/relax 的 `config init` 没有派生 warning，但保留同一确认流程。
 - 命令预览以 `>>> ` 开头；带选项的命令按多行分行显示（续行缩进并带 `\`）；CLI 错误行以
   `!!! ERROR ` 开头，Hint 行缩进为 `    HINT `；
@@ -186,7 +188,7 @@ Current settings:
 
 - 菜单树、帮助/版本入口和返回/退出行为。
 - `SCF/relax input generation` 的设置保留、摘要更新和最终 argv。
-- 输入生成确认、warning 预检、默认 `[y/N]`/`[Y/n]` 和取消行为。
+- 输入生成确认、note/warning 预检、默认 `[y/N]`/`[Y/n]` 和取消行为。
 - 长 ERROR/WARNING/HINT 的续行缩进对齐，以及长诊断的清除行数。
 - PAO properties 的 Function parameters 菜单和默认参数生成。
 - 字段与摘要的必填/已设置/默认状态颜色，以及重开表单后的状态保留。

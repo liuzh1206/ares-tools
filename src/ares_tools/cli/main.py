@@ -1409,6 +1409,11 @@ def _has_direct_kpoint_options(args: argparse.Namespace) -> bool:
     return any(getattr(args, name) not in (None, False) for name in _DIRECT_KPOINT_OPTIONS)
 
 
+def _print_notes(notes: Sequence[str]) -> None:
+    for note in notes:
+        print(f"arestools: note: {note}", file=sys.stderr)
+
+
 def _build_kpoints_from_args(
     args: argparse.Namespace,
     *,
@@ -1425,7 +1430,7 @@ def _build_kpoints_from_args(
         "path": args.path,
     }
     source_paths: list[Path] = []
-    warnings: list[str] = []
+    notes: list[str] = []
     pbc = list(args.pbc) if args.pbc is not None else [1, 1, 1]
     if args.auto_path:
         if mode != "line":
@@ -1440,10 +1445,10 @@ def _build_kpoints_from_args(
         if args.npoints is None:
             raise InputError("line mode requires --npoints")
         structure = read_structure(selected_structure)
-        nodes, auto_warnings = ase_auto_path(structure, pbc=pbc)
+        nodes, auto_notes = ase_auto_path(structure, pbc=pbc)
         options["path"] = nodes
         source_paths.append(Path(selected_structure).resolve())
-        warnings.extend(auto_warnings)
+        notes.extend(auto_notes)
     else:
         if structure_path is None and getattr(args, "structure", None) is not None:
             raise InputError("--structure is only valid with --auto-path")
@@ -1463,7 +1468,7 @@ def _build_kpoints_from_args(
         source_paths.append(Path(args.points).resolve())
     if mode == "reduced" and args.generators is not None:
         options["generators"] = parse_generators(args.generators)
-    return build_fragment(mode, **options), source_paths, warnings
+    return build_fragment(mode, **options), source_paths, notes
 
 
 def _handle_structure(args: argparse.Namespace) -> int:
@@ -1495,9 +1500,9 @@ def _handle_config_init(args: argparse.Namespace) -> int:
     kpoints_path: str | None = None
     kpoints_fragment: dict[str, Any] | None = None
     source_paths: list[Path] = []
-    warnings: list[str] = []
+    notes: list[str] = []
     if direct_mode is not None:
-        kpoints_fragment, source_paths, warnings = _build_kpoints_from_args(
+        kpoints_fragment, source_paths, notes = _build_kpoints_from_args(
             args,
             mode=direct_mode,
             structure_path=structure_path,
@@ -1539,8 +1544,7 @@ def _handle_config_init(args: argparse.Namespace) -> int:
         fft_grid=args.fft_grid,
         cell_dofree=args.cell_dofree,
     )
-    for warning in warnings:
-        print(f"arestools: warning: {warning}", file=sys.stderr)
+    _print_notes(notes)
     if args.task == "md":
         print(
             "arestools: warning: current ARES rejects the md task; "
@@ -1629,7 +1633,7 @@ def _handle_nscf(args: argparse.Namespace) -> int:
     kpoints_path: str | None = None
     kpoints_fragment: dict[str, Any] | None = None
     source_paths: list[Path] = []
-    warnings: list[str] = []
+    notes: list[str] = []
     if direct_mode is not None:
         structure_path = None
         if args.auto_path:
@@ -1639,7 +1643,7 @@ def _handle_nscf(args: argparse.Namespace) -> int:
                     "--auto-path requires the SCF source to reference a structure file",
                     hint="add a structure path to the source, or use --path/--path-file",
                 )
-        kpoints_fragment, source_paths, warnings = _build_kpoints_from_args(
+        kpoints_fragment, source_paths, notes = _build_kpoints_from_args(
             args,
             mode=direct_mode,
             structure_path=structure_path,
@@ -1668,8 +1672,7 @@ def _handle_nscf(args: argparse.Namespace) -> int:
         force=args.force,
         dry_run=args.dry_run,
     )
-    for warning in warnings:
-        print(f"arestools: warning: {warning}", file=sys.stderr)
+    _print_notes(notes)
     for notice in notices:
         print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
@@ -1677,7 +1680,7 @@ def _handle_nscf(args: argparse.Namespace) -> int:
 
 def _handle_kpoints_generate(args: argparse.Namespace) -> int:
     source_path: Path | None = None
-    warnings: list[str] = []
+    notes: list[str] = []
     options: dict[str, object] = {
         "grid": args.grid,
         "shift": args.shift,
@@ -1697,10 +1700,10 @@ def _handle_kpoints_generate(args: argparse.Namespace) -> int:
         if args.npoints is None:
             raise InputError("line mode requires --npoints")
         structure = read_structure(args.structure)
-        nodes, auto_warnings = ase_auto_path(structure, pbc=args.pbc)
+        nodes, auto_notes = ase_auto_path(structure, pbc=args.pbc)
         options["path"] = nodes
         source_path = Path(args.structure).resolve()
-        warnings.extend(auto_warnings)
+        notes.extend(auto_notes)
     else:
         if args.structure is not None:
             raise InputError("--structure is only valid with --auto-path")
@@ -1722,8 +1725,7 @@ def _handle_kpoints_generate(args: argparse.Namespace) -> int:
         options["generators"] = parse_generators(args.generators)
     fragment = build_fragment(args.mode, **options)
     text = render_fragment(fragment)
-    for warning in warnings:
-        print(f"arestools: warning: {warning}", file=sys.stderr)
+    _print_notes(notes)
     if args.output == "-":
         sys.stdout.write(text)
         return 0

@@ -1,6 +1,6 @@
 # T31-NOTE_SEVERITY 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T31-NOTE_SEVERITY`
 - 依据：[自动 k 路径](T14_KPOINTS_AUTO.md)、[交互菜单](T20_INTERACTIVE_MENU.md)
 - 依赖：`T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU`

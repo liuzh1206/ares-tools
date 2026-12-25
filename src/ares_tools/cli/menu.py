@@ -43,6 +43,7 @@ _COLOR_COMMAND = "36"
 _COLOR_ERROR = "31"
 _COLOR_WARNING = "33"
 _COLOR_SUCCESS = "32"
+_COLOR_NOTE = "36"
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
@@ -2424,7 +2425,11 @@ def _emit_command_diagnostics(ctx: MenuContext, code: int, diagnostics: str) -> 
     color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
     rows = 0
     for line in diagnostics.splitlines():
-        if line.startswith("Hint:"):
+        if line.startswith("arestools: note: "):
+            text = line.removeprefix("arestools: note: ")
+            parts = _wrapped_prefixed("*** NOTE ", text, enabled=ctx.screen._ansi)
+            text_color = _COLOR_NOTE
+        elif line.startswith("Hint:"):
             hint = _menu_option_hint(
                 ctx.screen,
                 line[len("Hint:") :].strip(),
@@ -2455,6 +2460,7 @@ def _execute(
     ctx.screen.clear_form()
     ctx.screen.clear_command()
     preflight_warnings: list[str] = []
+    preflight_notes: list[str] = []
     if preflight and ctx.preflight is not None:
         stderr = io.StringIO()
         with redirect_stderr(stderr):
@@ -2473,11 +2479,25 @@ def _execute(
         preflight_warnings = [
             line for line in preflight_diagnostics.splitlines() if line.startswith(log_prefix)
         ]
+        preflight_notes = [
+            line
+            for line in preflight_diagnostics.splitlines()
+            if line.startswith("arestools: note: ")
+        ]
     command_lines = _command_preview(argv)
     for line in command_lines:
         print(_color_line(line, _COLOR_COMMAND, sys.stdout))
     command_rows = sum(_line_rows(line) for line in command_lines)
     ctx.screen.set_command_lines(command_rows)
+    note_output_lines = 0
+    if preflight_notes:
+        for line in preflight_notes:
+            text = line.removeprefix("arestools: note: ")
+            for part in _wrapped_prefixed("*** NOTE ", text, enabled=ctx.screen._ansi):
+                print(_color_line(part, _COLOR_NOTE, sys.stderr), file=sys.stderr)
+                note_output_lines += _line_rows(part)
+        sys.stderr.flush()
+        ctx.screen.set_command_lines(command_rows + note_output_lines)
     warning_output_lines = 0
     if preflight_warnings:
         for line in preflight_warnings:
@@ -2491,7 +2511,7 @@ def _execute(
                     print(_color_line(part, _COLOR_WARNING, sys.stderr), file=sys.stderr)
                     warning_output_lines += _line_rows(part)
         sys.stderr.flush()
-        ctx.screen.set_command_lines(command_rows + warning_output_lines)
+        ctx.screen.set_command_lines(command_rows + note_output_lines + warning_output_lines)
     if preflight_warnings or confirm:
         if not _ask_yes_no("Run this command?", default=not preflight_warnings):
             ctx.screen.clear_form()
@@ -2504,12 +2524,12 @@ def _execute(
         code = int(ctx.execute(argv))
     diagnostics = stderr.getvalue()
     post_lines = diagnostics.splitlines()
-    if preflight_warnings:
-        shown = set(preflight_warnings)
+    if preflight_warnings or preflight_notes:
+        shown = set(preflight_warnings) | set(preflight_notes)
         post_lines = [line for line in post_lines if line not in shown]
     if post_lines:
         rows = _emit_command_diagnostics(ctx, code, "\n".join(post_lines))
-        ctx.screen.set_command_lines(command_rows + warning_output_lines + rows)
+        ctx.screen.set_command_lines(command_rows + note_output_lines + warning_output_lines + rows)
     return code
 
 

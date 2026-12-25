@@ -576,6 +576,37 @@ def test_menu_no_warnings_defaults_to_yes(monkeypatch, capsys):
     ]
 
 
+def test_menu_note_does_not_flip_confirmation(monkeypatch, capsys):
+    calls = []
+
+    def execute(argv):
+        calls.append(tuple(argv))
+        return 0
+
+    def preflight(argv):
+        print(
+            "arestools: note: ASE default path has 2 disconnected segments",
+            file=sys.stderr,
+        )
+        return 0
+
+    def reply(prompt=""):
+        print(prompt, end="")
+        return "y"
+
+    monkeypatch.setattr("builtins.input", reply)
+    ctx = menu.MenuContext(execute=execute, preflight=preflight)
+
+    assert menu._execute(ctx, ["nscf"], confirm=True, preflight=True) == 0
+
+    captured = capsys.readouterr()
+    assert "Run this command? [Y/n]" in captured.out
+    assert "*** NOTE ASE default path has 2 disconnected segments" in captured.err
+    assert "*** WARNING" not in captured.err
+    assert "HINT" not in captured.err
+    assert calls == [("nscf",)]
+
+
 def test_menu_pao_model_preflight_warnings(monkeypatch, capsys, tmp_path):
     source = _warn_source(tmp_path)
     responses = iter(["8", "1", "1", str(source), "6", "y"])

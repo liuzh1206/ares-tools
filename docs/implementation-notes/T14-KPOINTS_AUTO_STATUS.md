@@ -26,24 +26,24 @@
 
 ## 当前范围与缺口
 
-- `ase_auto_path`、`kpoints generate` 的 `--auto-path`/`--pbc`/`--structure`、warning 和
+- `ase_auto_path`、`kpoints generate` 的 `--auto-path`/`--pbc`/`--structure`、note 和
   结构源保护已实现。
 - 本任务只支持 ASE 默认路径的第一段连续路径，不拼接断点，不做 primitive 标准化。
 
 ## 已决定
 
 - 自动路径只用于 `line` 模式；`--pbc` 显式指定周期方向，默认 `1 1 1`。
-- ASE 默认路径含逗号分隔多段时，采用第一段并打印 warning；不拼接断点。
-- 非默认 `pbc` 打印 warning；磁空间群不在范围。
+- ASE 默认路径含逗号分隔多段时，采用第一段并打印 note；不拼接断点。
+- 非默认 `pbc` 打印 note；磁空间群不在范围。
 - 不保留 `seekpath`；不把 ASE 用 optional extra 或退出码 6。
 
 ## 实现结果（R1）
 
 - `ares/kpoints.py` 增加 `ase_auto_path`：从 `ares.cell` 的 Å 晶格构造 ASE `Cell`，调用
-  `Cell.bandpath(pbc=...)`，解析多字符标签，默认使用第一段连续路径并返回 warning。
+  `Cell.bandpath(pbc=...)`，解析多字符标签，默认使用第一段连续路径并返回 note。
 - `kpoints generate` 增加 `--auto-path`、`--structure`、`--pbc`；拒绝手动/自动路径混用、
   非 line 模式、缺结构/`npoints`、非法 pbc 和非自动路径的结构/pbc 参数。
-- stderr 输出多段/非默认 pbc warning；stdout 仍只输出 `[KPTS]` 片段；结构文件受源文件保护。
+- stderr 输出多段/非默认 pbc note；stdout 仍只输出 `[KPTS]` 片段；结构文件受源文件保护。
 - T14 目标测试：`tests/test_kpoints_auto.py` 和 `tests/test_kpoints_auto_cli.py` 共
   `14 passed`；全量：`629 passed`。
 - R0 提交：`ab000da docs(kpoints): record T14 ASE automatic path design`。

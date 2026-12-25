@@ -32,7 +32,7 @@
 | A-10 | `matplotlib` 是基础依赖；绘图入口按需导入，无显示环境使用 `Agg`。缺失 matplotlib 属于基础安装损坏，不映射为可选依赖退出码 6；解析、导出、配置和 k 点模块不在导入时强制加载绘图。 |
 | A-11 | 当前输入生成覆盖 ARES 全部计算任务（Wannier 除外）：`scf`/`relax`/`vc-relax`/`md` 由 `config init` 从 `ares.cell` 直接初始化；`nscf`/`bands`/`dos`/`pdos`/`optics` 由 `nscf` 从现有 SCF 输入派生，k 点/optics 可直接生成或用补充片段。固定势目标保留 SCF 来源和源态参数匹配。`md` 当前被 ARES 拒绝，生成时给出可见警告；PAO 投影/ACBN0 由 T23 生成，PAO 三阶段入口与独立 `ares-pao` 性质输入由 T24 从已有 PAO 模型生成，`nscf --attach-pao` 生成附加 PAO 的 NSCF 输入。 |
 | A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
-| A-13 | 交互菜单中带设置项的操作使用状态化表单：`Current settings` 常驻、草稿在菜单会话内保留、失败返回同一表单、成功后退出；nscf/PAO 等任务专属设置必须显示已生效值。SCF/relax、NSCF 和 PAO 生成前确认并显示 `--dry-run` 预检 warning，有 warning 默认 `[y/N]`、无 warning 默认 `[Y/n]`；字段和摘要按必填未设置红色、用户设置绿色、默认不染色显示。菜单仍只打印等价命令并调用 `main(argv)`。 |
+| A-13 | 交互菜单中带设置项的操作使用状态化表单：`Current settings` 常驻、草稿在菜单会话内保留、失败返回同一表单、成功后退出；nscf/PAO 等任务专属设置必须显示已生效值。SCF/relax、NSCF 和 PAO 生成前确认并显示 `--dry-run` 预检 note/warning，只有 warning 默认 `[y/N]`、note 或无 warning 默认 `[Y/n]`；note 不生成 warning HINT。字段和摘要按必填未设置红色、用户设置绿色、默认不染色显示。菜单仍只打印等价命令并调用 `main(argv)`。 |
 
 ## 3. 分层与模块依赖
 

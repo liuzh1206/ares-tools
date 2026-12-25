@@ -45,6 +45,8 @@ def test_cli_auto_path_3d(tmp_path, capsys):
     document = config.load(output)["kpoints"]
 
     assert captured.out == ""
+    assert "arestools: note: " in captured.err
+    assert "arestools: warning: " not in captured.err
     assert "disconnected segments" in captured.err
     assert document["mode"] == "line"
     assert document["npoints"] == 8
@@ -73,6 +75,8 @@ def test_cli_auto_path_2d_reports_pbc(tmp_path, capsys):
     )
     captured = capsys.readouterr()
 
+    assert "arestools: note: " in captured.err
+    assert "arestools: warning: " not in captured.err
     assert "ASE band path uses pbc = [1, 1, 0]" in captured.err
     assert config.load(output)["kpoints"]["path"][0][0] == "M"
 

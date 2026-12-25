@@ -26,7 +26,7 @@ arestools kpoints generate --mode line --npoints N --auto-path
   `0` 表示隔离，至少一个方向为周期，默认 `1 1 1`。只有 `--auto-path` 接受它；2D 示例为
   `--pbc 1 1 0`，1D 示例为 `--pbc 1 0 0`。
 - 输出片段和覆盖/源文件保护沿用 T13；结构文件也是受保护的输入源。
-- 自动路径的 warning 写 stderr，stdout 仍只输出 `[KPTS]` 片段。
+- 自动路径的 note 写 stderr，stdout 仍只输出 `[KPTS]` 片段。
 
 ## 2. 结构转换
 
@@ -42,9 +42,9 @@ arestools kpoints generate --mode line --npoints N --auto-path
 - 通过 `special_points` 的标签解析路径字符串，支持多字符标签（如 `M1`、`X1`）。
 - 路径字符串含逗号分隔的断段时：
   - 只使用第一段连续路径；
-  - 向 stderr 打印 warning，说明段数、采用的段名和被忽略的其他段；
+  - 向 stderr 打印 note，说明段数、采用的段名和被忽略的其他段；
   - 不拼接断点；其他段由用户通过 T13 的手动 `--path` 提供。
-- 非默认 `--pbc` 打印 warning，显示实际周期性方向。
+- 非默认 `--pbc` 打印 note，显示实际周期性方向。
 - 输出 `KMODE = 4`、`NKPTS` 和带 ASE 标签的 `KWKPATH`；不生成中间 k 点。
 - 缺少 ASE 时不使用退出码 6；ASE 是基础依赖。
 
@@ -54,13 +54,14 @@ arestools kpoints generate --mode line --npoints N --auto-path
 
 ```text
 ase_auto_path(structure, *, pbc=(1, 1, 1))
-    -> (path_nodes, warnings)
+    -> (path_nodes, notes)
 ```
 
 - `structure` 是 `ares.structures.Structure`；
 - `pbc` 经 0/1 与“至少一个周期方向”校验；
 - 返回的节点可直接交给现有 `build_fragment("line", npoints=..., path=...)`；
-- warning 由 CLI 打印，业务函数不写 stderr。
+- note 由 CLI 以 `arestools: note:` 打印，业务函数不写 stderr；菜单把它显示为 `*** NOTE`，
+  不参与 warning 的 `[y/N]` 默认值。
 
 ## 5. 错误与测试
 
@@ -68,8 +69,8 @@ ase_auto_path(structure, *, pbc=(1, 1, 1))
   `--structure`/非默认 `--pbc`：输入错误（3）。
 - 结构不存在/不可读：I/O 错误（5）；结构格式错误：输入错误（3）。
 - `--pbc` 不是三个 0/1 或全部为零：输入错误（3）。
-- 测试 3D cubic、2D square/hex、1D line、含多字符标签的 monoclinic 路径，以及多段 warning、
-  pbc warning、CLI 文件/源保护和正常输出。
+- 测试 3D cubic、2D square/hex、1D line、含多字符标签的 monoclinic 路径，以及多段 note、
+  pbc note、CLI 文件/源保护和正常输出。
 - 不新增依赖；不调用 ARES；不生成完整配置。
 
 ## 6. 待确认
