@@ -11,7 +11,7 @@ from ares_tools.core.schemas import Dataset
 
 __all__ = ["render_dataset"]
 
-_FORMATS = frozenset({"csv", "tsv", "json"})
+_FORMATS = frozenset({"csv", "tsv", "dat", "json"})
 
 
 def render_dataset(
@@ -29,7 +29,7 @@ def render_dataset(
 
     if format == "json":
         return _render_json(dataset)
-    delimiter = "," if format == "csv" else "\t"
+    delimiter = {"csv": ",", "tsv": "\t", "dat": " "}[format]
     return _render_delimited(dataset, delimiter, include_metadata=include_metadata)
 
 

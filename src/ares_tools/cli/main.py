@@ -433,7 +433,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     extract_parser.add_argument(
         "--format",
-        choices=("csv", "tsv", "json"),
+        choices=("csv", "tsv", "dat", "json"),
         default="csv",
         help="output format (default: csv)",
     )
@@ -533,7 +533,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     dos_extract_parser.add_argument(
         "--format",
-        choices=("csv", "tsv", "json"),
+        choices=("csv", "tsv", "dat", "json"),
         default="csv",
         help="output format (default: csv)",
     )
@@ -1307,7 +1307,11 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
             include_metadata=args.format == "json",
         )
     else:
-        text = render_dataset(to_dataset(data), args.format)
+        text = render_dataset(
+            to_dataset(data),
+            args.format,
+            include_metadata=args.format != "dat",
+        )
     if args.output == "-":
         sys.stdout.write(text)
     else:
@@ -1369,7 +1373,11 @@ def _handle_dos_extract(args: argparse.Namespace) -> int:
             include_metadata=args.format == "json",
         )
     else:
-        text = render_dataset(to_dataset_dos(data, spin=args.spin), args.format)
+        text = render_dataset(
+            to_dataset_dos(data, spin=args.spin),
+            args.format,
+            include_metadata=args.format != "dat",
+        )
     if args.output == "-":
         sys.stdout.write(text)
     else:

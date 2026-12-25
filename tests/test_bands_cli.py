@@ -464,3 +464,24 @@ def test_wide_relative_to_fermi_requires_wide(capsys):
     )
 
     assert capsys.readouterr().out == ""
+
+
+def test_bands_wide_dat_is_plain(capsys):
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--wide",
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+    lines = capsys.readouterr().out.splitlines()
+
+    assert lines[0].startswith("kline band1 band2")
+    assert not any(line.startswith("#") for line in lines)

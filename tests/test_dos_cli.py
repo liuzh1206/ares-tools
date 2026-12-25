@@ -515,3 +515,24 @@ def test_dos_wide_relative_to_fermi_requires_wide(capsys):
     )
 
     assert capsys.readouterr().out == ""
+
+
+def test_dos_wide_dat_is_plain(capsys):
+    assert (
+        main(
+            [
+                "dos",
+                "extract",
+                "--dir",
+                str(SI_RUN),
+                "--wide",
+                "--format",
+                "dat",
+            ]
+        )
+        == 0
+    )
+    lines = capsys.readouterr().out.splitlines()
+
+    assert lines[0] == "energy_ev dos"
+    assert not any(line.startswith("#") for line in lines)
