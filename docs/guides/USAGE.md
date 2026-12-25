@@ -63,7 +63,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 `Create new input`、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
 值，命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `$` 开头，错误以 `!` 开头；
 下一次执行会替换上一次的命令和错误块。交互终端下用基础 ANSI 颜色区分 `$`/`!`/`*`；
-`NO_COLOR`、`CLICOLOR=0`、`TERM=dumb` 或非 TTY 时自动关闭颜色。`Input file generation` 的 Output path
+`NO_COLOR`、`CLICOLOR=0`、`TERM=dumb` 或非 TTY 时自动关闭颜色。菜单自身的校验错误也使用红色 `!`。`Input file generation` 的 Output path
 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号
 菜单和摘要区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 

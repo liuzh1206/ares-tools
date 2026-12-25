@@ -39,7 +39,7 @@
 
 - 目标测试：`.venv/bin/python -m pytest tests/test_config_init.py tests/test_config_init_cli.py -q`：
   `100 passed`。
-- 全量测试：`.venv/bin/python -m pytest -q`：`717 passed`。
+- 全量测试：`.venv/bin/python -m pytest -q`：`718 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`149 files already formatted`。
 - 真实 ARES `dump-input`：最小配置和含 hybrid/DFT+U/D3-BJ 的配置均通过。

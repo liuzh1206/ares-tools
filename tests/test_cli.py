@@ -620,6 +620,19 @@ def test_menu_disables_color_from_environment(monkeypatch, env):
     assert "arestools: boom" in err.getvalue()
 
 
+def test_menu_validation_error_is_red_in_tty(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stderr", err)
+
+    menu._print_error("K-points are not set; choose option 3 first.")
+
+    assert "\033[31m!" in err.getvalue()
+    assert "K-points are not set; choose option 3 first." in err.getvalue()
+
+
 def test_menu_kpoint_pbc_summary_explains_periodicity():
     draft = menu.KPointDraft(mode="line", auto_path=True, npoints="20", pbc="1 1 0")
 
