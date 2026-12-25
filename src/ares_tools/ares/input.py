@@ -19,7 +19,7 @@ from ares_tools.ares.config import (
     build_init_config,
     build_pao_config,
     check_config_document,
-    render_toml,
+    render_commented_toml,
 )
 from ares_tools.ares.config import load as load_config
 from ares_tools.core.errors import InputError, UsageError
@@ -161,9 +161,9 @@ class AresInput:
         return vocabulary.emit_document(self._document)
 
     def render(self) -> str:
-        """Render the document as ARES TOML text."""
+        """Render the document as commented ARES TOML text."""
 
-        return render_toml(self.to_ares_dict())
+        return render_commented_toml(self.to_ares_dict())
 
     def validate(self):
         """Run the local ``config check`` rules on this document."""

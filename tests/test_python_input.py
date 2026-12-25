@@ -54,6 +54,7 @@ def test_python_input_creates_missing_blocks(tmp_path):
     assert "TIMING = 3" in raw
     assert "[PAO]" in raw
     assert "PAODOS = true" in raw
+    assert "# task code:" in raw
 
 
 def test_python_input_from_document_roundtrip(tmp_path):

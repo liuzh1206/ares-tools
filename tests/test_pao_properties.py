@@ -58,6 +58,8 @@ def test_pao_projection_generates_from_scf(tmp_path):
     raw = output.read_text(encoding="utf-8")
     assert "PAOMOD = 1" in raw
     assert "PAOBAS = 1" in raw
+    assert "# " in raw
+    assert "# `off`, `run` (assemble the pair) or `files` (post-process the pair on disk)." in raw
     document = config.load(output)
     pao = document["pao"]
     assert document["control"]["calculation"] == "pao"
@@ -350,6 +352,8 @@ def test_pao_properties_generate_sparse_files_mode(tmp_path):
     pao = config.load(output)["pao"]
     assert pao["pao_mode"] == "files"
     assert pao["pao_sparse"] == "save"
+    text = output.read_text(encoding="utf-8")
+    assert "# Saves or loads the sparse package `<prefix>.pao.sparse.json`." in text
 
 
 def test_pao_properties_require_projection_input(tmp_path):

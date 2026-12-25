@@ -20,6 +20,7 @@ import toml
 
 from ares_tools.ares import pao as pao_rules
 from ares_tools.ares import vocabulary
+from ares_tools.ares.input_comments import PAO_FIELD_COMMENTS
 from ares_tools.ares.structures import Structure, read_structure
 from ares_tools.core import toml_render
 from ares_tools.core.errors import FileIOError, InputError, UsageError
@@ -57,6 +58,7 @@ __all__ = [
     "derive_config",
     "load",
     "render_toml",
+    "render_commented_toml",
     "resolve_init_structure",
     "source_structure_path",
     "write_init_config",
@@ -202,6 +204,7 @@ _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "ADV.DFTU.UHUBB.ORBITAL": "Hubbard orbital",
         "ADV.DFTU.UHUBB.U": "Hubbard U (Ha)",
         "ADV.DFTU.UHUBB.J": "Hubbard J (Ha)",
+        **PAO_FIELD_COMMENTS,
     }
 )
 
@@ -1209,7 +1212,7 @@ def generate_pao_config(
         overrides=overrides,
     )
     if not dry_run:
-        write_text(output, _render_toml(document), force=force)
+        write_text(output, _render_commented_toml(document), force=force)
     return output, notices
 
 
@@ -2654,6 +2657,12 @@ def render_toml(document: Mapping[str, Any]) -> str:
     """Render an already-emitted ARES document to TOML text."""
 
     return _render_toml(document)
+
+
+def render_commented_toml(document: Mapping[str, Any]) -> str:
+    """Render an already-emitted ARES document with inline field comments."""
+
+    return _render_commented_toml(document)
 
 
 def _render_commented_toml(document: Mapping[str, Any]) -> str:

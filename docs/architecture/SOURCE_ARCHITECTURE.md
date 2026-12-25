@@ -135,6 +135,7 @@ src/ares_tools/
 | `ares/pao.py` | PAO 三阶段字段分类、来源模型检查和性质输入合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
 | `ares/input.py` | 可写的 ARES 输入对象、参数路径、自动建块、模板包装和写出前本地检查 | 新 ARES 名称/枚举、CLI 解析、运行 ARES、完整科学校验 |
 | `ares/epc.py` | ARES-EPC 控制输入的键清单、值和生成约束 | 运行 ARES-EPC、读取 EPC 结果或 HDF5、复制逐键科学校验 |
+| `ares/input_comments.py` | ARES PAO/ARES-EPC 生成输入的字段注释表 | 生成配置、派生输入或运行外部程序 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告/outdir 解析运行上下文、定位数据产物 | 读取 `.log` 作为科学数据、各自实现第二套搜索 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |

@@ -66,6 +66,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/vocabulary.py` | ARES block/key names, table scopes and enum permanent codes |
 | `ares/input.py` | Mutable `AresInput` object, template wrappers and vocabulary-aware parameter edits |
 | `ares/epc.py` | ARES-EPC control-input key registry, model and generation |
+| `ares/input_comments.py` | Field comments for generated ARES PAO and ARES-EPC inputs |
 | `ares/artifacts.py` | Run context, report/artifact discovery and resolved data-source location |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |
@@ -91,7 +92,9 @@ Keep these boundaries:
   key is missing; explicit source, CLI and menu values win. Use the owning program's documented
   defaults, never invented `automatic` values or `false` for disabled features. PAO property
   defaults (`PAO_PROPERTY_DEFAULTS`) and ARES-EPC defaults (`EPC_FEATURE_DEFAULTS`/
-  `EPC_METHOD_DEFAULTS`) are the reference implementations.
+  `EPC_METHOD_DEFAULTS`) are the reference implementations. Generated inputs include field
+  comments from `ares/input_comments.py`: inline comments for ARES TOML and full-line comments
+  for ARES-EPC, never invented descriptions.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and

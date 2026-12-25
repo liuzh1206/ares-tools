@@ -44,7 +44,9 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
 9. Input generators fill only missing basic defaults for enabled tasks, features or methods,
    using the owning program's documented defaults. Explicit source, CLI and menu values win;
    do not invent `automatic` values or write `false` for disabled features. PAO property
-   defaults and ARES-EPC feature/method defaults follow this rule.
+   defaults and ARES-EPC feature/method defaults follow this rule. Generated input files
+   carry field comments: inline comments for ARES TOML fields and full-line comments for
+   ARES-EPC fields, using documented field semantics rather than invented text.
 
 ## Local context
 

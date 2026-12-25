@@ -381,6 +381,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 - ARES TOML 接受大写名称和规范小写名称，枚举可写 ARES 枚举词或数字；生成片段统一用大写
   名称和数字枚举。
+- 生成的 ARES/PAO/EPC 输入带字段注释；ARES TOML 用行内注释，ARES-EPC 用整行注释。
 - 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。

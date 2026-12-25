@@ -219,6 +219,9 @@ cfg.set("calcRun", "postprocess")
 cfg.write("elph.in", force=True)
 ```
 
+`AresInput.render()` 和 `write()` 同样输出带字段注释的 ARES TOML。`EpcInput.render()`
+输出整行字段注释，适配 ARES-EPC 的原生解析器。
+
 `set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
 `true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
 `load` 兼容 ARES-EPC 原生的无引号标量、无方括号数组和 `#`/`!`/`/` 注释行。
