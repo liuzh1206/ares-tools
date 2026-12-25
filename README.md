@@ -247,14 +247,18 @@ python -m twine check dist/*
 
 ## 版本变化
 
-### Unreleased
+### 0.3.2
 
-- `bands`/`dos` 增加宽表和 `.dat` 输出；`.dat` 带注释，默认按 prefix 命名，双自旋拆成
-  两个文件。
-- 后处理和绘图按输入配置的 outdir/prefix 定位；只给 outdir 且目录里有多个 prefix 时要求
-  指定 prefix，`--file` 放在最后作为兜底。
-- 菜单会自动识别 prefix，从 SCF 读入可改的 K-points 和 NBND；`bands` 的 K-points 在用户
-  确认前显示 warning 黄色。
+- `bands`/`dos` 增加 Origin 友好宽表（`--wide`）和相对 Fermi 选项；宽表可导出
+  CSV/TSV/JSON，也可导出 `.dat`。`.dat` 带注释、空格分隔，默认按 prefix 命名，双自旋
+  拆成两个文件。
+- 后处理和绘图按输入配置的 outdir/prefix 定位；报告缺失时按规范文件名查找，只给 outdir
+  且目录里有多个 prefix 时要求指定 prefix，`--file` 放在最后作为兜底。`bands plot` 和
+  `dos plot` 也支持 `--file`。
+- Bands/DOS 的提取和绘图菜单提供 Config、Prefix、Outdir 和 File；菜单会自动识别 prefix，
+  并在多 prefix 歧义时把 Prefix 字段显示为红色。
+- NSCF 菜单从 SCF 读入可改的 K-points 和 NBND；自动读到的值保持默认色，手动修改后才变绿。
+  `bands` 的 K-points 在用户确认前显示 warning 黄色；其他源态参数仍保留并写成大写。
 
 ### 0.3.1
 

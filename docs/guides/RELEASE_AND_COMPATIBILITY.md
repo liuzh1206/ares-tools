@@ -2,10 +2,31 @@
 
 ## 版本状态
 
-- 当前包版本：`0.3.1`（已发布到 PyPI）。
+- 当前包版本：`0.3.2`（已发布到 PyPI）。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
+
+## 0.3.2 主要变化
+
+- `bands extract` 和 `dos extract` 增加宽表输出（`--wide`）和 `--relative-to-fermi`；
+  宽表可导出 CSV/TSV/JSON，也可导出带注释、空格分隔的 `.dat`。
+- `.dat` 省略 `-o` 时按 `<prefix>.arestools.<kind>.dat` 写文件；双自旋拆成 `.up.dat` 和
+  `.down.dat`。CSV/TSV/JSON 默认仍写 stdout，现有长表和 CLI 行为不变。
+- 数据后处理和绘图统一按输入配置的 outdir/prefix 定位；报告缺失或未声明该产物时按规范
+  文件名查找。只给 outdir 且没有配置/命令行 prefix 时搜索，多个不同 prefix 会报错并要求
+  用 `--prefix` 指定；`--file` 是最后的显式兜底。`bands plot` 和 `dos plot` 也支持
+  `--file`。
+- Bands/DOS 的提取和绘图菜单提供 Config、Prefix、Outdir、File；设置 Config 或 Directory
+  后自动填入可识别的 prefix，多 prefix 且未指定时显示为红色。
+- NSCF 菜单从 Source SCF 读取菜单可改的 K-points 和 NBND；自动值保持默认色，手动修改后
+  才变绿。`bands` 的 K-points 在用户确认前显示 warning 黄色；结构、赝势、XC、nspin、
+  cutoff、FFT grid 等参数不显示，但生成输入时保留并写成大写。
+
+### 兼容性提示
+
+- 现有 `inspect` 仍以报告为中心；数据后处理的报告优先顺序和显式 `--file` 仍保留。
+- 需要 stdout 的 `.dat` 输出请显式传 `-o -`；省略 `-o` 时会写默认文件。
 
 ## 0.3.1 主要变化
 
@@ -59,12 +80,13 @@
 | `.dos.dat`/`.pdos.dat` | schema 1；标量/自旋、通道标签和 `unavailable` | 缺列/坏行/不支持 schema 失败 |
 | `.optics.dat` | T07 用户跳过，当前不提供解析/导出兼容承诺 | 不提供解析器 |
 
-单位按文件里的声明保留；需要 eV/Ha 双列时只作为显式导出列，不做自动换算。报告和产物的
-路径来自报告的 `artifacts` 和显式输入，不靠扫描目录猜测。
+单位按文件里的声明保留；需要 eV/Ha 双列时只作为显式导出列，不做自动换算。`inspect` 以
+报告和 `artifacts` 为准；数据后处理按总体设计 7.1.1 的输入配置 outdir/prefix、outdir
+搜索和显式文件顺序定位。
 
 ## 变更与弃用
 
-- 公开 CLI 选项、退出码、JSON/CSV/TSV schema、列名和单位属于兼容契约。
+- 公开 CLI 选项、退出码、JSON/CSV/TSV/`.dat` schema、列名和单位属于兼容契约。
 - Python 包顶层稳定导出包括 `main`、`AresInput`、结构读写/编辑、配置构建/检查
   （`build_init_config`、`build_derived_config`、`build_pao_config`、`check_config`）、
   `inspect_run` 和 `__version__`；内部模块不承诺稳定。

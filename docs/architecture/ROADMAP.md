@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-25
-- 当前发布版本：`0.3.1`（PyPI）
+- 当前发布版本：`0.3.2`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -34,7 +34,7 @@
 | 绘图 Fermi 参考 | `T34-SCALAR_FERMI` 已完成 |
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
 | 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0` 和 `0.3.1` 已发布 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1` 和 `0.3.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、

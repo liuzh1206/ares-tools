@@ -5,16 +5,16 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/liuzh1206/ares-tools/ci.yml?branch=main)](https://github.com/liuzh1206/ares-tools/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](https://github.com/liuzh1206/ares-tools/blob/main/LICENSE)
 
-[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md) ·
-[开发文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md) ·
+[PyPI](https://pypi.org/project/ares-tools/) · [GitHub](https://github.com/liuzh1206/ares-tools) ·
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md) · [开发者文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md) ·
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
-这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
-`ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画能带和 DOS 图。
+`ares-tools` 是 ARES 的输入/输出工具。它可以生成和检查 `ares.toml`，生成 k 点，读写
+`ares.cell`，检查运行目录，提取能带和 DOS/PDOS，也能画能带和 DOS 图。
 
 ## 安装
 
-需要 Python 3.11 或更高版本。
+需要 Python 3.11 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
 
 ```bash
 python -m pip install ares-tools
@@ -24,16 +24,22 @@ python -m pip install ares-tools
 
 ### 命令行
 
+常用命令：
+
 ```bash
 # 检查运行目录
 arestools inspect --dir RUN
 
-# 生成配置
-arestools config init --task scf --kpoints automatic --grid 4 4 4 -o ares.toml
+# 从 ares.cell 生成 SCF 输入
+arestools config init --task scf --kpoints automatic --grid 4 4 4 -o scf.toml
 
 # 从已有 SCF 输入生成固定势任务输入
 arestools nscf --from scf.toml --task bands \
   --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
+
+# 从 SCF 源结构自动找高对称 k 路径
+arestools nscf --from scf.toml --task bands \
+  --kpoints line --auto-path --npoints 20 -o bands.toml
 
 # 编辑结构
 arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
@@ -43,11 +49,12 @@ arestools kpoints generate --mode automatic --grid 4 4 4 -o kpoints.toml
 
 # 提取结果
 arestools bands extract --dir RUN --format csv -o bands.csv
+arestools bands extract --dir RUN --wide --format dat
 arestools dos plot --dir RUN -o dos.png
 ```
 
-二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions）是 a/b/c
-三个方向的周期开关：`1` 表示周期，`0` 表示隔离（默认 `1 1 1`）。常见写法：
+二维材料通常把 c 轴留作真空方向。line 路径的 PBC（periodic boundary conditions，周期边界条件）是 a/b/c
+三个晶格方向的周期开关：`1` 表示周期，`0` 表示隔离（默认 `1 1 1`）。常见写法：
 
 - 3D 晶体：`--pbc 1 1 1`
 - 2D 片层（c 轴为真空）：`--pbc 1 1 0`
@@ -60,8 +67,16 @@ arestools kpoints generate --mode line --npoints 20 \
   --auto-path --structure slab.cell --pbc 1 1 0 -o kpoints.toml
 ```
 
-结果默认写到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。完整参数和更多示例见
-[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+自动路径会根据 `ares.cell` 和 `--pbc` 生成默认高对称路径；有多段时只采用第一段并给出
+warning，其余段用 `--path` 手动提供。
+
+结果默认输出到 stdout；`-o FILE` 写文件，覆盖已有文件要加 `--force`。`--format dat`
+省略 `-o` 时，会按 `<prefix>.arestools.<kind>.dat` 写文件；双自旋会拆成 `.up.dat` 和
+`.down.dat`。完整参数和其他示例见 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+
+数据和绘图的输入默认按输入配置的 outdir/prefix 定位；报告缺失或没有声明该产物时，按
+规范文件名查找。只给 `--outdir` 且没有指定 prefix 时，如果目录里有多个不同 prefix，
+会报错并要求用 `--prefix` 指定；`--file FILE` 是最后的显式兜底。
 
 ### 交互菜单
 
@@ -87,13 +102,16 @@ arestools
 0. Exit
 ```
 
-结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也用同样的编号表单，按提示设置
-需要的项即可。
+结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
 
-输入编号进入功能。表单里的字段也有编号，输入编号可以设置或修改；表单里输入 `0` 返回上一层，
-`q` 退出。表单顶部的 `Current settings` 会显示已设置的值，默认值带 `(default)`；没填的
-必填项显示红色，填好后变绿。选项可以输入数字，也可以输入唯一前缀（例如 `a` 代表
-`automatic`）。
+Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设置 Config 或 Directory
+后，菜单会自动识别唯一的 prefix。目录里有多个 prefix 且还没有指定时，Prefix 字段会显示
+红色 error，提醒你重新设置。
+
+先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
+`q` 退出。表单顶部的 `Current settings` 显示已设置的值，默认值带 `(default)`；没填的
+必填项显示红色，填好后变绿。需要留意的值会显示为 warning 黄色。选项可以输入数字，
+也可以输入唯一前缀（例如 `a` 代表 `automatic`）。
 
 生成输入时，菜单会先显示对应的 `arestools` 命令，有 warning 也会一起显示。确认后才写文件：
 有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。生成成功后退出
@@ -112,10 +130,15 @@ arestools
 1. 选 `2. NSCF input generation`。
 2. 在 `Calculation` 里选 `nscf`、`bands`、`dos`、`pdos` 或 `optics`，设置
    `Source SCF input`。
-3. `bands` 需要把 `K-points` 设成 `line` 或 `explicit`；其他任务可以复用 SCF 网格，也可以
-   直接修改。
-4. 需要时设置 `NBND`；选 `nscf` 时可以加 PAO，选 optics 时再设置光学参数。
-5. 选 `Create input` 并确认。
+3. 选定 Source SCF 后，菜单会从源配置读入 `K-points` 和 `NBND`。自动读到的值保持默认
+   颜色，手动修改后才变绿。
+4. `bands` 的 K 点需要单独确认。选定 SCF 后，`K-points` 先显示 warning 黄色；设成
+   `line` 或 `explicit` 后才变绿。其他任务默认复用 SCF 网格，也可以直接修改。
+5. 需要时设置 `NBND`；选 `nscf` 时可以加 PAO，选 optics 时再设置光学参数。
+6. 选 `Create input` 并确认。
+
+菜单里不显示的结构、赝势、XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF
+保留下来，并在生成输入时写成大写。
 
 PAO 用第 8 项生成：先做 projection，再用投影文件做 properties；properties 的
 `Function parameters` 可以设置各功能的参数。完整字段说明见
@@ -156,7 +179,7 @@ from ares_tools import AresInput
 cfg = AresInput.from_init(
     task="scf",
     structure_path="ares.cell",
-    output_path="ares.toml",
+    output_path="scf.toml",
     kpoints_fragment={"mode": "gamma"},
     prefix="si",
 )
@@ -167,13 +190,12 @@ cfg.write("ares.toml", force=True)
 ```
 
 也可以读取已有输入，或用 `from_derived`、`from_pao_properties` 从固定势和 PAO 性质模板
-继续修改。完整 API、参数路径和示例见
-[Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)。
+继续修改。完整 API、参数路径和示例见 [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)。
 
 ## 功能
 
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
-- `config init`、`config check`、`config apply`：生成、检查和合并 ARES 输入；
+- `config init`、`config check`、`config apply`：生成、检查和合并 ARES 输入。
   `vc-relax` 支持 `--cell-dofree`。
 - `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；k 点和 optics 都可直接
   生成，片段文件是补充入口；`nscf` 支持附加 PAO。
@@ -181,26 +203,62 @@ cfg.write("ares.toml", force=True)
   `ares-pao` 性质计算输入；`properties` 读取投影输入，菜单支持按功能设置参数并补入
   ARES 默认值。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
-  居中，并写回 `ares.cell`。菜单默认输出分别为 `supercell.cell`、`fix.cell`、`vacuum.cell`、
-  `center.cell`。
+  居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
+  `vacuum.cell`、`center.cell`。
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
-- `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON 或绘图。
-- 交互菜单：常用操作都在编号菜单里，表单会显示当前设置。
+- `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
+  也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
+- 交互菜单：常用操作都在编号菜单里。
 - Python 脚本：`AresInput` 可读取或生成模板，按 ARES 名称改参数，自动补块并写出。
-- 结果导出支持 CSV、TSV、JSON；图片支持 PNG、PDF、SVG。
+- 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 
-## 文档与支持
+这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。作业提交和未实现范围见
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+
+## 文档
 
 - [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)
 - [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)
-- [开发文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md)
+- [开发者文档](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md)
+- [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md)
+- [设计与任务文档](https://github.com/liuzh1206/ares-tools/blob/main/docs/README.md)
+
+## 开发者文档
+
+- [开发环境、模块边界、测试和贡献流程](https://github.com/liuzh1206/ares-tools/blob/main/DEVELOPMENT.md)
+- [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)
 - [代码规范](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/CODING_STANDARDS.md)
 - [项目规范](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PROJECT_STANDARDS.md)
-- [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md)
-- [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+ruff check .
+ruff format --check .
+```
+
+构建发行包：
+
+```bash
+python -m build --no-isolation
+python -m twine check dist/*
+```
 
 ## 版本变化
+
+### 0.3.2
+
+- `bands`/`dos` 增加 Origin 友好宽表（`--wide`）和相对 Fermi 选项；宽表可导出
+  CSV/TSV/JSON，也可导出 `.dat`。`.dat` 带注释、空格分隔，默认按 prefix 命名，双自旋
+  拆成两个文件。
+- 后处理和绘图按输入配置的 outdir/prefix 定位；报告缺失时按规范文件名查找，只给 outdir
+  且目录里有多个 prefix 时要求指定 prefix，`--file` 放在最后作为兜底。`bands plot` 和
+  `dos plot` 也支持 `--file`。
+- Bands/DOS 的提取和绘图菜单提供 Config、Prefix、Outdir 和 File；菜单会自动识别 prefix，
+  并在多 prefix 歧义时把 Prefix 字段显示为红色。
+- NSCF 菜单从 SCF 读入可改的 K-points 和 NBND；自动读到的值保持默认色，手动修改后才变绿。
+  `bands` 的 K-points 在用户确认前显示 warning 黄色；其他源态参数仍保留并写成大写。
 
 ### 0.3.1
 
@@ -233,7 +291,8 @@ cfg.write("ares.toml", force=True)
 - 增加 Python 顶层导入接口和说明。
 - 菜单文案不再使用 `derive`。
 
-完整记录见 [GitHub Releases](https://github.com/liuzh1206/ares-tools/releases)。
+完整记录见 [发布与兼容说明](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/RELEASE_AND_COMPATIBILITY.md) 和
+[GitHub Releases](https://github.com/liuzh1206/ares-tools/releases)。
 
 ## 许可证
 

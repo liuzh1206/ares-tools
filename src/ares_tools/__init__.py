@@ -15,7 +15,7 @@ from ares_tools.ares.input import AresInput
 from ares_tools.ares.structure_edit import align_z, fix_atoms, supercell, vacuum
 from ares_tools.ares.structures import read_structure, render_structure, write_structure
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
