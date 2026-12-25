@@ -111,6 +111,9 @@ Current settings:
 - 结构操作表单额外显示外层当前结构文件，并为每个操作保留 repeat/atoms/thickness/axes、
   output 和 overwrite 设置。
 
+这条表单规则是后续菜单功能的默认设计规则，不是只针对现有动作的实现细节。后续新增可配置
+菜单操作必须沿用；只有 Help/Version 等确实没有设置项的动作可以保持一次性执行。
+
 ## 4. 执行边界
 
 - 菜单只收集参数、打印等价命令行、调用同一个 `main(argv)`。

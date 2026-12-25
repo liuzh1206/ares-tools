@@ -155,6 +155,11 @@ worktree is clean.
    accepts canonical lowercase names and ARES enum words as well as numeric codes; booleans
    accept `true`/`false` or `1`/`0`; tests must cover both names, enum words, numeric codes,
    conflict rejection and uppercase numeric output.
+10. For interactive-menu changes, verify the stateful-form contract: persistent
+   `Current settings`, editable fields, retained drafts on failure, return to the same form,
+   exit only on success, and equivalent CLI argv. Cover a failure/retry path, not only the
+   success path. New menu operations with settings must follow this pattern; do not add one-shot
+   prompt sequences that lose values.
 
 ## Verification
 

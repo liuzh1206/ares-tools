@@ -24,6 +24,10 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    lowercase names, and accepts enum values as ARES words or numeric codes; booleans accept
    `true`/`false` or `1`/`0`. Generated TOML always uses uppercase names, numeric enum codes and
    `true`/`false`.
+7. Interactive-menu operations with settings use stateful forms. Keep a `Current settings`
+   summary visible, retain drafts in the menu session, return to the same form with settings
+   intact when a command fails, and exit only on success. New menu features must follow this;
+   stateless actions such as Help/Version are the only exceptions.
 
 ## Local context
 

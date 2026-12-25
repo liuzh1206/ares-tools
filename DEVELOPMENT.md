@@ -109,6 +109,12 @@ Keep these boundaries:
   rewrites units or data.
 - Do not parse `.log` files for scientific data. Do not read `aresbin`, PAO, WFC or PAW
   augmentation data in this package.
+- Interactive-menu operations with settings use stateful forms. The form owns a draft in the
+  menu session, shows a persistent `Current settings` summary, retains every value when a CLI
+  command fails, and exits only after success. New menu features must use the same form model;
+  they must not lose settings between prompts or return to the parent menu on failure. The menu
+  still prints the equivalent CLI argv and calls the shared `main(argv)`; it never reimplements
+  business validation. Help/Version are stateless exceptions.
 - Out-of-scope features listed in design section 2.2 stay out of the package unless the design
   changes first.
 

@@ -90,7 +90,7 @@ src/ares_tools/
 | 源码路径 | 负责 | 不应负责 |
 | --- | --- | --- |
 | `cli/main.py` | 构造 argparse、选择子命令、调用业务函数、异常转退出码 | 打开 ARES 数据文件、生成配置内容、做科学计算 |
-| `cli/menu.py` | TTY 菜单、打印等价命令行、调用与 CLI 相同的函数 | 维护另一套业务逻辑 |
+| `cli/menu.py` | TTY 菜单、状态化表单、打印等价命令行、调用与 CLI 相同的函数 | 维护另一套业务逻辑、在失败时丢弃表单设置 |
 | `core/errors.py` | 项目异常层级、退出码常量、可操作错误消息的基础 | 依赖具体解析器或 CLI |
 | `core/fs.py` | 路径解析、原子写入、备份、输出到 stdout/文件 | 判断 ARES 字段、改写科学数据 |
 | `core/schemas.py` | `Dataset`/`ColumnSpec`、数据 schema 版本、列和单位定义 | 读取文件、扩散到 CLI 行为 |
