@@ -34,14 +34,14 @@
 | 绘图 Fermi 参考 | `T34-SCALAR_FERMI` 已完成 |
 | Origin 宽表导出 | `T35-WIDE_EXPORT` 已完成 |
 | 数据后处理输入定位 | `T36-ARTIFACT_LOOKUP` 已完成 |
-| 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` R1 原生光学已完成；PAO、EPC 待实现 |
+| 原生光学、PAO 与 EPC 结果后处理 | `T37-EXTENDED_POSTPROCESS` R1 原生光学、R2 PAO 文本结果已完成；EPC 待实现 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1` 和 `0.3.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
-PAO 阶段规则同步 T27 已完成，T37 的原生光学后处理已完成，PAO 和 EPC 后处理待实现，
-见[任务拆分](TASKS.md)。
+PAO 阶段规则同步 T27 已完成，T37 的原生光学和 PAO 文本结果后处理已完成，EPC 后处理
+待实现，见[任务拆分](TASKS.md)。
 
 ## 里程碑
 

@@ -87,6 +87,9 @@ from ares_tools.results.dos import to_wide_dataset as to_wide_dos
 from ares_tools.results.optics import OPTICS_COMPONENTS
 from ares_tools.results.optics import read as read_optics
 from ares_tools.results.optics import to_dataset as optics_to_dataset
+from ares_tools.results.pao import PAO_KIND_ARTIFACTS, PAO_PLOT_KINDS, read_pao_eps
+from ares_tools.results.pao import detect_kind as detect_pao_kind
+from ares_tools.results.pao import read_dataset as read_pao_dataset
 
 from . import menu
 
@@ -1029,12 +1032,15 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
 
     pao_parser = subparsers.add_parser(
         "pao",
-        help="generate PAO projection, U/V solve, and property inputs",
-        description="Generate the three PAO input stages without running ARES.",
+        help="generate PAO inputs or postprocess ares-pao text results",
+        description=(
+            "Generate the three PAO input stages without running ARES, or extract/plot "
+            "text results written by ares-pao."
+        ),
     )
     pao_subparsers = pao_parser.add_subparsers(
         dest="pao_command",
-        metavar="STAGE",
+        metavar="STAGE|ACTION",
         required=True,
     )
     for intent, help_text, default_output in (
@@ -1120,6 +1126,93 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     _add_pao_property_arguments(pao_properties_parser)
     pao_properties_parser.set_defaults(handler=_handle_pao_properties)
+
+    pao_extract_parser = pao_subparsers.add_parser(
+        "extract",
+        help="extract a PAO text result to CSV, TSV, or JSON",
+        description="Extract a text result table written by ares-pao.",
+    )
+    add_run_location_options(pao_extract_parser)
+    pao_extract_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit PAO result file (last-resort override)",
+    )
+    pao_extract_parser.add_argument(
+        "--kind",
+        choices=tuple(PAO_KIND_ARTIFACTS),
+        default=None,
+        help="PAO result kind (required for directory lookup)",
+    )
+    pao_extract_parser.add_argument(
+        "--format",
+        choices=("csv", "tsv", "json"),
+        default="csv",
+        help="output format (default: csv)",
+    )
+    pao_extract_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output file (default: stdout)",
+    )
+    pao_extract_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    pao_extract_parser.set_defaults(handler=_handle_pao_extract)
+
+    pao_plot_parser = pao_subparsers.add_parser(
+        "plot",
+        help="plot PAO bands, DOS, or dielectric results",
+        description="Plot a text result table written by ares-pao.",
+    )
+    add_run_location_options(pao_plot_parser)
+    pao_plot_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="FILE",
+        help="explicit PAO result file (last-resort override)",
+    )
+    pao_plot_parser.add_argument(
+        "--kind",
+        choices=PAO_PLOT_KINDS,
+        default=None,
+        help="PAO result kind (required for directory lookup)",
+    )
+    pao_plot_parser.add_argument(
+        "--component",
+        choices=("all", *OPTICS_COMPONENTS),
+        default="all",
+        help="dielectric component to plot for eps results (default: all)",
+    )
+    pao_plot_parser.add_argument(
+        "--part",
+        choices=("real", "imag", "both"),
+        default="both",
+        help="dielectric real/imag part for eps results (default: both)",
+    )
+    pao_plot_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="IMAGE",
+        help="output image (default: pao_<kind>.png)",
+    )
+    pao_plot_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output image",
+    )
+    pao_plot_parser.add_argument(
+        "--show",
+        action="store_true",
+        help="display the figure when a display backend is available",
+    )
+    pao_plot_parser.set_defaults(handler=_handle_pao_plot)
 
     structure_parser = subparsers.add_parser(
         "structure",
@@ -1674,6 +1767,93 @@ def _handle_optics_plot(args: argparse.Namespace) -> int:
         component=args.component,
         part=args.part,
     )
+    return 0
+
+
+def _handle_pao_extract(args: argparse.Namespace) -> int:
+    if args.file is None and args.kind is None:
+        raise UsageError("--kind is required when --dir is used without --file")
+    kinds = (
+        (PAO_KIND_ARTIFACTS[args.kind],)
+        if args.kind is not None
+        else tuple(PAO_KIND_ARTIFACTS.values())
+    )
+    source = resolve_data_source(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+        file=args.file,
+        kinds=kinds,
+    )
+    data_path = source.artifact
+    output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+    if output_path is not None and output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    text = render_dataset(read_pao_dataset(data_path), args.format)
+    if output_path is None:
+        sys.stdout.write(text)
+    else:
+        write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _handle_pao_plot(args: argparse.Namespace) -> int:
+    if args.file is None and args.kind is None:
+        raise UsageError("--kind is required when --dir is used without --file")
+    kinds = (
+        (PAO_KIND_ARTIFACTS[args.kind],)
+        if args.kind is not None
+        else tuple(PAO_KIND_ARTIFACTS.values())
+    )
+    source = resolve_data_source(
+        args.dir,
+        config=args.config,
+        prefix=args.prefix,
+        outdir=args.outdir,
+        file=args.file,
+        kinds=kinds,
+    )
+    data_path = source.artifact
+    kind = args.kind if args.kind is not None else detect_pao_kind(data_path)
+    if kind not in PAO_PLOT_KINDS:
+        raise InputError(
+            f"cannot plot PAO result kind {kind!r}",
+            hint="supported plot kinds: " + ", ".join(PAO_PLOT_KINDS),
+        )
+    default_name = f"pao_{kind.replace('-', '_')}.png"
+    output_path, _ = resolve_image_path(args.output, default_name)
+    if output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+    if kind in {"bands", "bands-eigen"}:
+        plot_bands(
+            read_bands(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    elif kind == "dos":
+        plot_dos(
+            read_dos_total(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+        )
+    else:
+        plot_optics(
+            read_pao_eps(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+            component=args.component,
+            part=args.part,
+        )
     return 0
 
 

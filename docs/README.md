@@ -75,7 +75,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T35-WIDE_EXPORT`：已完成，能带/DOS 宽表输出，方便直接导入 Origin；
 - `T36-ARTIFACT_LOOKUP`：已完成，数据后处理和绘图统一按配置 outdir/prefix、outdir
   搜索和 `--file` 兜底定位输入；
-- `T37-EXTENDED_POSTPROCESS`：R1 原生光学已完成；`ares-pao` 文本结果和 ARES-EPC
+- `T37-EXTENDED_POSTPROCESS`：R1 原生光学和 R2 `ares-pao` 文本结果已完成；ARES-EPC
   文本/YAML 结果的后处理待实现；
 
 `T05-EXTRACT_BANDS` 已完成，设计见

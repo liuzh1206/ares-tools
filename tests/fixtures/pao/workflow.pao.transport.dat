@@ -1,0 +1,3 @@
+# ARES pao-transport schema=2 temperature_k=3.0000000000000000e2 tau_fs=1.0000000000000000e0 mu_ha=0.0000000000000000e0 mu_ev=0.0000000000000000e0 sigma_unit=S/m seebeck_unit=V/K convention=paoflow kernel=adaptive-gaussian-fd-convolution
+# columns: temperature_k mu_ev sigma_xx sigma_yy sigma_zz sigma_xy sigma_xz sigma_yz seebeck_xx seebeck_yy seebeck_zz seebeck_xy seebeck_xz seebeck_yz
+    3.0000000000000000e2	    0.0000000000000000e0	    5.7850789607074847e4	    5.7850827754376915e4	    5.7850767790774218e4	    1.3584890716313324e4	    1.3584877538785975e4	    1.3584881530538063e4	   1.1594623790048069e-5	   1.1594702031947142e-5	   1.1594655870741924e-5	  -2.6935766055336944e-7	  -2.6934733061782632e-7	  -2.6935037991608224e-7
