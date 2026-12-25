@@ -25,7 +25,9 @@ projection 输入并只生成独立 `ares-pao` 输入。
 - `ares/vocabulary.py`：登记 ARES2026 当前 125 个 PAO 字段别名、73 个布尔路径和新增整数
   枚举表。
 - `ares/pao.py`：分离投影、U/V 求解和性质字段；校验来源模型、阶段意图和性质任务；
-  按 ARES2026 默认值补入选中性质任务的基础参数（显式值优先）。
+  按 ARES2026 默认值补入选中性质任务的基础参数（显式值优先）；投影/U/V 也补常用投影和
+  ACBN0/eACBN0 默认参数。
+- `ares/input_comments.py`：PAO 生成输入带字段注释；枚举字段写出数值码含义。
 - T27 后续同步：`pao_sparse` 不再按 run-only 删除；`pao_hrs_full_fft` 和模型变换计入
   standalone post-processing；projection/U-V 拒绝这些设置。
 - `ares/config.py`：新增 projection/U/V 意图校验及 `generate_pao_config`；来源 PAO 路径
@@ -39,8 +41,8 @@ projection 输入并只生成独立 `ares-pao` 输入。
 
 ## 验证
 
-- `tests/test_pao_properties.py`：`13 passed`。
+- `tests/test_pao_properties.py`：`36 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
-- `tests/test_cli.py`：`75 passed`。
+- `tests/test_cli.py`：`86 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`773 passed`。
+- 全量测试：`984 passed`。

@@ -54,6 +54,7 @@
     `pao_eacbn0_tol = 0.0003674932217565499`、`pao_eacbn0_mixing = 1.0`、
     `pao_eacbn0_v_cutoff = 0.0`、`pao_eacbn0_v_init = 0.0003674932217565499`。
   - `nscf --attach-pao` 不补这些投影默认值；它只附上 `pao_mode = "run"`。
+- 生成的 PAO 输入使用带字段注释的 TOML 渲染；枚举字段在注释中写明数值码含义。
 
 ## 3. 来源与输出约束
 

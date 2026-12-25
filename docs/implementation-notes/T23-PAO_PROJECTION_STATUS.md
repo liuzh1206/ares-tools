@@ -35,12 +35,15 @@
 - `ares/vocabulary.py`：新增 `[PAO]` 名称、PAO 枚举和布尔路径。
 - `ares/config.py`：新增 `pao` 目标和 PAO 直接参数合并/校验；支持 SCF→PAO 与
   `nscf --attach-pao`；检查 `disk_io="none"`、源 WFC/eigen 禁用、eACBN0 前置和 restart 约束。
+- `ares/pao.py`：投影/U/V 补常用默认参数；`pao_basis`、`pao_threshold`、`pao_shift`、
+  `pao_nspinor` 和 ACBN0/eACBN0 迭代参数均遵守显式值优先。
+- `ares/input_comments.py`：为 PAO 字段提供 ARES2026 字段说明；枚举字段写明数值码含义。
 - `cli/main.py`：新增 `pao projection`、`pao uv` 和 `nscf --attach-pao` 的直接选项。
 - `cli/menu/`：`NSCF / PAO input generation` 菜单直接提供投影/U/V 设置（含 NBND 字段）和
   Attach PAO。生成前确认、warning 预检和字段/摘要状态颜色沿用 T20。
 - 测试：`tests/test_pao_input.py`（11 passed）覆盖词表、SCF/NSCF 输入、U/V 依赖、NBND、
   来源约束和菜单等价 argv；`tests/test_cli.py` 覆盖 PAO 表单确认与预检 warning。全量
-  `773 passed`。
+  `984 passed`。
 - T24 另提供 `pao projection`、`pao uv` 直接入口，并实现 PAO 性质计算和独立 `ares-pao`
   性质输入；主程序不再承担投影之后的性质计算。
 

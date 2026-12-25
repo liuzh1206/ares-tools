@@ -15,13 +15,15 @@
 | PAOP-A8 | 基础默认参数 | `test_pao_properties_include_selected_task_defaults`、`test_menu_pao_property_parameters_cover_cli_options` | Passed |
 | PAOP-A9 | 功能参数菜单 | `test_menu_pao_property_function_parameters`、`test_menu_pao_properties_form` | Passed |
 | PAOP-A10 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
+| PAOP-A11 | 投影/U/V 常用默认值 | `test_pao_projection_adds_common_defaults`、`test_pao_uv_generates_u_v_stage`、`test_cli_pao_target_and_nscf_attach` | Passed |
+| PAOP-A12 | 生成输入注释 | `test_pao_projection_generates_from_scf`、`test_pao_properties_include_selected_task_defaults`、`tests/test_input_comments.py` | Passed |
 
 ## 执行证据
 
-- `tests/test_pao_properties.py`：`13 passed`。
+- `tests/test_pao_properties.py`：`36 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
-- `tests/test_cli.py`：`75 passed`。
+- `tests/test_cli.py`：`86 passed`。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量测试：`773 passed`。
+- 全量测试：`984 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：`182 files already formatted`。
