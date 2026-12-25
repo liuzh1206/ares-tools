@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ares_tools.ares import config
-from ares_tools.ares.pao import validate_pao_model_intent
+from ares_tools.ares.pao import merge_pao_properties, validate_pao_model_intent
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, InputError
 
@@ -128,6 +128,110 @@ def test_pao_uv_rejects_property_tasks():
         validate_pao_model_intent({"pao_mode": "run", "pao_acbn0": True, "pao_hk": True}, "uv")
 
 
+def test_pao_properties_accept_sparse_only():
+    pao = merge_pao_properties(
+        {"pao_mode": "run", "pao_interp": True},
+        overrides={"pao_sparse": "save"},
+    )
+
+    assert pao["pao_mode"] == "files"
+    assert pao["pao_sparse"] == "save"
+
+
+def test_pao_properties_preserve_sparse_from_source():
+    pao = merge_pao_properties(
+        {"pao_mode": "run", "pao_interp": True, "pao_sparse": "save"},
+        overrides={"pao_bands": True},
+    )
+
+    assert pao["pao_mode"] == "files"
+    assert pao["pao_sparse"] == "save"
+    assert pao["pao_bands"] is True
+
+
+def test_pao_properties_accept_hrs_full_fft_only():
+    pao = merge_pao_properties(
+        {"pao_mode": "run", "pao_interp": True},
+        overrides={"pao_hrs_full_fft": True},
+    )
+
+    assert pao["pao_mode"] == "files"
+    assert pao["pao_hrs_full_fft"] is True
+
+
+@pytest.mark.parametrize(
+    "transform",
+    [
+        {"pao_efield": [1.0, 0.0, 0.0]},
+        {"pao_doubling": [2, 1, 1]},
+        {"pao_cut": [True, False, False]},
+        {"pao_external_hubbard_u": [0.1, 0.0]},
+    ],
+)
+def test_pao_properties_accept_model_transform_only(transform):
+    pao = merge_pao_properties(
+        {"pao_mode": "run", "pao_interp": True},
+        overrides=transform,
+    )
+
+    assert pao["pao_mode"] == "files"
+    for key, value in transform.items():
+        assert pao[key] == value
+
+
+def test_pao_properties_reject_default_model_transforms_only():
+    with pytest.raises(InputError, match="at least one property task"):
+        merge_pao_properties(
+            {"pao_mode": "run", "pao_interp": True},
+            overrides={
+                "pao_efield": [0.0, 0.0, 0.0],
+                "pao_bfield": [0.0, 0.0, 0.0],
+                "pao_doubling": [1, 1, 1],
+                "pao_cut": [False, False, False],
+                "pao_external_hubbard_u": [0.0, 0.0],
+            },
+        )
+
+
+def test_pao_properties_treat_sparse_none_as_off():
+    with pytest.raises(InputError, match="at least one property task"):
+        merge_pao_properties(
+            {"pao_mode": "run", "pao_interp": True},
+            overrides={"pao_sparse": "none"},
+        )
+
+
+@pytest.mark.parametrize(
+    ("pao", "intent"),
+    [
+        ({"pao_mode": "files"}, "projection"),
+        ({"pao_mode": "run", "pao_sparse": "save"}, "projection"),
+        ({"pao_mode": "run", "pao_hrs_full_fft": True}, "projection"),
+        ({"pao_mode": "run", "pao_efield": [1.0, 0.0, 0.0]}, "projection"),
+        ({"pao_mode": "run", "pao_adaptive": True}, "projection"),
+        ({"pao_mode": "run", "pao_position_dipoles": True}, "projection"),
+        ({"pao_mode": "run", "pao_acbn0": True, "pao_sparse": "save"}, "uv"),
+        ({"pao_mode": "run", "pao_acbn0": True, "pao_doubling": [2, 1, 1]}, "uv"),
+    ],
+)
+def test_pao_model_intent_rejects_standalone_post_processing(pao, intent):
+    with pytest.raises(InputError, match="standalone"):
+        validate_pao_model_intent(pao, intent)
+
+
+@pytest.mark.parametrize(
+    "pao",
+    [
+        {"pao_mode": "run", "pao_efield": [0.0, 0.0, 0.0]},
+        {"pao_mode": "run", "pao_doubling": [1, 1, 1]},
+        {"pao_mode": "run", "pao_cut": [False, False, False]},
+        {"pao_mode": "run", "pao_external_hubbard_u": [0.0, 0.0]},
+    ],
+)
+def test_pao_model_intent_allows_default_model_transforms(pao):
+    validate_pao_model_intent(pao, "projection")
+
+
 def test_pao_properties_reads_projection_input(tmp_path):
     projection = _projection(tmp_path)
     output = tmp_path / "pao_properties.toml"
@@ -231,6 +335,21 @@ def test_pao_properties_need_a_property_task(tmp_path):
             source_path=projection,
             output_path=tmp_path / "pao_properties.toml",
         )
+
+
+def test_pao_properties_generate_sparse_files_mode(tmp_path):
+    projection = _projection(tmp_path)
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=projection,
+        output_path=output,
+        overrides={"pao_sparse": "save"},
+    )
+
+    pao = config.load(output)["pao"]
+    assert pao["pao_mode"] == "files"
+    assert pao["pao_sparse"] == "save"
 
 
 def test_pao_properties_require_projection_input(tmp_path):

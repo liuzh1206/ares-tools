@@ -16,6 +16,7 @@ from ares_tools.core.errors import InputError
 
 __all__ = [
     "PAO_ASSEMBLY_KEYS",
+    "PAO_MODEL_TRANSFORM_KEYS",
     "PAO_PROPERTY_DEFAULTS",
     "PAO_PROPERTY_FLAGS",
     "PAO_RUN_ONLY_KEYS",
@@ -57,11 +58,28 @@ PAO_RUN_ONLY_KEYS = frozenset(
         "pao_acbn0_restart",
         "pao_acbn0_restart_dir",
         "pao_hubbard_card",
-        "pao_sparse",
     }
 )
 
-PAO_UV_KEYS = PAO_RUN_ONLY_KEYS - {"pao_sparse"}
+PAO_UV_KEYS = PAO_RUN_ONLY_KEYS
+
+PAO_MODEL_TRANSFORM_KEYS = frozenset(
+    {
+        "pao_external",
+        "pao_external_hubbard_u",
+        "pao_efield",
+        "pao_bfield",
+        "pao_adhoc_soc",
+        "pao_lambda_p_ev",
+        "pao_lambda_d_ev",
+        "pao_soc_theta",
+        "pao_soc_phi",
+        "pao_j_to_lm",
+        "pao_doubling",
+        "pao_cut",
+        "pao_symmetrize",
+    }
+)
 
 PAO_PATH_KEYS = (
     "pao_basispath",
@@ -111,11 +129,12 @@ _PAO_PROPERTY_BOOLEANS = frozenset(
         "pao_effective_mass",
         "pao_density",
         "pao_ipr",
+        "pao_hrs_full_fft",
     }
 )
 
 # Defaults copied from ARES2026 `crates/ares-io/src/config/pao.rs` (PaoConfig::default),
-# commit 762b363c3. They are written only when a task in the group is selected and the
+# commit d9745854e. They are written only when a task in the group is selected and the
 # field is absent, so explicit source values and command-line overrides win.
 _PAO_DOS_DEFAULTS = MappingProxyType(
     {
@@ -202,15 +221,87 @@ _PROPERTY_MESSAGE = (
     "pao_hk, pao_z2pack, pao_topology, pao_bands, pao_dos, pao_optics, "
     "pao_transport, pao_band_occ, pao_pbands, pao_effective_mass, "
     "pao_fermi_surface, pao_density, pao_ipr, pao_doping, pao_wavefunction, "
-    "pao_kappa, pao_hall or pao_mobility"
+    "pao_kappa, pao_hall, pao_mobility, pao_hrs_full_fft or pao_sparse"
 )
 
 
 def pao_has_property_tasks(pao: Mapping[str, Any]) -> bool:
-    """Return whether the PAO table requests at least one property pass."""
+    """Return whether the PAO table requests at least one post-processing pass."""
 
     return any(pao.get(key) is True for key in _PAO_PROPERTY_BOOLEANS) or any(
         key in pao for key in _PAO_PROPERTY_KEYS
+    )
+
+
+def _pao_nonzero(value: Any) -> bool:
+    if value is None:
+        return False
+    try:
+        return float(value) != 0.0
+    except (TypeError, ValueError):
+        return bool(value)
+
+
+def _pao_array_has_nonzero(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, Mapping):
+        return bool(value)
+    try:
+        return any(_pao_nonzero(item) for item in value)
+    except TypeError:
+        return _pao_nonzero(value)
+
+
+def _pao_active_model_transforms(pao: Mapping[str, Any]) -> list[str]:
+    active: list[str] = []
+    for key in ("pao_external", "pao_adhoc_soc", "pao_j_to_lm", "pao_symmetrize"):
+        if bool(pao.get(key, False)):
+            active.append(key)
+    for key in ("pao_lambda_p_ev", "pao_lambda_d_ev", "pao_soc_theta", "pao_soc_phi"):
+        if _pao_nonzero(pao.get(key)):
+            active.append(key)
+    for key in ("pao_efield", "pao_bfield"):
+        if _pao_array_has_nonzero(pao.get(key)):
+            active.append(key)
+    if _pao_array_has_nonzero(pao.get("pao_external_hubbard_u")):
+        active.append("pao_external_hubbard_u")
+    doubling = pao.get("pao_doubling")
+    if doubling is not None and list(doubling) != [1, 1, 1]:
+        active.append("pao_doubling")
+    cut = pao.get("pao_cut")
+    if cut is not None and any(bool(item) for item in cut):
+        active.append("pao_cut")
+    return active
+
+
+def _pao_sparse_is_on(pao: Mapping[str, Any]) -> bool:
+    return pao.get("pao_sparse", "off") not in (None, "off", "none", 0, False)
+
+
+def _pao_mode_is_files(pao: Mapping[str, Any]) -> bool:
+    return pao.get("pao_mode") in ("files", 2)
+
+
+def _pao_standalone_fields(pao: Mapping[str, Any]) -> list[str]:
+    active: list[str] = []
+    if _pao_mode_is_files(pao):
+        active.append("pao_mode = files")
+    if _pao_sparse_is_on(pao):
+        active.append("pao_sparse")
+    active.extend(_pao_active_model_transforms(pao))
+    if pao.get("pao_adaptive") is True:
+        active.append("pao_adaptive")
+    if pao.get("pao_position_dipoles") is True:
+        active.append("pao_position_dipoles")
+    return active
+
+
+def _pao_has_files_mode_work(pao: Mapping[str, Any]) -> bool:
+    return (
+        pao_has_property_tasks(pao)
+        or bool(_pao_active_model_transforms(pao))
+        or _pao_sparse_is_on(pao)
     )
 
 
@@ -221,8 +312,19 @@ def validate_pao_model_intent(pao: Mapping[str, Any], intent: str) -> None:
         raise InputError(f"unsupported PAO model intent {intent!r}")
     if pao_has_property_tasks(pao):
         raise InputError(
-            "PAO projection and U/V inputs cannot contain property tasks",
-            hint="move pao_hk/pao_dos/pao_optics/... to pao properties",
+            "PAO projection and U/V inputs cannot contain property tasks or "
+            "standalone post-processing",
+            hint="move pao_hk/pao_dos/pao_optics/... or pao_hrs_full_fft to pao properties",
+        )
+    standalone = _pao_standalone_fields(pao)
+    if standalone:
+        raise InputError(
+            "PAO projection and U/V inputs cannot contain standalone post-processing: "
+            + ", ".join(standalone),
+            hint=(
+                "use ares-pao for files mode, pao_sparse, model transforms, "
+                "pao_adaptive or pao_position_dipoles"
+            ),
         )
     uv_keys = sorted(set(pao) & PAO_UV_KEYS)
     if intent == "projection" and uv_keys:
@@ -276,9 +378,10 @@ def merge_pao_properties(
         merged.pop(key, None)
     merged.update(overrides or {})
     merged["pao_mode"] = "files"
-    if not pao_has_property_tasks(merged):
+    if not _pao_has_files_mode_work(merged):
         raise InputError(
-            "PAO properties input requires at least one property task",
+            "PAO properties input requires at least one property task, model transform, "
+            "or pao_sparse",
             hint=f"enable one of: {_PROPERTY_MESSAGE}",
         )
     apply_pao_property_defaults(merged)

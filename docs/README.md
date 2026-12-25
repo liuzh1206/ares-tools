@@ -40,7 +40,7 @@
 
 ## 当前状态
 
-项目已完成 M1–M6 的主要功能：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
+项目已完成 M1–M7 的主要功能：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
 `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 和 `T13-KPOINTS_GENERATE` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
@@ -64,7 +64,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T24-PAO_PROPERTIES`：已完成，含 PAO 投影/U-V/性质三阶段直接入口与独立 `ares-pao`
   性质输入；
 - `T25-NSCF_INPUT`：已完成，NSCF 输入生成的独立命令、直接 k 点生成和菜单第二项；
-- `T27-PAO_STAGE_SYNC`：进行中，PAO 阶段规则与 ARES2026 当前 standalone 判定同步；
+- `T26-PYTHON_INPUT_API`：已完成，可写的 `AresInput` Python 输入对象和开发文档入口；
+- `T27-PAO_STAGE_SYNC`：已完成，PAO 阶段规则与 ARES2026 当前 standalone 判定同步；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
@@ -151,8 +152,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T25` 已完成，
-`T26-PYTHON_INPUT_API` 已完成。任务顺序见
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T27` 已完成。任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 
 交互菜单扩展的未排期设计草案见

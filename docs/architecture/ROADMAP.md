@@ -24,13 +24,13 @@
 | 交互菜单 | `T20-INTERACTIVE_MENU` 已完成 |
 | 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成 |
 | Python 输入 API | `T26-PYTHON_INPUT_API` 已完成 |
-| ARES2026 PAO 阶段规则 | `T27-PAO_STAGE_SYNC` 进行中 |
+| ARES2026 PAO 阶段规则 | `T27-PAO_STAGE_SYNC` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0` 和 `0.3.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
-当前有 `T27-PAO_STAGE_SYNC` 进行中；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
+当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
-PAO 阶段规则同步 T27 进行中，见[任务拆分](TASKS.md)。
+PAO 阶段规则同步 T27 已完成，见[任务拆分](TASKS.md)。
 
 ## 里程碑
 
@@ -128,7 +128,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 | --- | --- | --- |
 | `T26-PYTHON_INPUT_API`（已完成） | 可写 `AresInput`、模板构造入口、`build_pao_config`、文档级本地检查、Python API 指南和 README 开发者文档入口 | 任意词表内参数可修改；缺失块自动补齐；写出前可检查；不改变现有 builder/CLI 行为 |
 
-### M7：ARES2026 PAO 阶段规则同步（T27，进行中）
+### M7：ARES2026 PAO 阶段规则同步（T27，已完成）
 
 目标：把 PAO 三阶段的字段归属和允许组合对齐 ARES2026 当前实现。`pao_sparse` 在
 `pao_mode = files` 下可用；`pao_hrs_full_fft` 和模型变换计入 standalone
@@ -136,7 +136,7 @@ post-processing；projection/U-V 拒绝这些设置。
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T27-PAO_STAGE_SYNC`（进行中） | 阶段分类、`files` 触发条件、projection/U-V 拒绝规则和测试 | `pao_sparse`、`pao_hrs_full_fft`、非默认模型变换可触发 `files`；默认模型变换不触发；现有测试保持 |
+| `T27-PAO_STAGE_SYNC`（已完成） | 阶段分类、`files` 触发条件、projection/U-V 拒绝规则和测试 | `pao_sparse`、`pao_hrs_full_fft`、非默认模型变换可触发 `files`；默认模型变换不触发；现有测试保持 |
 
 ## 发布节奏
 

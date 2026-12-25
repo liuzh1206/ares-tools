@@ -7,17 +7,18 @@
 
 | ID | 行为 | 测试 | 结果 |
 | --- | --- | --- | --- |
-| PSS-A1 | `pao_sparse` 可单独触发 `pao_mode = files` | `test_pao_properties_accept_sparse_and_preserve_it` | 待执行 |
-| PSS-A2 | `pao_hrs_full_fft` 触发 files 模式 | `test_pao_properties_accept_hrs_full_fft_only` | 待执行 |
-| PSS-A3 | 非默认模型变换触发 files 模式 | `test_pao_properties_accept_model_transform_only` | 待执行 |
-| PSS-A4 | 默认模型变换不触发 files 模式 | `test_pao_properties_reject_default_model_transforms_only` | 待执行 |
-| PSS-A5 | projection 拒绝 standalone post-processing | `test_pao_model_intent_rejects_standalone_post_processing` | 待执行 |
-| PSS-A6 | U-V 拒绝 standalone post-processing | `test_pao_model_intent_rejects_standalone_post_processing` | 待执行 |
-| PSS-A7 | 原有 U/V 和 property-task 拒绝规则保持 | `test_pao_projection_rejects_uv_and_property_fields`、`test_pao_uv_rejects_property_tasks` | 待执行 |
-| PSS-A8 | 现有性质输入默认值注入和路径重定位保持 | 现有 `tests/test_pao_properties.py` | 待执行 |
+| PSS-A1 | `pao_sparse` 可单独触发 `pao_mode = files` | `test_pao_properties_accept_sparse_only`、`test_pao_properties_preserve_sparse_from_source` | 通过 |
+| PSS-A2 | `pao_hrs_full_fft` 触发 files 模式 | `test_pao_properties_accept_hrs_full_fft_only` | 通过 |
+| PSS-A3 | 非默认模型变换触发 files 模式 | `test_pao_properties_accept_model_transform_only` | 通过 |
+| PSS-A4 | 默认模型变换不触发 files 模式 | `test_pao_properties_reject_default_model_transforms_only` | 通过 |
+| PSS-A5 | projection 拒绝 standalone post-processing | `test_pao_model_intent_rejects_standalone_post_processing` | 通过 |
+| PSS-A6 | U-V 拒绝 standalone post-processing | `test_pao_model_intent_rejects_standalone_post_processing` | 通过 |
+| PSS-A7 | 原有 U/V 和 property-task 拒绝规则保持 | `test_pao_projection_rejects_uv_and_property_fields`、`test_pao_uv_rejects_property_tasks` | 通过 |
+| PSS-A8 | 现有性质输入默认值注入和路径重定位保持 | 现有 `tests/test_pao_properties.py` | 通过 |
+| PSS-A9 | `pao_sparse = none` 按 off 处理 | `test_pao_properties_treat_sparse_none_as_off` | 通过 |
 
 ## 证据
 
-- 目标测试：待执行
-- 全量测试：待执行
-- `ruff check .` / `ruff format --check .`：待执行
+- 目标测试：`tests/test_pao_properties.py`，35 passed。
+- 全量测试：795 passed。
+- `ruff check .` / `ruff format --check .`：通过；186 files already formatted。

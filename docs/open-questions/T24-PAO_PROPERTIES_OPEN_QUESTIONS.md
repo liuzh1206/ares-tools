@@ -27,6 +27,8 @@
 
 - 决定：移除来源 projection 输入中的组装、U/V 迭代、restart、Hubbard-card 和 sparse 字段。
 - 理由：`ares-pao` 不能重新投影或迭代；性质输入必须只描述已发布模型上的计算。
+- 后续更新（T27，2026-12-25）：ARES2026 已允许 `pao_mode = files` 使用 `pao_sparse`；
+  `pao_sparse` 不再移除，改为 files 模式的合法触发条件之一。
 
 ### T24-OQ-05：详细性质参数如何设置
 
@@ -39,6 +41,6 @@
 - 决定：`pao properties` 菜单提供 `Function parameters` 子菜单，按 DOS、optics、transport、
   topology、conductivity、fermi/doping 和任务文件分组设置全部直接参数；未设置时生成器补入
   ARES2026 `PaoConfig::default` 中对应任务的基础参数。
-- 来源：ARES2026 commit `762b363c3` 的 `crates/ares-io/src/config/pao.rs`。
+- 来源：ARES2026 commit `d9745854e` 的 `crates/ares-io/src/config/pao.rs`。
 - 理由：每个性质功能的基础控制参数应显式出现在生成输入中，不能只保留任务开关；显式来源值、
   命令行值和菜单值必须优先于默认值。

@@ -15,6 +15,8 @@
 
 1. `pao projection` / `pao uv`：从匹配 SCF 生成主程序 PAO 模型输入，
    `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做 PAO 性质计算。
+   T27 之后，projection/U-V 还拒绝 standalone post-processing（`pao_mode = files`、
+   `pao_sparse`、模型变换、`pao_adaptive`、`pao_position_dipoles`）。
 2. `nscf --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中附加 `[PAO] pao_mode = "run"`，
    NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含附加该块。
 3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML。
@@ -83,3 +85,5 @@
 - 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。
 - 菜单等价 argv 和全量质量门。
 - T24 的 PAO 性质计算和独立 `ares-pao` 输入由 T24 单独实现；主程序不承担投影之后的性质计算。
+- T27 进一步同步 ARES2026 的 standalone 判定；见
+  [T27-PAO_STAGE_SYNC](T27_PAO_STAGE_SYNC.md)。

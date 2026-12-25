@@ -365,7 +365,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 - 生成的配置仍需通过 ARES 自身准备流程检查。
 
 `nscf --attach-pao` 和 PAO 三阶段入口的字段规则见 T23/T24；PAO 性质输入只生成独立
-`ares-pao` 输入，不再由主程序承担投影后的性质计算。
+`ares-pao` 输入，不再由主程序承担投影后的性质计算。ARES2026 的 standalone 阶段判定由
+T27 同步。
 
 ### 5.5 TOML 片段与 `config apply`
 

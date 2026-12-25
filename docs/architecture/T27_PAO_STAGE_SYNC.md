@@ -1,6 +1,6 @@
 # T27-PAO_STAGE_SYNC 设计
 
-- 状态：进行中（R0；规则同步方案已冻结）
+- 状态：已完成（R1）
 - 任务：`T27-PAO_STAGE_SYNC`
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)、[软件架构](SOFTWARE_ARCHITECTURE.md)、
   [PAO 投影](T23_PAO_PROJECTION.md)、[PAO 性质](T24_PAO_PROPERTIES.md)、
@@ -67,4 +67,4 @@
 - 只有默认值的模型变换不会满足 `files` 模式条件。
 - projection/U-V 拒绝 standalone post-processing 字段，同时保持原有 U/V 和
   property-task 拒绝规则。
-- 现有 773 个测试继续通过，新增测试覆盖上述组合。
+- 原有 773 个测试继续通过，新增 22 个测试覆盖上述组合；全量 795 passed。

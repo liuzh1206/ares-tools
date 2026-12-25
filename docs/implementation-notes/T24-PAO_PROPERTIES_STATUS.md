@@ -5,7 +5,7 @@
 - 设计：[T24-PAO_PROPERTIES 设计](../architecture/T24_PAO_PROPERTIES.md)
 - 测试矩阵：[T24-PAO_PROPERTIES 测试](../testing/T24-PAO_PROPERTIES_TESTING.md)
 - 开放问题：[T24-PAO_PROPERTIES 开放问题](../open-questions/T24-PAO_PROPERTIES_OPEN_QUESTIONS.md)
-- ARES 基线：`ARES2026@762b363c3`（2026-12-24）
+- ARES 基线：`ARES2026@d9745854e`（2026-12-25）
 
 ## 范围
 
@@ -26,6 +26,8 @@ projection 输入并只生成独立 `ares-pao` 输入。
   枚举表。
 - `ares/pao.py`：分离投影、U/V 求解和性质字段；校验来源模型、阶段意图和性质任务；
   按 ARES2026 默认值补入选中性质任务的基础参数（显式值优先）。
+- T27 后续同步：`pao_sparse` 不再按 run-only 删除；`pao_hrs_full_fft` 和模型变换计入
+  standalone post-processing；projection/U-V 拒绝这些设置。
 - `ares/config.py`：新增 projection/U/V 意图校验及 `generate_pao_config`；来源 PAO 路径
   按输出目录重定位。
 - `cli/main.py`：新增 `pao projection`、`pao uv`、`pao properties`；PAO 设置使用直接选项，

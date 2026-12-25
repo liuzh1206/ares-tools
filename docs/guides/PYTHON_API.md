@@ -64,6 +64,10 @@ cfg = AresInput.from_pao_properties(
 )
 ```
 
+`from_pao_properties` 生成 `files` 输入。除了性质任务，也可以用 `pao_sparse`、
+`pao_hrs_full_fft` 或非默认模型变换满足 `files` 模式要求；`projection`/`uv` 会拒绝这些
+独立后续处理设置。
+
 `from_derived` 和 `from_pao_properties` 的生成提示放在 `cfg.notices` 里：
 
 ```python

@@ -1,25 +1,28 @@
 # T27-PAO_STAGE_SYNC 状态
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - ARES 基线：`ARES2026@d9745854e`（2026-12-25）
 - 任务：`T27-PAO_STAGE_SYNC`
 - 依赖：`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API`
 
-## 当前结果
+## 实现结果
 
-- 已确认 ARES2026 当前 125 个 PAO 字段名和默认值与 `ares/vocabulary.py` 一致。
-- 已发现阶段规则缺口：`pao_sparse` 仍被当作 run-only；`pao_hrs_full_fft` 和模型变换
-  没有被识别为 standalone post-processing；`pao_mode = files` 的触发条件仍只检查性质
-  任务。
-- 尚未修改生产代码。
+- `ares/vocabulary.py`：已确认 ARES2026 当前 125 个 PAO 字段名和默认值与
+  `ARES2026@d9745854e` 一致，无需改动词表。
+- `ares/pao.py`：新增 post-processing、模型变换和 standalone 判定；`pao_sparse` 不再
+  作为 run-only 字段删除；`pao_hrs_full_fft` 和模型变换可作为 files 模式触发条件；
+  projection/U-V 拒绝 standalone post-processing。
+- `merge_pao_properties`：按 ARES 当前 files 规则检查性质任务、非默认模型变换或
+  `pao_sparse` 至少一项；保留来源 `pao_sparse`。
+- `validate_pao_model_intent`：拒绝 `pao_mode = files`、非默认 `pao_sparse`、模型变换、
+  `pao_adaptive` 和 `pao_position_dipoles`；保持原有 U/V 和 property-task 拒绝规则。
+- `tests/test_pao_properties.py`：新增 22 个阶段组合测试，全量 `795 passed`。
 
-## 计划
+## 验证
 
-1. 在 `ares/pao.py` 增加 post-processing、模型变换和 standalone 判定。
-2. 调整 `PAO_RUN_ONLY_KEYS`、`pao_has_property_tasks`、`merge_pao_properties` 和
-   `validate_pao_model_intent`。
-3. 在 `tests/test_pao_properties.py` 增加阶段组合测试。
-4. 更新 T23/T24 设计和 ARES 基线说明。
+- 目标测试：`tests/test_pao_properties.py`，35 passed。
+- 全量测试：795 passed。
+- `ruff check .` 和 `ruff format --check .` 通过。
 
 ## 主要文件
 
@@ -29,6 +32,8 @@
 - `docs/architecture/T23_PAO_PROJECTION.md`
 - `docs/architecture/T27_PAO_STAGE_SYNC.md`
 
-## 恢复点
+## 后续
 
-- 下一步先写失败测试，再改阶段规则；完成实现后补充状态和测试证据。
+- CLI/菜单仍未暴露 `pao_sparse`、`pao_hrs_full_fft` 和模型变换；Python API 和直接 TOML
+  可以使用这些字段。
+- `pao_sparse = load` 的细粒度限制仍由 ARES 检查，见 T27-OQ-04。

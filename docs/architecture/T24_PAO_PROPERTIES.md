@@ -3,7 +3,9 @@
 - 状态：已完成（R2）
 - 任务：`T24-PAO_PROPERTIES`
 - 依据：[任务拆分](TASKS.md)、[T23-PAO_PROJECTION](T23_PAO_PROJECTION.md)、
-  ARES2026 `762b363c3`（2026-12-24）的 PAO 输入实现与 `docs/guides/PAO.md`
+  ARES2026 `d9745854e`（2026-12-25）的 PAO 输入实现与 `docs/guides/PAO.md`
+- 后续同步：[T27-PAO_STAGE_SYNC](T27_PAO_STAGE_SYNC.md) 更新了 2026-12-25 的 standalone
+  阶段规则。
 - 范围：PAO 投影、U/V 迭代求解、PAO 性质计算三阶段的输入生成，以及独立 `ares-pao`
   性质输入
 - 非目标：运行 ARES 或 `ares-pao`、解析/绘图 PAO 结果、在 T24 中执行 SCF/NSCF 投影或
@@ -50,7 +52,7 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
   能窗、`--pao-fermi-surface`、`--pao-doping`、`--pao-wavefunction`、`--pao-pbands`、
   `--pao-atomic-proj` 和 `--pao-scattering`。
 - 选中的性质任务需要基础默认参数时，生成器在字段缺失时补入 ARES 默认值；显式来源值、
-  命令行值和菜单值优先。默认值来源为 ARES2026 commit `762b363c3` 的
+  命令行值和菜单值优先。默认值来源为 ARES2026 commit `d9745854e` 的
   `crates/ares-io/src/config/pao.rs`（`PaoConfig::default`）：
   - `pao_dos`：`pao_dos_energy = [-10.0, 2.0, 1000.0]`、`pao_dos_delta = 0.01`；
   - `pao_optics` / `pao_emissivity`：`pao_optics_energy = [0.0, 10.0, 501.0]`、
@@ -81,21 +83,24 @@ conductivity、fermi surface/doping 和任务文件）。每个参数提示显�
 
 `projection`：
 
-- 不允许 U/V 字段，也不允许 PAO 性质任务字段。
+- 不允许 U/V 字段、PAO 性质任务，以及由独立 `ares-pao` 处理的 standalone
+  post-processing（文件模式、`pao_sparse`、模型变换、`pao_adaptive`、
+  `pao_position_dipoles`）。
 - 最终 `[PAO]` 的 `pao_mode` 为 `run`。
 
 `uv`：
 
 - 要求最终 `[PAO]` 开启 `pao_acbn0 = true` 或 `pao_eacbn0 = true`。
-- 不允许 PAO 性质任务字段。
+- 不允许 PAO 性质任务和 standalone post-processing 字段。
 - 最终 `[PAO]` 的 `pao_mode` 为 `run`。
 
 `properties`：
 
 - 来源必须是 projection 输入；缺失 PAO 模型特征时拒绝。
-- 最终至少包含一个 PAO 性质任务。
-- 移除来源中的组装字段、U/V 迭代字段、restart、Hubbard-card 和 sparse 字段；只保留
-  性质阶段需要的模型与任务设置。
+- 最终 `files` 输入至少包含一项工作：PAO 性质任务、`pao_hrs_full_fft`、非默认模型变换
+  或非默认 `pao_sparse`。
+- 移除来源中的组装字段、U/V 迭代字段、restart 和 Hubbard-card；保留性质阶段需要的模型、
+  sparse 和任务设置。
 - 不生成 SCF/NSCF 任务，`control.calculation` 保持 `pao`。
 - 输出 `pao_mode` 固定为 `files`，供独立 `ares-pao` 使用。
 
@@ -109,9 +114,10 @@ conductivity、fermi surface/doping 和任务文件）。每个参数提示显�
 ## 5. 测试与验收
 
 - 词表：ARES2026 全部 PAO 字段别名、布尔路径、整数枚举和未知键行为。
-- `projection`：SCF 来源、禁止 U/V/性质字段、模型字段保留。
-- `uv`：要求 U/V 字段、禁止性质字段、ACBN0/eACBN0 参数写入。
+- `projection`：SCF 来源、禁止 U/V/性质字段和 standalone post-processing、模型字段保留。
+- `uv`：要求 U/V 字段、禁止性质字段和 standalone post-processing、ACBN0/eACBN0 参数写入。
 - `properties`：读取 projection 输入；固定生成 ares-pao `pao_mode = files`；至少一个
-  性质任务；直接任务/参数、路径重定位、拒绝主 program 选项。
+  性质任务、模型变换、`pao_hrs_full_fft` 或 `pao_sparse`；直接任务/参数、路径重定位、
+  拒绝主 program 选项。
 - 菜单：三个状态化表单、等价 argv、失败保留设置和输出默认值。
 - 全量 pytest、ruff check、ruff format --check。
