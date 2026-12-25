@@ -20,7 +20,8 @@
 - 读取 ARES `.dos.dat`（DOS schema 1）和 `.pdos.dat`（PDOS schema 1）。
 - 保留 ARES 的能量网格、总 DOS/积分态、自旋上/下列、PDOS 通道标签和费米元数据。
 - 通过 `--kind total|pdos` 选择总 DOS 或 PDOS；通过 `--spin all|up|down` 选择自旋。
-- 转换成中立的 `Dataset`，复用 T05 的 CSV/TSV/JSON 导出和原子写。
+- 转换成中立的 `Dataset`，复用 T05 的长表 CSV/TSV/JSON 导出和原子写；T35 另加宽表和
+  带注释的 `.dat`。
 - 通过 T04 的报告/产物发现选择默认输入，并支持 `--file` 显式覆盖。
 
 不自行生成或重算 DOS；只读取 ARES 输出。
@@ -157,19 +158,23 @@ energy_ha energy_ev total_states_per_ev channel_1 ... channel_N dos_up_states_pe
 arestools dos extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                        [--file FILE] [--kind total|pdos]
                        [--spin all|up|down]
-                       [--format csv|tsv|json] [-o|--output FILE] [--force]
+                       [--format csv|tsv|dat|json] [-o|--output FILE] [--force]
+                       [--wide] [--relative-to-fermi]
 ```
 
 - `--kind total|pdos`，默认 `total`。
-  - `total` 选择报告 `artifacts` 中第一个 kind 为 `dos` 的产物；
-  - `pdos` 选择第一个 kind 为 `pdos` 的产物。
-- 通过 `ares.artifacts.inspect_run` 解析运行上下文和报告；报告/配置仍是必需输入。不扫描
-  目录，不使用 `.eigen.dat`/`.bands.dat`/`.bands.proj.dat` 作为替代。
+  - `total` 选择 `dos` 产物；
+  - `pdos` 选择 `pdos` 产物。
+- 按 T36 的 `resolve_data_source` 定位：输入配置的 outdir/prefix 优先；报告存在时优先
+  使用其声明；报告缺失或未声明时按规范文件名查找。只给 outdir 且配置/命令行都没有
+  prefix、并匹配到多个不同 prefix 时，报错并要求用 `--prefix` 指定。
 - 未找到目标 kind 的可用产物时使用 `ArtifactError`（退出码 4），并提示可用 `--file`。
 - `--file FILE` 为显式产物路径，相对当前工作目录解析；仍按 `--kind` 对应的首行校验。
   文件种类与 `--kind` 不一致时报 `ArtifactError`，并提示切换 `--kind`。
 - `--spin all|up|down`，默认 `all`；`up`/`down` 对应 ARES 数字自旋 1/2。
 - 默认 `--format csv`、默认输出到 stdout（`-o -`）；`-o FILE`/`--output FILE` 写文件。
+  `--format dat` 省略 `-o` 时按 `<prefix>.arestools.dos.dat` 或
+  `<prefix>.arestools.pdos.dat` 写文件；双自旋源拆成 `.up.dat`/`.down.dat`。
 - 输出文件默认拒绝覆盖；只有显式 `--force` 才允许覆盖已有普通输出文件。
 - 即使 `--force`，也不允许把输出解析为当前选中的输入产物本身；源数据保持只读。
 - 文件输出先写同目录临时文件，再原子替换；不自动创建父目录。
@@ -298,10 +303,11 @@ PDOS 额外键：
 ## 10. 已决定事项
 
 - `--kind` 默认 `total`；`--file` 必须与 `--kind` 对应，`kind` 不一致报错。
-- 默认选择报告声明的 `dos` 或 `pdos` 产物；不扫描目录，不使用能带/投影能带产物替代。
+- 默认按 T36 的定位规则选择 `dos` 或 `pdos` 产物；不使用能带/投影能带产物替代。
 - `--spin up/down` 仅用于自旋极化数据；标量数据只允许 `all`。
 - 自旋 DOS 选择输出能量列和所选上/下 DOS 列；自旋 PDOS 选择输出能量列、所选通道和所选
   自旋总 DOS 列；不保留全自旋 total/integrated 列。
 - PDOS 自旋选择要求通道带 `s_z`；存在无 `s_z` 通道或没有匹配通道时报错，不静默丢弃。
-- 默认 CSV 输出到 stdout；`-o`/`--output` 写文件，覆盖需 `--force`；源输入产物不可覆盖。
+- 默认 CSV 输出到 stdout；`--format dat` 省略 `-o` 时按 prefix 写默认文件并在双自旋时
+  拆分；覆盖需 `--force`；源输入产物不可覆盖。
 - 复用 T05 的 Dataset/export/fs 契约；不新增依赖，不重算 DOS。

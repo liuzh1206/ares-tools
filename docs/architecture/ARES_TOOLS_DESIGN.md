@@ -44,7 +44,7 @@ pip install ares-tools
 4. 读取 ARES 的机器可读报告和文本结果：
    - 任务状态、产物清单、k 点数、带数、自旋；
    - 本征值/能带、DOS/PDOS、光学介电张量。
-5. 将结果导出为 CSV/TSV/JSON。
+5. 将结果导出为 CSV/TSV/JSON 和带注释的宽表 `.dat`。
 6. 用 matplotlib 绘制能带、DOS/PDOS、光学谱。
 7. 所有功能都提供稳定的非交互命令行接口，供 shell 或 Python 脚本调用。
 8. 在交互终端提供可选的编号菜单，但菜单只是命令行的前端。
@@ -97,7 +97,7 @@ ares-tools/
         errors.py      # 错误类型与退出码
         fs.py          # 原子写入、备份和 stdout/文件输出
         schemas.py     # 数据契约、schema、列和单位
-        export.py      # Dataset 导出为 CSV/TSV/JSON
+        export.py      # Dataset 导出为 CSV/TSV/JSON/.dat
       ares/
         vocabulary.py  # ARES 大写名称与枚举编号表
         structures.py  # ares.cell 结构读取
@@ -659,8 +659,9 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
 
 导出格式：
 
-- CSV/TSV；
-- JSON。
+- 长表 CSV/TSV/JSON；
+- `--wide` 宽表 CSV/TSV/JSON 和带注释的 `.dat`；布局、默认命名和自旋拆文件由 T35
+  定义。
 
 ### 7.4 DOS/PDOS 提取
 
@@ -709,7 +710,9 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
 - JSON 顶层至少包含：`schema`、`kind`、`metadata`、`columns`、`rows`；
 - JSON `columns` 为 `{"name": ..., "unit": ...}` 对象数组，`rows` 为按列排列的数组；
 - CSV/TSV 使用 `# schema=...`、`# kind=...`、`# columns=<JSON>`、`# metadata=<JSON>` 注释
-  行，随后是列名行和数据行；数据默认写 stdout，`-o FILE` 写文件，已有文件需显式 `--force`；
+  行，随后是列名行和数据行；数据默认写 stdout，`-o FILE` 写文件，已有文件需显式 `--force`。
+  `.dat` 用空格分隔并保留 `#` 注释；宽表省略 `-o` 时按 `<prefix>.arestools.<kind>.dat`
+  写文件，双自旋拆成 `.up.dat`/`.down.dat`；
 - 保留原始浮点精度，不因绘图或格式化而截断；
 - 默认能量单位按 ARES 输出文件保留，同时可在导出参数中要求额外提供 eV/Ha 列；
 - ARES 明确写出的 `unavailable` 可选字段映射为 JSON `null`/CSV 空值；意外缺失的必需数值、

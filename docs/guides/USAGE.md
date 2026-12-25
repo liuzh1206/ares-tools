@@ -57,7 +57,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 ### 交互菜单
 
-在交互终端直接运行 `arestools` 会进入编号菜单：
+在交互终端运行 `arestools`，会看到编号菜单：
 
 Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还可选择
 `dat` 格式、宽表和相对 Fermi。输出留空时，`.dat` 使用默认文件命名。设置 Config 或
@@ -68,8 +68,8 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 自动读到的值保持默认色，只有手动设置后才变绿。其他不能从菜单修改的源态参数不在摘要
 显示，但生成输入时会保留并写成大写。
 
-使用 `bands` 时，选定 Source SCF 后 K-points 字段和摘要会以 warning 色提示；即使源中
-能读到 line 路径也需要用户手动设置后才变成绿色。
+`bands` 的 K 点需要用户确认。选定 Source SCF 后，K-points 字段和摘要先显示 warning
+黄色；即使源里有 line 路径，也要手动设置后才变成绿色。
 
 ```text
 1. SCF/relax input generation
@@ -85,15 +85,14 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 0. Exit
 ```
 
-结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也用同样的编号表单，按提示设置
-需要的项即可。
+结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
 
-输入编号进入功能。表单里的字段也有编号，输入编号可以设置或修改；表单里输入 `0` 返回上一层，
+先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
 `q` 退出，顶层菜单的 `0` 退出。
 
 每个表单顶部显示 `Current settings`，已经设置的值会留在那里，默认值带 `(default)`。没填的
-必填项显示红色，填好后变绿。选项可以输入数字，也可以输入唯一前缀（如 `a` 表示
-`automatic`）。填错或漏填时，菜单会指出要改哪一项；改完再提交即可。
+必填项显示红色，填好后变绿；需要留意的值用 warning 黄色。选项可以输入数字，也可以输入
+唯一前缀（如 `a` 表示 `automatic`）。填错或漏填时，菜单会指出要改哪一项；改完再提交即可。
 
 每个动作都会先显示对应的 `arestools` 命令；生成输入的命令还会显示 warning，确认后才写文件。
 有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。命令成功后退出
@@ -112,10 +111,12 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 
 1. 选 `2. NSCF input generation`。
 2. 在 `Calculation` 里选任务，设置 `Source SCF input`。
-3. `bands` 需要把 `K-points` 设为 `line` 或 `explicit`；其他任务可以复用 SCF 网格，也可以
-   直接修改。
-4. 需要时设置 `NBND`；选 `nscf` 时可以打开 PAO 附加，选 optics 时设置光学参数。
-5. 选 `Create input` 并确认；输出文件默认是 `<task>.toml`。
+3. 选定 Source SCF 后，`K-points` 和 `NBND` 会从源配置读进表单；这些值保持默认色，只有
+   手动改过才变绿。
+4. `bands` 需要把 `K-points` 设为 `line` 或 `explicit`；选定 SCF 后它先显示 warning 黄色，
+   设成这两种模式后才变绿。其他任务默认复用 SCF 网格，也可以直接修改。
+5. 需要时修改 `NBND`；选 `nscf` 时可以打开 PAO 附加，选 optics 时设置光学参数。
+6. 选 `Create input` 并确认；输出文件默认是 `<task>.toml`。
 
 #### 生成 PAO 输入
 

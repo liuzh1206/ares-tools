@@ -1,6 +1,6 @@
 # T25-NSCF_INPUT 设计
 
-- 状态：已完成（R1）
+- 状态：已完成（R2）
 - 任务：`T25-NSCF_INPUT`
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   [T22-OPTICS_INPUT](T22_OPTICS_INPUT.md)、ARES2026 输入规范与现有 SCF 夹具
@@ -85,9 +85,8 @@ dry-run 预检 warning，确认默认值按 T20 的规则：有 warning 时 `[y/
 Source SCF 选定后，菜单只读取并自动填入菜单可修改的 K-points 和 NBND；自动读到的值
 保持默认色，用户手动修改后才显示绿色。结构、赝势、XC、nspin、cutoff、FFT grid 等菜单
 不能修改的源态参数不显示，但生成的输入必须保留，并按生成器的规则写成大写名称。
-如果 Calculation 为 `bands`，选定 Source SCF 后 K-points 字段和摘要都以 warning 色显示，
-即使可以从源中读到 line 路径也不直接视为用户确认；用户手动设置 line/explicit 路径后才
-变成绿色。
+Calculation 为 `bands` 时，选定 Source SCF 后 K-points 字段和摘要都显示 warning 黄色。
+即使源里能读到 line 路径，也要用户手动设置 line/explicit 后才变成绿色。
 
 ## 4. 兼容与移除
 

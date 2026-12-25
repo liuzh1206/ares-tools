@@ -188,8 +188,9 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
     `path_coordinate`。
   - `BND-03` 筛选：`--spin`、`--band-range MIN MAX`、`--energy-window MIN MAX` +
     `--energy-unit ha|ev`；保留原始精度，空结果报错。
-  - `BND-04` 导出与 CLI：`to_dataset` → CSV/TSV/JSON；`--file` 显式覆盖；默认 stdout/CSV，
-    `-o`/`--output`、`--force`、原子写入；退出码 2/3/4/5。
+  - `BND-04` 导出与 CLI：`to_dataset` → CSV/TSV/JSON；T35 增加宽表和 `.dat`；T36 增加统一
+    输入定位；`--file` 显式覆盖；默认 stdout/CSV，`-o`/`--output`、`--force`、原子写入；
+    退出码 2/3/4/5。
   - `BND-05` 测试：真实 `.eigen.dat`/`.bands.dat` 夹具、标量与共线自旋、坏行/错列/不支持 schema、
     stdout 纯净性。
 - 验收：导出列/单位/schema 符合设计 7.6；筛选不改变其余字段；坏文件不被部分输出。
@@ -205,7 +206,8 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 子任务：
   - `DOS-01` DOS 解析：`.dos.dat` schema 1、标量 4 列/自旋 6 列、单位 states/eV 和 Fermi 头。
   - `DOS-02` PDOS 解析：`.pdos.dat` schema 1、`# channel=...`、通道标签、自旋附加列。
-  - `DOS-03` 筛选/导出：`--kind total|pdos`、`--spin`、Dataset 转换和 CSV/TSV/JSON。
+  - `DOS-03` 筛选/导出：`--kind total|pdos`、`--spin`、Dataset 转换和 CSV/TSV/JSON；
+    T35 增加宽表和 `.dat`，T36 增加统一输入定位。
   - `DOS-04` CLI 与测试：真实夹具、坏行/列数错误、通道标签和单位、退出码。
 - 验收：不重算 DOS；通道标签和自旋列保留；缺失/坏格式明确失败。
 - 主要文件：`src/ares_tools/results/dos.py`、`core/schemas.py`、`cli/main.py`；复用

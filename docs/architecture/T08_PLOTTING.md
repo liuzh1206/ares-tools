@@ -76,7 +76,8 @@
 - 数据来源：通过 T04/T06 的报告产物选择：
   - `--kind total`（默认）选择 `dos` 产物；
   - `--kind pdos` 选择 `pdos` 产物；
-  - 不扫描目录、不读取能带/投影能带产物、本轮不增加 `--file`。
+  - 不读取能带/投影能带产物。输入定位已由 T36 改为统一 resolver；`--file` 和 outdir
+    搜索由 T36 补充。
 - 横轴：`energy_ev`（eV）；纵轴：`states/eV`。
 - 总 DOS：
   - 标量：单轴画 `dos_states_per_ev`；

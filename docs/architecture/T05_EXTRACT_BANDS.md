@@ -20,7 +20,8 @@
 - 读取 ARES `.eigen.dat`（eigen schema 1）和 `.bands.dat`（bands schema 1/2）。
 - 保留 ARES 的数字自旋、1-based k/band 索引、分数 k 坐标、k 权重/占据、路径坐标和高对称节点。
 - 按自旋、能带范围、能量窗口筛选，保持其余数值和元数据不变。
-- 转换成中立的 `Dataset`，导出 CSV/TSV/JSON，保持原始浮点精度。
+- 转换成中立的 `Dataset`，导出长表 CSV/TSV/JSON；T35 另加宽表和带注释的 `.dat`，
+  保持原始浮点精度。
 - 通过 T04 的报告/产物发现选择默认输入，并支持 `--file` 显式覆盖。
 - 让读取层接受 ARES line k 路径中标签字符串与坐标数值混合的数组写法。
 
@@ -143,15 +144,20 @@ arestools bands extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                         [--spin all|up|down]
                         [--band-range MIN MAX]
                         [--energy-window MIN MAX --energy-unit ha|ev]
-                        [--format csv|tsv|json] [-o|--output FILE] [--force]
+                        [--format csv|tsv|dat|json] [-o|--output FILE] [--force]
+                        [--wide] [--relative-to-fermi]
 ```
 
-- 通过 `ares.artifacts.inspect_run` 解析运行上下文和报告；报告/配置仍是必需输入。
-- 未给 `--file` 时，从报告的 `artifacts` 中优先选择第一个实际存在且 kind 为 `bands` 的产物；
-  没有时选择第一个实际存在且 kind 为 `eigen` 的产物；都没有时使用 `ArtifactError`，并提示
-  可用 `--file`。不扫描目录，不使用 projection 产物。
+- 按 T36 的 `resolve_data_source` 定位：输入配置的 outdir/prefix 优先；报告存在时优先使用
+  其声明且实际存在的 `bands` 产物，其次 `eigen`；报告缺失或未声明时按规范文件名查找。
+  只给 outdir 且配置/命令行都没有 prefix、并匹配到多个不同 prefix 时，报错并要求用
+  `--prefix` 指定。
 - `--file FILE` 为显式产物路径，相对当前工作目录解析；仍按首行格式校验 schema。
 - 默认 `--format csv`、默认输出到 stdout（`-o -`）；`-o FILE`/`--output FILE` 写文件。
+  `--format dat` 省略 `-o` 时按 `<prefix>.arestools.band.dat` 写文件；双自旋源拆成
+  `.up.dat`/`.down.dat`。
+- 不使用 projection 产物替代 bands/eigen；`--wide` 和 `--relative-to-fermi` 的布局由
+  T35 定义。
 - 输出文件默认拒绝覆盖；只有显式 `--force` 才允许覆盖已有普通输出文件。
 - 即使 `--force`，也不允许把输出解析为当前选中的输入产物本身；源数据保持只读。
 - 文件输出先写同目录临时文件，再原子替换；不自动创建父目录。
@@ -280,7 +286,8 @@ Bands 额外键：`fermi_energy_ha`、`fermi_up_ha`、`fermi_down_ha`、`nodes`�
 
 - 默认优先 bands，其次 eigen；报告仍是输入上下文的一部分；`--file` 覆盖默认选择。
 - 筛选参数为自旋、带范围、能量窗口；能量窗口单位必须显式；空结果报错。
-- 默认 CSV 输出到 stdout；`-o`/`--output` 写文件，覆盖需 `--force`；源输入产物不可覆盖。
+- 默认 CSV 输出到 stdout；`--format dat` 省略 `-o` 时按 prefix 写默认文件并在双自旋时
+  拆分；覆盖需 `--force`；源输入产物不可覆盖。
 - Eigen 的 `unavailable` 可选字段映射为缺失值，CSV 空字段、JSON `null`；必需数值不宽容。
 - Bands schema 1 隐式 spin 1；schema 2 使用文件中 1/2。
 - Dataset schema 1、columns 对象、CSV/TSV 注释头和 JSON 字段按第 6 节固定。
