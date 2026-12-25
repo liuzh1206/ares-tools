@@ -12,6 +12,7 @@
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
   `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   `T26-PYTHON_INPUT_API`、`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES` 已完成；
+  `T29-TOML_RENDERING` 进行中；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -53,6 +54,7 @@
 | `T26-PYTHON_INPUT_API` | M6 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` | 可写的 `AresInput` Python 输入对象；模板构造、自动建块、任意参数读写和写出检查 | 已完成 |
 | `T27-PAO_STAGE_SYNC` | M7 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API` | 对齐 ARES2026 的 PAO 阶段规则：`pao_sparse`、`pao_hrs_full_fft`、模型变换和 standalone post-processing | 已完成 |
 | `T28-NSCF_KPOINT_RULES` | M5 | `T25-NSCF_INPUT` | 修正固定势 k 点规则：`nscf` 接受全部模式，`bands` 继续要求 line/explicit，其他任务任意模式只对 ARES 不支持的 line 给 warning | 已完成 |
+| `T29-TOML_RENDERING` | 后续 | `T09-CONFIG_INIT`、`T13-KPOINTS_GENERATE`、`T22-OPTICS_INPUT` | 双层数组多行化、共享 TOML 渲染器、派生输入和 optics 字段注释 | 进行中（R0） |
 
 依赖关系：
 
@@ -581,11 +583,27 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 - 后续文档：`T28-NSCF_KPOINT_RULES_STATUS.md`、`T28-NSCF_KPOINT_RULES_TESTING.md`、
   `T28-NSCF_KPOINT_RULES_OPEN_QUESTIONS.md`。
 
+### `T29-TOML_RENDERING`
+
+- 状态：进行中（R0）。
+- 范围：双层数组多行化；`config init`、`nscf` 派生配置和 `kpoints generate` 共用 TOML
+  渲染器；补 `[OPT]` 和派生基础字段注释。
+- 依赖：`T09-CONFIG_INIT`、`T13-KPOINTS_GENERATE`、`T22-OPTICS_INPUT`。
+- 不做：不补全所有字段注释；不改变 `config apply` 的文本保留；不改变 TOML 值/单位。
+- 验收：k 点片段双层数组多行且可解析；optics 字段全部有注释；`config init` 注释保持；
+  Ruff 和全量测试通过。
+- 主要文件：`src/ares_tools/core/toml.py`、`src/ares_tools/ares/config.py`、
+  `src/ares_tools/ares/kpoints.py`、`tests/test_kpoints_cli.py`、
+  `tests/test_nscf_input.py`。
+- 后续文档：`T29-TOML_RENDERING_STATUS.md`、`T29-TOML_RENDERING_TESTING.md`、
+  `T29-TOML_RENDERING_OPEN_QUESTIONS.md`。
+
 ## 当前下一步
 
 `T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 尚未开始；`T21-LATTICE_EDIT`、
 `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、
-`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES` 已完成。每个任务开始时先创建三件套
+`T27-PAO_STAGE_SYNC`、`T28-NSCF_KPOINT_RULES` 已完成；`T29-TOML_RENDERING` 进行中。
+每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 
 ## 不在本拆分内
