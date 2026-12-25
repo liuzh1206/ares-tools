@@ -21,12 +21,15 @@ from ares_tools.results.dos import to_dataset as dos_to_dataset
 from ares_tools.results.optics import OPTICS_COMPONENTS
 
 __all__ = [
+    "PAO_ALL_PLOT_KINDS",
     "PAO_KIND_ARTIFACTS",
+    "PAO_PARAMETERIZED_PLOT_KINDS",
     "PAO_PLOT_KINDS",
     "PaoEpsData",
     "PaoEpsRow",
     "PaoTable",
     "detect_kind",
+    "detect_plot_kind",
     "read_dataset",
     "read_pao_eps",
     "read_table",
@@ -58,7 +61,9 @@ PAO_KIND_ARTIFACTS = {
     "hall-ac": "pao_hall_ac",
     "polarization": "pao_polarization",
 }
-PAO_PLOT_KINDS = ("bands", "bands-eigen", "dos", "eps")
+PAO_PLOT_KINDS = tuple(kind for kind in PAO_KIND_ARTIFACTS if kind != "pdos-manifest")
+PAO_PARAMETERIZED_PLOT_KINDS = ("cond", "linresp")
+PAO_ALL_PLOT_KINDS = (*PAO_PLOT_KINDS, *PAO_PARAMETERIZED_PLOT_KINDS)
 
 _MODEL_KINDS = frozenset({"pao-tb", "pao-real-space"})
 _SCHEMA_BY_KIND = {
@@ -138,6 +143,17 @@ def detect_kind(path: str | Path) -> str:
         f"unsupported PAO result file: {path}",
         hint="expected an ARES PAO result table",
     )
+
+
+def detect_plot_kind(path: str | Path) -> str:
+    """Return the plot family for a PAO result file."""
+
+    kind = detect_kind(path)
+    if kind.startswith("pao-"):
+        if kind == "pao-sigma":
+            return "sigma-dc" if read_table(path).schema == 2 else "sigma"
+        return kind[len("pao-") :]
+    return kind
 
 
 def read_dataset(path: str | Path) -> Dataset:

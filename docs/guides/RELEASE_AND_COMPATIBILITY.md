@@ -79,7 +79,7 @@
 | `.bands.dat` | schema 1（标量）和 schema 2（共线自旋） | 缺列/坏行/不支持 schema 失败 |
 | `.dos.dat`/`.pdos.dat` | schema 1；标量/自旋、通道标签和 `unavailable` | 缺列/坏行/不支持 schema 失败 |
 | `.optics.dat` | schema 1，13 列，当前提供解析和 CSV/TSV/JSON 导出；缺少当前 `momentum_unit`/`normalization` 头时明确失败 | 缺头/坏行/不支持 schema 失败 |
-| `ares-pao` 文本结果 | 提供 `pao extract`；bands/DOS/eps 提供 `pao plot`；模型/基组表不在结果范围内 | 不支持或损坏的表明确失败 |
+| `ares-pao` 文本结果 | 提供 `pao extract`；23 个注册结果类型提供 `pao plot`，`cond`/`linresp` 支持文件入口；模型/基组表不在结果范围内 | 不支持或损坏的表明确失败 |
 | ARES-EPC 文本/YAML | 提供 `epc extract`；phonon spectrum/DOS、thermal 和 alpha2F 提供 `epc plot`；HDF5 不在范围内 | 不支持或损坏的结果明确失败 |
 | ARES-EPC 控制输入 | `epc input` 从 ARES TOML 生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 输入；支持 89 个注册键的 `--set` | 未知键/非法流程约束明确失败 |
 

@@ -1,6 +1,6 @@
 # T39-PAO_PLOTS 设计
 
-- 状态：进行中（R0）
+- 状态：已完成
 - 任务：`T39-PAO_PLOTS`
 - 依据：ARES2026 `crates/ares-pao/src/pao/output/` 的 PAO 结果写出器；
   `docs/architecture/P2_T29e_Pao_PAOfLOW_Full_Path_Alignment.md` 的表头清单；
@@ -19,7 +19,8 @@
 `pao plot` 只负责定位和分派，按 `kind` 调 PAO 自己的绘图函数；`PAO_PLOT_KINDS` 由
 可绘图种类注册表产生。现有 `bands`、`bands-eigen`、`dos`、`eps` 的行为保持不变，但
 统一经过 PAO 绘图入口。`pdos-manifest` 是元数据，不绘图；`cond_*`/`linresp.*` 作为
-参数化表单独处理，不伪装成普通 kind。
+参数化表单独处理，不伪装成普通 kind：它们进入 `PAO_ALL_PLOT_KINDS` 供 `--kind` 和
+菜单选择，但要求同时给 `--file`，目录查找不猜参数化文件名。
 
 ## 2. 类型矩阵
 
@@ -30,7 +31,7 @@
 | 光谱 | `eps`、`sigma`、`derived`、`jdos`、`emissivity`、`emist` | 分量/实虚部、分组光谱、JDOS、方向发射率、温度发射率 |
 | 输运 | `transport`、`sigma-dc`、`hall`、`nernst`、`mobility` | 单点分量图；`(T, mu)` 网格热图或选定切片 |
 | 拓扑/响应 | `berry`、`chern`、`wilson`、`weyl`、`hall-ac`、`polarization` | k 图/热图、WCC 曲线、点阵散点、能量/方向图 |
-| 参数化 | `cond_*`、`linresp.*` | 能量曲线；`--file` 和明确的目录匹配规则 |
+| 参数化 | `cond_*`、`linresp.*` | 能量曲线；要求 `--file`，文件头识别 |
 
 多轴表不猜默认物理切片：`(T, mu)` 表默认按表头给出的两轴画热图，并允许用显式轴值或
 列选择器切到一维曲线；拓扑表按表头给出的 `k1/k2`、`k2/wcc`、`band/energy` 等轴画图。
@@ -46,6 +47,7 @@ result plot 使用同一 kind 注册表，不再显示不完整的手写列表�
 ## 4. 测试
 
 - 现有 `bands`/`bands-eigen`/`dos`/`eps` 行为回归。
-- 每个新增家族至少一个真实 PAO 输出夹具和一张冒烟图；夹具来源写入测试文档。
+- 每个新增家族至少一个 ARES 表头夹具和一张冒烟图；已有真实输出的家族复用真实夹具，
+  其余使用按 ARES2026 写出器表头生成的紧凑 schema 夹具，并在测试文档注明来源。
 - 多轴表的默认图型、切片参数和列不存在错误都要覆盖。
 - 所有图只做展示，不重算物理量；`--force`、`--show`、默认文件名沿用绘图公共规则。

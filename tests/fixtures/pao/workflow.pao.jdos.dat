@@ -1,0 +1,4 @@
+# ARES pao-jdos schema=1 energy_unit=eV
+# columns: energy_ev jdos_total
+1.0	0.5
+2.0	1.2

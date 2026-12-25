@@ -22,6 +22,10 @@ from ares_tools.plotting import (
     plot_bands,
     plot_dos,
     plot_optics,
+    plot_pao_bands,
+    plot_pao_dos,
+    plot_pao_eps,
+    plot_pao_table,
     plot_phonon_dos,
     plot_phonon_spectrum,
     plot_phonon_thermal,
@@ -48,8 +52,13 @@ from ares_tools.results.epc import detect_kind as detect_epc_kind
 from ares_tools.results.epc import read_dataset as read_epc_dataset
 from ares_tools.results.optics import read as read_optics
 from ares_tools.results.optics import to_dataset as optics_to_dataset
-from ares_tools.results.pao import PAO_KIND_ARTIFACTS, PAO_PLOT_KINDS, read_pao_eps
-from ares_tools.results.pao import detect_kind as detect_pao_kind
+from ares_tools.results.pao import (
+    PAO_ALL_PLOT_KINDS,
+    PAO_KIND_ARTIFACTS,
+    PAO_PARAMETERIZED_PLOT_KINDS,
+    read_pao_eps,
+)
+from ares_tools.results.pao import detect_plot_kind as detect_pao_plot_kind
 from ares_tools.results.pao import read_dataset as read_pao_dataset
 
 from .common import _extract_output_targets
@@ -358,9 +367,14 @@ def _handle_pao_extract(args: argparse.Namespace) -> int:
 def _handle_pao_plot(args: argparse.Namespace) -> int:
     if args.file is None and args.kind is None:
         raise UsageError("--kind is required when --dir is used without --file")
+    if args.file is None and args.kind in PAO_PARAMETERIZED_PLOT_KINDS:
+        raise UsageError(
+            f"PAO kind {args.kind!r} requires --file",
+            hint="parameterized conductivity/linear-response tables use file detection",
+        )
     kinds = (
         (PAO_KIND_ARTIFACTS[args.kind],)
-        if args.kind is not None
+        if args.kind is not None and args.kind in PAO_KIND_ARTIFACTS
         else tuple(PAO_KIND_ARTIFACTS.values())
     )
     source = resolve_data_source(
@@ -372,11 +386,11 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
         kinds=kinds,
     )
     data_path = source.artifact
-    kind = args.kind if args.kind is not None else detect_pao_kind(data_path)
-    if kind not in PAO_PLOT_KINDS:
+    kind = args.kind if args.kind is not None else detect_pao_plot_kind(data_path)
+    if kind not in PAO_ALL_PLOT_KINDS:
         raise InputError(
             f"cannot plot PAO result kind {kind!r}",
-            hint="supported plot kinds: " + ", ".join(PAO_PLOT_KINDS),
+            hint="supported plot kinds: " + ", ".join(PAO_ALL_PLOT_KINDS),
         )
     default_name = f"pao_{kind.replace('-', '_')}.png"
     output_path, _ = resolve_image_path(args.output, default_name)
@@ -386,27 +400,40 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
             hint="choose a different --output path",
         )
     if kind in {"bands", "bands-eigen"}:
-        plot_bands(
+        plot_pao_bands(
             read_bands(data_path),
             output_path,
             show=args.show,
             force=args.force,
         )
     elif kind == "dos":
-        plot_dos(
+        plot_pao_dos(
             read_dos_total(data_path),
             output_path,
             show=args.show,
             force=args.force,
         )
-    else:
-        plot_optics(
+    elif kind == "eps":
+        plot_pao_eps(
             read_pao_eps(data_path),
             output_path,
             show=args.show,
             force=args.force,
             component=args.component,
             part=args.part,
+        )
+    else:
+        plot_pao_table(
+            kind,
+            read_pao_dataset(data_path),
+            output_path,
+            show=args.show,
+            force=args.force,
+            component=args.component,
+            part=args.part,
+            column=args.column,
+            temperature=args.temperature,
+            mu=args.mu,
         )
     return 0
 

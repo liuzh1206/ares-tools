@@ -1,0 +1,4 @@
+# ARES pao-cond schema=1 energy_unit=eV cond_unit=PAOFLOW_raw
+# columns: energy_ev sigma
+1.0	0.1
+2.0	0.2

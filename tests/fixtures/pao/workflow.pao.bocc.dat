@@ -1,0 +1,6 @@
+# ARES pao-bocc schema=1 occupation_unit=electrons
+# columns: band_index band_occupation_electrons atom l spin orbital_occupation_electrons fraction
+1	2.0	1	0	1	0.8	0.4
+1	2.0	1	1	1	1.2	0.6
+2	1.0	1	0	1	0.4	0.3
+2	1.0	1	1	1	0.6	0.7

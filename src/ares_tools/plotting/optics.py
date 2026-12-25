@@ -11,7 +11,6 @@ from ares_tools.plotting._common import (
     resolve_image_path,
 )
 from ares_tools.results.optics import OPTICS_COMPONENTS, OpticsData
-from ares_tools.results.pao import PaoEpsData
 
 __all__ = ["plot_optics"]
 
@@ -19,7 +18,7 @@ _PARTS = ("real", "imag")
 
 
 def plot_optics(
-    data: OpticsData | PaoEpsData,
+    data: OpticsData,
     output: str | Path | None = None,
     *,
     show: bool = False,

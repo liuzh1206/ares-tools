@@ -11,6 +11,9 @@
 - 不新增运行时依赖，不运行 `ares-pao`。
 - 计划覆盖当前所有已注册 PAO 结果种类；`cond_*`/`linresp.*` 单独处理。
 
-## 待实现时确认
+## 实现时确认
 
-- 多轴表的默认图型（热图/切片）和精确列名在实现前以色头冻结。
+- `(T, mu)` 表默认画热图；`--temperature`/`--mu` 显式切片，`--column` 选择数值列。
+- `sigma-dc` 默认 `sigma_xx`，`hall` 默认 `r_h_trace`，`nernst` 默认 `n_xxx`，
+  `mobility` 默认 `mobility_xx`；可用 `--column` 覆盖。
+- `cond`/`linresp` 必须通过 `--file` 绘图；不做参数化文件名的目录猜测。

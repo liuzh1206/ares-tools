@@ -1,0 +1,6 @@
+# ARES pao-chern schema=1 plane=xy grid=2x2 k3=0.0e0 nocc=1 nocc_source=electrons nspin=1 chern=1 chern_raw=1.0 gap_ha=0.1 gap_k=0.5,0.5,0.0 omega_unit=angstrom^2
+# columns: k1 k2 kx ky omega_angstrom2 spin
+0	0	0.0	0.0	0.1	1
+0	1	0.0	0.5	0.2	1
+1	0	0.5	0.0	0.3	1
+1	1	0.5	0.5	0.4	1

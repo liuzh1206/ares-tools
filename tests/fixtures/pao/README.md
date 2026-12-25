@@ -8,3 +8,9 @@
 - `workflow.pao.bands.dat` tests use the existing real ARES bands fixture
   `tests/fixtures/ares_runs/bands_si_gamma/ares.bands.dat`; PAO bands use the same
   ARES bands schema.
+- `workflow.pao.sigma.dat`, `derived`, `jdos`, `emissivity`, `emist`, `sigma_dc`,
+  `hall`, `nernst`, `mobility`, `pbands`, `bocc`, `berry`, `chern`, `wilson`, `weyl`,
+  `hall.ac`, `polarization`, `cond_*`, `linresp.*`, and `pdos.columns.tsv` are compact
+  schema fixtures generated from the column lists and headers in ARES2026
+  `crates/ares-pao/src/pao/output/`. They are not computed runs; they only cover plot
+  dispatch, parsing and basic axis handling.

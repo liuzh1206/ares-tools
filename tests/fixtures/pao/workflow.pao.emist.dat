@@ -1,0 +1,3 @@
+# ARES pao-emist schema=1 temperature_unit=K
+# columns: temperature_k emist_x emist_y emist_z
+300.0	0.1	0.2	0.3

@@ -1,0 +1,4 @@
+# ARES pao-linresp schema=1 label=dos kind=Ree nocc=4 nspin=1 nocc_dn=none two_d=0 energy_unit=eV energy_ref=fermi chi_unit=hbar*(cm/V)
+# columns: energy_ev chi
+1.0	0.5
+2.0	0.6

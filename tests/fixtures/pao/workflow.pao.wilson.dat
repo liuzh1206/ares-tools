@@ -1,0 +1,8 @@
+# ARES pao-wilson schema=1 plane=xy loop=k1 grid=2x1 k3=0.0e0 nocc=2 nocc_source=electrons nspin=1 chern=2 wcc_unit=2pi
+# columns: k2 branch wcc spin
+0.0	1	0.1	1
+0.5	1	0.2	1
+1.0	1	0.3	1
+0.0	2	0.6	1
+0.5	2	0.7	1
+1.0	2	0.8	1

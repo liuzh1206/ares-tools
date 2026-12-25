@@ -1,0 +1,6 @@
+# ARES pao-mobility schema=1 temperature_unit=K energy_unit=eV mobility_unit=cm^2/(V*s) sigma_unit=S/m density_unit=m^-3
+# columns: temperature_k mu_ev mobility_xx mobility_yy mobility_zz mobility_xy mobility_xz mobility_yz sigma_xx sigma_yy sigma_zz sigma_xy sigma_xz sigma_yz carrier_density_m3
+300.0	-0.1	10.0	11.0	12.0	13.0	14.0	15.0	16.0	17.0	18.0	19.0	20.0	21.0	1e+20
+300.0	0.1	10.0	11.0	12.0	13.0	14.0	15.0	16.0	17.0	18.0	19.0	20.0	21.0	1e+20
+600.0	-0.1	10.0	11.0	12.0	13.0	14.0	15.0	16.0	17.0	18.0	19.0	20.0	21.0	1e+20
+600.0	0.1	10.0	11.0	12.0	13.0	14.0	15.0	16.0	17.0	18.0	19.0	20.0	21.0	1e+20

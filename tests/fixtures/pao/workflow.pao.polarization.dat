@@ -1,0 +1,5 @@
+# ARES pao-polarization schema=1 nocc=1 nspin=1 nocc_dn=none two_d=0 polarization_unit=C/m^2 phase_unit=rad
+# columns: direction phase_rad electronic_polarization_c_per_m2
+x	0.1	1.0
+y	0.2	2.0
+z	0.3	3.0

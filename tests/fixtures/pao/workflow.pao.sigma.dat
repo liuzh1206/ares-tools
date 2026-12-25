@@ -1,0 +1,4 @@
+# ARES pao-sigma schema=1 energy_unit=eV sigma_unit=S/m
+# columns: energy_ev sigma1_xx sigma2_xx sigma1_yy sigma2_yy sigma1_zz sigma2_zz sigma1_xy sigma2_xy sigma1_xz sigma2_xz sigma1_yz sigma2_yz
+1.0	2.0	0.1	2.1	0.1	2.2	0.2	0.3	0.3	0.4	0.5	0.5	0.6
+2.0	2.5	0.2	2.6	0.2	2.7	0.3	0.4	0.4	0.5	0.6	0.6	0.7

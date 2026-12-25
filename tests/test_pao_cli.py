@@ -6,16 +6,42 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_ARTIFACT, EXIT_INPUT, EXIT_USAGE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAO_FIXTURES = FIXTURES / "pao"
 BANDS = FIXTURES / "ares_runs" / "bands_si_gamma" / "ares.bands.dat"
+EIGEN = FIXTURES / "ares_runs" / "bands_si_gamma" / "ares.eigen.dat"
 EPS = PAO_FIXTURES / "workflow.pao.eps.dat"
 DOS = PAO_FIXTURES / "workflow.pao.dos.dat"
 PDOS = PAO_FIXTURES / "workflow.pao.pdos.dat"
 TRANSPORT = PAO_FIXTURES / "workflow.pao.transport.dat"
+MANIFEST = PAO_FIXTURES / "workflow.pao.pdos.columns.tsv"
+
+NEW_PLOT_FIXTURES = [
+    ("pdos", "workflow.pao.pdos.dat", ()),
+    ("sigma", "workflow.pao.sigma.dat", ("--component", "xx", "--part", "real")),
+    ("derived", "workflow.pao.derived.dat", ()),
+    ("jdos", "workflow.pao.jdos.dat", ()),
+    ("emissivity", "workflow.pao.emissivity.dat", ()),
+    ("emist", "workflow.pao.emist.dat", ()),
+    ("transport", "workflow.pao.transport.dat", ()),
+    ("sigma-dc", "workflow.pao.sigma_dc.dat", ("--column", "sigma_yy")),
+    ("hall", "workflow.pao.hall.dat", ("--column", "ahc_xy")),
+    ("nernst", "workflow.pao.nernst.dat", ("--column", "n_xyz")),
+    ("mobility", "workflow.pao.mobility.dat", ("--column", "mobility_zz")),
+    ("pbands", "workflow.pao.pbands.dat", ()),
+    ("bocc", "workflow.pao.bocc.dat", ()),
+    ("berry", "workflow.pao.berry.dat", ()),
+    ("chern", "workflow.pao.chern.dat", ()),
+    ("wilson", "workflow.pao.wilson.dat", ()),
+    ("weyl", "workflow.pao.weyl.dat", ()),
+    ("hall-ac", "workflow.pao.hall.ac.dat", ()),
+    ("polarization", "workflow.pao.polarization.dat", ()),
+]
 
 
 def _assert_png(path: Path) -> None:
@@ -102,6 +128,12 @@ def test_pao_plot_bands(tmp_path, monkeypatch, capsys):
     _assert_png(tmp_path / "pao_bands.png")
 
 
+def test_pao_plot_bands_eigen(tmp_path):
+    output = tmp_path / "pao_eigen.png"
+    assert main(["pao", "plot", "--file", str(EIGEN), "-o", str(output)]) == 0
+    _assert_png(output)
+
+
 def test_pao_plot_dos_and_eps(tmp_path, capsys):
     dos_output = tmp_path / "pao_dos.png"
     eps_output = tmp_path / "pao_eps_xx.png"
@@ -131,4 +163,60 @@ def test_pao_plot_dos_and_eps(tmp_path, capsys):
 
 
 def test_pao_plot_unsupported_kind(tmp_path):
-    assert main(["pao", "plot", "--file", str(TRANSPORT)]) == EXIT_INPUT
+    assert main(["pao", "plot", "--file", str(MANIFEST)]) == EXIT_INPUT
+
+
+@pytest.mark.parametrize(("kind", "filename", "options"), NEW_PLOT_FIXTURES)
+def test_pao_plot_each_result_kind(tmp_path, kind, filename, options):
+    output = tmp_path / f"{kind}.png"
+    argv = [
+        "pao",
+        "plot",
+        "--file",
+        str(PAO_FIXTURES / filename),
+        "--kind",
+        kind,
+        *options,
+        "-o",
+        str(output),
+    ]
+
+    assert main(argv) == 0
+    _assert_png(output)
+
+
+@pytest.mark.parametrize(
+    "filename", ["workflow.pao.cond_xx_up.dat", "workflow.pao.linresp.dos.dat"]
+)
+def test_pao_plot_detects_parameterized_file(tmp_path, filename):
+    output = tmp_path / f"{filename}.png"
+    assert main(["pao", "plot", "--file", str(PAO_FIXTURES / filename), "-o", str(output)]) == 0
+    _assert_png(output)
+
+
+def test_pao_plot_parameterized_kind_requires_file(tmp_path):
+    assert main(["pao", "plot", "--dir", str(tmp_path), "--kind", "cond"]) == EXIT_USAGE
+
+
+def test_pao_plot_grid_slice(tmp_path):
+    output = tmp_path / "slice.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(PAO_FIXTURES / "workflow.pao.sigma_dc.dat"),
+                "--kind",
+                "sigma-dc",
+                "--temperature",
+                "300",
+                "--column",
+                "sigma_xx",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    _assert_png(output)

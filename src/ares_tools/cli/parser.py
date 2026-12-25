@@ -27,7 +27,7 @@ from ares_tools.results.epc import (
     EPC_PLOT_KINDS,
 )
 from ares_tools.results.optics import OPTICS_COMPONENTS
-from ares_tools.results.pao import PAO_KIND_ARTIFACTS, PAO_PLOT_KINDS
+from ares_tools.results.pao import PAO_ALL_PLOT_KINDS, PAO_KIND_ARTIFACTS
 
 from .commands.inputs import (
     _handle_config_apply,
@@ -1031,7 +1031,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
 
     pao_plot_parser = pao_subparsers.add_parser(
         "plot",
-        help="plot PAO bands, DOS, or dielectric results",
+        help="plot a PAO result by kind",
         description="Plot a text result table written by ares-pao.",
     )
     add_run_location_options(pao_plot_parser)
@@ -1043,21 +1043,47 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     pao_plot_parser.add_argument(
         "--kind",
-        choices=PAO_PLOT_KINDS,
+        choices=PAO_ALL_PLOT_KINDS,
         default=None,
-        help="PAO result kind (required for directory lookup)",
+        help=(
+            "PAO result kind (required for directory lookup; omitted kinds are "
+            "detected from --file)"
+        ),
     )
     pao_plot_parser.add_argument(
         "--component",
         choices=("all", *OPTICS_COMPONENTS),
         default="all",
-        help="dielectric component to plot for eps results (default: all)",
+        help="component for eps/sigma results (default: all)",
     )
     pao_plot_parser.add_argument(
         "--part",
         choices=("real", "imag", "both"),
         default="both",
-        help="dielectric real/imag part for eps results (default: both)",
+        help="real/imag part for eps/sigma results (default: both)",
+    )
+    pao_plot_parser.add_argument(
+        "--column",
+        default=None,
+        metavar="COLUMN",
+        help=(
+            "numeric column for grid tables (sigma-dc/hall/nernst/mobility); "
+            "default is kind-specific"
+        ),
+    )
+    pao_plot_parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        metavar="K",
+        help="slice a (T, mu) grid at this temperature in K",
+    )
+    pao_plot_parser.add_argument(
+        "--mu",
+        type=float,
+        default=None,
+        metavar="MU",
+        help="slice a (T, mu) grid at this mu value in the table's mu unit",
     )
     pao_plot_parser.add_argument(
         "-o",

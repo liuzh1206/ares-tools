@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 测试记录
 
-- 状态：R1–R3 和 R4 菜单入口已完成；剩余绘图待实现
+- 状态：R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图待后续任务
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -14,7 +14,7 @@
 | T37-A04 | PAO 常规结果表 | `test_reads_generic_pao_table`、`test_reads_pao_epsilon_table`、`test_pao_extract_generic_table`、`test_reads_pao_dos_and_pdos_tables` | 通过 |
 | T37-A05 | PAO 特殊表头和通道元数据 | `test_reads_pao_dos_and_pdos_tables`（8 个 PDOS 通道和单位） | 通过 |
 | T37-A06 | PAO kind 识别和定位 | `test_detects_pao_result_kinds`、`test_pao_extract_canonical_file_from_config`、`test_pao_extract_requires_kind_without_file`、`test_pao_extract_missing_artifact`、`test_model_tables_are_rejected` | 通过 |
-| T37-A07 | PAO 第一阶段绘图 | `test_pao_plot_bands`、`test_pao_plot_dos_and_eps`、`test_pao_plot_unsupported_kind` | 通过 |
+| T37-A07 | PAO 绘图 | `test_pao_plot_bands`、`test_pao_plot_bands_eigen`、`test_pao_plot_dos_and_eps`、`test_pao_plot_each_result_kind`、`test_pao_plot_detects_parameterized_file`、`test_pao_plot_unsupported_kind`；类型化覆盖由 T39 补齐 | 通过 |
 | T37-A08 | EPC frontmatter 和 YAML | `test_reads_alpha2f_table`、`test_reads_total_lambda_yaml_by_joining_sequences`、`test_reads_phonon_thermal_yaml` | 通过 |
 | T37-A09 | EPC 表格和 YAML 提取 | `test_reads_phonon_dispersion_and_dos`、`test_reads_generic_entries_and_scalar_yaml`、`test_epc_extract_alpha2f_json` | 通过 |
 | T37-A10 | EPC 固定文件定位 | `test_epc_extract_fixed_file_from_dir`、`test_epc_extract_requires_kind_without_file`、`test_epc_extract_missing_fixed_file` | 通过 |

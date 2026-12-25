@@ -1,0 +1,4 @@
+# ARES pao-weyl schema=1 nocc=1 nocc_source=electrons nspin=1 search=8x8x8 radius=5.0e-3 gap_tol_ha=3.7e-7 axis=z sphere=24x24 energy_unit=eV energy_ref=fermi
+# columns: index kx_cart ky_cart kz_cart kx_cryst ky_cryst kz_cryst energy_ha energy_ev chirality spin
+1	0.1	0.2	0.3	0.1	0.2	0.3	-0.01	-0.272	1	1
+2	-0.1	-0.2	-0.3	-0.1	-0.2	-0.3	0.01	0.272	-1	1

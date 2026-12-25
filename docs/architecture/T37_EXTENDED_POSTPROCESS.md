@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 设计
 
-- 状态：进行中（R1–R3 和 R4 菜单入口已完成；剩余 PAO/EPC 绘图待实现）
+- 状态：R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图仍待后续任务
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 依据：ARES2026 `d9745854e` 的
   `crates/ares-io/src/spectrum/optics.rs`、`docs/guides/LINEAR_OPTICS.md`、
@@ -143,9 +143,12 @@ arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 由 kind 注册表给出 `<prefix>.pao.<suffix>` 规范文件名；带参数的 kind 使用明确后缀，
 不接受模糊猜测。多个 prefix 同时匹配时沿用 T36 的报错和 `--prefix` 消歧规则。
 
-`pao plot` 的第一阶段只覆盖 `bands`、`dos`、`eps`。`bands` 使用现有能带绘图规则，
-`dos` 使用总 DOS 规则，`eps` 使用原生光学的分量/实虚部规则。PDOS 通道选择、输运、
-拓扑和响应图放到 R4；这些类型在 R2 中仍可 `pao extract`。
+`pao plot` 现在覆盖 23 个已注册 PAO 结果类型（`pdos-manifest` 只提取）。
+`bands`/`bands-eigen` 使用现有能带绘图规则，`dos` 使用总 DOS 规则，`eps` 使用 PAO
+自己的分量/实虚部规则；PDOS、投影带/占据、光谱、输运、拓扑和响应类型分别由
+`plotting/pao.py` 按类型绘制。`bands`/`dos`/`eps` 由 T39 迁入 PAO 绘图入口，
+`plotting/optics.py` 不再接收 `PaoEpsData`。`cond_*`/`linresp.*` 通过文件头识别且要求
+`--file`，不在目录查找里猜参数化文件名。
 
 ## 6. EPC 文本/YAML 结果
 
@@ -219,7 +222,7 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
   输出、`--component`/`--part` 绘图、T36 定位和 `--file` 兜底。
 - R2：PAO 代表结果表（bands、DOS、PDOS、eps、一项输运/拓扑表）解析和导出；
   PDOS 通道元数据；schema 负例；PAO 文件自动识别和 kind/prefix 定位；bands/DOS/eps
-  绘图。
+  绘图；T39 补齐其余 PAO 类型。
 - R3：真实 EPC frontmatter/YAML 样例；`phonon_spectrum`/`phonon_dos`/`phonon_thermal`/
   `alpha2f`/`elph_total_lambda` 解析和导出；路径标签、单位、多 broadening 块；固定
   文件名定位和 `--file`；第一阶段绘图。

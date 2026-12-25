@@ -1,6 +1,6 @@
 # T37-EXTENDED_POSTPROCESS 实现状态
 
-- 状态：进行中（R1–R3 和 R4 菜单入口已完成；剩余 PAO/EPC 绘图待实现）
+- 状态：R1–R3、R4 菜单入口和 PAO 绘图已完成；EPC 绘图待后续任务
 - 任务：`T37-EXTENDED_POSTPROCESS`
 - 设计：[T37_EXTENDED_POSTPROCESS](../architecture/T37_EXTENDED_POSTPROCESS.md)
 
@@ -10,8 +10,9 @@
   包括能力拆分、输入定位、导出、绘图边界和推迟项。
 - R1 已实现原生 `.optics.dat` 的解析、导出和 `optics extract/plot`；使用 T36 的共享
   定位和 `--file`。
-- R2 已实现 `ares-pao` 文本结果的通用表解析、`pao extract` 和 bands/DOS/eps 的
-  `pao plot`；`pao` 顶层命令保留原有 projection/uv/properties 输入子命令。
+- R2 已实现 `ares-pao` 文本结果的通用表解析、`pao extract`；`pao` 顶层命令保留原有
+  projection/uv/properties 输入子命令。PAO 的类型化绘图由 T39 完成，覆盖 23 个注册类型
+  和 `cond`/`linresp` 文件入口。
 - R3 已实现 ARES-EPC 的文本 frontmatter 和 YAML 解析、`epc extract`，以及 phonon
   spectrum/DOS、thermal 和 alpha2F 的 `epc plot`。使用固定文件名定位，不读取 HDF5。
 - R4 菜单入口已实现：PAO 结果处理是 `PAO results extraction / plotting` 一级入口，
@@ -24,9 +25,9 @@
 | --- | --- | --- |
 | R0 | 设计、能力拆分、测试计划和边界 | 已完成 |
 | R1 | 原生光学 `.optics.dat`：解析、导出、`optics extract/plot` | 已完成 |
-| R2 | `ares-pao` 文本结果：解析、导出、bands/DOS/eps 绘图 | 已完成 |
+| R2 | `ares-pao` 文本结果：解析、导出；T39 补齐类型化绘图 | 已完成 |
 | R3 | ARES-EPC 文本/YAML：解析、导出和第一阶段绘图 | 已完成 |
-| R4 | 菜单入口、其余 PAO/EPC 绘图和可选扩展 | 部分完成（菜单入口） |
+| R4 | 菜单入口、PAO 类型化绘图和可选扩展 | PAO 菜单/绘图已完成；EPC 绘图待后续 |
 
 ## 边界
 

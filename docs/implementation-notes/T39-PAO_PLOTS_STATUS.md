@@ -1,6 +1,6 @@
 # T39-PAO_PLOTS 实现状态
 
-- 状态：进行中（R0）
+- 状态：已完成
 - 任务：`T39-PAO_PLOTS`
 - 设计：[T39_PAO_PLOTS](../architecture/T39_PAO_PLOTS.md)
 
@@ -9,8 +9,17 @@
 | 阶段 | 范围 | 状态 |
 | --- | --- | --- |
 | R0 | 设计、类型矩阵、夹具计划和边界 | 已完成 |
-| R1 | 独立 PAO 绘图模块、现有四类迁移、kind 分派 | 未开始 |
-| R2 | PDOS、带/占据、光谱类 | 未开始 |
-| R3 | 输运类 | 未开始 |
-| R4 | 拓扑/响应类 | 未开始 |
-| R5 | `cond_*`/`linresp.*` 和注册表 | 未开始 |
+| R1 | 独立 PAO 绘图模块、现有四类迁移、kind 分派 | 已完成 |
+| R2 | PDOS、带/占据、光谱类 | 已完成 |
+| R3 | 输运类 | 已完成 |
+| R4 | 拓扑/响应类 | 已完成 |
+| R5 | `cond_*`/`linresp.*` 和注册表 | 已完成 |
+
+## 实现结果
+
+- `plotting/pao.py` 已独立接手 PAO 绘图；`plotting/optics.py` 只接受 `OpticsData`。
+- `PAO_PLOT_KINDS` 覆盖 23 个已注册结果类型；`cond`/`linresp` 通过
+  `PAO_PARAMETERIZED_PLOT_KINDS` 和 `PAO_ALL_PLOT_KINDS` 提供给 `--kind`/菜单，但要求
+  `--file`。
+- `pao plot` 支持 `--column`、`--temperature`、`--mu`；`(T, mu)` 表默认热图，可切片。
+- `pdos-manifest` 继续只提取、不绘图。

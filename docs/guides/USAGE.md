@@ -41,6 +41,8 @@ arestools optics extract --dir RUN --format csv -o optics.csv
 arestools optics plot --dir RUN -o optics.png
 arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
 arestools pao plot --dir RUN --kind eps -o pao_eps.png
+arestools pao plot --file workflow.pao.sigma_dc.dat --kind sigma-dc \
+  --column sigma_xx --temperature 300 -o pao_sigma_dc.png
 arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
 arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
@@ -125,7 +127,9 @@ ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 
 `Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
 Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
 和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
-多 prefix 错误色沿用能带/DOS 表单的规则。
+多 prefix 错误色沿用能带/DOS 表单的规则。PAO plot 的 Result kind 包含全部注册绘图类型，
+并额外列出只能通过 Result file 使用的 `cond` 和 `linresp`；`--column`、`--temperature`、
+`--mu` 目前通过 CLI 提供，菜单绘图使用各 kind 的默认列/热图。
 
 `10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra

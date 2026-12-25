@@ -5,7 +5,7 @@ from __future__ import annotations
 from ares_tools.ares.artifacts import detect_data_prefix
 from ares_tools.results.epc import EPC_KIND_ARTIFACTS, EPC_PLOT_KINDS
 from ares_tools.results.optics import OPTICS_COMPONENTS
-from ares_tools.results.pao import PAO_KIND_ARTIFACTS, PAO_PLOT_KINDS
+from ares_tools.results.pao import PAO_ALL_PLOT_KINDS, PAO_KIND_ARTIFACTS
 
 from .engine import (
     MenuContext,
@@ -373,7 +373,7 @@ def _action_dos_plot_pdos(ctx: MenuContext) -> None:
 
 def _other_kind_choices(family: str, action: str) -> tuple[str, ...]:
     if family == "pao":
-        return tuple(PAO_KIND_ARTIFACTS) if action == "extract" else PAO_PLOT_KINDS
+        return tuple(PAO_KIND_ARTIFACTS) if action == "extract" else PAO_ALL_PLOT_KINDS
     if family == "epc":
         return tuple(EPC_KIND_ARTIFACTS) if action == "extract" else EPC_PLOT_KINDS
     return ()

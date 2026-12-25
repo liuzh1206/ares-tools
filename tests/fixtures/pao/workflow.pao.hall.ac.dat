@@ -1,0 +1,6 @@
+# ARES pao-hall-ac schema=1 plane=3d grid=12x12x1 nocc=2 nocc_source=electrons nspin=1 nocc_dn=none two_d=0 energy_unit=eV energy_ref=fermi sigma_unit=(hbar/e)(ohm cm)^-1 temperature_k=300
+# columns: energy_ev ipol jpol spol sigma_re sigma_im
+0.1	1	1	1	0.1	0.01
+0.2	1	1	1	0.2	0.02
+0.1	1	2	1	0.3	0.03
+0.2	1	2	1	0.4	0.04

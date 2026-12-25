@@ -8,7 +8,12 @@ import pytest
 
 from ares_tools.core.errors import ArtifactError
 from ares_tools.results.pao import (
+    PAO_ALL_PLOT_KINDS,
+    PAO_KIND_ARTIFACTS,
+    PAO_PARAMETERIZED_PLOT_KINDS,
+    PAO_PLOT_KINDS,
     detect_kind,
+    detect_plot_kind,
     read_dataset,
     read_pao_eps,
 )
@@ -18,6 +23,10 @@ EPS = PAO_FIXTURES / "workflow.pao.eps.dat"
 DOS = PAO_FIXTURES / "workflow.pao.dos.dat"
 PDOS = PAO_FIXTURES / "workflow.pao.pdos.dat"
 TRANSPORT = PAO_FIXTURES / "workflow.pao.transport.dat"
+SIGMA = PAO_FIXTURES / "workflow.pao.sigma.dat"
+SIGMA_DC = PAO_FIXTURES / "workflow.pao.sigma_dc.dat"
+COND = PAO_FIXTURES / "workflow.pao.cond_xx_up.dat"
+LINRESP = PAO_FIXTURES / "workflow.pao.linresp.dos.dat"
 BANDS = Path(__file__).parent / "fixtures" / "ares_runs" / "bands_si_gamma" / "ares.bands.dat"
 
 
@@ -27,6 +36,23 @@ def test_detects_pao_result_kinds():
     assert detect_kind(PDOS) == "pdos"
     assert detect_kind(TRANSPORT) == "pao-transport"
     assert detect_kind(BANDS) == "bands"
+
+
+def test_plot_kinds_cover_all_registered_results():
+    assert set(PAO_PLOT_KINDS) == set(PAO_KIND_ARTIFACTS) - {"pdos-manifest"}
+    assert set(PAO_PARAMETERIZED_PLOT_KINDS) == {"cond", "linresp"}
+    assert set(PAO_ALL_PLOT_KINDS) == set(PAO_PLOT_KINDS) | set(PAO_PARAMETERIZED_PLOT_KINDS)
+
+
+def test_detects_plot_kinds():
+    assert detect_plot_kind(EPS) == "eps"
+    assert detect_plot_kind(DOS) == "dos"
+    assert detect_plot_kind(PDOS) == "pdos"
+    assert detect_plot_kind(TRANSPORT) == "transport"
+    assert detect_plot_kind(SIGMA) == "sigma"
+    assert detect_plot_kind(SIGMA_DC) == "sigma-dc"
+    assert detect_plot_kind(COND) == "cond"
+    assert detect_plot_kind(LINRESP) == "linresp"
 
 
 def test_reads_generic_pao_table():
