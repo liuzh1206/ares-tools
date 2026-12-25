@@ -188,6 +188,51 @@ arestools pao properties --from pao_projection.toml \
 `--pao-optics`、`--pao-transport`、`--pao-bands`、`--pao-topology` 等任务，以及
 `--pao-dos-grid`、`--pao-dos-energy`、`--pao-optics-grid` 等参数。
 
+### ARES-EPC 控制输入
+
+```bash
+# 1. phonon 预处理：默认 calcRun = preprocess
+arestools epc input --from scf.toml --calc-type phonon \
+  --qmesh 2 2 2 -o phonon.in
+
+# 2. phonon 后处理：打开热力学和 DOS，自动补基础参数
+arestools epc input --from scf.toml --calc-type phonon \
+  --calc-run postprocess --qmesh 2 2 2 \
+  --set calcPhononThermal=true --set calcPhononDos=true -o phonon_post.in
+
+# 3. elph 后处理：打开 lambda/alpha2F
+arestools epc input --from scf.toml --calc-type elph \
+  --calc-run postprocess --qmesh 2 2 2 --kmesh 4 4 4 \
+  --set calcElphLambda=true --set calcElphAlpha2F=true -o elph.in
+
+# 4. 超导输入不需要结构源
+arestools epc input --calc-type superconductor --calc-method Eliashberg \
+  --set scAlpha2FFile=elph_alpha2f.dat \
+  --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
+```
+
+`phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
+`superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理要显式传
+`--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
+基础参数会按 ARES-EPC 默认值补齐。生成的输入带整行字段注释。
+
+生成后要单独修改某个 EPC 参数，可以用 Python API 读取已有输入再写回：
+
+```python
+from ares_tools import EpcInput
+
+cfg = EpcInput.load("elph.in")
+cfg.set("calcRun", "postprocess")
+cfg.set("dispAmplitude", 0.02)
+cfg.set("calcElphLambda", True)  # 打开功能并补齐相关基础参数
+cfg.write("elph.in", force=True)
+```
+
+也可以重新生成时用 `--set KEY=VALUE` 覆盖单个键；`EpcInput.write` 默认拒绝覆盖已有文件，
+`force=True` 才替换。`EpcInput.load` 也兼容 ARES-EPC 原生的无引号标量、无方括号数组和
+整行注释。完整键表和 API 见 [Python 输入 API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md) 与
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
+
 ### Python 脚本
 
 用 `AresInput` 可以生成、修改 ARES 输入。模板里没有的块会在设置参数时自动创建，写出时
