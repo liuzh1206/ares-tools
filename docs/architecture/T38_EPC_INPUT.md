@@ -23,8 +23,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 
 - ARES 本体生成逻辑的对应关系：先确定源 ARES 输入和目标，再按任务约束生成文件；
   `--force` 保护已有文件；生成逻辑放在 `ares` 输入域，不写在 CLI 或菜单中。
-- `phonon`/`elph` 默认把 `structFile` 写成当前目录 `ares.toml` 的绝对路径，并写
-  `dftCode = "ares"`；`--from` 可指定其他源，指定时用现有 `load_config` 校验。
+- `phonon`/`elph` 必须从 ARES TOML 源读取 `structFile`，并写 `dftCode = "ares"`。
+  源文件用现有 `load_config` 校验。
 - `superconductor` 不读取结构源，不写 `structFile`、`dftCode`、`calcRun`、`qMesh`、
   `kMesh` 或 `superMatrix`。
 - 只写入用户显式设置或生成规则需要的键；未设置的键交给 ARES-EPC 默认值，不伪造
@@ -41,9 +41,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
 - `EpcInput.render()` 输出稳定的 `key = value` 文本。字符串写成双引号，整数向量和
   3x3 矩阵写成方括号形式；注释和空行不是必需的。
-- `structFile` 写成 ARES TOML 的绝对路径（默认当前目录 `ares.toml`）；ARES-EPC 按进程
-  工作目录解析 `structFile`，绝对路径避免从其他目录运行时找不到源文件。
-  `dftCode` 写入 `ares`。
+- `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
+  `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
 
 ## 3. 生成规则
 
@@ -51,8 +50,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 
 | `calcType` | `calcMethod` 默认 | `calcRun` 默认 | 默认输出 | 源要求 |
 | --- | --- | --- | --- | --- |
-| `phonon` | `nondiagonal` | `preprocess` | `phonon.in` | 默认当前目录 `ares.toml`（`--from` 可覆盖） |
-| `elph` | `nondiagonal` | `preprocess` | `elph.in` | 默认当前目录 `ares.toml`（`--from` 可覆盖） |
+| `phonon` | `nondiagonal` | `preprocess` | `phonon.in` | `--from` 必填 |
+| `elph` | `nondiagonal` | `preprocess` | `elph.in` | `--from` 必填 |
 | `superconductor` | `MAD` | 不写 | `superconduct.in` | 不使用 `--from` |
 
 约束：
@@ -64,9 +63,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 - `kMesh` 只用于 `elph`；`qMesh`/`kMesh` 的分量必须为正。
 - `superconductor` 拒绝 `--from`、`--calc-run`、`--qmesh`、`--kmesh` 和
   `--supermatrix`。
-- 显式 `--from` 源文件必须存在并通过 ARES TOML 读取；省略时生成器只写默认的绝对
-  `structFile` 路径，不预先读取它。不复制源中的结构、赝势或电子态参数，ARES-EPC
-  通过 `structFile` 读取它们。
+- `structFile` 源文件必须存在并通过 ARES TOML 读取；不复制源中的结构、赝势或电子态
+  参数，ARES-EPC 通过 `structFile` 读取它们。
 - 覆盖已有输出默认拒绝，`--force` 才替换；写入使用 `core.fs.write_text` 的原子写。
 - `--dry-run` 只做源/参数/覆盖检查，不写文件；菜单用同一预检路径显示 warning/error。
 
@@ -108,7 +106,7 @@ arestools epc input --calc-type superconductor \
 
 菜单表单字段按状态显示：
 
-- Source ARES TOML (structFile)（`phonon`/`elph` 默认当前目录 `ares.toml`，可留空）；
+- Source ARES TOML (structFile)（`phonon`/`elph` 必填）；
 - Calculation、Method；
 - Run stage（`phonon`/`elph`）；
 - qMesh（非对角）或 SuperMatrix（对角）、kMesh（`elph`）；

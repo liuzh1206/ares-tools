@@ -90,28 +90,3 @@ def test_menu_epc_input_uses_dry_run_preflight(monkeypatch, capsys):
             "2",
         )
     ]
-
-
-def test_menu_epc_input_allows_default_source(monkeypatch, capsys):
-    responses = iter(["10", "5", "2 2 2", "9", "y"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
-    calls = []
-
-    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
-
-    assert calls == [
-        (
-            "epc",
-            "input",
-            "--calc-type",
-            "phonon",
-            "--calc-method",
-            "nondiagonal",
-            "--calc-run",
-            "preprocess",
-            "--qmesh",
-            "2",
-            "2",
-            "2",
-        )
-    ]

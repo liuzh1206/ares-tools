@@ -2,7 +2,7 @@
 
 - 状态：已完成
 - 任务：`T40-FRAMEWORK_REFRESH`
-- 基线：菜单展开/字段补齐/EPC 默认源后的 969 项测试
+- 基线：菜单展开/字段补齐后的 968 项测试
 - 对照：README、`docs/guides/USAGE.md`、TASKS、T37/T38/T39、CLI `--help`、菜单树
 
 ## 1. 结果后处理覆盖

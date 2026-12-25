@@ -79,6 +79,7 @@ def _action_epc_input(ctx: MenuContext) -> None:
                 _FormField(
                     "Source ARES TOML (structFile)",
                     edit_source,
+                    required=lambda: not draft.source,
                 )
             )
         items.append(_FormField("Calculation", edit_calc_type))

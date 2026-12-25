@@ -195,10 +195,7 @@ def test_epc_input_set_and_key_validation(tmp_path):
     )
 
 
-def test_epc_input_defaults_struct_file_to_ares_toml(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    output = tmp_path / "elph.in"
-
+def test_epc_input_requires_source_for_phonon_and_elph(tmp_path):
     assert (
         main(
             [
@@ -211,14 +208,11 @@ def test_epc_input_defaults_struct_file_to_ares_toml(tmp_path, monkeypatch):
                 "2",
                 "2",
                 "-o",
-                str(output),
+                str(tmp_path / "elph.in"),
             ]
         )
-        == 0
+        == EXIT_USAGE
     )
-
-    text = output.read_text(encoding="utf-8")
-    assert f'structFile = "{(tmp_path / "ares.toml").resolve()}"' in text
 
 
 def test_epc_input_refuses_overwrite_without_force(tmp_path):

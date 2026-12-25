@@ -11,7 +11,7 @@
 | T38-A01 | ARES 源到 `elph` 输入 | `test_epc_input_generates_elph_from_ares_source`、`test_epc_input_uses_default_output_name`：`structFile` 绝对路径、`dftCode=ares`、默认方法/阶段/文件名和网格 | 通过 |
 | T38-A02 | 超导分支 | `test_epc_input_generates_superconductor_without_source`：不写源/阶段/网格键 | 通过 |
 | T38-A03 | 对角/非对角约束 | `test_epc_input_diagonal_requires_supermatrix`：缺矩阵失败，合法矩阵生成 `superMatrix` | 通过 |
-| T38-A04 | `--set`、默认/显式源、覆盖保护和预检 | `test_epc_input_set_and_key_validation`、`test_epc_input_defaults_struct_file_to_ares_toml`、`test_epc_input_generates_elph_from_ares_source`、`test_epc_input_refuses_overwrite_without_force`、`test_epc_input_dry_run_validates_without_writing` | 通过 |
+| T38-A04 | `--set`、覆盖保护和预检 | `test_epc_input_set_and_key_validation`、`test_epc_input_requires_source_for_phonon_and_elph`、`test_epc_input_refuses_overwrite_without_force`、`test_epc_input_dry_run_validates_without_writing` | 通过 |
 | T38-A05 | 顶层菜单和输入表单 | `test_menu_lists_result_entries`、`test_menu_epc_input_generation_form`、`test_menu_epc_input_uses_dry_run_preflight`、`test_epc_input_generates_elph_from_ares_source` | 通过 |
 
 ## 夹具来源
