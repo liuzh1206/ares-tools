@@ -37,6 +37,10 @@ arestools config init --task scf --kpoints automatic --grid 4 4 4 -o scf.toml
 arestools nscf --from scf.toml --task bands \
   --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
 
+# 从 SCF 源结构自动找高对称 k 路径
+arestools nscf --from scf.toml --task bands \
+  --kpoints line --auto-path --npoints 20 -o bands.toml
+
 # 编辑结构
 arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
 
