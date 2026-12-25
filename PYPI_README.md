@@ -5,7 +5,6 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/liuzh1206/ares-tools/ci.yml?branch=main)](https://github.com/liuzh1206/ares-tools/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](https://github.com/liuzh1206/ares-tools/blob/main/LICENSE)
 
-[GitHub](https://github.com/liuzh1206/ares-tools) ·
 [使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md) ·
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
