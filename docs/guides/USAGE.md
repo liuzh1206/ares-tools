@@ -30,10 +30,12 @@ arestools inspect --dir RUN --json
 ```bash
 arestools bands extract --dir RUN --format csv -o bands.csv
 arestools bands extract --dir RUN --wide --format csv -o bands_wide.csv
+arestools bands extract --dir RUN --wide --format dat -o bands_wide.dat
 arestools bands plot --dir RUN -o bands.png
 arestools bands plot --dir RUN --energy-window -5 5 -o bands_zoom.png
 arestools dos extract --dir RUN --format json -o dos.json
 arestools dos extract --dir RUN --wide --format csv -o dos_wide.csv
+arestools dos extract --dir RUN --wide --format dat -o dos_wide.dat
 arestools dos plot --dir RUN --kind pdos -o pdos.png
 ```
 
