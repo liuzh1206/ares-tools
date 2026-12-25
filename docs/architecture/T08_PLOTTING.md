@@ -2,6 +2,7 @@
 
 - 状态：已完成（R2；能带/DOS，光学按用户要求暂缓）
 - 任务：`T08-PLOTTING`
+- 后续轴规则更新：`T32-PLOT_AXES` 调整能带/DOS 坐标轴和自旋布局；见该任务设计。
 - 后续依赖决定：ASE 与 matplotlib 已改为基础依赖，不再提供 `plot`/`kpath` extra；本文
   关于 optional extra 和退出码 6 的描述只保留为当时设计记录。见 OQ-07。
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 8 节、
@@ -47,22 +48,26 @@
 - 数据来源：通过 T04/T05 的报告产物选择，优先实际存在的 `bands`，否则 `eigen`；不扫描
   目录，不读取 `--file`（本轮不增加该选项）。
 - 横轴：
-  - `BandData`：`path_coordinate`（ARES 累计分数晶格路径长度）；
+  - `BandData`：使用 `path_coordinate` 作为节点位置，横轴范围为 `0` 到最大
+    `path_coordinate`；带标签的节点作为横轴刻度标签，空标签节点不写文字；
   - `EigenData`：`k_index`（1-based k 点索引）。
-- 纵轴：数据中的 `eigenvalue_ev`（eV）；不自行做单位换算。
+- 纵轴：有 Fermi 能时使用 `eigenvalue_ev - E_F`（eV），标题为 `E - E_F (eV)`；没有
+  Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。
 - 自旋：
   - 标量数据单轴；
   - 含 spin 1/2 的数据按 spin 分成并排子图，共享纵轴。
 - 高对称点：`BandData.nodes` 的 `k_index` 映射到对应 `path_coordinate` 画竖直线；
-  标签来自节点 `label`，空标签不写文字。`EigenData` 没有节点和路径坐标，不画节点线。
-- Fermi 参考线：有值时画水平虚线：
+  标签来自节点 `label`，空标签不写文字；标签直接作为横轴刻度，不再在顶部重复显示。
+  `EigenData` 没有节点和路径坐标，不画节点线。
+- Fermi 参考线：有值时画在平移后的 0 处：
   - `BandData`：标量用 `fermi_energy_ha`；自旋用 `fermi_up_ha`/`fermi_down_ha`；
   - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；自旋用
     `fermi_up_ha`/`fermi_down_ha`；
   - ARES 只提供 Ha 的 Fermi 值时，按标准 Hartree-to-eV 常量 `27.211386245988` 转换后
     画线；能带值始终使用文件已有 eV 列。
 - 颜色/图例：能带图不强制图例；保持 matplotlib 默认线型，不自作主张重排 k 路径或能带。
-- 横纵轴标签明确标注单位：`k-path coordinate (crystal)` 或 `k index`、`Energy (eV)`。
+- 纵轴标签明确标注单位：`E - E_F (eV)` 或 `Energy (eV)`；`BandData` 横轴只用高对称点
+  刻度标签，`EigenData` 保留 `k index`。
 
 ## 4. DOS/PDOS 图
 
@@ -73,16 +78,17 @@
 - 横轴：`energy_ev`（eV）；纵轴：`states/eV`。
 - 总 DOS：
   - 标量：单轴画 `dos_states_per_ev`；
-  - 自旋：按 spin 分成并排子图，分别画 `dos_up_states_per_ev`/`dos_down_states_per_ev`，
-    共享纵轴；不额外画总 DOS 曲线。
+  - 自旋：单轴画 `dos_up_states_per_ev` 为正值、`dos_down_states_per_ev` 为负值，纵轴
+    以 0 为中心；不额外画总 DOS 曲线。
 - PDOS：
   - 所有通道以独立曲线绘制，不额外画 `total_states_per_ev` 汇总曲线；
   - 通道图例使用输入 `label` 加 `channel N`（`label` 缺失时用 `channel N`），以区分重复的
     轨道标签；
-  - 标量 PDOS 单轴；自旋 PDOS 在所有通道都有 `s_z` 时按 `s_z` 分成自旋子图；若存在无
+  - 标量 PDOS 单轴，纵轴从 0 开始；自旋 PDOS 在所有通道都有 `s_z` 时单轴显示全部通道，
+    Spin up 为正值、Spin down 为负值，纵轴以 0 为中心，图例说明自旋符号；若存在无
     `s_z` 的通道，则单轴显示全部通道并保留标签；
   - 通道曲线顺序保持输入通道顺序。
-- Fermi 参考线：
+- Fermi 参考线（竖直虚线）：
   - 标量总 DOS/PDOS 优先 `target_fermi_energy_ev`，否则 `source_fermi_energy_ev`；
   - 自旋子图使用 `target_fermi_up_ev`/`target_fermi_down_ev`；缺失时该子图不画 Fermi 线；
   - 单轴显示自旋 PDOS（存在无 `s_z` 通道）时使用可用的标量 target/source Fermi 值。
@@ -92,7 +98,7 @@
   - 窗内没有数据为 `InputError`（退出码 3）；
   - 横轴仍使用文件中的 eV 列；窗口只用于选择显示范围，不做数据改写；
   - 未指定窗口时显示全部行。
-- 不进行 DOS 重算、展宽、平滑、归一化或 Fermi 平移。
+- 不进行 DOS 重算、展宽、平滑、归一化或 Fermi 平移；仅按自旋正负布局显示数据。
 
 ## 5. CLI
 

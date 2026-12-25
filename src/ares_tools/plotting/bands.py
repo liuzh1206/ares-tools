@@ -40,22 +40,26 @@ def plot_bands(
     )
     axes_row = axes[0]
     is_band_path = isinstance(data, BandData)
-    x_label = "k-path coordinate (crystal)" if is_band_path else "k index"
+    x_label = "" if is_band_path else "k index"
     node_positions = _node_positions(data) if isinstance(data, BandData) else {}
+    fermi_values = {spin: _fermi_ev(data, spin) for spin in spins}
+    shifted = any(value is not None for value in fermi_values.values())
 
     for index, spin in enumerate(spins):
         axis = axes_row[index]
-        _plot_bands_for_spin(axis, data, spin, is_band_path)
+        fermi = fermi_values[spin]
+        _plot_bands_for_spin(axis, data, spin, is_band_path, fermi)
         if isinstance(data, BandData):
             _draw_nodes(axis, data, node_positions)
-        fermi = _fermi_ev(data, spin)
+            _set_high_symmetry_ticks(axis, data, node_positions)
+            axis.set_xlim(0.0, _max_path_coordinate(data))
         if fermi is not None:
-            axis.axhline(fermi, color="0.35", linestyle="--", linewidth=0.8)
+            axis.axhline(0.0, color="0.35", linestyle="--", linewidth=0.8)
         axis.set_xlabel(x_label)
         if len(spins) > 1:
             axis.set_title(_spin_title(spin))
 
-    axes_row[0].set_ylabel("Energy (eV)")
+    axes_row[0].set_ylabel("E - E_F (eV)" if shifted else "Energy (eV)")
     figure.tight_layout()
     return finalize_figure(
         pyplot,
@@ -72,6 +76,7 @@ def _plot_bands_for_spin(
     data: BandData | EigenData,
     spin: int,
     is_band_path: bool,
+    fermi: float | None,
 ) -> None:
     bands: dict[int, list[BandRow | EigenRow]] = {}
     for row in data.rows:
@@ -80,7 +85,10 @@ def _plot_bands_for_spin(
     for band_index in sorted(bands):
         band_rows = sorted(bands[band_index], key=lambda row: row.k_index)
         x_values = [row.path_coordinate if is_band_path else row.k_index for row in band_rows]
-        y_values = [row.eigenvalue_ev for row in band_rows]
+        y_values = [
+            row.eigenvalue_ev - fermi if fermi is not None else row.eigenvalue_ev
+            for row in band_rows
+        ]
         axis.plot(
             x_values,
             y_values,
@@ -100,17 +108,28 @@ def _draw_nodes(
         if position is None:
             continue
         axis.axvline(position, color="0.75", linewidth=0.6, zorder=0)
-        if node.label:
-            axis.text(
-                position,
-                1.0,
-                node.label,
-                transform=axis.get_xaxis_transform(),
-                ha="center",
-                va="bottom",
-                fontsize=8,
-                clip_on=False,
-            )
+
+
+def _set_high_symmetry_ticks(
+    axis: Any,
+    data: BandData,
+    node_positions: dict[int, float],
+) -> None:
+    positions: list[float] = []
+    labels: list[str] = []
+    for node in sorted(data.nodes, key=lambda item: item.k_index):
+        position = node_positions.get(node.k_index)
+        if position is None or not node.label:
+            continue
+        positions.append(position)
+        labels.append(node.label)
+    if positions:
+        axis.set_xticks(positions)
+        axis.set_xticklabels(labels, fontsize=8)
+
+
+def _max_path_coordinate(data: BandData) -> float:
+    return max((row.path_coordinate for row in data.rows), default=0.0)
 
 
 def _node_positions(data: BandData) -> dict[int, float]:

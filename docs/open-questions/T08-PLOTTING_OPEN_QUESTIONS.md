@@ -2,6 +2,7 @@
 
 - 当前阶段：已完成（R2；能带/DOS，光学暂缓）
 - 设计：[T08-PLOTTING 设计](../architecture/T08_PLOTTING.md)
+- 后续轴规则见 [T32-PLOT_AXES 开放问题](T32-PLOT_AXES_OPEN_QUESTIONS.md)。
 
 ## 已解决
 

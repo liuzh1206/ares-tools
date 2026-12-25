@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from ares_tools.core.errors import EXIT_INPUT, FileIOError, InputError, UsageError
+from ares_tools.plotting import bands as bands_plotting
+from ares_tools.plotting import dos as dos_plotting
 from ares_tools.plotting import plot_bands, plot_dos
-from ares_tools.plotting._common import resolve_image_path
+from ares_tools.plotting._common import HARTREE_TO_EV, resolve_image_path
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.dos import read_projected, read_total
 
@@ -25,6 +27,66 @@ SPIN_PDOS = FIXTURES / "pdos_o2_spin" / "ares.pdos.dat"
 def _assert_png(path: Path) -> None:
     assert path.is_file()
     assert path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def _capture_figure(monkeypatch, module):
+    captured = {}
+
+    def finalize_figure(pyplot, figure, **kwargs):
+        captured["figure"] = figure
+        pyplot.close(figure)
+        return Path(kwargs["output"])
+
+    monkeypatch.setattr(module, "finalize_figure", finalize_figure)
+    return captured
+
+
+def test_plot_bands_x_axis_uses_high_symmetry_nodes(tmp_path, monkeypatch):
+    data = read_bands(BANDS_SI)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "bands.png")
+
+    axis = captured["figure"].axes[0]
+    max_coordinate = max(row.path_coordinate for row in data.rows)
+    assert axis.get_xlim()[0] == pytest.approx(0.0)
+    assert axis.get_xlim()[1] == pytest.approx(max_coordinate)
+    assert [label.get_text() for label in axis.get_xticklabels()] == ["G", "L"]
+    assert axis.get_xlabel() == ""
+
+
+def test_plot_bands_energy_is_shifted_by_fermi(tmp_path, monkeypatch):
+    data = read_bands(BANDS_SI)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "bands.png")
+
+    axis = captured["figure"].axes[0]
+    fermi = data.fermi_energy_ha * HARTREE_TO_EV
+    band_one = sorted(
+        (row for row in data.rows if row.band_index == 1),
+        key=lambda row: row.k_index,
+    )
+    expected = [row.eigenvalue_ev - fermi for row in band_one]
+    assert axis.get_ylabel() == "E - E_F (eV)"
+    assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+
+
+def test_plot_eigen_energy_is_shifted_by_fermi(tmp_path, monkeypatch):
+    data = read_bands(SCF_EIGEN)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "eigen.png")
+
+    axis = captured["figure"].axes[0]
+    fermi = data.fermi_energy_ev
+    band_one = sorted(
+        (row for row in data.rows if row.band_index == 1),
+        key=lambda row: row.k_index,
+    )
+    expected = [row.eigenvalue_ev - fermi for row in band_one]
+    assert axis.get_ylabel() == "E - E_F (eV)"
+    assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
 
 
 def test_plot_bands_schema_1(tmp_path):
@@ -67,9 +129,39 @@ def test_plot_dos_scalar(tmp_path):
     _assert_png(output)
 
 
+def test_plot_dos_scalar_axis_starts_at_zero(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(read_total(SI_DOS), tmp_path / "dos.png")
+
+    axis = captured["figure"].axes[0]
+    assert axis.get_ylim()[0] == pytest.approx(0.0)
+    fermi_lines = [line for line in axis.lines if line.get_linestyle() == "--"]
+    assert fermi_lines
+    for line in fermi_lines:
+        xdata = line.get_xdata()
+        assert xdata[0] == pytest.approx(xdata[1])
+
+
 def test_plot_dos_spin(tmp_path):
     output = plot_dos(read_total(SPIN_DOS), tmp_path / "dos_spin.png")
     _assert_png(output)
+
+
+def test_plot_dos_spin_is_mirrored(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(read_total(SPIN_DOS), tmp_path / "dos_spin.png")
+
+    figure = captured["figure"]
+    assert len(figure.axes) == 1
+    axis = figure.axes[0]
+    lower, upper = axis.get_ylim()
+    assert lower < 0 < upper
+    assert lower == pytest.approx(-upper)
+    labels = [text.get_text() for text in axis.get_legend().texts]
+    assert labels == ["Spin up", "Spin down"]
+    assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
 
 
 def test_plot_pdos_scalar(tmp_path):
@@ -80,6 +172,32 @@ def test_plot_pdos_scalar(tmp_path):
 def test_plot_pdos_spin(tmp_path):
     output = plot_dos(read_projected(SPIN_PDOS), tmp_path / "pdos_spin.png")
     _assert_png(output)
+
+
+def test_plot_pdos_scalar_axis_starts_at_zero(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(read_projected(SI_PDOS), tmp_path / "pdos.png")
+
+    axis = captured["figure"].axes[0]
+    assert axis.get_ylim()[0] == pytest.approx(0.0)
+
+
+def test_plot_pdos_spin_is_mirrored(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(read_projected(SPIN_PDOS), tmp_path / "pdos_spin.png")
+
+    figure = captured["figure"]
+    assert len(figure.axes) == 1
+    axis = figure.axes[0]
+    lower, upper = axis.get_ylim()
+    assert lower < 0 < upper
+    assert lower == pytest.approx(-upper)
+    legend = axis.get_legend()
+    assert legend is not None
+    assert legend.get_title().get_text() == "Spin up (+) / Spin down (-)"
+    assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
 
 
 def test_plot_dos_energy_window(tmp_path):

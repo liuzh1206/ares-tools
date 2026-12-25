@@ -85,69 +85,88 @@ def _filter_rows(
 
 
 def _plot_total(pyplot: Any, data: DosData, rows: tuple[Any, ...]) -> Any:
-    spins = [1] if data.nspin == 1 else [1, 2]
-    figure, axes = pyplot.subplots(
-        1,
-        len(spins),
-        sharey=True,
-        squeeze=False,
-        figsize=(5.5 * max(1, len(spins)), 4.8),
-    )
-    axes_row = axes[0]
-    for index, spin in enumerate(spins):
-        axis = axes_row[index]
-        energies = [row.energy_ev for row in rows]
-        if data.nspin == 1:
-            values = [row.dos_states_per_ev for row in rows]
-        elif spin == 1:
-            values = [row.dos_up_states_per_ev for row in rows]
-        else:
-            values = [row.dos_down_states_per_ev for row in rows]
+    figure, axis = pyplot.subplots(figsize=(5.6, 4.8))
+    energies = [row.energy_ev for row in rows]
+    if data.nspin == 1:
+        values = [row.dos_states_per_ev for row in rows]
         axis.plot(energies, values, linewidth=1.0)
-        fermi = _dos_fermi_ev(data, spin)
+        fermi = _dos_fermi_ev(data, 1)
         if fermi is not None:
-            axis.axhline(fermi, color="0.35", linestyle="--", linewidth=0.8)
-        axis.set_xlabel("Energy (eV)")
-        if len(spins) > 1:
-            axis.set_title(_spin_title(spin))
-    axes_row[0].set_ylabel("DOS (states/eV)")
+            axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
+        axis.set_ylim(bottom=0.0)
+    else:
+        up_values = [row.dos_up_states_per_ev for row in rows]
+        down_values = [row.dos_down_states_per_ev for row in rows]
+        axis.plot(energies, up_values, linewidth=1.0, label=_spin_title(1))
+        axis.plot(
+            energies,
+            [-value for value in down_values],
+            linewidth=1.0,
+            label=_spin_title(2),
+        )
+        for spin in (1, 2):
+            fermi = _dos_fermi_ev(data, spin)
+            if fermi is not None:
+                axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
+        _center_y_axis(axis, [*up_values, *down_values])
+        axis.axhline(0.0, color="0.8", linewidth=0.6, zorder=0)
+        axis.legend(frameon=False)
+    axis.set_xlabel("Energy (eV)")
+    axis.set_ylabel("DOS (states/eV)")
     return figure
 
 
 def _plot_projected(pyplot: Any, data: PdosData, rows: tuple[Any, ...]) -> Any:
     groups = _channel_groups(data)
-    figure, axes = pyplot.subplots(
-        1,
-        len(groups),
-        sharey=True,
-        squeeze=False,
-        figsize=(5.8 * max(1, len(groups)), 5.0),
-    )
-    axes_row = axes[0]
-    for axis, (spin, channels) in zip(axes_row, groups, strict=True):
-        energies = [row.energy_ev for row in rows]
+    figure, axis = pyplot.subplots(figsize=(5.6, 5.0))
+    energies = [row.energy_ev for row in rows]
+    plotted: list[float] = []
+    for spin, channels in groups:
+        sign = -1.0 if spin == 2 else 1.0
         for position, channel in channels:
-            values = [row.channel_values[position] for row in rows]
+            values = [sign * row.channel_values[position] for row in rows]
             axis.plot(
                 energies,
                 values,
                 linewidth=0.8,
                 label=_channel_legend(channel),
             )
-        if channels:
-            axis.legend(
-                fontsize=6,
-                ncol=2 if len(channels) > 10 else 1,
-                frameon=False,
-            )
+            plotted.extend(values)
+    if data.channels:
+        legend = axis.legend(
+            fontsize=6,
+            ncol=2 if len(data.channels) > 10 else 1,
+            frameon=False,
+            title="Spin up (+) / Spin down (-)" if _pdos_is_mirrored(groups) else None,
+            title_fontsize=7,
+        )
+        if legend is not None:
+            legend.get_title().set_fontsize(7)
+    for spin, _channels in groups:
         fermi = _pdos_fermi_ev(data, spin)
         if fermi is not None:
-            axis.axhline(fermi, color="0.35", linestyle="--", linewidth=0.8)
-        axis.set_xlabel("Energy (eV)")
-        if spin is not None and len(groups) > 1:
-            axis.set_title(_spin_title(spin))
-    axes_row[0].set_ylabel("PDOS (states/eV)")
+            axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
+    if _pdos_is_mirrored(groups):
+        _center_y_axis(axis, plotted)
+        axis.axhline(0.0, color="0.8", linewidth=0.6, zorder=0)
+    else:
+        axis.set_ylim(bottom=0.0)
+    axis.set_xlabel("Energy (eV)")
+    axis.set_ylabel("PDOS (states/eV)")
     return figure
+
+
+def _pdos_is_mirrored(
+    groups: tuple[tuple[int | None, tuple[tuple[int, PdosChannel], ...]], ...],
+) -> bool:
+    return any(spin == 2 for spin, _channels in groups)
+
+
+def _center_y_axis(axis: Any, values: list[float]) -> None:
+    maximum = max((abs(value) for value in values), default=0.0)
+    if maximum == 0.0:
+        maximum = 1.0
+    axis.set_ylim(-maximum, maximum)
 
 
 def _channel_groups(
