@@ -176,6 +176,7 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 - `dos plot` 用 `--kind` 精确选择总 DOS 或 PDOS；命令行不直接解析 ARES 文件。
 - 能带和 DOS 横纵轴使用文件中的 eV/状态密度列；只有 Ha 的 Fermi 头按标准常量换算为
   eV 参考线，不回写数据。
-- PDOS 只画通道，不画 total PDOS；自旋通道按 `s_z` 分图，无 `s_z` 时单轴显示。
+- PDOS 只画通道，不画 total PDOS；自旋通道按 `s_z` 分到 0 上下的正负侧，无 `s_z` 时
+  单轴显示。
 - 绘图函数只消费数据模型，matplotlib 按需导入；ASE 和 matplotlib 都是基础依赖，缺失按基础
   安装损坏处理。

@@ -1,6 +1,6 @@
 # T32-PLOT_AXES 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T32-PLOT_AXES`
 - 依据：[绘图设计](T08_PLOTTING.md)、[能带提取](T05_EXTRACT_BANDS.md)、
   [DOS 提取](T06_EXTRACT_DOS.md)
