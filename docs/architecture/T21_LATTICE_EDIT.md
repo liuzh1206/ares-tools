@@ -79,7 +79,7 @@ arestools structure align-z INPUT -o OUTPUT [--force]
 
 ## 4. vc-relax 晶格约束
 
-- `config init --cell-dofree` 和 `config derive --cell-dofree` 支持 ARES 的
+- `config init --cell-dofree` 和内部 derive（由 `nscf`/PAO 使用）的 `cell_dofree` 支持 ARES 的
   `cell_dofree`：`all`、`x`、`y`、`z`、`xy`、`xz`、`yz`、`xyz`、`shape`、`volume`、
   `2dxy`。
 - 仅 `vc-relax` 目标接受该选项；其他目标明确拒绝。

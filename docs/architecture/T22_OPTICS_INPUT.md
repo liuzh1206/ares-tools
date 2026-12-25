@@ -4,17 +4,17 @@
 - 任务：`T22-OPTICS_INPUT`
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   [ARES 输入规范](../../../ARES2026/docs/guides/INPUT_REFERENCE.md)（外部基线）
-- 范围：`config derive --task optics` 的直接光学输入参数、菜单输入和 fragment 兼容
+- 范围：`nscf --task optics` 的直接光学输入参数、菜单输入和 fragment 兼容
 - 非目标：光学结果提取/绘图（T07/T08 仍跳过）、重算介电函数、把 optics 加入 `config init`；
   本任务是 ARES 原生 `[OPT]` optics，不是 PAO 性质计算（后者在 T24）
 
 ## 1. 目标
 
-optics 是固定势任务，必须从匹配的 SCF 配置派生。当前 `--optics-file` 已经可用；本任务补上
-直接输入，让用户不必先写 fragment：
+optics 是独立固定势任务（`CALC=11`），必须从匹配的 SCF 配置派生，不是在 SCF/NSCF
+上增加布尔开关。当前 `--optics-file` 已经可用；本任务补上直接输入：
 
 ```text
-arestools config derive --from SCF --task optics \
+arestools nscf --from SCF --task optics \
   --optics-omega-max 1.102479665270 \
   --optics-npoints 600 \
   --optics-broadening 0.004997907816 \
@@ -39,12 +39,12 @@ arestools config derive --from SCF --task optics \
 
 ## 3. CLI 与菜单
 
-- `config derive` 增加 `--optics-omega-max`、`--optics-npoints`、`--optics-broadening`。
-- 菜单 Create from existing config 在目标为 optics 时提供：
-  - Direct parameters（三段带默认值）
-  - Fragment file（复用现有文件输入）
-- 菜单最终打印等价命令行并调用同一个 CLI。
-- 非 optics 目标不显示光学输入项。
+- `nscf --task optics` 提供 `--optics-omega-max`、`--optics-npoints`、`--optics-broadening`。
+- 菜单 NSCF input generation 在 Calculation 为 optics 时提供直接参数和 fragment 两种
+  输入；direct 是默认方式，fragment 是补充入口（复用现有文件输入）。
+- 菜单最终打印等价命令行并调用同一个 CLI；生成前确认、预检 warning 和字段/摘要状态颜色
+  沿用 T20 规则。
+- 非 optics 目标不接受光学输入项。
 
 ## 4. 校验与测试
 

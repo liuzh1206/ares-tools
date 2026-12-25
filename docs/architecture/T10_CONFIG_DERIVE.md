@@ -9,6 +9,10 @@
 - 非目标：运行 ARES、完整科学校验、固定势任务绕过匹配 SCF、自动选择赝势/泛函/空带数，
   以及 Wannier 目标；PAO 目标见 T23
 
+> 2026-12-25（T25-NSCF_INPUT）：`config derive` CLI 和菜单入口已删除。本文档记录的
+> `build_derived_config`/`derive_config` 规则继续作为 `nscf` 和 PAO 输入生成的内部实现；
+> 公开的固定势入口改为 `nscf --task nscf|bands|dos|pdos|optics`。
+
 ## 1. 任务分类
 
 | 类别 | 目标任务 | 源配置与参数规则 |

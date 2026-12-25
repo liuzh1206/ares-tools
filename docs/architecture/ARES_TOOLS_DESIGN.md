@@ -201,15 +201,15 @@ arestools config init   --task scf|relax|vc-relax|md
                         [--prefix P] [--outdir DIR]
                         [-o|--output FILE] [--force]
 
-arestools config derive [--from SOURCE_TOML]
-                        --task scf|relax|vc-relax|md|nscf|bands|dos|pdos|optics
-                        [--structure FILE]
-                        [--species LABEL:PSEUDO ...] [--pseudo-dir DIR]
-                        [--input-dft VALUE] [--xc-backend backend]
-                        [--nspin N] [--ecut VALUE] [--erho VALUE]
-                        [--fft-grid N1 N2 N3]
-                        [--kpoints FILE] [--nbnd N]
-                        [--optics-file FILE] [-o FILE] [--force]
+arestools nscf --from SCF.toml
+               [--task nscf|bands|dos|pdos|optics]
+               [--kpoints FILE_OR_MODE] [--grid NX NY NZ | --spacing VAL |
+                --generators TEXT | --points FILE | --path TEXT |
+                --path-file FILE | --npoints N | --auto-path | --pbc PX PY PZ]
+               [--nbnd N] [--attach-pao] [PAO 直接选项]
+               [--optics-file FILE | --optics-omega-max HA
+                --optics-npoints N --optics-broadening HA]
+               [-o FILE] [--force] [--dry-run]
 
 arestools config apply  --target ares.toml --fragment FILE
                         [--replace] [--dry-run]
@@ -302,7 +302,7 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 | `md` | `7` | ARES 当前明确拒绝 `md`；本工具仍生成最小输入模板，并在诊断中提示当前 ARES 不能运行 |
 
 固定势任务（NSCF/bands/DOS/PDOS/optics）不在本命令中从结构直接生成，必须通过 5.4 节的
-`config derive` 从匹配的 SCF 配置派生，以保持电子态兼容。
+`nscf` 从匹配的 SCF 配置派生，以保持电子态兼容。
 
 必需信息：
 
@@ -342,58 +342,34 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   的任务默认值决定；`md` 必须给出当前 ARES 不支持的可见警告；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
-### 5.4 基于现有配置生成：`config derive`
+### 5.4 基于现有配置生成：`nscf`（内部 derive）
 
-`config derive` 从现有 ARES 输入生成目标任务配置，目标覆盖 `scf`、`relax`、`vc-relax`、
-`md`、`nscf`、`bands`、`dos`、`pdos`、`optics`（Wannier 除外；PAO 由 T23/T24 的独立入口扩展）。默认逐项复制源配置，
-只改任务字段和显式覆盖项。源配置的 `calculation` 不再全局限定为 `scf`。
+公开入口是 `nscf`（T25），从现有 SCF 输入生成 `nscf`、`bands`、`dos`、`pdos`、`optics`
+输入。内部 `derive_config`/`build_derived_config` 保留为 `nscf` 与 PAO 的实现细节，也保留
+自包含任务的语义测试能力；`config derive` 的 CLI 和菜单入口已删除，不再作为兼容入口。
 
-任务分两类：
+固定势任务（`nscf`/`bands`/`dos`/`pdos`/`optics`）保持既有设计：
 
-| 类别 | 目标任务 | 源和参数规则 |
-| --- | --- | --- |
-| 自包含任务 | `scf`/`relax`/`vc-relax`/`md` | 源配置可以是任意 ARES 输入；允许通过显式选项覆盖结构、赝势映射、XC、nspin、cutoff、FFT 网格等源参数；`md` 目标给出当前 ARES 不支持的警告 |
-| 固定势任务 | `nscf`/`bands`/`dos`/`pdos`/`optics` | **保持既有设计**：基于现有 SCF 输入生成；源配置 `calculation` 必须为 `scf`，结构、赝势、XC、nspin、cutoff、FFT 网格等源态参数不覆盖 |
-
-执行步骤：
-
-1. 读取 `--from` 源配置；
-   - `--from` 省略时依次查找当前目录 `scf.toml`、`ares.toml`；
-   - 输出未给 `-o` 时默认 `<task>.toml`，覆盖需 `--force`；
-2. 默认复制源字段；只改任务相关字段：
-   - `[CTRL]` 的 `CALC`（目标任务的枚举编号）；
-   - 固定势目标的 `[CTRL]` `POTSRC = 2`（file）；自包含目标不强制该设置；
-   - `[KPTS]`（如果提供片段）；
-   - `[OPT]`（optics 任务）；
-   - `[OUT]` 不继承源配置的显式输出开关，产物由 ARES 的任务输出策略默认值决定；
-   - `[SYS]` 的 `NBND`（如果显式 `--nbnd`）；
-3. 对自包含目标允许显式覆盖：
-   - 结构与赝势映射：`--structure`、`--species`、`--pseudo-dir`；自包含初始化省略时使用默认映射
-   和当前目录；
-   - XC：`--input-dft`、`--xc-backend`；
-   - 电子参数：`--nspin`、`--ecut`、`--erho`、`--fft-grid`；
-   - 重新校验结构、物种映射和基本数值范围；
-4. 对固定势目标，源态参数覆盖选项直接报错并提示先生成/运行新的 SCF；任务级
-   `--kpoints`、`--nbnd`、`--optics-file` 仍按既有规则处理；
-5. 输出新的 TOML 文件，不覆盖源文件。
-
-固定势任务的以下约束保持既有设计，仅适用于固定势目标，不再是 `config derive` 的全局限制：
-
-- 源配置的 `calculation` 必须是 `scf`；
-- 不改变结构文件、赝势映射、XC、nspin、cutoff、grid 等源态参数。
-
-其余约束：
-
-- 不自动增大 `nbnd`；当 `nbnd` 未显式给出且任务需要空带时，打印“空带请检查”的警告；
-- `bands` / `nscf` 若没有提供 line/显式 k 点片段，必须报错，不能默认沿用 SCF 自动网格；
-- `optics` 任务不能写出 `SAVEEIG = true`；源配置中的显式输出开关不继承到派生配置；
-- `dos`/`pdos`/`optics` 默认复用源 SCF k 网格；用户可用 `--kpoints` 覆盖；
-- 写出时一律使用 5.1 节的大写名称和数字枚举；源中未知字段原样保留并警告；
+- 源配置 `calculation` 必须为 `scf`；结构、赝势、XC、nspin、cutoff、FFT 网格等源态参数
+  不覆盖；
+- 目标写 `control.startingpot = "file"`；`[OUT]` 不继承源输出开关，产物由 ARES 任务输出
+  策略默认值决定；
+- k 点可直接生成，也可用片段补充。`nscf`/`bands` 需要 line 或 explicit k 点；
+  `dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 mode 或片段覆盖；
+- `--kpoints` 接受 mode 或片段文件；直接 k 点参数只在 mode 下有效，片段与直接参数不能
+  混用。直接 k 点源文件（points/path/auto structure）参与输出覆盖保护；
+- `--dry-run` 只预检、不写文件，供菜单确认页显示 warning；
+- `--nbnd` 可选，不自动增大；PAO 附加或 PAO 投影/U/V 目标也可用 `--nbnd` 显式设置；
+- `optics` 不能写出 `SAVEEIG = true`；
+- 写出时使用 5.1 节的大写名称和数字枚举；源中未知字段原样保留并警告；
 - 生成的配置仍需通过 ARES 自身准备流程检查。
+
+`nscf --attach-pao` 和 PAO 三阶段入口的字段规则见 T23/T24；PAO 性质输入只生成独立
+`ares-pao` 输入，不再由主程序承担投影后的性质计算。
 
 ### 5.5 TOML 片段与 `config apply`
 
-`kpoints generate`、`config init/derive` 的输出都是完整文件；`config apply` 用于把片段合并进已有 `ares.toml`。
+`kpoints generate`、`config init`、`nscf` 的输出都是完整文件；`config apply` 用于把片段合并进已有 `ares.toml`。k 点/optics 等片段是补充入口，不是直接生成的前置。
 
 安全规则：
 
@@ -428,22 +404,21 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 
 | 任务 | 生成入口 | 输入来源 | 约束 |
 | --- | --- | --- | --- |
-| `scf` | `config init --task scf`；也可 `config derive --from SOURCE --task scf` | `ares.cell` + 物种映射；或现有 ARES 输入 | 自包含目标允许覆盖源参数 |
-| `relax` | `config init --task relax`；也可 `config derive --from SOURCE --task relax` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 默认离子优化器；自包含目标允许覆盖源参数 |
-| `vc-relax` | `config init --task vc-relax`；也可 `config derive --from SOURCE --task vc-relax` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 默认离子/晶胞优化器；自包含目标允许覆盖源参数 |
-| `md` | `config init --task md`；也可 `config derive --from SOURCE --task md` | `ares.cell` + 物种映射；或现有 ARES 输入 | ARES 当前不支持；生成时给出可见警告 |
-| `nscf` | `config derive --from SCF --task nscf` | 匹配 SCF 配置 + k 点片段 | 必须先有 SCF 源态；不能从结构直接生成 |
-| `bands` | `config derive --from SCF --task bands` | 匹配 SCF 配置 + line/显式 k 点 | 必须先有 SCF 源态；不能从结构直接生成 |
-| `dos` | `config derive --from SCF --task dos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
-| `pdos` | `config derive --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
-| `optics` | `config derive --from SCF --task optics` | 匹配 SCF 配置 + `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
+| `scf` | `config init --task scf` | `ares.cell` + 物种映射 | ARES 默认设置；显式覆盖结构/赝势/XC/自旋/cutoff |
+| `relax` | `config init --task relax` | `ares.cell` + 物种映射 | ARES 默认离子优化器 |
+| `vc-relax` | `config init --task vc-relax` | `ares.cell` + 物种映射 | ARES 默认离子/晶胞优化器；支持 `--cell-dofree` |
+| `md` | `config init --task md` | `ares.cell` + 物种映射 | ARES 当前不支持；生成时给出可见警告 |
+| `nscf` | `nscf --from SCF --task nscf` | 匹配 SCF 配置 + 直接 k 点或补充片段 | 必须先有 SCF 源态；k 点直接生成优先，片段可选 |
+| `bands` | `nscf --from SCF --task bands` | 匹配 SCF 配置 + line/显式 k 点或补充片段 | 必须先有 SCF 源态 |
+| `dos` | `nscf --from SCF --task dos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
+| `pdos` | `nscf --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
+| `optics` | `nscf --from SCF --task optics` | 匹配 SCF 配置 + 直接 optics 参数或补充 `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
-| PAO | `config derive --task pao`（投影/ACBN0，T23）；`pao projection` / `pao uv` / `pao properties`（T24） | T23 SCF 来源；T24 投影输入 | T24 使用直接选项；`properties` 只生成独立 `ares-pao` 性质输入 |
+| PAO | `pao projection` / `pao uv` / `pao properties`（T23/T24）；`nscf --attach-pao` | T23 SCF 来源；T24 投影输入 | T24 使用直接选项；`properties` 只生成独立 `ares-pao` 性质输入 |
 
-自包含任务可从 `ares.cell` 直接生成，也可从任意现有输入生成；固定势任务继续基于现有
-SCF 输入生成，不改变既有设计。因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行
-源 SCF，再用 `config derive` 基于现有 SCF 输入生成匹配的固定势任务。固定势任务不能绕过
-匹配的 SCF 电子态。
+自包含任务从 `ares.cell` 直接生成；固定势任务基于现有 SCF 输入生成，不改变既有设计。
+因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `nscf` 生成匹配的
+固定势任务。固定势任务不能绕过匹配的 SCF 电子态。
 
 ## 6. 结构与 k 点
 
@@ -796,10 +771,10 @@ arestools = "ares_tools.cli:main"
     但拒绝同表大小写冲突、未知枚举词和其他不支持写法；
   - `config init` 生成 scf/relax/vc-relax/md 最小配置，任务编号映射、cutoff/FFT grid 覆盖
     和 md 警告正确；
-  - `config init` 与 `config derive` 合起来覆盖除 Wannier/PAO 外的全部任务；PAO 由
+  - `config init` 与 `nscf` 合起来覆盖除 Wannier/PAO 外的全部任务；PAO 由
     `T23`/`T24` 入口覆盖；
-  - `config derive` 可从任意源生成自包含目标并显式覆盖源参数；固定势目标仍要求 SCF 源且
-    源态参数匹配；
+  - `nscf` 从匹配的 SCF 源生成固定势目标，源态参数不可覆盖；k 点/optics 可直接生成或
+    用片段补充；
   - `config apply` 的备份、原子写入、拒绝覆盖和 `--replace`，以及 `[KPTS]`/`[kpoints]`
     大写同名节的处理；
   - 注释/未知 section 处理符合限定范围；
@@ -823,8 +798,7 @@ arestools = "ares_tools.cli:main"
 3. `inspect`；
 4. 能带/DOS/光学提取与 CSV/JSON；
 5. matplotlib 基础绘图；
-6. `config init`（SCF/relax/vc-relax/md）与 `config derive`（任意目标任务，固定势任务保留
-   SCF 源约束）；
+6. `config init`（SCF/relax/vc-relax/md）与 `nscf`（固定势任务保留 SCF 源约束）；
 7. k 点 `gamma`/`automatic`/`explicit`/手动 `line`；
 8. ASE 自动 1D/2D/3D line 路径；
 9. 配置安全写入与测试。

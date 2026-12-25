@@ -6,18 +6,19 @@
 | 验收项 | 内容 | 证据 | 状态 |
 | --- | --- | --- | --- |
 | OPTI-A1 | 词表与单位 | `test_optics_accepts_current_lowercase_fields`、`test_optics_rejects_legacy_source_fields`、`test_optics_current_fields_and_legacy_rejection` | Passed |
-| OPTI-A2 | 直接参数 | `test_optics_direct_parameters_merge_and_validation`、`test_cli_direct_optics_parameters` | Passed |
-| OPTI-A3 | fragment 兼容 | `test_optics_direct_parameters_merge_and_validation`、`test_cli_direct_optics_parameters` | Passed |
-| OPTI-A4 | 任务边界 | `test_optics_direct_parameters_merge_and_validation` | Passed |
-| OPTI-A5 | 菜单 | `test_menu_derive_optics_direct` | Passed |
+| OPTI-A2 | 直接参数 | `test_optics_direct_parameters_merge_and_validation`、`test_nscf_optics_direct_parameters` | Passed |
+| OPTI-A3 | fragment 兼容 | `test_optics_direct_parameters_merge_and_validation`、`test_nscf_optics_fragment_and_no_saveeig` | Passed |
+| OPTI-A4 | 任务边界 | `test_optics_direct_parameters_merge_and_validation`、`test_nscf_optics_file_on_non_optics_task` | Passed |
+| OPTI-A5 | 菜单 | `test_menu_nscf_optics_direct` | Passed |
 | OPTI-A6 | 配置检查 | `test_optics_current_fields_and_legacy_rejection` | Passed |
 | OPTI-A7 | 质量门 | 全量 pytest、ruff check、ruff format --check | Passed |
 
 ## 执行证据
 
-- `tests/test_config_derive.py`、`tests/test_config_derive_cli.py`：`65 passed`。
+- `tests/test_config_derive.py`：`51 passed`（内部光学语义）。
+- `tests/test_nscf_input.py`：`13 passed`。
 - `tests/test_config_check.py`：`64 passed`。
-- `tests/test_cli.py`：`61 passed`。
-- 全量测试：`746 passed`。
+- `tests/test_cli.py`：`68 passed`。
+- 全量测试：`753 passed`。
 - `ruff check .`：`All checks passed!`。
-- `ruff format --check .`：`171 files already formatted`。
+- `ruff format --check .`：`175 files already formatted`。

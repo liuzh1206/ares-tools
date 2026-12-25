@@ -3,28 +3,49 @@
 - 任务：`T25-NSCF_INPUT`
 - 分支：`dev`（用户要求不新建分支）
 - 基线：`92397f7 feat(menu): support ranges in ares-pao task selection`
-- 当前阶段：R0
-- 首个未完成阶段：R1
+- 当前阶段：已完成（R1）
+- 首个未完成阶段：无
 
 ## 范围
 
-把 NSCF 输入生成独立为顶层 `arestools nscf` 命令和菜单第二项；菜单第 1、2 项分别改名为
-`SCF/relax input generation` 与 `NSCF input generation`。保留
-`config derive --task nscf` 兼容路径。
+把固定势输入生成从 `config derive` 独立为 `arestools nscf` 和菜单第二项
+`NSCF input generation`；`--task` 覆盖 `nscf`/`bands`/`dos`/`pdos`/`optics`。
+菜单第 1 项改名为 `SCF/relax input generation`。`config derive` 的 CLI/菜单入口完全移除；
+`config check`/`config apply` 保留。
 
 ## 排除
 
-- 不运行 ARES；不解析 NSCF 结果。
-- 不改变 bands/DOS/PDOS/optics 的生成入口。
-- 不改变现有 NSCF 来源约束和 PAO 附加字段的语义。
+- 不运行 ARES；不解析 NSCF/bands/DOS/PDOS/optics 结果。
+- 不改变 `config init`、`config check`、`config apply`。
+- 不保留 `config derive` 兼容入口。
 
 ## 阶段表
 
 | 阶段 | 内容 | 前置 | 退出条件 |
 | --- | --- | --- | --- |
 | R0 | 设计、命名、兼容决定、测试矩阵、开放问题 | 基线 | 文档冻结并提交 |
-| R1 | `nscf` CLI、NSCF 菜单表单、菜单顺序/名称、测试和用户文档 | R0 | 目标测试与全量检查通过 |
+| R1 | `nscf` CLI（五种 calculation）、NSCF 菜单表单、菜单顺序/名称、移除 `config derive`、测试和用户文档 | R0 | 目标测试与全量检查通过 |
 
-## 下一步
+## 实现结果
 
-R1：实现 `nscf` 命令、NSCF 状态化表单、菜单顺序/名称调整，并同步 T20/T10/T23 文档与测试。
+- `cli/main.py`：新增 `nscf` 命令；支持 `--task`、直接 k 点生成（复用 config init 的
+  k 点参数）或可选片段、NBND、PAO 附加、optics 直接参数/fragment、`--dry-run`；删除
+  `config derive` 子命令。
+- `cli/menu.py`：顶层第 1/2 项改名，新增第二项 NSCF 状态化表单；k 点改为直接生成，
+  不再要求片段文件；生成前确认并展示预检 warning；字段状态按红色/绿色/默认显示；删除
+  `ConfigDeriveDraft`/Create new input 菜单项；配置菜单只保留 check/apply。
+- `ares/config.py`：新增 `NSCF_TASKS`、直接 k 点 fragment 参数、源结构解析和受保护输入
+  路径；内部 `derive_config`/`build_derived_config` 继续供 `nscf` 和 PAO 实现使用。
+- 测试：`tests/test_nscf_input.py` 覆盖五种 calculation、直接 k 点、optics、默认输出、
+  dry-run、错误路径；`tests/test_cli.py` 覆盖新菜单顺序、直接 k 点、确认/warning 预检和
+  表单状态颜色；旧 `config derive` CLI 测试删除。
+
+## 验证
+
+- `tests/test_nscf_input.py`：`13 passed`。
+- `tests/test_cli.py`：`68 passed`。
+- `tests/test_pao_input.py`：`11 passed`。
+- `tests/test_pao_properties.py`：`12 passed`。
+- `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
+- `tests/test_vocabulary.py`：`47 passed`。
+- 全量：`753 passed`。

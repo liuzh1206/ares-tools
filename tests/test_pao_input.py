@@ -49,6 +49,28 @@ def test_pao_target_from_scf_defaults(tmp_path):
     assert "OUT" not in document
 
 
+def test_pao_projection_cli_nbnd(tmp_path):
+    output = tmp_path / "pao.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "projection",
+                "--from",
+                str(SCF_INPUT),
+                "--nbnd",
+                "20",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    assert config.load(output)["system"]["nbnd"] == 20
+
+
 def test_pao_target_options_and_u_v(tmp_path):
     restart = tmp_path / "restart"
     options = {
@@ -214,12 +236,10 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     assert (
         main(
             [
-                "config",
-                "derive",
+                "pao",
+                "uv",
                 "--from",
                 str(source),
-                "--task",
-                "pao",
                 "--pao-interp",
                 "--pao-acbn0",
                 "--pao-eacbn0",
@@ -245,12 +265,9 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     assert (
         main(
             [
-                "config",
-                "derive",
+                "nscf",
                 "--from",
                 str(source),
-                "--task",
-                "nscf",
                 "--kpoints",
                 str(_kpoints(tmp_path)),
                 "--attach-pao",
@@ -267,12 +284,9 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     assert (
         main(
             [
-                "config",
-                "derive",
+                "nscf",
                 "--from",
                 str(source),
-                "--task",
-                "nscf",
                 "--attach-pao",
                 "-o",
                 str(tmp_path / "bad.toml"),

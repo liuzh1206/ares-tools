@@ -19,6 +19,7 @@ __all__ = [
     "ENUM_TABLES",
     "INPUT_DFT_HYBRID",
     "INPUT_DFT_LIBXC_ONLY",
+    "INPUT_DFT_NAMES",
     "NAME_TABLE",
     "canonical_name",
     "emit_document",
@@ -1005,6 +1006,9 @@ _INPUT_DFT_NAMES = MappingProxyType(
         "r2scan": "r2scan",
     }
 )
+INPUT_DFT_NAMES = tuple(dict.fromkeys(_INPUT_DFT_NAMES.values()))
+INPUT_DFT_NAMES = tuple(name for name in INPUT_DFT_NAMES if name)
+
 _INPUT_DFT_BUILTIN_CODES = MappingProxyType({1: "pbe", 2: "pbe0"})
 _INPUT_DFT_LIBXC_CODES = MappingProxyType({402: "b3lyp", 406: "pbe0", 428: "hse06"})
 _INPUT_DFT_LIBXC_PAIRS = MappingProxyType(

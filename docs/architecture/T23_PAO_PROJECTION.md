@@ -13,11 +13,10 @@
 
 在主程序已有的 SCF/NSCF 流程上生成 PAO 输入：
 
-1. `config derive --from SCF --task pao`：从匹配 SCF 生成主程序 PAO 模型输入，
+1. `pao projection` / `pao uv`：从匹配 SCF 生成主程序 PAO 模型输入，
    `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做 PAO 性质计算。
-2. `config derive --from SCF --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中
-   附加 `[PAO] pao_mode = "run"`，NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含
-   附加该块。
+2. `nscf --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中附加 `[PAO] pao_mode = "run"`，
+   NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含附加该块。
 3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML。
 
 ## 2. 输入字段与词表
@@ -47,7 +46,7 @@
 ## 3. 来源与输出约束
 
 - `--task pao` 的源必须是 SCF；PAO 目标不覆盖结构、赝势、XC、nspin、cutoff、FFT 等源态参数。
-- `--task pao` 不接受 `--kpoints` 覆盖：PAO 模型继续使用源 SCF 的 k 点。
+- `--task pao` 不接受 `--kpoints` 覆盖（直接 k 点或片段）：PAO 模型继续使用源 SCF 的 k 点。
 - `--task nscf --attach-pao` 仍使用 NSCF 的 k 点输入；源必须是 SCF。
 - 源 `control.disk_io = "none"` 时拒绝 PAO/附加 PAO 的 NSCF。
 - `--task pao` 的源 `[OUT]` 若显式 `save_wfc=false` 或 `save_eigen=false`，拒绝并提示
@@ -59,7 +58,7 @@
 
 ## 4. CLI 与菜单
 
-- `config derive` 增加 `--task pao` 和：
+- `pao projection`、`pao uv` 和 `nscf --attach-pao` 提供：
   - `--pao-basis`、`--pao-threshold`、`--pao-shift`、`--pao-nspinor`
   - `--pao-interp`
   - `--pao-output`
@@ -68,11 +67,12 @@
   - `--pao-eacbn0`、`--pao-eacbn0-max-iter`、`--pao-eacbn0-tol`、`--pao-eacbn0-mixing`
   - `--pao-eacbn0-v-cutoff`、`--pao-eacbn0-v-init`、`--pao-eacbn0-pairs`
   - `--pao-hubbard-card`
+  - `--nbnd N`（projection/U/V 目标和 `nscf --attach-pao` 均可显式设置目标 NBND）
   - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
 - 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
-- 菜单 Create from existing config 在目标为 pao 或选择附加 PAO 的 NSCF 时，提供投影和 ACBN0/EACBN0
-  常用选项；最终打印等价命令行并调用同一个 CLI。T24 另提供 `pao projection` 和 `pao uv`
-  直接入口，复用同一组直接选项。
+- 菜单 PAO input generation 提供 projection/U/V 直接设置；NSCF input generation 的 nscf 任务提供
+  Attach PAO 设置。projection/U/V 表单也提供可选 NBND 字段。最终打印等价命令行并调用同一个
+  CLI；生成前确认和 warning 预检、字段/摘要状态颜色沿用 T20 规则。
 
 ## 5. 测试与验收
 

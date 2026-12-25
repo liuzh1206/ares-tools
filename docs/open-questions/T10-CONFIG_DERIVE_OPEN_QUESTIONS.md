@@ -1,7 +1,8 @@
 # T10-CONFIG_DERIVE 开放问题
 
 - 任务：`T10-CONFIG_DERIVE`
-- 当前阶段：已完成（R2）
+- 当前阶段：已完成（R2）；CLI 入口已由 T25 移除
+- 说明：以下决定记录内部派生规则；`config derive` 命令行不再提供。
 - 设计：[T10-CONFIG_DERIVE 设计](../architecture/T10_CONFIG_DERIVE.md)
 
 当前无阻塞实现的开放问题。R0 已冻结以下实现选择：

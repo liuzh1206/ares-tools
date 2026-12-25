@@ -48,34 +48,42 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 命令行前端：每个动作先打印等价命令，再调用同一个 CLI 入口。
 
 ```text
-1. Input file generation
-2. Structure editing
-3. Run inspection
-4. Bands extraction / plotting
-5. DOS/PDOS extraction / plotting
-6. Create from existing config / check / apply
-7. PAO input generation
-8. Help
-9. Version
+1. SCF/relax input generation
+2. NSCF input generation
+3. Structure editing
+4. Run inspection
+5. Bands extraction / plotting
+6. DOS/PDOS extraction / plotting
+7. Configuration check / apply
+8. PAO input generation
+9. Help
+10. Version
 0. Exit
 ```
 
-`Input file generation`、`Structure editing`、Run inspection、Bands/DOS 的提取和绘图、
-`Create new input`、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
+`SCF/relax input generation`、`NSCF input generation`、`Structure editing`、Run inspection、
+Bands/DOS 的提取和绘图、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
 值，命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `>>>` 开头，错误以
 `!!! ERROR` 开头，Hint 缩进为 `HINT`，warning 以 `*** WARNING` 开头；下一次执行会替换上一次的
-命令和错误块。交互终端下用基础 ANSI 颜色给整行上色；`NO_COLOR`、`CLICOLOR=0`、`TERM=dumb`
-或非 TTY 时自动关闭颜色；`HINT` 行继承所属错误/警告的颜色。菜单自身的校验错误也使用 `!!! ERROR`，并在 `HINT` 行给出应进入的菜单编号；文件已存在时也会指出当前表单的输出/覆盖编号；其他 CLI Hint 会尽量指出当前或上一层菜单的编号。`Input file generation` 的 Output path
+命令和错误块。交互终端下用基础 ANSI 颜色给整行上色；字段和 `Current settings` 摘要中，必填未设置字段为
+红色、用户设置后为绿色、默认字段不染色，用户把默认字段改成显式值后也显示绿色。`NO_COLOR`、
+`CLICOLOR=0`、`TERM=dumb` 或非 TTY 时自动关闭颜色；`HINT` 行继承所属错误/警告的颜色。
+菜单自身的校验错误也使用 `!!! ERROR`，并在 `HINT` 行给出应进入的菜单编号；文件已存在时也会指出当前表单的输出/覆盖编号；其他 CLI Hint 会尽量指出当前或上一层菜单的编号。`SCF/relax input generation` 的 Output path
 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号
 菜单和摘要区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 
 选择类参数可以直接输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）；必须填写的
-参数在设置前标注 `(required)`，设置后菜单项显示当前模式（如 `3. K-points (automatic)`）。
-摘要中的默认值会直接显示并标注 `(default)`，例如 `Structure = ares.cell (default)`。
+参数在设置前以红色显示，设置后显示绿色；K-points 等设置后菜单项显示当前模式
+（如 `3. K-points (automatic)`）。摘要中的默认值会直接显示并标注 `(default)`，例如
+`Structure = ares.cell (default)`。泛函/杂化泛函和 XC backend 等枚举也使用编号列表。
 
 选择项分行显示，用户输入从新的一行 `> ` 开始。所有多步骤表单都显示固定的
-`Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构文件，nscf/pao
-表单显示 PAO 附加状态和已设置的投影参数。
+`Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构文件，NSCF/PAO 表单显示对应的 Calculation、PAO 附加或 optics 设置。
+
+SCF/relax、NSCF 和 PAO 输入生成前会显示最终命令并确认；有预检 warning 时默认 `[y/N]`，
+无 warning 时默认 `[Y/n]`，warning 不阻止生成。取消后留在当前表单并保留设置。NSCF 的
+K-points 直接设置 mode 和参数，片段文件是补充入口；所有生成功能的 fragment 都不再是前置
+要求。
 
 菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
 矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。
@@ -87,7 +95,8 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 固定原子、真空层或沿 z 居中。每个操作有自己的参数表单；命令失败时留在该操作表单，保留
 当前结构文件和参数。
 
-`kpoints` 可在 Init 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
+`kpoints` 可在 Init 和 NSCF 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
+`--kpoints FILE` 仍是 Init/NSCF 的补充片段入口。
 
 ### Python 导入（import）
 
@@ -167,8 +176,7 @@ arestools pao properties --from pao_projection.toml \
   `--pao-optics-grid`、`--pao-optics-energy`、`--pao-temperature-k`、`--pao-tau-fs`、
   `--pao-topology-mode`、`--pao-topology-grid`、`--pao-adaptive`、`--pao-fermi-surface`、
   `--pao-doping` 等。
-- 原有 `config derive --task pao` 和 `--task nscf --attach-pao` 保留，用于直接投影/U/V
-  参数和 NSCF 附加；它们只接受直接参数。
+- NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
 ### 结构编辑
 
@@ -201,34 +209,42 @@ arestools config init --task scf \
 省略 `--structure` 时默认读取当前目录的 `ares.cell`；显式给出 `--outdir` 时从该目录的
 `<prefix>.final.cell` 或 `final.cell` 取最终结构，多个候选时需 `--prefix` 或 `--structure` 消歧。
 `config init` 不提供默认 k 点；`--kpoints` 可接受 `gamma`/`automatic`/`spacing`/`reduced`/
-`explicit`/`line` 模式，也可接受一个 `[KPTS]` 片段文件。直接模式使用与 `kpoints generate`
-相同的采样参数（如 `--grid`、`--path`、`--points`、`--auto-path` 等）。
+`explicit`/`line` 模式，也可接受一个 `[KPTS]` 片段文件（片段只是补充入口）。直接模式使用与
+`kpoints generate` 相同的采样参数（如 `--grid`、`--path`、`--points`、`--auto-path` 等）。
 生成的字段默认带英文行尾注释，注释内容集中维护；可选字段出现时才写对应注释。
 
 常见任务支持 `scf`、`relax`、`vc-relax`、`md`；默认从结构的物种标签生成
 `<元素>.upf` 映射，`PPDIR` 默认 `.`；需要其他赝势时用 `--species`/`--pseudo-dir` 覆盖，
 工具不检查赝势文件是否存在，也不自动猜测其他文件名。固定势任务（`nscf`/`bands`/`dos`/
-`pdos`/`optics`）通过 `config derive` 从 SCF 配置派生：
+`pdos`/`optics`）通过 `nscf` 命令从 SCF 配置生成：
 
 ```bash
-arestools config derive --from scf.toml --task bands \
-  --kpoints kpoints.toml -o bands.toml
+arestools nscf --from scf.toml --task bands \
+  --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
+
+arestools nscf --from scf.toml --task dos -o dos.toml
 ```
 
 光学输入可用片段或直接 Hartree 参数（与片段互斥）：
 
 ```bash
-arestools config derive --from scf.toml --task optics \
+arestools nscf --from scf.toml --task optics \
   --optics-omega-max 1.102479665270 \
   --optics-npoints 600 \
   --optics-broadening 0.004997907816 \
   -o optics.toml
 ```
 
+`nscf`/`bands` 需要 line 或 explicit k 点：可以直接用 `--kpoints line|explicit` 加
+`--path`/`--points` 等参数生成，也可以用 `--kpoints KPTS.toml` 片段（片段是补充入口）。
+`dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 k 点或片段覆盖。`--dry-run` 只预检并
+打印 warning，不写目标文件。`--attach-pao` 与直接 PAO 选项仅用于 `--task nscf`。
+`config derive` 已移除。
+
 生成的模板默认写入 SCF 收敛阈值/最大步数、relax 的基础离子/晶胞参数和 `[OUT]` 基础控制；
 未指定 `--vdw-correction` 时不写 `VDWCORR`。可选自旋、vdW、DFT+U/V 等参数打开时，会同时
 写出对应的基础配置。`vc-relax` 可用 `--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy`
-设置晶格自由度；其他任务拒绝该选项。
+设置晶格自由度。
 
 ### 检查与合并配置
 
@@ -282,7 +298,7 @@ arestools kpoints generate --mode line --npoints 20 \
 - 2D 片层（c 轴为真空）：`--pbc 1 1 0`
 - 1D 链：`--pbc 1 0 0`
 
-菜单路径是 `Input file generation` → `K-points` → mode `line` → Path source `auto`，随后会
+菜单路径是 `SCF/relax input generation` → `K-points` → mode `line` → Path source `auto`，随后会
 询问 PBC 并显示 `a, b periodic; c isolated` 这样的摘要。ASE 默认路径有多段时只采用第一段并
 打印 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 

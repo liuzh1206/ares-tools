@@ -7,10 +7,9 @@
 
 ### T23-OQ-01：PAO 输入入口
 
-- 决定：`--task pao` 从 SCF 生成原模型输入；`--task nscf --attach-pao` 在 NSCF 输入
-  附加 `[PAO]`；任意 `--pao-*` 选项对 NSCF 隐含附加。
-- 影响：T23 保留 config derive 固定势路径；T24 另提供 `pao projection`、`pao uv`
-  作为直接三阶段入口，以及 `pao properties` 作为 ares-pao 性质计算独立入口。
+- 决定：`pao projection`/`pao uv` 从 SCF 生成原模型输入；`nscf --task nscf --attach-pao`
+  在 NSCF 输入附加 `[PAO]`；任意 `--pao-*` 选项对 NSCF 隐含附加。
+- 影响：T23 的规则现在通过 `pao` 三阶段入口和 `nscf --attach-pao` 提供；`config derive` 已移除。
 
 ### T23-OQ-02：`pao_mode`
 
@@ -26,6 +25,13 @@
 
 ### T23-OQ-04：来源输出检查
 
-- 决定：`--task pao` 的源 SCF 明确 `save_wfc=false`/`save_eigen=false` 时拒绝；
-  `--task nscf` 附加路径不继承源 `[OUT]`，由 ARES 自动保存 NSCF WFC/eigen。
+- 决定：`pao` 目标的源 SCF 明确 `save_wfc=false`/`save_eigen=false` 时拒绝；
+  `nscf` 附加路径不继承源 `[OUT]`，由 ARES 自动保存 NSCF WFC/eigen。
 - 影响：PAO 模型和 NSCF 附加路径分别保留自己的输出约束。
+
+### T23-OQ-05：PAO 目标的 NBND
+
+- 决定：`pao projection`/`pao uv` 和 `nscf --attach-pao` 支持 `--nbnd N`；projection/U/V
+  菜单表单提供可选 NBND 字段。
+- 理由：固定势目标未指定 NBND 时会提示检查空带数，菜单必须有对应设置项才能消除 warning。
+- 影响：PAO 目标可以直接设置目标 NBND；未给出时沿用源值或 ARES 默认。

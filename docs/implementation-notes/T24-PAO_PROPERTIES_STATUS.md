@@ -30,13 +30,13 @@ projection 输入并只生成独立 `ares-pao` 输入。
 - `cli/main.py`：新增 `pao projection`、`pao uv`、`pao properties`；PAO 设置使用直接选项，
   `properties` 只生成 `ares-pao` 输入。
 - `cli/menu.py`：新增顶级 `PAO input generation` 入口和三个状态化表单；菜单命令预览
-  改为多行形式。
+  改为多行形式；生成前确认和 warning 预检、字段/摘要状态颜色沿用 T20。
 - 移除 PAO 片段文件入口、`--program` 目标选择和主程序 run 性质入口。
 
 ## 验证
 
 - `tests/test_pao_properties.py`：`12 passed`。
-- `tests/test_pao_input.py`：`10 passed`。
-- `tests/test_cli.py`：`61 passed`。
-- `tests/test_vocabulary.py`：`46 passed`。
-- 全量测试：`746 passed`。
+- `tests/test_pao_input.py`：`11 passed`。
+- `tests/test_cli.py`：`68 passed`。
+- `tests/test_vocabulary.py`：`47 passed`。
+- 全量测试：`753 passed`。

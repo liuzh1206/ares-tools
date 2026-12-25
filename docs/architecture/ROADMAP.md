@@ -22,12 +22,12 @@
 | 结果科学数据解析与绘图 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）已完成；`T07` 光学按用户要求跳过 |
 | 配置生成/派生/检查/合并、k 点生成 | `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY`、`T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO` 已完成 |
 | 交互菜单 | `T20-INTERACTIVE_MENU` 已完成 |
-| 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` 已完成 |
+| 后续输入扩展 | `T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1` 和 `0.2.0` 已发布 |
 | 设计待确认项 | OQ-01～OQ-07 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE`
-尚未开始。后续输入扩展已拆为 T21–T24，其中 T21–T24 已完成，见[任务拆分](TASKS.md)。
+尚未开始。后续输入扩展已拆为 T21–T25，其中 T21–T25 已完成，见[任务拆分](TASKS.md)。
 
 ## 里程碑
 
@@ -103,7 +103,7 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T22-OPTICS_INPUT
 T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION ─> T24-PAO_PROPERTIES
 ```
 
-### M5：后续输入扩展（T21–T24，已完成）
+### M5：后续输入扩展（T21–T25，已完成）
 
 目标：在已有输入生成和菜单能力之上，增加晶格/结构编辑、optics 直接输入和 PAO 输入；
 这些能力不表示当前已发布版本已经支持。
@@ -111,9 +111,10 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
 | `T21-LATTICE_EDIT`（已完成） | `ares.cell` 写回；超胞、固定原子方向组合、真空层、二维材料 z 居中；vc-relax 晶格约束 | 写回可重读；方向组合正确；真空/居中单位与语义明确；vc-relax 可设置 `cell_dofree` |
-| `T22-OPTICS_INPUT`（已完成） | `config derive --task optics` 直接参数与菜单；保留 fragment | 不写 fragment 可生成 `[OPT]`；单位/范围正确；非 optics 拒绝；提取/绘图仍跳过 |
+| `T22-OPTICS_INPUT`（已完成） | `nscf --task optics` 直接参数与菜单；保留 fragment | 不写 fragment 可生成 `[OPT]`；单位/范围正确；非 optics 拒绝；提取/绘图仍跳过 |
 | `T23-PAO_PROJECTION`（已完成） | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入 | 主程序 PAO 输入与源约束正确；投影/U-V 路径分开；不混入独立 `ares-pao` |
 | `T24-PAO_PROPERTIES`（已完成） | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入 | 三阶段入口使用直接选项；`properties` 读取 projection 输入，只生成 ares-pao 性质输入 |
+| `T25-NSCF_INPUT`（已完成） | `nscf --task nscf/bands/dos/pdos/optics` 与菜单第二项；删除 `config derive` | 五种固定势任务可生成；菜单第 1/2 项改名；PAO 附加和 optics 保持 |
 
 ## 发布节奏
 

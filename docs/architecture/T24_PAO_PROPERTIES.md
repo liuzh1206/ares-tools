@@ -55,7 +55,8 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 菜单顶层 `PAO input generation` 含三个状态化表单：PAO projection、PAO U/V solve、PAO
 properties。projection/U/V 表单直接编辑投影和 ACBN0/eACBN0 设置；properties 表单按编号多选 16 个 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6` 形式；
 详细数值参数通过 CLI 直接选项设置。表单保留来源、设置、
-输出和覆盖，并打印等价多行命令。
+输出和覆盖，并打印等价多行命令；生成前确认、预检 warning 和字段/摘要状态颜色沿用 T20
+规则。PAO 不提供片段文件入口。
 
 ## 3. 阶段约束
 

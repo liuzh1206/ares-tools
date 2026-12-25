@@ -37,6 +37,7 @@ __all__ = [
     "INIT_DFTU_PROJECTORS",
     "INIT_NSPIN",
     "INIT_TASKS",
+    "NSCF_TASKS",
     "INIT_VDW_RECIPES",
     "INIT_XC_BACKENDS",
     "OPTICS_BROADENING_DEFAULT",
@@ -53,6 +54,7 @@ __all__ = [
     "derive_config",
     "load",
     "resolve_init_structure",
+    "source_structure_path",
     "write_init_config",
 ]
 
@@ -71,6 +73,7 @@ DERIVE_TASKS = (
 DERIVE_SELF_CONTAINED = ("scf", "relax", "vc-relax", "md")
 DERIVE_FIXED_POTENTIAL = ("nscf", "bands", "dos", "pdos", "optics", "pao")
 INIT_TASKS = ("scf", "relax", "vc-relax", "md")
+NSCF_TASKS = ("nscf", "bands", "dos", "pdos", "optics")
 INIT_NSPIN = (1, 2, 4)
 INIT_CELL_DOFREE = tuple(word for _code, word in vocabulary.ENUM_TABLES["cell.cell_dofree"])
 OPTICS_OMEGA_MAX_DEFAULT = 1.102479665270
@@ -425,6 +428,19 @@ def resolve_init_structure(
     return unique[0]
 
 
+def source_structure_path(source_path: str | Path) -> Path | None:
+    """Resolve the structure referenced by a source ARES configuration."""
+    source_file = Path(source_path).resolve()
+    document = load(source_file)
+    control = document.get("control")
+    if not isinstance(control, Mapping):
+        return None
+    value = control.get("structure")
+    if not isinstance(value, str) or not value:
+        return None
+    return _resolve_path_value(value, source_file.parent)
+
+
 def build_init_config(
     *,
     task: str,
@@ -699,6 +715,8 @@ def build_derived_config(
     erho: float | None = None,
     fft_grid: Sequence[int] | None = None,
     kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
+    protected_input_paths: Sequence[str | Path] = (),
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
     optics_omega_max: float | None = None,
@@ -737,10 +755,15 @@ def build_derived_config(
         )
 
     notices: list[str] = []
+    if kpoints_path is not None and kpoints_fragment is not None:
+        raise InputError(
+            "pass either a k-point fragment path or direct k-point values, not both",
+            hint="choose --kpoints FILE or --kpoints MODE with its options",
+        )
     pao_attached = task == "pao" or (task == "nscf" and (attach_pao or bool(pao_options)))
     if pao_intent is not None and task != "pao":
         raise InputError("--pao-intent is only valid with --task pao")
-    if task == "pao" and kpoints_path is not None:
+    if task == "pao" and (kpoints_path is not None or kpoints_fragment is not None):
         raise InputError(
             "--kpoints is not supported with --task pao",
             hint="PAO uses the source SCF k-point sampling",
@@ -915,21 +938,21 @@ def build_derived_config(
             )
         _ensure_table(document, "system")["nbnd"] = nbnd
 
-    kpoints_fragment: dict[str, Any] | None = None
     if kpoints_path is not None:
         kpoints_fragment = _load_fragment(kpoints_path, "kpoints", "--kpoints")
+    if kpoints_fragment is not None:
         document["kpoints"] = kpoints_fragment
     if task in ("nscf", "bands"):
         if kpoints_fragment is None:
             raise InputError(
                 f"target task {task!r} requires --kpoints",
-                hint="provide a line or explicit k-point fragment",
+                hint="pass --kpoints line|explicit with its options or a k-point fragment FILE",
             )
         mode = kpoints_fragment.get("mode")
         if mode not in ("line", "explicit"):
             raise InputError(
-                f"target task {task!r} requires a line or explicit k-point fragment",
-                hint="use KMODE = 4 (line) or KMODE = 3 (explicit)",
+                f"target task {task!r} requires line or explicit k-points",
+                hint="use --kpoints line with --path/--npoints or --kpoints explicit with --points",
             )
 
     if optics_path is not None:
@@ -979,6 +1002,7 @@ def build_derived_config(
     fragment_paths = [
         Path(path).resolve() for path in (kpoints_path, optics_path) if path is not None
     ]
+    fragment_paths.extend(Path(path).resolve() for path in protected_input_paths)
     _guard_derived_output(
         output,
         source_file,
@@ -1004,6 +1028,8 @@ def derive_config(
     erho: float | None = None,
     fft_grid: Sequence[int] | None = None,
     kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
+    protected_input_paths: Sequence[str | Path] = (),
     nbnd: int | None = None,
     optics_path: str | Path | None = None,
     optics_omega_max: float | None = None,
@@ -1014,6 +1040,7 @@ def derive_config(
     pao_intent: str | None = None,
     attach_pao: bool = False,
     force: bool = False,
+    dry_run: bool = False,
 ) -> tuple[Path, list[str]]:
     """Write a derived ARES configuration atomically and return its notices."""
 
@@ -1032,7 +1059,7 @@ def derive_config(
     if str(output_path) == "-":
         raise UsageError(
             "configuration output must be a file path",
-            hint="use -o FILE; config derive does not write to stdout",
+            hint="use -o FILE; configuration output is not written to stdout",
         )
     output = Path(output_path).resolve()
     document, notices = build_derived_config(
@@ -1049,6 +1076,8 @@ def derive_config(
         erho=erho,
         fft_grid=fft_grid,
         kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=protected_input_paths,
         nbnd=nbnd,
         optics_path=optics_path,
         optics_omega_max=optics_omega_max,
@@ -1059,7 +1088,8 @@ def derive_config(
         pao_intent=pao_intent,
         attach_pao=attach_pao,
     )
-    write_text(output, _render_toml(document), force=force)
+    if not dry_run:
+        write_text(output, _render_toml(document), force=force)
     return output, notices
 
 
@@ -1069,6 +1099,7 @@ def generate_pao_config(
     output_path: str | Path | None = None,
     overrides: Mapping[str, Any] | None = None,
     force: bool = False,
+    dry_run: bool = False,
 ) -> tuple[Path, list[str]]:
     """Generate a PAO property input from an existing PAO model."""
 
@@ -1116,7 +1147,8 @@ def generate_pao_config(
         target_input_paths,
         [],
     )
-    write_text(output, _render_toml(vocabulary.emit_document(document)), force=force)
+    if not dry_run:
+        write_text(output, _render_toml(vocabulary.emit_document(document)), force=force)
     return output, notices
 
 

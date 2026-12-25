@@ -31,9 +31,9 @@ arestools inspect --dir RUN
 # 生成配置
 arestools config init --task scf --kpoints automatic --grid 4 4 4 -o ares.toml
 
-# 派生固定势任务
-arestools config derive --from scf.toml --task bands \
-  --kpoints kpoints.toml -o bands.toml
+# 从已有 SCF 输入生成固定势任务输入
+arestools nscf --from scf.toml --task bands \
+  --kpoints line --path "G:0,0,0;X:0.5,0,0" --npoints 20 -o bands.toml
 
 # 编辑结构
 arestools structure vacuum ares.cell -o slab.cell --thickness 15 --axis c
@@ -64,15 +64,16 @@ arestools kpoints generate --mode line --npoints 20 \
 arestools
 ```
 
-在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `Input file generation`，
-后面依次是 `Structure editing`、`Run inspection`、Bands、DOS/PDOS、配置工具、PAO、Help 和
-Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
-`Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置参数。命令失败时
-保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以 `*** WARNING` 开头；
-菜单校验和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；
-终端下使用基础 ANSI 颜色给整行上色，
-下一次执行会替换旧块。
-业务命令执行成功后退出。
+在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `SCF/relax input generation`，
+第二项是 `NSCF input generation`，后面依次是 `Structure editing`、`Run inspection`、
+Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。各表单会显示 `Current settings`，`Structure editing` 会持续显示当前结构文件；
+`NSCF input generation` 用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接
+设置 mode 和参数（片段是补充入口），并保留 Output、NBND、PAO 附加和 optics 设置。
+命令失败时保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，
+warning 以 `*** WARNING` 开头；菜单校验和各 CLI 错误的 `HINT` 会指出应进入的菜单编号；
+终端下使用基础 ANSI 颜色给整行上色：必填未设置字段红色、用户设置后绿色、默认字段不染色。
+SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 默认 `[y/N]`，无 warning 默认 `[Y/n]`。
+下一次执行会替换旧块，业务命令执行成功后退出。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -121,8 +122,9 @@ exit_code = main(["inspect", "--dir", "RUN"])
 ## 功能
 
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
-- `config init`、`config derive`、`config check`、`config apply`：生成、派生、检查和合并
-  ARES 输入；`vc-relax` 支持 `--cell-dofree`，PAO 使用直接投影/U/V 和性质选项。
+- `config init`、`config check`、`config apply`：生成、检查和合并 ARES 输入；
+  `vc-relax` 支持 `--cell-dofree`。
+- `nscf`：从 SCF 生成 `nscf`/`bands`/`dos`/`pdos`/`optics` 输入；`optics` 支持直接参数或片段，`nscf` 支持附加 PAO。
 - `pao projection`、`pao uv`、`pao properties`：分别生成 PAO 投影、U/V 迭代求解和
   `ares-pao` 性质计算输入；`properties` 读取投影输入，PAO 参数使用直接选项。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z

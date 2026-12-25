@@ -43,14 +43,14 @@
 `T04-INSPECT`、`T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING`（能带/DOS）、
 `T09-CONFIG_INIT`、`T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 和 `T13-KPOINTS_GENERATE` 已完成；
 CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物检查、结果提取、能带/DOS 绘图、
-初始配置生成、配置派生、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
+初始配置生成、NSCF/PAO 输入生成、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
 要求跳过；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
 2026-12-24 确认，OQ-01～OQ-06 已解决
 （OQ-07 已决定）；`0.2.0` 已发布到 PyPI。
 
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
-`Input file generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
+`SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
 [T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
 [implementation-notes/T20-INTERACTIVE_MENU_STATUS.md](implementation-notes/T20-INTERACTIVE_MENU_STATUS.md)。
 
@@ -62,7 +62,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T23-PAO_PROJECTION`：已完成，含 SCF/NSCF 后的 PAO 投影和 ACBN0/EACBN0 迭代求 U/V 输入；
 - `T24-PAO_PROPERTIES`：已完成，含 PAO 投影/U-V/性质三阶段直接入口与独立 `ares-pao`
   性质输入；
-- `T25-NSCF_INPUT`：进行中，NSCF 输入生成的独立命令和菜单第二项；
+- `T25-NSCF_INPUT`：已完成，NSCF 输入生成的独立命令、直接 k 点生成和菜单第二项；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，

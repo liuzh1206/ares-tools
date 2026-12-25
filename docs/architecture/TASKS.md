@@ -10,7 +10,7 @@
   `T10-CONFIG_DERIVE`、`T11-CONFIG_CHECK`、`T12-CONFIG_APPLY` 已完成；
   `T13-KPOINTS_GENERATE`、`T14-KPOINTS_AUTO`、`T15-CI_MATRIX`、`T16-SCHEMA_HARDENING` 已完成；
   `T17-DOCS_GUIDES`、`T20-INTERACTIVE_MENU`、`T21-LATTICE_EDIT`、`T22-OPTICS_INPUT`、
-  `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES` 已完成；
+  `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT` 已完成；
   本文件是任务拆分与依赖索引，
   不替代任务三件套记录。
 - 说明：每个 `<TASK>` 开始时按[AI 开发流程](../AI_END_TO_END_WORKFLOW.md)创建以下三份文档，
@@ -33,7 +33,7 @@
 | `T07-EXTRACT_OPTICS` | M2 | `T04-INSPECT` | `.optics.dat` 提取与导出 | 跳过（用户要求） |
 | `T08-PLOTTING` | M2 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS` | matplotlib 能带/DOS 绘图（光学暂缓） | 已完成（能带/DOS） |
 | `T09-CONFIG_INIT` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES` | 从 ares.cell 生成 scf/relax/vc-relax/md 配置 | 已完成 |
-| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束） | 已完成 |
+| `T10-CONFIG_DERIVE` | M3 | `T02-VOCABULARY`、`T09-CONFIG_INIT`、`T03-STRUCTURES` | 基于现有输入生成目标任务配置（固定势任务保留 SCF 源约束）；CLI 入口已由 T25 移除 | 已完成 |
 | `T11-CONFIG_CHECK` | M3 | `T02-VOCABULARY` | 配置语法/名称/枚举/必填检查 | 已完成 |
 | `T12-CONFIG_APPLY` | M3 | `T02-VOCABULARY`、`T11-CONFIG_CHECK` | 顶层 section 安全合并 | 已完成 |
 | `T13-KPOINTS_GENERATE` | M3 | `T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、`T11-CONFIG_CHECK` | gamma/automatic/spacing/reduced/explicit/手动 line 片段 | 已完成 |
@@ -48,7 +48,7 @@
 | `T22-OPTICS_INPUT` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | optics 直接输入参数与菜单输入；保留 fragment 方式 | 已完成 |
 | `T23-PAO_PROJECTION` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU` | SCF/NSCF 后的 PAO 投影、ACBN0/EACBN0 迭代求 U/V 输入生成 | 已完成 |
 | `T24-PAO_PROPERTIES` | M5 | `T02-VOCABULARY`、`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | PAO 投影、U/V 求解、性质计算三阶段输入与独立 `ares-pao` 性质输入；使用直接选项 | 已完成 |
-| `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF 输入生成独立为顶层命令和菜单第二项；重命名菜单第 1/2 项；保留 `config derive --task nscf` 兼容 | 进行中 |
+| `T25-NSCF_INPUT` | M5 | `T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION` | NSCF/bands/DOS/PDOS/optics 输入生成合并为顶层 `nscf` 命令和菜单第二项；重命名菜单第 1/2 项；删除 `config derive` | 已完成 |
 
 依赖关系：
 
@@ -520,11 +520,14 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU -> T23-PAO_PROJECTION ->
 
 ### `T25-NSCF_INPUT`
 
-- 状态：进行中（R0）。
-- 范围：把 NSCF 输入生成独立为顶层 `arestools nscf` 命令和菜单第二项；菜单第 1/2 项改名。
+- 状态：已完成（R1）。
+- 范围：把 NSCF/bands/DOS/PDOS/optics 的固定势输入生成合并为顶层 `arestools nscf`
+  命令和菜单第二项；菜单第 1/2 项改名为 SCF/relax input generation 与 NSCF input generation；
+  删除 `config derive` CLI/菜单入口。
 - 依赖：`T10-CONFIG_DERIVE`、`T20-INTERACTIVE_MENU`、`T23-PAO_PROJECTION`。
-- 不做：移除 `config derive --task nscf` 兼容路径、运行 ARES、解析结果、扩展其他计算任务。
-- 验收：SCF→NSCF 的独立命令和状态化菜单表单可用；原 NSCF 约束、PAO 附加和兼容路径保持。
+- 不做：运行 ARES、解析结果、改变 config init/check/apply、保留 `config derive` 兼容。
+- 验收：五种 calculation 的 `nscf` 命令和状态化菜单表单可用；optics 是独立 fixed-potential
+  任务而非 SCF/NSCF 开关；原 NSCF 约束和 PAO 附加保持。
 
 ## 当前下一步
 

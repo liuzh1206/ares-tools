@@ -229,6 +229,19 @@ def test_boolean_values_accept_toml_booleans_and_integers():
     assert vocabulary.emit_document({"system": {"noncolin": True}})["SYS"] == {"NONCOLIN": True}
 
 
+def test_input_dft_names_expose_all_supported_names():
+    assert vocabulary.INPUT_DFT_NAMES == (
+        "pbe",
+        "pbe0",
+        "hse06",
+        "b3lyp",
+        "lda",
+        "scan",
+        "r2scan",
+    )
+    assert set(vocabulary.INPUT_DFT_HYBRID) <= set(vocabulary.INPUT_DFT_NAMES)
+
+
 @pytest.mark.parametrize(
     ("system_input", "name", "emitted"),
     [

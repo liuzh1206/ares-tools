@@ -14,14 +14,15 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ares_tools.ares import vocabulary
 from ares_tools.ares.config import (
-    DERIVE_TASKS,
     INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
     INIT_DFTU_PROJECTORS,
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    NSCF_TASKS,
     OPTICS_BROADENING_DEFAULT,
     OPTICS_NPOINTS_DEFAULT,
     OPTICS_OMEGA_MAX_DEFAULT,
@@ -39,6 +40,7 @@ _COLOR_RESET = "\033[0m"
 _COLOR_COMMAND = "36"
 _COLOR_ERROR = "31"
 _COLOR_WARNING = "33"
+_COLOR_SUCCESS = "32"
 
 
 def _color_enabled(stream: object) -> bool:
@@ -444,10 +446,21 @@ class PaoPropertyDraft:
         return [
             "PAO properties input (ares-pao)",
             "Current settings:",
-            f"  Source    = {self.source or 'not set (required)'}",
-            f"  Tasks     = {', '.join(enabled) or '(none)'}",
-            f"  Output    = {self.output}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
+            _summary_line(
+                f"  Source    = {self.source or 'not set (required)'}",
+                required=not self.source,
+                keys=("Source PAO projection input",),
+            ),
+            _summary_line(
+                f"  Tasks     = {', '.join(enabled) or '(none)'}",
+                required=not self.tasks,
+                keys=("ares-pao property tasks",),
+            ),
+            _summary_line(f"  Output    = {self.output}", keys=("Output config",)),
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ]
 
 
@@ -458,6 +471,7 @@ class PaoModelDraft:
     source: str | None = None
     pao: PaoDraft = field(default_factory=PaoDraft)
     output: str = ""
+    nbnd: str | None = None
     force: bool = False
 
     @staticmethod
@@ -469,6 +483,8 @@ class PaoModelDraft:
 
     def argv(self, intent: str) -> list[str]:
         argv = ["pao", intent, "--from", self.source or "", "-o", self.output_path(intent)]
+        if self.nbnd:
+            argv += ["--nbnd", self.nbnd]
         if intent == "projection":
             argv += self.pao.projection_argv()
         else:
@@ -482,10 +498,21 @@ class PaoModelDraft:
         return [
             title,
             "Current settings:",
-            f"  Source SCF = {self.source or 'not set (required)'}",
-            f"  PAO        = {self.pao.summary()}",
-            f"  Output     = {self.output_path(intent)}",
-            f"  Overwrite  = {'yes' if self.force else 'no'}",
+            _summary_line(
+                f"  Source SCF = {self.source or 'not set (required)'}",
+                required=not self.source,
+                keys=("Source SCF input",),
+            ),
+            _summary_line(
+                f"  PAO        = {self.pao.summary()}",
+                keys=("PAO projection settings", "PAO U/V settings"),
+            ),
+            _summary_line(f"  Output     = {self.output_path(intent)}", keys=("Output config",)),
+            _summary_line(f"  NBND       = {self.nbnd or '-'}", keys=("NBND",)),
+            _summary_line(
+                f"  Overwrite  = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ]
 
 
@@ -521,74 +548,82 @@ class OpticsDraft:
 
 
 @dataclass
-class ConfigDeriveDraft:
-    """Persistent settings for the create-new-input menu form."""
+class NscfDraft:
+    """Persistent settings for the fixed-potential input form."""
 
+    task: str = "nscf"
     source: str | None = None
-    task: str | None = None
-    structure: str | None = None
-    kpoints: str | None = None
+    kpoints: KPointDraft = field(default_factory=KPointDraft)
     output: str | None = None
-    force: bool = False
+    nbnd: str | None = None
     attach_pao: bool = False
     pao: PaoDraft = field(default_factory=PaoDraft)
     optics: OpticsDraft = field(default_factory=OpticsDraft)
-    cell_dofree: str = "all"
+    force: bool = False
 
     def argv(self) -> list[str]:
-        if self.task is None:
-            raise ValueError("target task is not set")
-        argv = ["config", "derive", "--task", self.task]
+        argv = ["nscf", "--task", self.task]
         if self.source:
             argv += ["--from", self.source]
-        if self.structure:
-            argv += ["--structure", self.structure]
-        if self.kpoints:
-            argv += ["--kpoints", self.kpoints]
+        if self.kpoints.mode is not None:
+            argv += self.kpoints.argv()
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
-        if self.task == "vc-relax":
-            argv += ["--cell-dofree", self.cell_dofree]
+        if self.nbnd:
+            argv += ["--nbnd", self.nbnd]
+        if self.task == "nscf" and self.attach_pao:
+            argv += ["--attach-pao", *self.pao.argv()]
         if self.task == "optics":
             argv += self.optics.argv()
-        if self.task == "pao":
-            argv += self.pao.argv()
-        elif self.task == "nscf" and self.attach_pao:
-            argv += ["--attach-pao", *self.pao.argv()]
+        if self.force:
+            argv.append("--force")
         return argv
 
     def header_lines(self) -> list[str]:
-        task_display = self.task or "not set (required)"
-        if self.task in {"nscf", "bands"} and not self.kpoints:
-            kpoints_display = "not set (required)"
-        else:
-            kpoints_display = self.kpoints or "-"
-        if self.task is not None:
-            output_display = self.output or f"{self.task}.toml (default)"
-        else:
-            output_display = self.output or "-"
+        kpoints_display = (
+            "not set (required)"
+            if self.task in {"nscf", "bands"} and self.kpoints.mode is None
+            else self.kpoints.summary()
+            if self.kpoints.mode is not None
+            else "-"
+        )
+        output_display = self.output or f"{self.task}.toml (default)"
         lines = [
-            "Create new input",
+            "NSCF input generation",
             "Current settings:",
-            f"  Source    = {self.source or 'auto (scf.toml or ares.toml)'}",
-            f"  Task      = {task_display}",
-            f"  Structure = {self.structure or '-'}",
-            f"  K-points  = {kpoints_display}",
-            f"  Output    = {output_display}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
+            _summary_line(f"  Calculation = {self.task}", keys=("Calculation",)),
+            _summary_line(
+                f"  Source SCF  = {self.source or 'not set (required)'}",
+                required=not self.source,
+                keys=("Source SCF input",),
+            ),
+            _summary_line(
+                f"  K-points    = {kpoints_display}",
+                required=self.task in {"nscf", "bands"} and self.kpoints.mode is None,
+                keys=("K-points",),
+            ),
+            _summary_line(f"  Output      = {output_display}", keys=("Output config",)),
+            _summary_line(f"  NBND        = {self.nbnd or '-'}", keys=("NBND",)),
+            _summary_line(
+                f"  Overwrite   = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ]
         if self.task == "nscf":
-            lines.append(f"  Attach PAO = {'yes' if self.attach_pao else 'no'}")
-        if self.task == "pao":
-            lines.append(f"  PAO       = {self.pao.summary()}")
-        elif self.task == "nscf" and self.attach_pao:
-            lines.append(f"  PAO       = attached; {self.pao.summary()}")
+            lines.append(
+                _summary_line(
+                    f"  Attach PAO  = {'yes' if self.attach_pao else 'no'}",
+                    keys=("Attach PAO block",),
+                )
+            )
+            if self.attach_pao:
+                lines.append(
+                    _summary_line(f"  PAO         = {self.pao.summary()}", keys=("PAO settings",))
+                )
         if self.task == "optics":
-            lines.append(f"  Optics    = {self.optics.summary()}")
-        if self.task == "vc-relax":
-            lines.append(f"  Cell DOF  = {self.cell_dofree}")
+            lines.append(
+                _summary_line(f"  Optics      = {self.optics.summary()}", keys=("Optics settings",))
+            )
         return lines
 
 
@@ -618,11 +653,14 @@ class InspectDraft:
         return [
             "Run inspection",
             "Current settings:",
-            f"  Directory = {self.directory}",
-            f"  Config    = {self.config or '-'}",
-            f"  Prefix    = {self.prefix or '-'}",
-            f"  Outdir    = {self.outdir or '-'}",
-            f"  JSON      = {'yes' if self.json_output else 'no'}",
+            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
+            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  JSON      = {'yes' if self.json_output else 'no'}",
+                keys=("JSON output",),
+            ),
         ]
 
 
@@ -652,12 +690,15 @@ class BandsExtractDraft:
         return [
             "Bands extraction",
             "Current settings:",
-            f"  Directory = {self.directory}",
-            f"  File      = {self.source_file or '-'}",
-            f"  Spin      = {self.spin}",
-            f"  Format    = {self.output_format}",
-            f"  Output    = {self.output or 'stdout'}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
+            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
+            _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
+            _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
+            _summary_line(f"  Output    = {self.output or 'stdout'}", keys=("Output file",)),
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ]
 
 
@@ -687,11 +728,20 @@ class BandsPlotDraft:
         return [
             "Bands plot",
             "Current settings:",
-            f"  Directory = {self.directory}",
-            f"  File      = {self.source_file or '-'}",
-            f"  Output    = {self.output or 'bands.png (default)'}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
-            f"  Show      = {'yes' if self.show else 'no'}",
+            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
+            _summary_line(
+                f"  Output    = {self.output or 'bands.png (default)'}",
+                keys=("Output image",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
+            _summary_line(
+                f"  Show      = {'yes' if self.show else 'no'}",
+                keys=("Show figure",),
+            ),
         ]
 
 
@@ -722,12 +772,15 @@ class DosExtractDraft:
             "DOS extraction",
             "Current settings:",
             f"  Kind      = {kind}",
-            f"  Directory = {self.directory}",
-            f"  File      = {self.source_file or '-'}",
-            f"  Spin      = {self.spin}",
-            f"  Format    = {self.output_format}",
-            f"  Output    = {self.output or 'stdout'}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
+            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
+            _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
+            _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
+            _summary_line(f"  Output    = {self.output or 'stdout'}", keys=("Output file",)),
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ]
 
 
@@ -755,10 +808,19 @@ class DosPlotDraft:
             "DOS plot",
             "Current settings:",
             f"  Kind      = {kind}",
-            f"  Directory = {self.directory}",
-            f"  Output    = {self.output or 'dos.png (default)'}",
-            f"  Overwrite = {'yes' if self.force else 'no'}",
-            f"  Show      = {'yes' if self.show else 'no'}",
+            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(
+                f"  Output    = {self.output or 'dos.png (default)'}",
+                keys=("Output image",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if self.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
+            _summary_line(
+                f"  Show      = {'yes' if self.show else 'no'}",
+                keys=("Show figure",),
+            ),
         ]
 
 
@@ -779,8 +841,11 @@ class ConfigCheckDraft:
         return [
             "Check configuration",
             "Current settings:",
-            f"  Config = {self.config}",
-            f"  JSON   = {'yes' if self.json_output else 'no'}",
+            _summary_line(f"  Config = {self.config}", keys=("Configuration file",)),
+            _summary_line(
+                f"  JSON   = {'yes' if self.json_output else 'no'}",
+                keys=("JSON output",),
+            ),
         ]
 
 
@@ -807,10 +872,20 @@ class ConfigApplyDraft:
         return [
             "Apply section fragment",
             "Current settings:",
-            f"  Target   = {self.target}",
-            f"  Fragment = {self.fragment or '-'}",
-            f"  Replace  = {'yes' if self.replace else 'no'}",
-            f"  Dry run  = {'yes' if self.dry_run else 'no'}",
+            _summary_line(f"  Target   = {self.target}", keys=("Target config",)),
+            _summary_line(
+                f"  Fragment = {self.fragment or '-'}",
+                required=not self.fragment,
+                keys=("Fragment file",),
+            ),
+            _summary_line(
+                f"  Replace  = {'yes' if self.replace else 'no'}",
+                keys=("Replace existing section",),
+            ),
+            _summary_line(
+                f"  Dry run  = {'yes' if self.dry_run else 'no'}",
+                keys=("Dry run",),
+            ),
         ]
 
 
@@ -838,6 +913,8 @@ class MenuContext:
     """Per-session menu state; it does not persist to disk."""
 
     execute: Callable[[Sequence[str]], int]
+    preflight: Callable[[Sequence[str]], int] | None = None
+    field_touched: dict[str, set[str]] = field(default_factory=dict)
     config_init: ConfigInitDraft = field(default_factory=ConfigInitDraft)
     structure: StructureDraft = field(default_factory=StructureDraft)
     inspect: InspectDraft = field(default_factory=InspectDraft)
@@ -847,7 +924,7 @@ class MenuContext:
     dos_extract_pdos: DosExtractDraft = field(default_factory=DosExtractDraft)
     dos_plot_total: DosPlotDraft = field(default_factory=DosPlotDraft)
     dos_plot_pdos: DosPlotDraft = field(default_factory=DosPlotDraft)
-    config_derive: ConfigDeriveDraft = field(default_factory=ConfigDeriveDraft)
+    nscf: NscfDraft = field(default_factory=NscfDraft)
     config_check: ConfigCheckDraft = field(default_factory=ConfigCheckDraft)
     config_apply: ConfigApplyDraft = field(default_factory=ConfigApplyDraft)
     pao_projection: PaoModelDraft = field(default_factory=PaoModelDraft)
@@ -873,6 +950,7 @@ class MenuNode:
 class _FormField:
     label: str
     edit: Callable[[MenuContext], None]
+    required: Callable[[], bool] | None = None
 
 
 class _Screen:
@@ -990,6 +1068,16 @@ class _Screen:
 
 
 _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
+_ACTIVE_TOUCHED: ContextVar[set[str] | None] = ContextVar("_ACTIVE_TOUCHED", default=None)
+
+
+def _summary_line(text: str, *, required: bool = False, keys: Sequence[str] = ()) -> str:
+    if required:
+        return _color_line(text, _COLOR_ERROR, sys.stdout)
+    touched = _ACTIVE_TOUCHED.get() or set()
+    if any(any(label == key or label.startswith(key) for label in touched) for key in keys):
+        return _color_line(text, _COLOR_SUCCESS, sys.stdout)
+    return text
 
 
 def _prompt_read(prompt: str) -> str:
@@ -1507,8 +1595,9 @@ _HINT_FLAG_OPTIONS: dict[str, tuple[str, ...]] = {
     "--axes": ("Axes",),
     "--thickness": ("Vacuum thickness",),
     "--axis": ("Vacuum axis",),
-    "--from": ("Source config",),
-    "--task": ("Task", "Target task"),
+    "--from": ("Source config", "Source SCF input"),
+    "--task": ("Task", "Target task", "Calculation"),
+    "--nbnd": ("NBND",),
     "--structure": ("Structure",),
     "--kpoints": ("K-point",),
     "--replace": ("Replace existing section",),
@@ -1537,6 +1626,8 @@ _HINT_FLAG_OPTIONS: dict[str, tuple[str, ...]] = {
 }
 
 _HINT_KEYWORD_OPTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("source [out]", ("Source SCF input", "Source config")),
+    ("drops source projection", ("Source PAO projection input", "Source SCF input")),
     ("ares.cell", ("Structure",)),
     ("ares.toml", ("Source config", "Config file", "Configuration file", "Target config")),
     ("structure", ("Structure",)),
@@ -1547,9 +1638,10 @@ _HINT_KEYWORD_OPTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("output", ("Output",)),
     ("run directory", ("Run directory",)),
     ("source config", ("Source config",)),
+    ("source scf", ("Source SCF input",)),
     ("target config", ("Target config",)),
-    ("target task", ("Target task",)),
-    ("task", ("Task", "Target task")),
+    ("task", ("Task", "Calculation")),
+    ("calculation", ("Calculation",)),
     ("prefix", ("Prefix override", "Prefix", "Advanced settings")),
     ("outdir", ("Outdir override", "Outdir")),
     ("json", ("JSON output", "JSON")),
@@ -1586,7 +1678,7 @@ _HINT_FILE_OPTIONS = (
     "Configuration file",
     "Source config",
     "Structure file",
-    "K-point fragment file",
+    "K-points",
     "Fragment file",
 )
 
@@ -1669,51 +1761,129 @@ def _command_preview(argv: Sequence[str]) -> list[str]:
     return lines
 
 
-def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
+def _warning_option_hint(screen: _Screen, text: str) -> str:
+    lower = text.lower()
+    if "source [out]" in lower:
+        option = screen.option("Source SCF input", "Source config")
+        if option is not None:
+            return (
+                f"edit option {option[0]} ({_short_option_label(option[1])}) if you need "
+                "to change the source; press y to continue without changing it."
+            )
+    if "drops source projection" in lower:
+        option = screen.option("Source PAO projection input", "Source SCF input")
+        if option is not None:
+            return (
+                f"edit option {option[0]} ({_short_option_label(option[1])}) if you need "
+                "to change the source; press y to continue with the remaining settings."
+            )
+    if "no --nbnd" in lower:
+        option = screen.option("NBND")
+        if option is not None:
+            return (
+                f"choose option {option[0]} ({_short_option_label(option[1])}) to set it, "
+                "or press y to continue without NBND."
+            )
+    return f"{_menu_option_hint(screen, text, text)} Press y to continue without changing it."
+
+
+def _emit_command_diagnostics(ctx: MenuContext, code: int, diagnostics: str) -> list[str]:
+    color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
+    lines = diagnostics.splitlines()
+    for line in lines:
+        if line.startswith("Hint:"):
+            hint = _menu_option_hint(
+                ctx.screen,
+                line[len("Hint:") :].strip(),
+                diagnostics,
+            )
+            print(
+                _color_line(f"    HINT {hint}", color, sys.stderr),
+                file=sys.stderr,
+            )
+        elif code != 0:
+            print(_color_line(f"!!! ERROR {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
+        else:
+            print(
+                _color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr),
+                file=sys.stderr,
+            )
+    sys.stderr.flush()
+    return lines
+
+
+def _execute(
+    ctx: MenuContext,
+    argv: Sequence[str],
+    *,
+    confirm: bool = False,
+    preflight: bool = False,
+) -> int | None:
     ctx.screen.clear_form()
     ctx.screen.clear_command()
+    preflight_warnings: list[str] = []
+    if preflight and ctx.preflight is not None:
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            preflight_code = int(ctx.preflight([*argv, "--dry-run"]))
+        preflight_diagnostics = stderr.getvalue()
+        if preflight_code != 0:
+            command_lines = _command_preview(argv)
+            for line in command_lines:
+                print(_color_line(line, _COLOR_COMMAND, sys.stdout))
+            ctx.screen.set_command_lines(len(command_lines))
+            lines = _emit_command_diagnostics(ctx, preflight_code, preflight_diagnostics)
+            ctx.screen.set_command_lines(len(command_lines) + len(lines))
+            return preflight_code
+        log_prefix = "arestools: warning: "
+        preflight_warnings = [
+            line for line in preflight_diagnostics.splitlines() if line.startswith(log_prefix)
+        ]
     command_lines = _command_preview(argv)
     for line in command_lines:
         print(_color_line(line, _COLOR_COMMAND, sys.stdout))
     ctx.screen.set_command_lines(len(command_lines))
-    if confirm and not _ask_yes_no("Run this command?", default=True):
-        ctx.screen.clear_form()
-        ctx.screen.clear_command()
-        return None
+    warning_output_lines = 0
+    if preflight_warnings:
+        for line in preflight_warnings:
+            text = line.removeprefix("arestools: warning: ")
+            print(_color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr), file=sys.stderr)
+            warning_output_lines += 1
+            hint = _warning_option_hint(ctx.screen, text)
+            if hint:
+                print(_color_line(f"    HINT {hint}", _COLOR_WARNING, sys.stderr), file=sys.stderr)
+                warning_output_lines += 1
+        sys.stderr.flush()
+        ctx.screen.set_command_lines(len(command_lines) + warning_output_lines)
+    if preflight_warnings or confirm:
+        if not _ask_yes_no("Run this command?", default=not preflight_warnings):
+            ctx.screen.clear_form()
+            ctx.screen.clear_command()
+            return None
     if confirm:
         ctx.screen.clear_form()
     stderr = io.StringIO()
     with redirect_stderr(stderr):
         code = int(ctx.execute(argv))
     diagnostics = stderr.getvalue()
-    if diagnostics:
-        color = _COLOR_ERROR if code != 0 else _COLOR_WARNING
-        lines = diagnostics.splitlines()
-        for line in lines:
-            if line.startswith("Hint:"):
-                hint = _menu_option_hint(
-                    ctx.screen,
-                    line[len("Hint:") :].strip(),
-                    diagnostics,
-                )
-                print(
-                    _color_line(f"    HINT {hint}", color, sys.stderr),
-                    file=sys.stderr,
-                )
-            elif code != 0:
-                print(_color_line(f"!!! ERROR {line}", _COLOR_ERROR, sys.stderr), file=sys.stderr)
-            else:
-                print(
-                    _color_line(f"*** WARNING {line}", _COLOR_WARNING, sys.stderr),
-                    file=sys.stderr,
-                )
-        sys.stderr.flush()
-        ctx.screen.set_command_lines(len(command_lines) + len(lines))
+    post_lines = diagnostics.splitlines()
+    if preflight_warnings:
+        shown = set(preflight_warnings)
+        post_lines = [line for line in post_lines if line not in shown]
+    if post_lines:
+        _emit_command_diagnostics(ctx, code, "\n".join(post_lines))
+        ctx.screen.set_command_lines(len(command_lines) + warning_output_lines + len(post_lines))
     return code
 
 
-def _execute_and_exit(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> None:
-    code = _execute(ctx, argv, confirm=confirm)
+def _execute_and_exit(
+    ctx: MenuContext,
+    argv: Sequence[str],
+    *,
+    confirm: bool = False,
+    preflight: bool = False,
+) -> None:
+    code = _execute(ctx, argv, confirm=confirm, preflight=preflight)
     if code == 0:
         raise _MenuQuit
 
@@ -1729,11 +1899,21 @@ def _run_form(
     """Run one persistent setting form; failures stay in the form."""
 
     screen = ctx.screen
+    touched = ctx.field_touched.setdefault(run_label, set())
+    token = _ACTIVE_TOUCHED.set(touched)
     screen.set_header(header)
     try:
         while True:
             current = fields()
-            lines = [f"{index}. {field.label}" for index, field in enumerate(current, start=1)]
+            lines: list[str] = []
+            for index, form_field in enumerate(current, start=1):
+                color: str | None = None
+                if form_field.required is not None and form_field.required():
+                    color = _COLOR_ERROR
+                elif form_field.label in touched:
+                    color = _COLOR_SUCCESS
+                line = f"{index}. {form_field.label}"
+                lines.append(_color_line(line, color, sys.stdout) if color else line)
             lines.append(f"{len(current) + 1}. {run_label}")
             lines.append("0. Back")
             lines.append("q. Quit")
@@ -1758,7 +1938,9 @@ def _run_form(
             index = int(choice)
             if 1 <= index <= len(current):
                 screen.clear_notice()
-                current[index - 1].edit(ctx)
+                selected_field = current[index - 1]
+                selected_field.edit(ctx)
+                touched.add(selected_field.label)
             elif index == len(current) + 1:
                 screen.clear_notice()
                 screen.clear_command()
@@ -1766,6 +1948,7 @@ def _run_form(
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        _ACTIVE_TOUCHED.reset(token)
         screen.clear_notice()
         screen.clear_header()
         screen.clear()
@@ -2024,17 +2207,27 @@ def _ask_structure_force(default: bool = False) -> bool:
     return _ask_yes_no("Overwrite existing output?", default=default)
 
 
+def _structure_summary_line(draft: StructureDraft) -> str:
+    line = f"  Structure = {draft.summary()}"
+    if draft.source:
+        return _color_line(line, _COLOR_SUCCESS, sys.stdout)
+    return line
+
+
 def _structure_header_lines(draft: StructureDraft) -> list[str]:
     return [
         "Structure editing",
         "Current settings:",
-        f"  Structure = {draft.summary()}",
+        _structure_summary_line(draft),
     ]
 
 
-def _structure_menu_lines() -> list[str]:
+def _structure_menu_lines(draft: StructureDraft) -> list[str]:
+    structure_line = "1. Structure file (ares.cell)"
+    if draft.source:
+        structure_line = _color_line(structure_line, _COLOR_SUCCESS, sys.stdout)
     return [
-        "1. Structure file (ares.cell)",
+        structure_line,
         "2. Supercell (repeat the cell)",
         "3. Fix atoms (constrain selected atoms)",
         "4. Add vacuum layer",
@@ -2070,7 +2263,7 @@ def _action_structure(ctx: MenuContext) -> None:
                     (5, "Center atoms along z"),
                 ]
             )
-            screen.draw(_structure_menu_lines(), "Select: ")
+            screen.draw(_structure_menu_lines(draft), "Select: ")
             choice = screen.read()
             screen.clear()
             if choice in {"q", "quit"}:
@@ -2142,10 +2335,19 @@ def _action_structure_supercell(ctx: MenuContext) -> None:
         header=lambda: [
             "Supercell",
             "Current settings:",
-            f"  Structure = {outer.summary()}",
-            f"  Repeat    = {draft.repeat}",
-            f"  Output    = {draft.output}",
-            f"  Overwrite = {'yes' if draft.force else 'no'}",
+            _structure_summary_line(outer),
+            _summary_line(
+                f"  Repeat    = {draft.repeat}",
+                keys=("Supercell repeats",),
+            ),
+            _summary_line(
+                f"  Output    = {draft.output}",
+                keys=("Output structure",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if draft.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ],
         fields=lambda: (
             _FormField("Supercell repeats (NX NY NZ; e.g. 2 2 1)", edit_repeat),
@@ -2220,14 +2422,24 @@ def _action_structure_fix(ctx: MenuContext) -> None:
         header=lambda: [
             "Fix atoms",
             "Current settings:",
-            f"  Structure = {outer.summary()}",
-            f"  Atoms     = {draft.atoms or 'not set (required)'}",
-            f"  Axes      = {draft.axes}",
-            f"  Output    = {draft.output}",
-            f"  Overwrite = {'yes' if draft.force else 'no'}",
+            _structure_summary_line(outer),
+            _summary_line(
+                f"  Atoms     = {draft.atoms or 'not set (required)'}",
+                required=not draft.atoms,
+                keys=("Atoms",),
+            ),
+            _summary_line(f"  Axes      = {draft.axes}", keys=("Axes to fix",)),
+            _summary_line(
+                f"  Output    = {draft.output}",
+                keys=("Output structure",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if draft.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ],
         fields=lambda: (
-            _FormField("Atoms (1-based; e.g. 1-3,5)", edit_atoms),
+            _FormField("Atoms (1-based; e.g. 1-3,5)", edit_atoms, required=lambda: not draft.atoms),
             _FormField("Axes to fix (x/y/z; e.g. xz)", edit_axes),
             _FormField("Output structure (ares.cell)", edit_output),
             _FormField("Overwrite output", edit_force),
@@ -2289,11 +2501,20 @@ def _action_structure_vacuum(ctx: MenuContext) -> None:
         header=lambda: [
             "Vacuum layer",
             "Current settings:",
-            f"  Structure = {outer.summary()}",
-            f"  Thickness = {draft.thickness}",
-            f"  Axis      = {draft.axis}",
-            f"  Output    = {draft.output}",
-            f"  Overwrite = {'yes' if draft.force else 'no'}",
+            _structure_summary_line(outer),
+            _summary_line(
+                f"  Thickness = {draft.thickness}",
+                keys=("Vacuum thickness",),
+            ),
+            _summary_line(f"  Axis      = {draft.axis}", keys=("Vacuum axis",)),
+            _summary_line(
+                f"  Output    = {draft.output}",
+                keys=("Output structure",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if draft.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ],
         fields=lambda: (
             _FormField("Vacuum thickness per side (Angstrom; e.g. 15)", edit_thickness),
@@ -2334,9 +2555,15 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
         header=lambda: [
             "Center along z",
             "Current settings:",
-            f"  Structure = {outer.summary()}",
-            f"  Output    = {draft.output}",
-            f"  Overwrite = {'yes' if draft.force else 'no'}",
+            _structure_summary_line(outer),
+            _summary_line(
+                f"  Output    = {draft.output}",
+                keys=("Output structure",),
+            ),
+            _summary_line(
+                f"  Overwrite = {'yes' if draft.force else 'no'}",
+                keys=("Overwrite output",),
+            ),
         ],
         fields=lambda: (
             _FormField("Output structure (ares.cell)", edit_output),
@@ -2347,39 +2574,37 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
     )
 
 
-def _action_config_derive(ctx: MenuContext) -> None:
-    draft = ctx.config_derive
-
-    def edit_source(_: MenuContext) -> None:
-        draft.source = _ask_clearable(
-            "Source config (default scf.toml, otherwise ares.toml)", draft.source
-        )
+def _action_nscf(ctx: MenuContext) -> None:
+    draft = ctx.nscf
 
     def edit_task(_: MenuContext) -> None:
         draft.task = _ask_choice(
-            "Target task\n"
-            "  scf/relax/vc-relax/md: self-contained\n"
-            "  nscf/bands/dos/pdos/optics/pao: derived from an SCF source",
-            DERIVE_TASKS,
+            "Calculation type\n"
+            "  nscf/bands: use direct line or explicit k-points\n"
+            "  dos/pdos/optics: fixed-potential output tasks from the SCF source",
+            NSCF_TASKS,
             default=draft.task,
         )
 
-    def edit_structure(_: MenuContext) -> None:
-        draft.structure = _ask_clearable(
-            "Structure override (optional; ares.cell)", draft.structure
+    def edit_source(_: MenuContext) -> None:
+        draft.source = _ask_text(
+            "Source SCF input",
+            default=draft.source,
+            validator=_validate_file,
         )
 
     def edit_kpoints(_: MenuContext) -> None:
-        draft.kpoints = _ask_clearable(
-            "K-point fragment file (required for nscf/bands)",
-            draft.kpoints,
-        )
+        _edit_kpoints(draft.kpoints)
 
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_clearable("Output config (default <task>.toml)", draft.output)
 
-    def edit_force(_: MenuContext) -> None:
-        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
+    def edit_nbnd(_: MenuContext) -> None:
+        draft.nbnd = _ask_clearable(
+            "NBND (optional positive integer; blank keeps the source value)",
+            draft.nbnd,
+            _int_in_range("NBND", 1, 1_000_000),
+        )
 
     def edit_attach_pao(_: MenuContext) -> None:
         draft.attach_pao = _ask_yes_no(
@@ -2393,48 +2618,52 @@ def _action_config_derive(ctx: MenuContext) -> None:
     def edit_optics(_: MenuContext) -> None:
         _ask_optics_args(draft.optics)
 
-    def edit_cell_dofree(_: MenuContext) -> None:
-        draft.cell_dofree = _ask_choice(
-            "Cell degrees of freedom\n  vc-relax only; e.g. 2dxy for a 2D sheet",
-            INIT_CELL_DOFREE,
-            default=draft.cell_dofree,
-        )
+    def edit_force(_: MenuContext) -> None:
+        draft.force = _ask_yes_no("Overwrite existing output if needed?", default=draft.force)
 
     def fields() -> list[_FormField]:
         current = [
-            _FormField("Source config (default scf.toml, otherwise ares.toml)", edit_source),
-            _FormField("Target task (calculation type)", edit_task),
-            _FormField("Structure override (optional; ares.cell)", edit_structure),
-            _FormField("K-point fragment file (required for nscf/bands)", edit_kpoints),
+            _FormField("Calculation (nscf/bands/dos/pdos/optics)", edit_task),
+            _FormField("Source SCF input", edit_source, required=lambda: not draft.source),
+            _FormField(
+                "K-points",
+                edit_kpoints,
+                required=lambda: draft.task in {"nscf", "bands"} and draft.kpoints.mode is None,
+            ),
             _FormField("Output config (default <task>.toml)", edit_output),
+            _FormField("NBND (optional)", edit_nbnd),
             _FormField("Overwrite output", edit_force),
         ]
         if draft.task == "nscf":
-            current.append(_FormField("Attach PAO block (NSCF only)", edit_attach_pao))
-        if draft.task == "pao" or (draft.task == "nscf" and draft.attach_pao):
+            current.append(_FormField("Attach PAO block (nscf only)", edit_attach_pao))
+        if draft.task == "nscf" and draft.attach_pao:
             current.append(_FormField("PAO settings (projection / ACBN0)", edit_pao))
         if draft.task == "optics":
             current.append(
                 _FormField("Optics settings (omega_max / npoints / broadening)", edit_optics)
             )
-        if draft.task == "vc-relax":
-            current.append(_FormField("Cell degrees of freedom (vc-relax only)", edit_cell_dofree))
         return current
 
     def execute() -> None:
-        if draft.task is None:
+        if not draft.source:
             ctx.screen.error(
-                "Target task is not set.",
-                hint="choose option 2 (Target task).",
+                "Source SCF input is not set.",
+                hint="choose option 2 (Source SCF input).",
             )
             return
-        if draft.task in {"nscf", "bands"} and not draft.kpoints:
+        if draft.task in {"nscf", "bands"} and draft.kpoints.mode is None:
             ctx.screen.error(
-                f"{draft.task} needs a k-point fragment.",
-                hint="choose option 4 (K-point fragment file).",
+                "K-points are not set.",
+                hint="choose option 3 (K-points).",
             )
             return
-        _execute_and_exit(ctx, draft.argv())
+        if draft.task in {"nscf", "bands"} and draft.kpoints.mode not in {"line", "explicit"}:
+            ctx.screen.error(
+                f"{draft.task} needs line or explicit k-points.",
+                hint="choose option 3 (K-points) and select line or explicit mode.",
+            )
+            return
+        _execute_and_exit(ctx, draft.argv(), confirm=True, preflight=True)
 
     _run_form(
         ctx,
@@ -2499,7 +2728,11 @@ def _action_config_apply(ctx: MenuContext) -> None:
         header=draft.header_lines,
         fields=lambda: (
             _FormField("Target config (ARES TOML)", edit_target),
-            _FormField("Fragment file (TOML with one top-level section)", edit_fragment),
+            _FormField(
+                "Fragment file (TOML with one top-level section)",
+                edit_fragment,
+                required=lambda: not draft.fragment,
+            ),
             _FormField("Replace existing section", edit_replace),
             _FormField("Dry run (show changes only)", edit_dry_run),
         ),
@@ -2530,6 +2763,13 @@ def _action_pao_model(ctx: MenuContext, intent: str) -> None:
             default=draft.output_path(intent),
         )
 
+    def edit_nbnd(_: MenuContext) -> None:
+        draft.nbnd = _ask_clearable(
+            "NBND (optional positive integer; blank keeps the source value)",
+            draft.nbnd,
+            _int_in_range("NBND", 1, 1_000_000),
+        )
+
     def edit_force(_: MenuContext) -> None:
         draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
 
@@ -2540,18 +2780,19 @@ def _action_pao_model(ctx: MenuContext, intent: str) -> None:
                 hint="choose option 1 (Source SCF input).",
             )
             return
-        _execute_and_exit(ctx, draft.argv(intent))
+        _execute_and_exit(ctx, draft.argv(intent), confirm=True, preflight=True)
 
     _run_form(
         ctx,
         header=lambda: draft.header_lines(intent),
         fields=lambda: (
-            _FormField("Source SCF input", edit_source),
+            _FormField("Source SCF input", edit_source, required=lambda: not draft.source),
             _FormField(
                 "PAO projection settings" if intent == "projection" else "PAO U/V settings",
                 edit_pao,
             ),
             _FormField("Output config", edit_output),
+            _FormField("NBND (optional)", edit_nbnd),
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
@@ -2627,14 +2868,16 @@ def _action_pao_properties(ctx: MenuContext) -> None:
                 hint="choose option 2 (ares-pao property tasks).",
             )
             return
-        _execute_and_exit(ctx, draft.argv())
+        _execute_and_exit(ctx, draft.argv(), confirm=True, preflight=True)
 
     _run_form(
         ctx,
         header=draft.header_lines,
         fields=lambda: (
-            _FormField("Source PAO projection input", edit_source),
-            _FormField("ares-pao property tasks", edit_tasks),
+            _FormField(
+                "Source PAO projection input", edit_source, required=lambda: not draft.source
+            ),
+            _FormField("ares-pao property tasks", edit_tasks, required=lambda: not draft.tasks),
             _FormField("Output config", edit_output),
             _FormField("Overwrite output", edit_force),
         ),
@@ -2661,8 +2904,7 @@ def _edit_config_structure(ctx: MenuContext) -> None:
     draft.outdir = _ask_clearable("Outdir (ARES output directory; optional)", draft.outdir)
 
 
-def _edit_config_kpoints(ctx: MenuContext) -> None:
-    draft = ctx.config_init.kpoints
+def _edit_kpoints(draft: KPointDraft) -> None:
     mode = _ask_choice(
         "K-point mode\n"
         "  gamma: Gamma only; automatic: regular NX NY NZ grid\n"
@@ -2740,6 +2982,10 @@ def _edit_config_kpoints(ctx: MenuContext) -> None:
             )
 
 
+def _edit_config_kpoints(ctx: MenuContext) -> None:
+    _edit_kpoints(ctx.config_init.kpoints)
+
+
 def _edit_config_advanced_spin(ctx: MenuContext) -> None:
     draft = ctx.config_init
     nspin = _ask_clearable(
@@ -2763,7 +3009,13 @@ def _edit_config_advanced_spin(ctx: MenuContext) -> None:
 
 def _edit_config_advanced_xc(ctx: MenuContext) -> None:
     draft = ctx.config_init
-    draft.input_dft = _ask_clearable("INPUT_DFT (functional name; e.g. PBE)", draft.input_dft)
+    chosen = _ask_choice(
+        "Functional / hybrid functional (INPUT_DFT)",
+        ("default", *vocabulary.INPUT_DFT_NAMES),
+        default=draft.input_dft,
+        allow_empty=True,
+    )
+    draft.input_dft = None if chosen in {"", "default"} else chosen
     draft.xc_backend = (
         _ask_choice(
             "XC backend (builtin or libxc)",
@@ -2871,27 +3123,46 @@ def _config_init_header_lines(draft: ConfigInitDraft) -> list[str]:
     if draft.kpoints.mode is None:
         kpoints_display = "not set (required)"
     return [
-        "Input file generation",
+        "SCF/relax input generation",
         "Current settings:",
-        f"  Task      = {draft.task}",
-        f"  Structure = {structure_display}",
-        f"  Outdir    = {outdir_display}",
-        f"  K-points  = {kpoints_display}",
-        f"  Advanced  = {draft.advanced_summary()}",
-        f"  Output    = {draft.output}",
-        f"  Overwrite = {'yes' if draft.force else 'no'}",
+        _summary_line(f"  Task      = {draft.task}", keys=("task",)),
+        _summary_line(f"  Structure = {structure_display}", keys=("structure",)),
+        _summary_line(f"  Outdir    = {outdir_display}", keys=("structure",)),
+        _summary_line(
+            f"  K-points  = {kpoints_display}",
+            required=draft.kpoints.mode is None,
+            keys=("kpoints",),
+        ),
+        _summary_line(f"  Advanced  = {draft.advanced_summary()}", keys=("advanced",)),
+        _summary_line(f"  Output    = {draft.output}", keys=("output",)),
+        _summary_line(
+            f"  Overwrite = {'yes' if draft.force else 'no'}",
+            keys=("overwrite",),
+        ),
     ]
 
 
-def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
+def _config_init_lines(draft: ConfigInitDraft, touched: set[str]) -> list[str]:
+    def colored(text: str, key: str) -> str:
+        return _color_line(text, _COLOR_SUCCESS, sys.stdout) if key in touched else text
+
+    kpoints_line = "3. K-points" + (
+        f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"
+    )
+    if draft.kpoints.mode is None:
+        kpoints_line = _color_line(kpoints_line, _COLOR_ERROR, sys.stdout)
+    elif "kpoints" in touched:
+        kpoints_line = _color_line(kpoints_line, _COLOR_SUCCESS, sys.stdout)
     return [
-        "1. Task (scf/relax/vc-relax/md)",
-        "2. Structure / output directory",
-        "3. K-points"
-        + (f" ({draft.kpoints.mode})" if draft.kpoints.mode is not None else " (required)"),
-        "4. Advanced settings (spin, XC, cutoffs, ...)",
-        "5. Output path",
-        f"6. Overwrite output ({'yes' if draft.force else 'no'})",
+        colored("1. Task (scf/relax/vc-relax/md)", "task"),
+        colored("2. Structure / output directory", "structure"),
+        kpoints_line,
+        colored("4. Advanced settings (spin, XC, cutoffs, ...)", "advanced"),
+        colored("5. Output path", "output"),
+        colored(
+            f"6. Overwrite output ({'yes' if draft.force else 'no'})",
+            "overwrite",
+        ),
         "7. Generate input file and exit",
         "0. Back",
         "q. Quit",
@@ -2901,10 +3172,12 @@ def _config_init_lines(draft: ConfigInitDraft) -> list[str]:
 def _action_config_init(ctx: MenuContext) -> None:
     screen = ctx.screen
     draft = ctx.config_init
+    touched = ctx.field_touched.setdefault("SCF/relax input generation", set())
+    token = _ACTIVE_TOUCHED.set(touched)
     screen.set_header(lambda: _config_init_header_lines(draft))
     try:
         while True:
-            lines = _config_init_lines(draft)
+            lines = _config_init_lines(draft, touched)
             screen.set_menu_options(
                 [
                     (1, "Task"),
@@ -2928,16 +3201,22 @@ def _action_config_init(ctx: MenuContext) -> None:
             screen.clear_notice()
             if choice == "1":
                 _edit_config_task(ctx)
+                touched.add("task")
             elif choice == "2":
                 _edit_config_structure(ctx)
+                touched.add("structure")
             elif choice == "3":
                 _edit_config_kpoints(ctx)
+                touched.add("kpoints")
             elif choice == "4":
                 _run_node(_ADVANCED_INIT_MENU, ctx)
+                touched.add("advanced")
             elif choice == "5":
                 draft.output = _ask_text("Output config", default=draft.output)
+                touched.add("output")
             elif choice == "6":
                 draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+                touched.add("overwrite")
             elif choice == "7":
                 screen.clear_command()
                 if draft.kpoints.mode is None:
@@ -2950,6 +3229,7 @@ def _action_config_init(ctx: MenuContext) -> None:
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
+        _ACTIVE_TOUCHED.reset(token)
         screen.clear_notice()
         screen.clear_header()
         screen.clear()
@@ -2990,7 +3270,7 @@ DOS_MENU = MenuNode(
 )
 
 _ADVANCED_INIT_MENU = MenuNode(
-    "Input file generation > Advanced",
+    "SCF/relax input generation > Advanced",
     (
         MenuItem("Spin and SOC (magnetism, spin-orbit)", action=_edit_config_advanced_spin),
         MenuItem("XC and hybrid functional", action=_edit_config_advanced_xc),
@@ -3006,9 +3286,8 @@ _ADVANCED_INIT_MENU = MenuNode(
 )
 
 CONFIGURATION_MENU = MenuNode(
-    "Create from existing config / check / apply",
+    "Configuration check / apply",
     (
-        MenuItem("Create new input", action=_action_config_derive),
         MenuItem("Check configuration", action=_action_config_check),
         MenuItem("Apply section fragment", action=_action_config_apply),
     ),
@@ -3026,12 +3305,13 @@ PAO_MENU = MenuNode(
 TOP_MENU = MenuNode(
     "arestools menu",
     (
-        MenuItem("Input file generation", action=_action_config_init),
+        MenuItem("SCF/relax input generation", action=_action_config_init),
+        MenuItem("NSCF input generation", action=_action_nscf),
         MenuItem("Structure editing", action=_action_structure),
         MenuItem("Run inspection", action=_action_inspect),
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
-        MenuItem("Create from existing config / check / apply", node=CONFIGURATION_MENU),
+        MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
         MenuItem("PAO input generation", node=PAO_MENU),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),
@@ -3039,9 +3319,13 @@ TOP_MENU = MenuNode(
 )
 
 
-def run(execute: Callable[[Sequence[str]], int]) -> int:
+def run(
+    execute: Callable[[Sequence[str]], int],
+    *,
+    preflight: Callable[[Sequence[str]], int] | None = None,
+) -> int:
     """Run the menu until exit; every action calls the same CLI entry point."""
-    ctx = MenuContext(execute=execute)
+    ctx = MenuContext(execute=execute, preflight=preflight)
     token = _ACTIVE_SCREEN.set(ctx.screen)
     try:
         _run_node(TOP_MENU, ctx, root=True)

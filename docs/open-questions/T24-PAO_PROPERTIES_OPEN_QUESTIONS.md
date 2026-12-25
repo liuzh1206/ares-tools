@@ -8,8 +8,7 @@
 - 决定：顶层入口为 `pao projection`、`pao uv`、`pao properties`。文档使用
   “PAO 投影”“PAO U/V 迭代求解”“PAO 性质计算”。
 - 不使用 “file mode” 或把第三阶段称为 “post-processing”。
-- 影响：T23 的 `config derive --task pao` 与 `--attach-pao` 继续保留，作为直接参数和
-  NSCF 附加路径；三阶段入口负责清晰的生成流程。
+- 影响：T23 规则由 `pao projection`/`pao uv` 和 `nscf --attach-pao` 提供；`config derive` 已移除。
 
 ### T24-OQ-02：PAO 参数如何覆盖
 

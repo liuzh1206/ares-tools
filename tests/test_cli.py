@@ -31,6 +31,8 @@ from ares_tools.core.schemas import ARES_REPORT_SCHEMA
 
 cli_main = importlib.import_module("ares_tools.cli.main")
 
+SCF_INPUT = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+
 
 class _GuardStdin:
     def __init__(self, is_tty: bool = False) -> None:
@@ -85,7 +87,7 @@ def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
 
 def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
-    responses = iter(["8", "0"])
+    responses = iter(["9", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert main([]) == 0
@@ -98,7 +100,7 @@ def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
 
 
 def test_menu_version_entry(monkeypatch, capsys):
-    responses = iter(["9", "0"])
+    responses = iter(["10", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -107,7 +109,8 @@ def test_menu_version_entry(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert calls == [("--version",)]
     assert "arestools --version" in captured.out
-    assert "Create from existing config / check / apply" in captured.out
+    assert "NSCF input generation" in captured.out
+    assert "Configuration check / apply" in captured.out
     assert "Derive" not in captured.out
     assert captured.err == ""
 
@@ -132,7 +135,7 @@ def test_menu_config_init_remembers_settings(monkeypatch, capsys):
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
     captured = capsys.readouterr()
-    assert "Input file generation" in captured.out
+    assert "SCF/relax input generation" in captured.out
     assert "Structure = ares.cell (default)" in captured.out
     assert "Outdir    = out (default)" in captured.out
     assert "K-points  = automatic grid=2 2 2" in captured.out
@@ -178,7 +181,7 @@ def test_menu_overwrite_is_a_separate_option(monkeypatch, capsys):
 
 
 def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
-    responses = iter(["3", "1", "run", "5", "y", "6"])
+    responses = iter(["4", "1", "run", "5", "y", "6"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -188,34 +191,6 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     assert "Current settings:" in captured.out
     assert calls == [("inspect", "--dir", "run", "--json")]
     assert ">>> arestools inspect \\\n    --dir run \\\n    --json" in captured.out
-
-
-def test_menu_derive_pao_defaults(monkeypatch, capsys):
-    responses = iter(["6", "1", "2", "pao", "7", "", "", "", "", "", "", "8"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
-    calls = []
-
-    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
-
-    captured = capsys.readouterr()
-    assert "PAO" in captured.out
-    assert calls == [
-        (
-            "config",
-            "derive",
-            "--task",
-            "pao",
-            "--pao-basis",
-            "auto",
-            "--pao-threshold",
-            "0.95",
-            "--pao-shift",
-            "overlap",
-            "--pao-nspinor",
-            "1",
-            "--pao-interp",
-        )
-    ]
 
 
 @pytest.mark.parametrize(
@@ -237,7 +212,7 @@ def test_menu_derive_pao_defaults(monkeypatch, capsys):
 )
 def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["7", choice, "1", str(source), "5"])
+    responses = iter(["8", choice, "1", str(source), "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -269,7 +244,7 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
 
 def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["7", "3", "1", str(source), "2", "1 2 3 5-6", "5"])
+    responses = iter(["8", "3", "1", str(source), "2", "1 2 3 5-6", "5", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -299,7 +274,7 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
 
 def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["7", "3", "1", str(source), "2", "1", "5", "0", "0", "0"])
+    responses = iter(["8", "3", "1", str(source), "2", "1", "5", "y", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -311,27 +286,41 @@ def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_
     assert f"Source    = {source}" in captured.out
 
 
-def test_menu_derive_nscf_pao_settings(monkeypatch, capsys):
-    responses = iter(
-        [
-            "6",
-            "1",
-            "2",
+def _nscf_line_kpoints() -> list[str]:
+    return ["3", "6", "20", "1", "G:0,0,0;X:0.5,0,0"]
+
+
+def test_menu_nscf_default(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "8", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    captured = capsys.readouterr()
+    assert "NSCF input generation" in captured.out
+    assert "Calculation" in captured.out
+    assert calls == [
+        (
             "nscf",
-            "4",
-            "kpoints.toml",
-            "7",
-            "y",
-            "8",
-            "",
-            "",
-            "",
-            "",
-            "",
-            "",
-            "9",
-        ]
-    )
+            "--task",
+            "nscf",
+            "--from",
+            str(source),
+            "--kpoints",
+            "line",
+            "--path",
+            "G:0,0,0;X:0.5,0,0",
+            "--npoints",
+            "20",
+        )
+    ]
+
+
+def test_menu_nscf_attach_pao(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "7", "y", "9", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -342,12 +331,17 @@ def test_menu_derive_nscf_pao_settings(monkeypatch, capsys):
     assert "PAO" in captured.out
     assert calls == [
         (
-            "config",
-            "derive",
+            "nscf",
             "--task",
             "nscf",
+            "--from",
+            str(source),
             "--kpoints",
-            "kpoints.toml",
+            "line",
+            "--path",
+            "G:0,0,0;X:0.5,0,0",
+            "--npoints",
+            "20",
             "--attach-pao",
             "--pao-basis",
             "auto",
@@ -362,8 +356,25 @@ def test_menu_derive_nscf_pao_settings(monkeypatch, capsys):
     ]
 
 
-def test_menu_derive_optics_direct(monkeypatch, capsys):
-    responses = iter(["6", "1", "2", "optics", "7", "direct", "1.5", "800", "0.01", "8"])
+def test_menu_nscf_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "8", "y", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 5) == 0
+
+    captured = capsys.readouterr()
+    assert len(calls) == 1
+    assert "NSCF input generation" in captured.out
+    assert f"Source SCF  = {source}" in captured.out
+
+
+def test_menu_nscf_optics_direct(monkeypatch, capsys):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(
+        ["2", "1", "optics", "2", str(source), "7", "direct", "1.5", "800", "0.01", "8", "y"]
+    )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -371,16 +382,137 @@ def test_menu_derive_optics_direct(monkeypatch, capsys):
 
     assert calls == [
         (
-            "config",
-            "derive",
+            "nscf",
             "--task",
             "optics",
+            "--from",
+            str(source),
             "--optics-omega-max",
             "1.5",
             "--optics-npoints",
             "800",
             "--optics-broadening",
             "0.01",
+        )
+    ]
+
+
+def _warn_source(tmp_path: Path) -> Path:
+    source = tmp_path / "scf-with-out.toml"
+    source.write_text(
+        (Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml").read_text(
+            encoding="utf-8"
+        )
+        + "\n[output]\nsave_eigen = true\n",
+        encoding="utf-8",
+    )
+    return source
+
+
+def test_menu_nscf_preflight_warnings_force_continue(monkeypatch, capsys, tmp_path):
+    source = _warn_source(tmp_path)
+    responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "8", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0, preflight=main) == 0
+
+    captured = capsys.readouterr()
+    assert "the source [OUT] section is not inherited" in captured.err
+    assert "no --nbnd specified" in captured.err
+    assert "edit option 2 (Source SCF input)" in captured.err
+    assert "choose option 5 (NBND)" in captured.err
+    assert "Run this command? [y/N]" in captured.out
+    assert calls == [
+        (
+            "nscf",
+            "--task",
+            "nscf",
+            "--from",
+            str(source),
+            "--kpoints",
+            "line",
+            "--path",
+            "G:0,0,0;X:0.5,0,0",
+            "--npoints",
+            "20",
+        )
+    ]
+
+
+def test_menu_nscf_preflight_warning_defaults_to_no(monkeypatch, capsys, tmp_path):
+    source = _warn_source(tmp_path)
+    responses = iter(["2", "2", str(source), *_nscf_line_kpoints(), "8", "", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0, preflight=main) == 0
+
+    captured = capsys.readouterr()
+    assert "Run this command? [y/N]" in captured.out
+    assert "the source [OUT] section is not inherited" in captured.err
+    assert calls == []
+
+
+def test_menu_no_warnings_defaults_to_yes(monkeypatch, capsys):
+    responses = iter(["2", "2", str(SCF_INPUT), *_nscf_line_kpoints(), "5", "20", "8", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0, preflight=main) == 0
+
+    captured = capsys.readouterr()
+    assert "Run this command? [Y/n]" in captured.out
+    assert calls == [
+        (
+            "nscf",
+            "--task",
+            "nscf",
+            "--from",
+            str(SCF_INPUT),
+            "--kpoints",
+            "line",
+            "--path",
+            "G:0,0,0;X:0.5,0,0",
+            "--npoints",
+            "20",
+            "--nbnd",
+            "20",
+        )
+    ]
+
+
+def test_menu_pao_model_preflight_warnings(monkeypatch, capsys, tmp_path):
+    source = _warn_source(tmp_path)
+    responses = iter(["8", "1", "1", str(source), "6", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0, preflight=main) == 0
+
+    captured = capsys.readouterr()
+    assert "the source [OUT] section is not inherited" in captured.err
+    assert "no --nbnd specified" in captured.err
+    assert "edit option 1 (Source SCF input)" in captured.err
+    assert "choose option 4 (NBND)" in captured.err
+    assert "Run this command? [y/N]" in captured.out
+    assert calls == [
+        (
+            "pao",
+            "projection",
+            "--from",
+            str(source),
+            "-o",
+            "pao_projection.toml",
+            "--pao-basis",
+            "auto",
+            "--pao-threshold",
+            "0.95",
+            "--pao-shift",
+            "overlap",
+            "--pao-nspinor",
+            "1",
+            "--pao-interp",
         )
     ]
 
@@ -393,7 +525,7 @@ def test_menu_structure_supercell(monkeypatch, capsys, tmp_path):
         ).read_bytes()
     )
     output = tmp_path / "super.cell"
-    responses = iter(["2", "1", str(source), "2", "1", "2 2 1", "2", str(output), "3", "n", "4"])
+    responses = iter(["3", "1", str(source), "2", "1", "2 2 1", "2", str(output), "3", "n", "4"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -424,7 +556,7 @@ def test_menu_structure_file_persists(monkeypatch, capsys, tmp_path):
             Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
         ).read_bytes()
     )
-    responses = iter(["2", "1", str(source), "0", "2", "0", "0"])
+    responses = iter(["3", "1", str(source), "0", "3", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -444,7 +576,7 @@ def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
     )
     output = tmp_path / "slab.cell"
     responses = iter(
-        ["2", "1", str(source), "4", "1", "5", "2", "a", "3", str(output), "4", "n", "5"]
+        ["3", "1", str(source), "4", "1", "5", "2", "a", "3", str(output), "4", "n", "5"]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
@@ -462,25 +594,6 @@ def test_menu_structure_vacuum_axis(monkeypatch, capsys, tmp_path):
             "5.0",
             "--axis",
             "a",
-        )
-    ]
-
-
-def test_menu_derive_cell_dofree(monkeypatch, capsys):
-    responses = iter(["6", "1", "2", "vc-relax", "7", "2dxy", "8"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
-    calls = []
-
-    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
-
-    assert calls == [
-        (
-            "config",
-            "derive",
-            "--task",
-            "vc-relax",
-            "--cell-dofree",
-            "2dxy",
         )
     ]
 
@@ -528,7 +641,7 @@ def test_menu_retries_invalid_generators(monkeypatch, capsys):
 
 
 def test_menu_config_check_form(monkeypatch, capsys):
-    responses = iter(["6", "2", "1", "custom.toml", "2", "y", "3"])
+    responses = iter(["7", "1", "1", "custom.toml", "2", "y", "3"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -540,7 +653,7 @@ def test_menu_config_check_form(monkeypatch, capsys):
 
 
 def test_menu_config_apply_form(monkeypatch, capsys):
-    responses = iter(["6", "3", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
+    responses = iter(["7", "2", "1", "target.toml", "2", "fragment.toml", "3", "y", "4", "y", "5"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -564,7 +677,7 @@ def test_menu_config_apply_form(monkeypatch, capsys):
 
 def test_menu_bands_extract_form(monkeypatch, capsys):
     responses = iter(
-        ["4", "1", "1", "run", "3", "up", "4", "json", "5", "bands.json", "6", "y", "7"]
+        ["5", "1", "1", "run", "3", "up", "4", "json", "5", "bands.json", "6", "y", "7"]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
@@ -601,7 +714,7 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
     output.write_text("old\n", encoding="utf-8")
     responses = iter(
         [
-            "2",
+            "3",
             "1",
             str(source),
             "2",
@@ -635,7 +748,7 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
 def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_path):
     run_dir = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma"
     missing = tmp_path / "missing.toml"
-    responses = iter(["3", "1", str(run_dir), "2", str(missing), "6", "2", "-", "6"])
+    responses = iter(["4", "1", str(run_dir), "2", str(missing), "6", "2", "-", "6"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(main) == 0
@@ -658,6 +771,92 @@ class _TtyBuffer(io.StringIO):
 class _TtyInput:
     def isatty(self) -> bool:
         return True
+
+
+def test_menu_field_colors_show_required_and_user_set_states(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    responses = iter(["2", "2", str(SCF_INPUT), "5", "20", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[31m2. Source SCF input" in output
+    assert "\033[31m3. K-points" in output
+    assert "\033[32m2. Source SCF input" in output
+    assert "\033[32m5. NBND (optional)" in output
+    assert "\033[31m4. Output config" not in output
+    assert "\033[32m4. Output config" not in output
+    assert "\033[31m  Source SCF  = not set (required)" in output
+    assert f"\033[32m  Source SCF  = {SCF_INPUT}" in output
+    assert "\033[31m  K-points    = not set (required)" in output
+    assert "\033[32m  NBND        = 20" in output
+    assert "\033[32m  Output      = nscf.toml (default)" not in output
+
+
+def test_menu_config_init_field_colors(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    responses = iter(["1", "3", "gamma", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[31m3. K-points (required)" in output
+    assert "\033[32m3. K-points (gamma)" in output
+    assert "\033[31m  K-points  = not set (required)" in output
+    assert "\033[32m  K-points  = gamma" in output
+    assert "\033[32m  Task      = scf" not in output
+    assert "\033[32m  Structure = ares.cell (default)" not in output
+
+
+def test_menu_structure_summary_colors(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    structure = (
+        Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
+    )
+    responses = iter(["3", "1", str(structure), "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[32m  Structure = " + str(structure) in output
+    assert "\033[32m1. Structure file (ares.cell)" in output
+    assert "\033[32m  Structure = ares.cell (default)" not in output
+
+
+def test_menu_numbered_functional_and_xc_choices(monkeypatch, capsys):
+    responses = iter(["1", "4", "2", "3", "1", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    captured = capsys.readouterr()
+    assert "1=default 2=pbe 3=pbe0 4=hse06 5=b3lyp 6=lda 7=scan 8=r2scan" in captured.out
+    assert "1=builtin 2=libxc" in captured.out
+    assert "Advanced  = dft=pbe0, xc=builtin" in captured.out
 
 
 def test_menu_clears_previous_command_and_error_block(monkeypatch):
@@ -751,30 +950,20 @@ def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
     assert captured.out.count("!!! ERROR K-points are not set.") == 1
 
 
-def test_menu_derive_missing_target_task_notice(monkeypatch, capsys):
-    responses = iter(["6", "1", "7", "0", "0", "0"])
+def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "2", str(source), "8", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert "!!! ERROR Target task is not set." in output
-    assert "    HINT choose option 2 (Target task)." in output
-
-
-def test_menu_derive_missing_kpoint_notice(monkeypatch, capsys):
-    responses = iter(["6", "1", "2", "nscf", "8", "0", "0", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
-
-    assert menu.run(lambda argv: 0) == 0
-
-    output = capsys.readouterr().out
-    assert "!!! ERROR nscf needs a k-point fragment." in output
-    assert "    HINT choose option 4 (K-point fragment file)." in output
+    assert "!!! ERROR K-points are not set." in output
+    assert "    HINT choose option 3 (K-points)." in output
 
 
 def test_menu_config_apply_missing_fragment_notice(monkeypatch, capsys):
-    responses = iter(["6", "3", "5", "0", "0", "0"])
+    responses = iter(["7", "2", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -791,7 +980,7 @@ def test_menu_structure_fix_missing_atoms_notice(monkeypatch, capsys, tmp_path):
             Path(__file__).parent / "fixtures" / "structures" / "valid" / "direct_with_flags.cell"
         ).read_bytes()
     )
-    responses = iter(["2", "1", str(source), "3", "5", "0", "0", "0"])
+    responses = iter(["3", "1", str(source), "3", "5", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -889,7 +1078,7 @@ def test_menu_cli_hint_names_matching_option(monkeypatch, capsys):
         print("Hint: choose a different --output path", file=sys.stderr)
         return 5
 
-    menu._execute(menu.MenuContext(execute=execute, screen=screen), ["config", "derive"])
+    menu._execute(menu.MenuContext(execute=execute, screen=screen), ["nscf", "--from", "scf.toml"])
 
     assert (
         "    HINT choose a different --output path; edit option 2 (Output config)."
@@ -977,7 +1166,7 @@ def test_menu_advanced_dftu_form_does_not_crash(monkeypatch, capsys):
 
 
 def test_menu_invalid_selection(monkeypatch, capsys):
-    responses = iter(["10", "0"])
+    responses = iter(["11", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 

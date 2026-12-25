@@ -17,7 +17,6 @@ from ares_tools import __version__
 from ares_tools.ares import vocabulary
 from ares_tools.ares.artifacts import RunContext, inspect_payload, inspect_run
 from ares_tools.ares.config import (
-    DERIVE_TASKS,
     INIT_CELL_DOFREE,
     INIT_DFTU_FORMULATIONS,
     INIT_DFTU_PROJECTORS,
@@ -25,6 +24,7 @@ from ares_tools.ares.config import (
     INIT_TASKS,
     INIT_VDW_RECIPES,
     INIT_XC_BACKENDS,
+    NSCF_TASKS,
     PAO_ACBN0_RESTART_OPTIONS,
     PAO_BASIS_OPTIONS,
     PAO_SHIFT_OPTIONS,
@@ -34,6 +34,7 @@ from ares_tools.ares.config import (
     derive_config,
     generate_pao_config,
     resolve_init_structure,
+    source_structure_path,
     write_init_config,
 )
 from ares_tools.ares.kpoints import (
@@ -299,6 +300,71 @@ def _pao_property_overrides(args: argparse.Namespace) -> dict[str, Any]:
     return overrides
 
 
+def _add_kpoint_generation_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--grid",
+        type=int,
+        nargs=3,
+        metavar=("NX", "NY", "NZ"),
+        help="automatic grid dimensions (with --kpoints automatic)",
+    )
+    parser.add_argument(
+        "--spacing",
+        type=float,
+        metavar="VAL",
+        help="target reciprocal spacing (with --kpoints spacing)",
+    )
+    parser.add_argument(
+        "--generators",
+        metavar="TEXT",
+        help="generating matrix rows separated by semicolons (with --kpoints reduced)",
+    )
+    parser.add_argument(
+        "--points",
+        metavar="FILE",
+        help="explicit k-point file (with --kpoints explicit)",
+    )
+    parser.add_argument(
+        "--shift",
+        type=float,
+        nargs=3,
+        metavar=("SX", "SY", "SZ"),
+        help="k-point shift (automatic/spacing: 0/1; reduced: finite)",
+    )
+    parser.add_argument(
+        "--path",
+        metavar="TEXT",
+        help="manual k-point path: label:x,y,z;x,y,z (with --kpoints line)",
+    )
+    parser.add_argument(
+        "--path-file",
+        metavar="FILE",
+        help="manual k-point path file, one node per line (with --kpoints line)",
+    )
+    parser.add_argument(
+        "--npoints",
+        type=int,
+        metavar="N",
+        help="intervals per line segment (with --kpoints line)",
+    )
+    parser.add_argument(
+        "--auto-path",
+        action="store_true",
+        help="derive a line path with ASE (with --kpoints line)",
+    )
+    parser.add_argument(
+        "--pbc",
+        type=int,
+        nargs=3,
+        metavar=("PX", "PY", "PZ"),
+        default=None,
+        help=(
+            "periodic boundary conditions for cell axes a b c: 1=periodic, 0=isolated; "
+            "only with --auto-path (default: 1 1 1; 2D sheet: 1 1 0)"
+        ),
+    )
+
+
 def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     """Register subcommands; later tasks add their parsers here."""
 
@@ -540,68 +606,7 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
             "spacing, reduced, explicit, line"
         ),
     )
-    init_parser.add_argument(
-        "--grid",
-        type=int,
-        nargs=3,
-        metavar=("NX", "NY", "NZ"),
-        help="automatic grid dimensions (with --kpoints automatic)",
-    )
-    init_parser.add_argument(
-        "--spacing",
-        type=float,
-        metavar="VAL",
-        help="target reciprocal spacing (with --kpoints spacing)",
-    )
-    init_parser.add_argument(
-        "--generators",
-        metavar="TEXT",
-        help="generating matrix rows separated by semicolons (with --kpoints reduced)",
-    )
-    init_parser.add_argument(
-        "--points",
-        metavar="FILE",
-        help="explicit k-point file (with --kpoints explicit)",
-    )
-    init_parser.add_argument(
-        "--shift",
-        type=float,
-        nargs=3,
-        metavar=("SX", "SY", "SZ"),
-        help="k-point shift (automatic/spacing: 0/1; reduced: finite)",
-    )
-    init_parser.add_argument(
-        "--path",
-        metavar="TEXT",
-        help="manual k-point path: label:x,y,z;x,y,z (with --kpoints line)",
-    )
-    init_parser.add_argument(
-        "--path-file",
-        metavar="FILE",
-        help="manual k-point path file, one node per line (with --kpoints line)",
-    )
-    init_parser.add_argument(
-        "--npoints",
-        type=int,
-        metavar="N",
-        help="intervals per line segment (with --kpoints line)",
-    )
-    init_parser.add_argument(
-        "--auto-path",
-        action="store_true",
-        help="derive a line path with ASE (with --kpoints line)",
-    )
-    init_parser.add_argument(
-        "--pbc",
-        type=int,
-        nargs=3,
-        metavar=("PX", "PY", "PZ"),
-        default=None,
-        help=(
-            "periodic boundary conditions for cell axes a b c: 1=periodic, 0=isolated; "
-            "only with --auto-path (default: 1 1 1; 2D sheet: 1 1 0)"
-        ),
-    )
+    _add_kpoint_generation_arguments(init_parser)
     init_parser.add_argument(
         "--species",
         action="append",
@@ -747,153 +752,6 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     init_parser.set_defaults(handler=_handle_config_init)
 
-    derive_parser = config_subparsers.add_parser(
-        "derive",
-        help="derive a target task from an existing SCF configuration",
-        description="Derive a task configuration from an SCF ares.toml/scf.toml.",
-    )
-    derive_parser.add_argument(
-        "--from",
-        dest="source",
-        default=None,
-        metavar="SOURCE_TOML",
-        help="source SCF configuration (default: scf.toml, otherwise ares.toml)",
-    )
-    derive_parser.add_argument(
-        "--task",
-        required=True,
-        choices=DERIVE_TASKS,
-        help="target task",
-    )
-    derive_parser.add_argument(
-        "--structure",
-        default=None,
-        metavar="FILE",
-        help="override the structure for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--species",
-        action="append",
-        default=[],
-        metavar="LABEL:PSEUDO",
-        help="full species mapping override for a self-contained target (repeatable)",
-    )
-    derive_parser.add_argument(
-        "--pseudo-dir",
-        default=None,
-        metavar="DIR",
-        help="override the pseudopotential directory for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--input-dft",
-        default=None,
-        metavar="VALUE",
-        help="override the functional for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--xc-backend",
-        choices=INIT_XC_BACKENDS,
-        default=None,
-        help="override the XC backend for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--nspin",
-        type=int,
-        choices=INIT_NSPIN,
-        default=None,
-        help="override NSPIN for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--ecut",
-        type=float,
-        default=None,
-        metavar="VALUE",
-        help="override ECUT in Hartree for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--erho",
-        type=float,
-        default=None,
-        metavar="VALUE",
-        help="override ERHO in Hartree for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--fft-grid",
-        type=int,
-        nargs=3,
-        metavar=("N1", "N2", "N3"),
-        default=None,
-        help="override FFT grid dimensions for a self-contained target",
-    )
-    derive_parser.add_argument(
-        "--optics-omega-max",
-        type=float,
-        default=None,
-        metavar="HA",
-        help="optics omega_max in Hartree (requires --task optics)",
-    )
-    derive_parser.add_argument(
-        "--optics-npoints",
-        type=int,
-        default=None,
-        metavar="N",
-        help="optics npoints, at least 2 (requires --task optics)",
-    )
-    derive_parser.add_argument(
-        "--optics-broadening",
-        type=float,
-        default=None,
-        metavar="HA",
-        help="optics broadening in Hartree (requires --task optics)",
-    )
-    derive_parser.add_argument(
-        "--kpoints",
-        dest="kpoints_path",
-        default=None,
-        metavar="FILE",
-        help="k-point fragment file containing exactly one [KPTS] section",
-    )
-    derive_parser.add_argument(
-        "--cell-dofree",
-        choices=INIT_CELL_DOFREE,
-        default=None,
-        help="vc-relax lattice degrees of freedom (vc-relax target only)",
-    )
-    derive_parser.add_argument(
-        "--attach-pao",
-        action="store_true",
-        help="attach a PAO projection block to an NSCF input",
-    )
-    _add_pao_projection_arguments(derive_parser)
-    _add_pao_uv_arguments(derive_parser)
-    derive_parser.add_argument(
-        "--nbnd",
-        type=int,
-        default=None,
-        metavar="N",
-        help="explicit NBND; not increased automatically",
-    )
-    derive_parser.add_argument(
-        "--optics-file",
-        dest="optics_path",
-        default=None,
-        metavar="FILE",
-        help="optics fragment file containing exactly one [OPT] section",
-    )
-    derive_parser.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        metavar="FILE",
-        help="output configuration file (default: <task>.toml)",
-    )
-    derive_parser.add_argument(
-        "--force",
-        action="store_true",
-        help="replace an existing output file",
-    )
-    derive_parser.set_defaults(handler=_handle_config_derive)
-
     check_parser = config_subparsers.add_parser(
         "check",
         help="check an ARES TOML configuration locally",
@@ -942,6 +800,93 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     )
     apply_parser.set_defaults(handler=_handle_config_apply)
 
+    nscf_parser = subparsers.add_parser(
+        "nscf",
+        help="generate an NSCF or fixed-potential input from a matched SCF source",
+        description="Generate NSCF, bands, DOS/PDOS or optics input from an SCF source.",
+    )
+    nscf_parser.add_argument(
+        "--from",
+        dest="source",
+        required=True,
+        metavar="SCF",
+        help="existing SCF input",
+    )
+    nscf_parser.add_argument(
+        "--task",
+        choices=NSCF_TASKS,
+        default="nscf",
+        help="fixed-potential calculation type (default: nscf)",
+    )
+    nscf_parser.add_argument(
+        "--kpoints",
+        dest="kpoints_path",
+        default=None,
+        metavar="FILE_OR_MODE",
+        help=(
+            "k-point fragment FILE or mode; modes: gamma, automatic, spacing, "
+            "reduced, explicit, line (nscf/bands need line or explicit)"
+        ),
+    )
+    _add_kpoint_generation_arguments(nscf_parser)
+    nscf_parser.add_argument(
+        "--nbnd",
+        type=int,
+        default=None,
+        metavar="N",
+        help="explicit NBND for the NSCF input; omitted inherits the SCF value",
+    )
+    nscf_parser.add_argument(
+        "--attach-pao",
+        action="store_true",
+        help="attach a PAO projection block to the NSCF input",
+    )
+    _add_pao_projection_arguments(nscf_parser)
+    _add_pao_uv_arguments(nscf_parser)
+    nscf_parser.add_argument(
+        "--optics-file",
+        dest="optics_path",
+        default=None,
+        metavar="FILE",
+        help="optics fragment file containing exactly one [OPT] section (optics only)",
+    )
+    nscf_parser.add_argument(
+        "--optics-omega-max",
+        type=float,
+        default=None,
+        help="optics frequency upper bound in Hartree (optics only)",
+    )
+    nscf_parser.add_argument(
+        "--optics-npoints",
+        type=int,
+        default=None,
+        help="optics frequency grid points (optics only)",
+    )
+    nscf_parser.add_argument(
+        "--optics-broadening",
+        type=float,
+        default=None,
+        help="optics broadening in Hartree (optics only)",
+    )
+    nscf_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="FILE",
+        help="output configuration file (default: <task>.toml)",
+    )
+    nscf_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
+    nscf_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and print warnings without writing the output file",
+    )
+    nscf_parser.set_defaults(handler=_handle_nscf)
+
     pao_parser = subparsers.add_parser(
         "pao",
         help="generate PAO projection, U/V solve, and property inputs",
@@ -983,9 +928,21 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
             help="output configuration file",
         )
         pao_stage_parser.add_argument(
+            "--nbnd",
+            type=int,
+            default=None,
+            metavar="N",
+            help="explicit NBND for the PAO model target",
+        )
+        pao_stage_parser.add_argument(
             "--force",
             action="store_true",
             help="replace an existing output file",
+        )
+        pao_stage_parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="validate and print warnings without writing the output file",
         )
         pao_stage_parser.set_defaults(handler=_handle_pao_model, pao_intent=intent)
 
@@ -1015,6 +972,11 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         "--force",
         action="store_true",
         help="replace an existing output file",
+    )
+    pao_properties_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and print warnings without writing the output file",
     )
     _add_pao_property_arguments(pao_properties_parser)
     pao_properties_parser.set_defaults(handler=_handle_pao_properties)
@@ -1470,7 +1432,9 @@ def _build_kpoints_from_args(
             raise InputError("--auto-path is only valid with --kpoints line")
         if args.path is not None or args.path_file is not None:
             raise InputError("--auto-path cannot be combined with --path or --path-file")
-        selected_structure = structure_path if structure_path is not None else args.structure
+        selected_structure = (
+            structure_path if structure_path is not None else getattr(args, "structure", None)
+        )
         if selected_structure is None:
             raise InputError("--auto-path requires --structure")
         if args.npoints is None:
@@ -1481,7 +1445,7 @@ def _build_kpoints_from_args(
         source_paths.append(Path(selected_structure).resolve())
         warnings.extend(auto_warnings)
     else:
-        if structure_path is None and args.structure is not None:
+        if structure_path is None and getattr(args, "structure", None) is not None:
             raise InputError("--structure is only valid with --auto-path")
         if pbc != [1, 1, 1]:
             raise InputError("--pbc is only valid with --auto-path")
@@ -1585,36 +1549,6 @@ def _handle_config_init(args: argparse.Namespace) -> int:
     return 0
 
 
-def _handle_config_derive(args: argparse.Namespace) -> int:
-    _path, notices = derive_config(
-        source_path=args.source,
-        task=args.task,
-        output_path=args.output,
-        structure_path=args.structure,
-        species=args.species,
-        pseudo_dir=args.pseudo_dir,
-        input_dft=args.input_dft,
-        xc_backend=args.xc_backend,
-        nspin=args.nspin,
-        ecut=args.ecut,
-        erho=args.erho,
-        fft_grid=args.fft_grid,
-        kpoints_path=args.kpoints_path,
-        nbnd=args.nbnd,
-        optics_path=args.optics_path,
-        optics_omega_max=args.optics_omega_max,
-        optics_npoints=args.optics_npoints,
-        optics_broadening=args.optics_broadening,
-        cell_dofree=args.cell_dofree,
-        pao_options=_pao_model_options(args) or None,
-        attach_pao=args.attach_pao,
-        force=args.force,
-    )
-    for notice in notices:
-        print(f"arestools: warning: {notice}", file=sys.stderr)
-    return 0
-
-
 def _format_config_check(report: ConfigCheckReport) -> str:
     if not report.errors and not report.warnings:
         return f"OK: {report.file}"
@@ -1664,9 +1598,11 @@ def _handle_pao_model(args: argparse.Namespace) -> int:
         source_path=args.source,
         task="pao",
         output_path=args.output,
+        nbnd=args.nbnd,
         pao_options=_pao_model_options(args) or None,
         pao_intent=args.pao_intent,
         force=args.force,
+        dry_run=args.dry_run,
     )
     for notice in notices:
         print(f"arestools: warning: {notice}", file=sys.stderr)
@@ -1679,7 +1615,60 @@ def _handle_pao_properties(args: argparse.Namespace) -> int:
         output_path=args.output,
         overrides=_pao_property_overrides(args) or None,
         force=args.force,
+        dry_run=args.dry_run,
     )
+    for notice in notices:
+        print(f"arestools: warning: {notice}", file=sys.stderr)
+    return 0
+
+
+def _handle_nscf(args: argparse.Namespace) -> int:
+    raw_kpoints = args.kpoints_path
+    direct_mode = raw_kpoints if raw_kpoints in KPOINT_MODES else None
+    kpoints_path: str | None = None
+    kpoints_fragment: dict[str, Any] | None = None
+    source_paths: list[Path] = []
+    warnings: list[str] = []
+    if direct_mode is not None:
+        structure_path = None
+        if args.auto_path:
+            structure_path = source_structure_path(args.source)
+            if structure_path is None:
+                raise InputError(
+                    "--auto-path requires the SCF source to reference a structure file",
+                    hint="add a structure path to the source, or use --path/--path-file",
+                )
+        kpoints_fragment, source_paths, warnings = _build_kpoints_from_args(
+            args,
+            mode=direct_mode,
+            structure_path=structure_path,
+        )
+    else:
+        if _has_direct_kpoint_options(args):
+            raise InputError(
+                f"direct k-point options require --kpoints MODE, got {raw_kpoints!r}",
+                hint="pass --kpoints line|explicit with its options or a fragment FILE",
+            )
+        kpoints_path = raw_kpoints
+    _path, notices = derive_config(
+        source_path=args.source,
+        task=args.task,
+        kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=source_paths,
+        nbnd=args.nbnd,
+        optics_path=args.optics_path,
+        optics_omega_max=args.optics_omega_max,
+        optics_npoints=args.optics_npoints,
+        optics_broadening=args.optics_broadening,
+        pao_options=_pao_model_options(args) or None,
+        attach_pao=args.attach_pao,
+        output_path=args.output,
+        force=args.force,
+        dry_run=args.dry_run,
+    )
+    for warning in warnings:
+        print(f"arestools: warning: {warning}", file=sys.stderr)
     for notice in notices:
         print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
@@ -1778,7 +1767,7 @@ def _run_menu() -> int:
             "the interactive menu requires an interactive terminal",
             hint="run arestools from a terminal or use a subcommand",
         )
-    return menu.run(execute=main)
+    return menu.run(execute=main, preflight=main)
 
 
 def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
