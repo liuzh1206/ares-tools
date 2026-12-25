@@ -102,7 +102,7 @@
 | `results/optics.py` | 读取和导出光学介电表 | `read`、`to_dataset` |
 | `results/pao.py` | 读取和导出 `ares-pao` 文本结果表 | `read_dataset`、`read_table`、`read_pao_eps` |
 | `results/epc.py` | 读取和导出 ARES-EPC 文本/YAML 结果 | `read_dataset`、`read_table`、声子/热力学/alpha2F 数据模型 |
-| `plotting/` | 用 matplotlib 输出图片；matplotlib 是基础依赖 | `plot_bands`、`plot_dos`、`plot_optics`、`plot_epc` |
+| `plotting/` | 用 matplotlib 输出图片；matplotlib 是基础依赖 | `plot_bands`、`plot_dos`、`plot_optics`、`plot_phonon_spectrum`、`plot_phonon_dos`、`plot_phonon_thermal`、`plot_alpha2f` |
 
 ### 数据模型
 
