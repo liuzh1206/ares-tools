@@ -11,13 +11,6 @@
 这个包处理 ARES 的输入和输出：生成、检查、合并 `ares.toml`，生成 k 点，读写和编辑
 `ares.cell`，检查运行目录，提取能带和 DOS/PDOS 数据，以及画能带和 DOS 图。
 
-## 0.3.0 主要变化
-
-- 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。
-- 新增 PAO `projection`、`uv`、`properties` 三阶段输入生成，properties 菜单可按功能设置
-  参数，并自动补入 ARES 默认值。
-- 交互菜单增加生成前确认和 warning 提示，表单会显示已填/未填状态，出错后保留已填设置。
-
 ## 安装
 
 需要 Python 3.11 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
@@ -236,6 +229,18 @@ ruff format --check .
 python -m build --no-isolation
 python -m twine check dist/*
 ```
+
+## 版本变化
+
+### 0.3.0
+
+- 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。
+- 新增 PAO `projection`、`uv`、`properties` 三阶段输入生成，properties 菜单可按功能设置
+  参数，并自动补入 ARES 默认值。
+- 交互菜单增加生成前确认和 warning 提示，表单会显示已填/未填状态，出错后保留已填设置。
+
+完整记录见 [发布与兼容说明](docs/guides/RELEASE_AND_COMPATIBILITY.md) 和
+[GitHub Releases](https://github.com/liuzh1206/ares-tools/releases)。
 
 ## 许可证
 
