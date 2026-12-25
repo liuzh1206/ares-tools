@@ -51,12 +51,11 @@ def plot_bands(
     is_band_path = isinstance(data, BandData)
     x_label = "" if is_band_path else "k index"
     node_positions = _node_positions(data) if isinstance(data, BandData) else {}
-    fermi_values = {spin: _fermi_ev(data, spin) for spin in spins}
-    shifted = any(value is not None for value in fermi_values.values())
+    fermi = _fermi_ev(data)
+    shifted = fermi is not None
 
     for index, spin in enumerate(spins):
         axis = axes_row[index]
-        fermi = fermi_values[spin]
         _plot_bands_for_spin(axis, data, spin, is_band_path, fermi)
         if isinstance(data, BandData):
             _draw_nodes(axis, data, node_positions)
@@ -150,15 +149,17 @@ def _node_positions(data: BandData) -> dict[int, float]:
     return positions
 
 
-def _fermi_ev(data: BandData | EigenData, spin: int) -> float | None:
-    if spin == 1 and data.fermi_up_ha is not None:
-        return data.fermi_up_ha * HARTREE_TO_EV
-    if spin == 2 and data.fermi_down_ha is not None:
-        return data.fermi_down_ha * HARTREE_TO_EV
-    if isinstance(data, EigenData) and data.fermi_energy_ev is not None:
-        return data.fermi_energy_ev
+def _fermi_ev(data: BandData | EigenData) -> float | None:
+    if isinstance(data, EigenData):
+        if data.fermi_energy_ev is not None:
+            return data.fermi_energy_ev
+        if data.fermi_energy_ha is not None:
+            return data.fermi_energy_ha * HARTREE_TO_EV
+        return None
     if data.fermi_energy_ha is not None:
         return data.fermi_energy_ha * HARTREE_TO_EV
+    if data.fermi_up_ha is not None and data.fermi_down_ha is not None:
+        return (data.fermi_up_ha + data.fermi_down_ha) / 2 * HARTREE_TO_EV
     return None
 
 

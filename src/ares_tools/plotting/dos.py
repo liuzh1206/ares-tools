@@ -90,9 +90,6 @@ def _plot_total(pyplot: Any, data: DosData, rows: tuple[Any, ...]) -> Any:
     if data.nspin == 1:
         values = [row.dos_states_per_ev for row in rows]
         axis.plot(energies, values, linewidth=1.0)
-        fermi = _dos_fermi_ev(data, 1)
-        if fermi is not None:
-            axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
         axis.set_ylim(bottom=0.0)
     else:
         up_values = [row.dos_up_states_per_ev for row in rows]
@@ -104,13 +101,12 @@ def _plot_total(pyplot: Any, data: DosData, rows: tuple[Any, ...]) -> Any:
             linewidth=1.0,
             label=_spin_title(2),
         )
-        for spin in (1, 2):
-            fermi = _dos_fermi_ev(data, spin)
-            if fermi is not None:
-                axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
         _center_y_axis(axis, [*up_values, *down_values])
         axis.axhline(0.0, color="0.8", linewidth=0.6, zorder=0)
         axis.legend(frameon=False)
+    fermi = _dos_fermi_ev(data)
+    if fermi is not None:
+        axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
     axis.set_xlabel("Energy (eV)")
     axis.set_ylabel("DOS (states/eV)")
     return figure
@@ -142,10 +138,9 @@ def _plot_projected(pyplot: Any, data: PdosData, rows: tuple[Any, ...]) -> Any:
         )
         if legend is not None:
             legend.get_title().set_fontsize(7)
-    for spin, _channels in groups:
-        fermi = _pdos_fermi_ev(data, spin)
-        if fermi is not None:
-            axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
+    fermi = _pdos_fermi_ev(data)
+    if fermi is not None:
+        axis.axvline(fermi, color="0.35", linestyle="--", linewidth=0.8)
     if _pdos_is_mirrored(groups):
         _center_y_axis(axis, plotted)
         axis.axhline(0.0, color="0.8", linewidth=0.6, zorder=0)
@@ -192,19 +187,13 @@ def _channel_legend(channel: PdosChannel) -> str:
     return f"channel {channel.channel}"
 
 
-def _dos_fermi_ev(data: DosData, spin: int) -> float | None:
-    if data.nspin == 2:
-        return data.target_fermi_up_ev if spin == 1 else data.target_fermi_down_ev
+def _dos_fermi_ev(data: DosData) -> float | None:
     if data.target_fermi_energy_ev is not None:
         return data.target_fermi_energy_ev
     return data.source_fermi_energy_ev
 
 
-def _pdos_fermi_ev(data: PdosData, spin: int | None) -> float | None:
-    if spin == 1:
-        return data.target_fermi_up_ev
-    if spin == 2:
-        return data.target_fermi_down_ev
+def _pdos_fermi_ev(data: PdosData) -> float | None:
     if data.target_fermi_energy_ev is not None:
         return data.target_fermi_energy_ev
     return data.source_fermi_energy_ev

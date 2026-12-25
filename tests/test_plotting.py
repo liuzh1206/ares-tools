@@ -161,6 +161,38 @@ def test_plot_bands_spin_schema_2(tmp_path):
     _assert_png(output)
 
 
+def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
+    data = read_bands(BANDS_O2)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "bands_spin.png")
+
+    assert data.fermi_energy_ha is None
+    scalar_fermi = (data.fermi_up_ha + data.fermi_down_ha) / 2
+    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+        band_one = sorted(
+            (row for row in data.rows if row.spin == spin and row.band_index == 1),
+            key=lambda row: row.k_index,
+        )
+        expected = [row.eigenvalue_ev - scalar_fermi * HARTREE_TO_EV for row in band_one]
+        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+
+
+def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
+    data = replace(read_bands(BANDS_O2), fermi_energy_ha=-0.1)
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(data, tmp_path / "bands_spin.png")
+
+    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+        band_one = sorted(
+            (row for row in data.rows if row.spin == spin and row.band_index == 1),
+            key=lambda row: row.k_index,
+        )
+        expected = [row.eigenvalue_ev - data.fermi_energy_ha * HARTREE_TO_EV for row in band_one]
+        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+
+
 def test_plot_eigen_uses_index_axis(tmp_path):
     output = plot_bands(read_bands(SCF_EIGEN), tmp_path / "eigen.png")
     _assert_png(output)
@@ -206,9 +238,10 @@ def test_plot_dos_spin(tmp_path):
 
 
 def test_plot_dos_spin_is_mirrored(tmp_path, monkeypatch):
+    data = read_total(SPIN_DOS)
     captured = _capture_figure(monkeypatch, dos_plotting)
 
-    plot_dos(read_total(SPIN_DOS), tmp_path / "dos_spin.png")
+    plot_dos(data, tmp_path / "dos_spin.png")
 
     figure = captured["figure"]
     assert len(figure.axes) == 1
@@ -219,6 +252,9 @@ def test_plot_dos_spin_is_mirrored(tmp_path, monkeypatch):
     labels = [text.get_text() for text in axis.get_legend().texts]
     assert labels == ["Spin up", "Spin down"]
     assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
+    fermi_lines = [line for line in axis.lines if line.get_linestyle() == "--"]
+    assert len(fermi_lines) == 1
+    assert fermi_lines[0].get_xdata()[0] == pytest.approx(data.target_fermi_energy_ev)
 
 
 def test_plot_pdos_scalar(tmp_path):
@@ -241,9 +277,10 @@ def test_plot_pdos_scalar_axis_starts_at_zero(tmp_path, monkeypatch):
 
 
 def test_plot_pdos_spin_is_mirrored(tmp_path, monkeypatch):
+    data = read_projected(SPIN_PDOS)
     captured = _capture_figure(monkeypatch, dos_plotting)
 
-    plot_dos(read_projected(SPIN_PDOS), tmp_path / "pdos_spin.png")
+    plot_dos(data, tmp_path / "pdos_spin.png")
 
     figure = captured["figure"]
     assert len(figure.axes) == 1
@@ -255,6 +292,9 @@ def test_plot_pdos_spin_is_mirrored(tmp_path, monkeypatch):
     assert legend is not None
     assert legend.get_title().get_text() == "Spin up (+) / Spin down (-)"
     assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
+    fermi_lines = [line for line in axis.lines if line.get_linestyle() == "--"]
+    assert len(fermi_lines) == 1
+    assert fermi_lines[0].get_xdata()[0] == pytest.approx(data.target_fermi_energy_ev)
 
 
 def test_plot_dos_energy_window(tmp_path):
