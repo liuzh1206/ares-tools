@@ -4901,11 +4901,13 @@ CONFIGURATION_MENU = MenuNode(
 )
 
 PAO_MENU = MenuNode(
-    "PAO input generation",
+    "PAO",
     (
         MenuItem("Generate PAO projection input", action=_action_pao_projection),
         MenuItem("Generate PAO U/V solve input", action=_action_pao_uv),
         MenuItem("Generate PAO properties input", action=_action_pao_properties),
+        MenuItem("PAO result extraction", action=_action_pao_extract),
+        MenuItem("PAO result plot", action=_action_pao_plot),
     ),
 )
 
@@ -4914,14 +4916,6 @@ OPTICS_MENU = MenuNode(
     (
         MenuItem("Optics extraction", action=_action_optics_extract),
         MenuItem("Optics plot", action=_action_optics_plot),
-    ),
-)
-
-PAO_RESULTS_MENU = MenuNode(
-    "PAO result extraction / plotting",
-    (
-        MenuItem("PAO result extraction", action=_action_pao_extract),
-        MenuItem("PAO result plot", action=_action_pao_plot),
     ),
 )
 
@@ -4943,9 +4937,8 @@ TOP_MENU = MenuNode(
         MenuItem("Bands extraction / plotting", node=BANDS_MENU),
         MenuItem("DOS/PDOS extraction / plotting", node=DOS_MENU),
         MenuItem("Optics extraction / plotting", node=OPTICS_MENU),
-        MenuItem("PAO result extraction / plotting", node=PAO_RESULTS_MENU),
         MenuItem("Configuration check / apply", node=CONFIGURATION_MENU),
-        MenuItem("PAO input generation", node=PAO_MENU),
+        MenuItem("PAO", node=PAO_MENU),
         MenuItem("EPC input generation", action=_action_epc_input),
         MenuItem("Help", action=_action_help),
         MenuItem("Version", action=_action_version),

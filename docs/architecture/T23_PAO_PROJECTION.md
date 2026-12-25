@@ -72,7 +72,7 @@
   - `--nbnd N`（projection/U/V 目标和 `nscf --attach-pao` 均可显式设置目标 NBND）
   - `--attach-pao`（用于 `--task nscf`；任意 `--pao-*` 也隐含附加）
 - 非 `pao`/附加 PAO 的 NSCF 目标拒绝所有 PAO 相关选项。
-- 菜单 PAO input generation 提供 projection/U/V 直接设置；NSCF input generation 的 nscf 任务提供
+- 菜单 PAO 提供 projection/U/V 直接设置；NSCF input generation 的 nscf 任务提供
   Attach PAO 设置。projection/U/V 表单也提供可选 NBND 字段。最终打印等价命令行并调用同一个
   CLI；生成前确认和 warning 预检、字段/摘要状态颜色沿用 T20 规则。
 

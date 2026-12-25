@@ -11,6 +11,9 @@
   `superconductor`
 - 非目标：运行 ARES-EPC；支持 VASP/QE/ACNN 的 `dftCode`；读取已有 ARES-EPC 输入；
   完整复制 ARES-EPC 的逐键默认值和科学校验；修改 T37 的结果后处理
+- 非目标（软件边界）：从 EPC 输入生成 `SUPERCELL.*/DISP.*/ares.toml` 等 ARES
+  超胞/位移输入属于 ARES-EPC preprocess，由 ARES-EPC 自己完成；本包只生成 EPC 控制
+  输入文件。
 
 ## 1. 位置和原则
 
@@ -97,7 +100,7 @@ arestools epc input --calc-type superconductor \
 
 ## 5. 一级菜单
 
-顶层新增 `EPC input generation`，位置在 `PAO input generation` 之后。它是独立的
+顶层新增 `EPC input generation`，位置在 `PAO` 之后。它是独立的
 一级操作，不放在 `Other results` 下。`Other results` 继续只包含 ARES-EPC 结果提取和
 绘图。
 

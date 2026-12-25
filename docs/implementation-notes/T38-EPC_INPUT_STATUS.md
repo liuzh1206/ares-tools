@@ -10,7 +10,7 @@
   `default_epc_method` 和 `default_epc_output`。
 - 新增 `epc input` CLI：从 ARES TOML 源生成 `phonon`/`elph` 控制输入，不依赖 ARES-EPC
   运行时；`superconductor` 无需源文件。
-- 顶层菜单新增 `11. EPC input generation`，提供状态化表单；`Other results` 仍然只
+- 顶层菜单新增 `10. EPC input generation`，提供状态化表单；`Other results` 仍然只
   包含 EPC 结果提取/绘图。
 - ARES-EPC 的 89 个键都可以通过 `--set` 传入；核心工作流键有专用选项和约束。
 
@@ -27,4 +27,5 @@
 - 目前只支持 `dftCode=ares`。VASP/QE/ACNN 的源文件和 `dftCode` 不在本任务范围。
 - 不读取已有 ARES-EPC 输入，不做模板合并；输出文件是新建输入。
 - 不复制 ARES-EPC 的逐键默认值和科学校验；只校验本包使用的流程约束。
+- 从 EPC 输入生成 ARES 超胞/位移输入是 ARES-EPC preprocess 的职责，不在本包内。
 - 不运行 ARES-EPC，不读取 EPC HDF5；结果后处理继续由 T37 负责。

@@ -11,7 +11,8 @@
 - YAML/frontmatter 使用标准库子集读取器，不增加 PyYAML 依赖。
 - 新结果家族沿用 T36 的 `resolve_data_source` 和 `--file` 规则；PAO 使用 prefix，
   EPC 使用固定文件名，不另建搜索规则。
-- R1–R3 不新增菜单入口；R4 统一接入，避免改变现有菜单编号。
+- R1–R3 不新增菜单入口；R4 接入结果菜单。后续按用户要求调整布局：optics 留在顶层，
+  PAO 结果并回 PAO 菜单，EPC 结果留在 `Other results`；菜单编号随布局调整。
 - 新结果家族暂不增加 `.dat` 或 `--wide` 输出。
 
 无未决问题。

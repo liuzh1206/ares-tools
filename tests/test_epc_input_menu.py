@@ -10,7 +10,7 @@ SCF = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.
 
 
 def test_menu_epc_input_generation_form(monkeypatch, capsys):
-    responses = iter(["11", "1", str(SCF), "5", "2 2 2", "10", "y"])
+    responses = iter(["10", "1", str(SCF), "5", "2 2 2", "10", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -38,7 +38,7 @@ def test_menu_epc_input_generation_form(monkeypatch, capsys):
 
 
 def test_menu_epc_input_uses_dry_run_preflight(monkeypatch, capsys):
-    responses = iter(["11", "1", str(SCF), "5", "2 2 2", "10", "y"])
+    responses = iter(["10", "1", str(SCF), "5", "2 2 2", "10", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     preflight_calls = []
     execute_calls = []

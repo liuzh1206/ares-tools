@@ -61,6 +61,10 @@ arestools epc input --calc-type superconductor \
 和 `superconduct.in`。`--set KEY=VALUE` 可设置 ARES-EPC 的其他注册键；`--dry-run`
 只检查不写入。
 
+这里生成的是 ARES-EPC 的原生控制输入文件；从 `phonon.in`/`elph.in` 生成
+`SUPERCELL.*/DISP.*/ares.toml` 等超胞、位移 ARES 输入是 ARES-EPC preprocess 的职责，
+本工具不执行这一步。
+
 结果默认写 stdout；`-o FILE` 写文件。`--format dat` 省略 `-o` 时按
 `<prefix>.arestools.<kind>.dat` 写文件，双自旋拆成 `.up.dat`/`.down.dat`；覆盖已有输出
 需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
@@ -101,28 +105,27 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 5. Bands extraction / plotting
 6. DOS/PDOS extraction / plotting
 7. Optics extraction / plotting
-8. PAO result extraction / plotting
-9. Configuration check / apply
-10. PAO input generation
-11. EPC input generation
-12. Help
-13. Version
-14. Other results
+8. Configuration check / apply
+9. PAO
+10. EPC input generation
+11. Help
+12. Version
+13. Other results
 0. Exit
 ```
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
-`7. Optics` 和 `8. PAO results` 与 `5. Bands`、`6. DOS/PDOS` 并列，先按输入配置的
-outdir/prefix 定位结果。`11. EPC input generation` 从 ARES TOML 源生成 ARES-EPC
-控制输入；`14. Other results` 目前提供 ARES-EPC 文本/YAML 结果的提取与
-绘图表单。
+`7. Optics` 与 `5. Bands`、`6. DOS/PDOS` 并列，先按输入配置的 outdir/prefix 定位
+结果；PAO 的结果提取/绘图放在 `9. PAO` 菜单内，与 PAO 输入生成共用入口。
+`10. EPC input generation` 从 ARES TOML 源生成 ARES-EPC 控制输入；`13. Other results`
+目前提供 ARES-EPC 文本/YAML 结果的提取与绘图表单。
 
-`Optics` 和 `PAO results` 表单提供 Result directory、Config、Prefix、Outdir 和
+`Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
 Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
 和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
 多 prefix 错误色沿用能带/DOS 表单的规则。
 
-`11. EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES input、网格或
+`10. EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES input、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
 settings、Output config 和 Overwrite。提交前显示等价命令并确认；失败时保留当前设置。
 
@@ -159,9 +162,9 @@ settings、Output config 和 Overwrite。提交前显示等价命令并确认；
 
 #### 生成 PAO 输入
 
-PAO 用第 8 项，按投影、U/V 迭代、性质计算三步生成：
+PAO 用第 9 项，按投影、U/V 迭代、性质计算三步生成：
 
-1. 选 `8. PAO input generation`。
+1. 选 `9. PAO`。
 2. `Generate PAO projection input`：填 `Source SCF input` 和投影设置，生成 projection 输入。
 3. 需要 U/V 迭代时用 `Generate PAO U/V solve input`；不需要就跳到下一步。
 4. `Generate PAO properties input`：把第 2 步生成的投影文件填到

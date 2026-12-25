@@ -75,20 +75,19 @@ arestools menu
   7. Optics extraction / plotting
        1. Optics extraction
        2. Optics plot
-  8. PAO result extraction / plotting
-       1. PAO result extraction
-       2. PAO result plot
-  9. Configuration check / apply
+  8. Configuration check / apply
        1. Check configuration
        2. Apply section fragment
-  10. PAO input generation
+  9. PAO
        1. Generate PAO projection input
        2. Generate PAO U/V solve input
        3. Generate PAO properties input
-  11. EPC input generation
-  12. Help
-  13. Version
-  14. Other results
+       4. PAO result extraction
+       5. PAO result plot
+  10. EPC input generation
+  11. Help
+  12. Version
+  13. Other results
        1. EPC result extraction
        2. EPC result plot
   0. Exit

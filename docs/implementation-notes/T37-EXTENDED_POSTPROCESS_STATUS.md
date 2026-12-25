@@ -14,8 +14,8 @@
   `pao plot`；`pao` 顶层命令保留原有 projection/uv/properties 输入子命令。
 - R3 已实现 ARES-EPC 的文本 frontmatter 和 YAML 解析、`epc extract`，以及 phonon
   spectrum/DOS、thermal 和 alpha2F 的 `epc plot`。使用固定文件名定位，不读取 HDF5。
-- R4 菜单入口已实现：optics 和 PAO results 与 Bands/DOS 并列放在顶层，EPC 保留在
-  `Other results`；三类结果都提供状态化提取和绘图表单。
+- R4 菜单入口已实现：optics 与 Bands/DOS 并列放在顶层；PAO 结果提取/绘图并回
+  `PAO` 菜单；EPC 保留在 `Other results`。三类结果都提供状态化提取和绘图表单。
 
 ## 阶段
 
