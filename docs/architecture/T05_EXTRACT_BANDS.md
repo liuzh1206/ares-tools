@@ -6,6 +6,8 @@
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.3、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
   [任务拆分](TASKS.md)
+- 后续定位：总体设计 7.1.1 / OQ-08 定义了数据后处理的输入 outdir/prefix 优先、手动
+  outdir 搜索多 prefix 报错和 `--file` 最后兜底；本节其余描述是报告存在时的选择顺序。
 - 范围：`src/ares_tools/results/bands.py`、`results/_common.py`、`core/schemas.py`、
   `core/export.py`、`core/fs.py`、`ares/config.py` 的 line path TOML 读取兼容、`bands extract`
   子命令、测试和 `tests/fixtures/ares_runs/` 的能带夹具

@@ -6,6 +6,8 @@
 - 依据：[总体设计](ARES_TOOLS_DESIGN.md)第 7.4、7.6 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)第 8 节、[源码架构](SOURCE_ARCHITECTURE.md)、
   [任务拆分](TASKS.md)
+- 后续定位：总体设计 7.1.1 / OQ-08 定义了数据后处理的输入 outdir/prefix 优先、手动
+  outdir 搜索多 prefix 报错和 `--file` 最后兜底；本节其余描述是报告存在时的选择顺序。
 - 范围：`src/ares_tools/results/dos.py`、`core/schemas.py`、`dos extract` 子命令、测试和
   `tests/fixtures/ares_runs/` 的 DOS/PDOS 夹具；复用 T05 的 `Dataset`/export/fs 基础设施
 - 非目标：重新生成或重算 DOS/PDOS、读取投影能带 `.bands.proj.dat`、读取 WFC/PAO/波函数、

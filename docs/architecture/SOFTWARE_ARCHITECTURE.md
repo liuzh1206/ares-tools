@@ -25,7 +25,7 @@
 | A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，枚举值接受 ARES 枚举词或永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
 | A-05 | 内部 `derive_config`/`build_derived_config` 为 `nscf` 和 PAO 保留源配置复制语义；公开的 `nscf` 只接受匹配的 SCF 来源，保持结构、赝势映射、XC、nspin、cutoff 和 FFT grid 等源态参数，k 点/optics 可直接生成或用补充片段。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
-| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1），产物路径以报告 `artifacts` 列表和配置解析结果为准。 |
+| A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；`extract`/`plot` 等数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底。 |
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
 | A-09 | 第一版 `config apply` 只处理顶层 section；嵌套表或无法安全保留注释的片段明确报错。 |
@@ -289,16 +289,18 @@ FFT grid 等源态参数，尝试覆盖时直接报错并提示先生成并运�
    默认 `out`，读取既有配置且字段缺失时沿用 ARES 的 `./` 默认，均相对输入 TOML 所在目录）
    等；`--prefix`/`--outdir` 显式覆盖。
 3. 报告路径为 `<outdir>/<prefix>.json`，读取 `schema`、`calculation`、`status`、`summary`、
-   `artifacts`、`input`、`initial_sampling`/`final_sampling` 等公开字段。报告缺失、缺少必需
-   字段或 `schema` 不支持时报错，不退回 `.log` 猜测。
+   `artifacts`、`input`、`initial_sampling`/`final_sampling` 等公开字段。`inspect` 要求报告
+   存在且字段完整，否则报错；数据后处理在报告缺失时按 7.2 的定位规则继续，不退回 `.log`
+   猜测。
 4. 报告 `status` 使用 ARES 的值：`running`、`completed`、`failed`、`stopped`；收敛性看
    `summary.converged`，不把它和进程状态混为一个字段。
 
 ### 7.2 产物解析
 
-`artifacts` 只从报告声明的 `artifacts` 列表、解析后的 `outdir`/`prefix` 和用户显式 `--file`
-（若命令提供）确定路径，不扫描目录、不根据“应该存在的文件名”补齐。ARES 主要产物的已知
-后缀映射为：
+`inspect` 的产物列表只从报告声明的 `artifacts` 列表确定，不扫描目录。`extract`/`plot`/
+`pband` 等数据后处理按总体设计 7.1.1 的顺序定位：输入配置 outdir/prefix 优先；报告存在
+时优先使用其声明，报告缺失或未声明时按规范文件名查找；只给 `--outdir` 搜索且有多个不同
+prefix 时明确报错；`--file` 是最后的显式兜底。ARES 主要产物的已知后缀映射为：
 
 | 内部 kind | ARES 文件名（相对 outdir） | 数据契约 |
 | --- | --- | --- |
@@ -313,10 +315,11 @@ FFT grid 等源态参数，尝试覆盖时直接报错并提示先生成并运�
 | `optics` | `<prefix>.optics.dat` | optics schema 1 |
 | 其他 | 报告列出的其它路径 | 仅报告存在性和绝对/相对路径 |
 
-同名/多来源冲突时优先使用报告产物；报告没有列出且命令支持 `--file` 时才使用显式文件，并
-仍按对应 parser 的 schema 校验。报告中的相对产物路径按输入配置所在目录解析，绝对路径保持
-原样。`inspect` 对报告列出的缺失产物输出 `exists: false`，不因此失败；需要读取该产物的命令
-在产物不存在或类型不支持时使用退出码 4。路径字段输出解析后的绝对路径。
+数据后处理遇到同名/多来源冲突时优先使用报告声明的产物；`--file` 只在自动定位无法唯一确定
+或用户明确覆盖时使用，并仍按对应 parser 的 schema/kind 校验。报告中的相对产物路径按输入
+配置所在目录解析，绝对路径保持原样。`inspect` 对报告列出的缺失产物输出 `exists: false`，
+不因此失败；需要读取该产物的命令在产物不存在、类型不支持或多个 prefix 歧义时使用退出码 4。
+路径字段输出解析后的绝对路径。
 
 `inspect` 输出可读字段和稳定 `--json` 结构；`--json` 的字段顺序和值类型属于对外契约，变更
 需要更新设计/文档和测试。示例中的 `status` 采用报告原值，收敛状态单独给出。

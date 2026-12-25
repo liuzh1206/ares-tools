@@ -224,8 +224,9 @@ arestools config check  ares.toml [--json]
 - `--dir` 解析计算目录；未指定时默认当前目录。运行类命令的输入配置默认为 `<dir>/ares.toml`，
   `--config FILE` 可指定其他文件；报告路径由配置中的 prefix/outdir 解析。
 - `--prefix` 覆盖配置中的 prefix；`--outdir` 覆盖配置中的 outdir（如果提供）。
-- 各 `extract` 子命令的 `--file FILE` 可显式指定一个产物；仍按该产物的 schema 校验，不绕过
-  格式/版本检查。
+- 数据后处理（`extract`/`plot` 等）的产物定位按第 7.1.1 节的优先级：优先使用输入配置的
+  outdir/prefix，手动指定 outdir 搜索时遇到多个不同 prefix 要报错，`--file FILE` 是最后
+  的显式兜底；仍按产物的 schema/kind 校验，不绕过格式/版本检查。
 - 数据写 stdout 或 `--output -`；诊断、日志写 stderr。
 - `--force` 才允许覆盖数据文件或镜像。
 - `--dry-run` 只输出计划或 diff，不写文件。
@@ -546,17 +547,38 @@ arestools kpoints generate \
 
 ### 7.1 产物发现
 
-`inspect` 和 `extract` 读取 ARES 的机器可读报告 `<outdir>/<prefix>.json`（schema 1）和输入
-配置（默认 `<dir>/ares.toml`，可用 `--config` 指定）：
+`inspect` 读取 ARES 的机器可读报告 `<outdir>/<prefix>.json`（schema 1）和输入配置
+（默认 `<dir>/ares.toml`，可用 `--config` 指定）；数据后处理命令在报告存在时也读取这些
+字段：
 
 - 从配置读取 prefix、outdir、calculation、结构、k 点、自旋、`nbnd`；
 - 从报告读取 `calculation`、`status`（`running`/`completed`/`failed`/`stopped`）、
   `summary`（收敛性看 `summary.converged`）、`artifacts`、`initial_sampling`/`final_sampling`；
-- 产物路径以报告的 `artifacts` 列表和解析后的配置为准，不靠猜文件名或扫描目录；
+- `inspect` 的产物列表和存在状态以报告的 `artifacts` 列表为准，不扫描目录；
 - 报告中的相对产物路径按输入配置所在目录解析；绝对路径保持原样；
-- 如果报告没有列出某个产物而用户显式提供 `--file`，可使用显式文件，但仍按该产物 schema 校验；
-- 报告缺失、必需字段不完整或 `schema` 不支持时明确报错，不用 `.log` 猜测；
+- 数据后处理（`extract`/`plot`/`pband`）的产物选择按第 7.1.1 节，不把报告 `artifacts`
+  作为唯一来源；`--file` 为最后的显式兜底，仍按该产物 schema 校验；
+- `inspect` 在报告缺失、必需字段不完整或 `schema` 不支持时明确报错，不用 `.log` 猜测；
+  数据后处理在报告缺失时按第 7.1.1 节继续定位规范产物文件；
 - 读取报告时忽略未知的可选字段，但缺少必需字段或遇到不支持的格式版本时失败，不静默给出不完整结果。
+
+### 7.1.1 数据后处理产物定位
+
+`inspect` 仍以报告为中心；`extract`/`plot`/`pband` 等数据后处理按下面顺序定位所需产物：
+
+1. **输入配置优先**：显式 `--config FILE` 或默认 `<dir>/ares.toml` 提供 outdir/prefix。按该
+   outdir/prefix 定位；报告存在时优先使用报告 `artifacts` 中的同类产物，报告缺失或未声明
+   该产物时，按规范文件名（如 `<prefix>.bands.dat`、`<prefix>.eigen.dat`、
+   `<prefix>.bands.proj.dat`、`<prefix>.dos.dat`、`<prefix>.pdos.dat`）在该 outdir 查找
+   唯一匹配。
+2. **手动指定 outdir/prefix**：`--prefix`/`--outdir` 显式覆盖输入配置的值。只给 `--outdir`
+   而没有可用 prefix 时，按所需产物后缀扫描该目录：如果存在多个不同 prefix，列出候选并
+   报错，不自动选一个；只有一个 prefix 时使用它。
+3. **显式文件兜底**：只有前两种方式无法得到所需产物，或用户明确选择覆盖时，才使用
+   `--file FILE`；仍按该产物的 kind、schema 和格式校验。
+
+不得用 `.log` 推断科学结果；找不到唯一产物、kind 不匹配或 outdir 中存在多个不同 prefix
+的候选时，明确报错。报告与 outdir/prefix 的规范文件名冲突时，优先采用报告声明的路径。
 
 ### 7.2 `inspect`
 
@@ -599,9 +621,10 @@ arestools kpoints generate \
 
 ### 7.3 能带/本征值提取
 
-`bands extract` 读取 ARES 能带/本征值产物，默认优先使用报告声明且实际存在的 `.bands.dat`
-（schema 1/2），没有可用该产物时使用声明且存在的 `.eigen.dat`（schema 1）；`--file` 可
-显式覆盖，但仍按文件头校验 schema。导出：
+`bands extract` 读取 ARES 能带/本征值产物，按第 7.1.1 节定位：报告存在时优先使用其声明
+且实际存在的 `.bands.dat`（schema 1/2），没有可用该产物时使用 `.eigen.dat`（schema 1）；
+报告缺失或未声明时按 outdir/prefix 的规范文件名查找。`--file` 是最后的显式兜底，仍按文件
+头校验 schema。导出：
 
 - 自旋；
 - k 点索引、分数坐标、权重（若有）；
@@ -643,9 +666,11 @@ arestools kpoints generate \
 
 输入文件选择：
 
-- `--kind` 默认 `total`；`total` 只选择报告中的 `dos` 产物，`pdos` 只选择 `pdos` 产物；
-- `--file` 显式覆盖选择，相对当前工作目录解析，文件种类必须与 `--kind` 一致；
-- 不扫描目录，不使用能带/投影能带产物替代。
+- `--kind` 默认 `total`；`total` 只选择 `dos` 产物，`pdos` 只选择 `pdos` 产物；
+- 按第 7.1.1 节定位：报告存在时优先采用报告声明，报告缺失时按 outdir/prefix 的规范文件名
+  查找；只给 outdir 搜索且有多个不同 prefix 时明确报错；
+- `--file` 是最后的显式兜底，相对当前工作目录解析，文件种类必须与 `--kind` 一致；
+- 不使用能带/投影能带产物替代 DOS/PDOS。
 
 自旋选择：
 

@@ -1,7 +1,7 @@
 # 设计阶段待确认项
 
 - 来源：[项目设计](../architecture/ARES_TOOLS_DESIGN.md)（原第 12 节及第 1 节）
-- 状态：已关闭（OQ-01～OQ-07 均已决定）
+- 状态：已关闭（OQ-01～OQ-08 均已决定）
 - 说明：已决项的结论写入设计和[软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)；剩余
   未决项在对应实现阶段前必须冻结。
 
@@ -14,6 +14,7 @@
 | OQ-05 | k 点自动路径与 reduced 模式的范围 | decided | — | `kpoints` |
 | OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | decided | — | 打包与发布 |
 | OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | decided | — | 打包、CI |
+| OQ-08 | 数据后处理如何定位所需产物 | decided | — | `artifacts`、`cli`、`bands`、`dos` |
 
 ## OQ-01 ARES 报告与产物 schema（decided，2026-12-24）
 
@@ -29,8 +30,8 @@
     `--prefix`/`--outdir` 可覆盖。
   - 本工具 `config init` 生成的配置始终显式写入由 cell 派生的 `PREFIX` 和 `OUTDIR = "out"`；
     读取既有 ARES 配置且字段缺失时，仍按 ARES 的 `ares`/`./` 默认解析，避免误读已有运行目录。
-  - `artifacts` 列表和显式 `--file` 是产物路径依据；不扫描目录、不根据可能存在的文件名补齐。
-    报告缺失、必需字段缺失或 `schema` 不支持时失败，不解析 `.log`。
+  - `inspect` 的 `artifacts` 列表是产物路径依据；数据后处理的自动定位和 `--file` 兜底由
+    OQ-08 补充。`inspect` 报告缺失、必需字段缺失或 `schema` 不支持时失败，不解析 `.log`。
   - 支持 `status` 不等于收敛：报告状态和 `summary.converged` 分开输出。
 - 依据：ARES 当前运行报告的公开 schema（`<prefix>.json` 及 `status`/`summary.converged`/
   `artifacts` 等字段）和输入规范（`outdir`/`prefix` 默认值、单位、输出设置）。
@@ -112,3 +113,21 @@
     跨操作系统矩阵留作后续扩展。
 - 依据：ASE/Matplotlib/NumPy 的当前版本要求、项目纯 Python 实现和 T15 CI 验证结果。
 - 影响：打包元数据、开发环境、CI、Ruff 目标和发布兼容范围；不新增运行时依赖。
+
+## OQ-08 数据后处理产物定位（decided，2026-12-25）
+
+- 问题：数据后处理如何在不要求用户手工指定文件的情况下，确定能带/投影能带/DOS/PDOS
+  等产物路径；目录中存在多个 prefix 时如何处理。
+- 决定：
+  - 输入配置（`--config` 或默认 `<dir>/ares.toml`）给出 outdir/prefix 时，优先按该
+    outdir/prefix 定位。报告存在时优先使用报告声明的同类产物；报告缺失或未声明该产物时，
+    按规范文件名查找唯一匹配。
+  - 只给 outdir 而没有可用 prefix 时，在 outdir 中按所需产物后缀搜索。如果匹配到多个
+    不同 prefix，列出候选并报错，不自动选择；只有一个 prefix 时使用。
+  - `--file` 是最后的显式兜底；只有自动定位失败或用户明确覆盖时才使用，仍按 kind、
+    schema 和格式校验。
+  - 不使用 `.log` 推断科学结果；不把能带/投影能带产物替代 DOS/PDOS。
+- 依据：用户要求数据后处理优先使用输入文件的 outdir/prefix，支持手动 outdir 搜索并在
+  多 prefix 歧义时报错，指定文件只作为最后手段。
+- 影响：`inspect` 保持报告中心；`bands`/`dos`/`pband` 的 extract/plot 及后续范围共享同一
+  定位规则，相关错误信息需列出候选 prefix。
