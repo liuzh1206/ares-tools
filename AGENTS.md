@@ -28,6 +28,9 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    summary visible, retain drafts in the menu session, return to the same form with settings
    intact when a command fails, and exit only on success. New menu features must follow this;
    stateless actions such as Help/Version are the only exceptions.
+   When a form reads a source, auto-populate only menu-editable settings. Auto-read values stay
+   neutral until manually edited, then turn green; generated inputs retain unshown source
+   settings in uppercase.
 8. Every result post-processing or plotting command resolves its input through
    `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, and outdir search only
    when neither the config nor the CLI supplies a prefix. If that search still finds multiple

@@ -2,7 +2,7 @@
 
 - 任务：`T20-INTERACTIVE_MENU`
 - 分支：`main`（按用户要求直接在主分支完成）
-- 当前阶段：已完成（R3）
+- 当前阶段：已完成（R4）
 - 设计：[T20-INTERACTIVE_MENU 设计](../architecture/T20_INTERACTIVE_MENU.md)
 - 测试矩阵：[T20-INTERACTIVE_MENU 测试](../testing/T20-INTERACTIVE_MENU_TESTING.md)
 - 开放问题：[T20-INTERACTIVE_MENU 开放问题](../open-questions/T20-INTERACTIVE_MENU_OPEN_QUESTIONS.md)
@@ -15,6 +15,7 @@
 | R1 | 菜单引擎、全部一级/二级入口、`SCF/relax input generation` 状态化流程 | 已完成 |
 | R2 | 测试、用户文档和任务记录 | 已完成 |
 | R3 | Bands/DOS 表单补充定位字段、dat/宽表/Fermi 和绘图文件字段 | 已完成 |
+| R4 | Source SCF 自动填充菜单可改字段；自动值不显示为用户设置色 | 已完成 |
 
 ## 实现结果
 
@@ -57,4 +58,6 @@
   格式、宽表和相对 Fermi 设置，DOS plot 也提供 File。
 - 设置 Config/Directory 后自动填入可识别的 Prefix；目录匹配多个 Prefix 且未手动指定时，
   Prefix 字段和摘要显示错误色。
-- 测试：`tests/test_cli.py` 为 `82 passed`；全量：`865 passed`；ruff 检查通过。
+- 菜单从 Source SCF 自动填入可改的 K-points/NBND；自动读到的值保持默认色，手动设置后
+  才变绿，未显示的源态参数仍由生成器保留为大写。
+- 测试：`tests/test_cli.py` 为 `84 passed`；全量：`867 passed`；ruff 检查通过。

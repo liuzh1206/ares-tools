@@ -19,7 +19,7 @@
 
 - 目标测试：`tests/test_bands.py`、`tests/test_dos.py`、`tests/test_export.py`、
   `tests/test_bands_cli.py`、`tests/test_dos_cli.py`：164 passed。
-- 全量测试：`.venv/bin/python -m pytest -q`：865 passed。
+- 全量测试：`.venv/bin/python -m pytest -q`：867 passed。
 - `ruff check .`：All checks passed。
 - `ruff format --check .`：通过。
 - cicd：`~/Documents/dat-export-tests/` 下用提交 `8ce2935` 的 wheel 运行相关测试：

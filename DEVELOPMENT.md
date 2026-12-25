@@ -144,7 +144,9 @@ Keep these boundaries:
   command fails, and exits only after success. New menu features must use the same form model;
   they must not lose settings between prompts or return to the parent menu on failure. The menu
   still prints the equivalent CLI argv and calls the shared `main(argv)`; it never reimplements
-  business validation. Help/Version are stateless exceptions.
+  business validation. Source-derived values auto-populate only menu-editable fields and stay
+  neutral until manually edited; unshown source settings must still be preserved in generated
+  inputs in uppercase. Help/Version are stateless exceptions.
 - Out-of-scope features listed in design section 2.2 stay out of the package unless the design
   changes first.
 

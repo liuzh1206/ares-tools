@@ -3,7 +3,7 @@
 - 任务：`T25-NSCF_INPUT`
 - 分支：`dev`（用户要求不新建分支）
 - 基线：`92397f7 feat(menu): support ranges in ares-pao task selection`
-- 当前阶段：已完成（R1）
+- 当前阶段：已完成（R2）
 - 首个未完成阶段：无
 
 ## 范围
@@ -25,6 +25,7 @@
 | --- | --- | --- | --- |
 | R0 | 设计、命名、兼容决定、测试矩阵、开放问题 | 基线 | 文档冻结并提交 |
 | R1 | `nscf` CLI（五种 calculation）、NSCF 菜单表单、菜单顺序/名称、移除 `config derive`、测试和用户文档 | R0 | 目标测试与全量检查通过 |
+| R2 | Source SCF 自动读取菜单可改字段；自动值保持默认色，手动修改变绿 | R1 | 菜单回归、生成输入保留源态 |
 
 ## 实现结果
 
@@ -34,6 +35,9 @@
 - `cli/menu.py`：顶层第 1/2 项改名，新增第二项 NSCF 状态化表单；k 点改为直接生成，
   不再要求片段文件；生成前确认并展示预检 warning；字段状态按红色/绿色/默认显示；删除
   `ConfigDeriveDraft`/Create new input 菜单项；配置菜单只保留 check/apply。
+- 选定 Source SCF 后自动读取源配置的 K-points 和 NBND，未手动设置时填入表单但不显示为
+  用户设置色；用户手动修改后字段和摘要变绿。结构、赝势、XC、nspin、cutoff、FFT grid
+  等不在菜单中的源态参数继续由 `nscf` 保留，并以大写生成。
 - `ares/config.py`：新增 `NSCF_TASKS`、直接 k 点 fragment 参数、源结构解析和受保护输入
   路径；内部 `derive_config`/`build_derived_config` 继续供 `nscf` 和 PAO 实现使用。
 - 测试：`tests/test_nscf_input.py` 覆盖五种 calculation、直接 k 点、optics、默认输出、
@@ -43,9 +47,9 @@
 ## 验证
 
 - `tests/test_nscf_input.py`：`13 passed`。
-- `tests/test_cli.py`：`75 passed`。
+- `tests/test_cli.py`：`84 passed`。
 - `tests/test_pao_input.py`：`11 passed`。
 - `tests/test_pao_properties.py`：`13 passed`。
 - `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
 - `tests/test_vocabulary.py`：`47 passed`。
-- 全量：`773 passed`。
+- 全量：`867 passed`。

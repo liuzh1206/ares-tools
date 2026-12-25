@@ -82,6 +82,10 @@ CLI argv。缺少来源或 k 点时在表单内显示错误并指出对应编号
 dry-run 预检 warning，确认默认值按 T20 的规则：有 warning 时 `[y/N]`，无 warning 时
 `[Y/n]`；warning 不阻断生成。当前表单字段和摘要按 T20 的状态颜色显示。
 
+Source SCF 选定后，菜单只读取并自动填入菜单可修改的 K-points 和 NBND；自动读到的值
+保持默认色，用户手动修改后才显示绿色。结构、赝势、XC、nspin、cutoff、FFT grid 等菜单
+不能修改的源态参数不显示，但生成的输入必须保留，并按生成器的规则写成大写名称。
+
 ## 4. 兼容与移除
 
 - `config derive` CLI/菜单入口全部删除，不做兼容保留。

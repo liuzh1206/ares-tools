@@ -387,6 +387,8 @@ def test_menu_nscf_default(monkeypatch, capsys, tmp_path):
             "G:0,0,0;X:0.5,0,0",
             "--npoints",
             "20",
+            "--nbnd",
+            "8",
         )
     ]
 
@@ -408,8 +410,21 @@ def test_menu_nscf_accepts_gamma_kpoints(monkeypatch, capsys, tmp_path):
             str(source),
             "--kpoints",
             "gamma",
+            "--nbnd",
+            "8",
         )
     ]
+
+
+def test_menu_nscf_autofills_source_kpoints_and_nbnd(monkeypatch, capsys):
+    responses = iter(["2", "2", str(SCF_INPUT), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert "K-points    = gamma" in output
+    assert "NBND        = 8" in output
 
 
 def test_menu_nscf_attach_pao(monkeypatch, capsys, tmp_path):
@@ -436,6 +451,8 @@ def test_menu_nscf_attach_pao(monkeypatch, capsys, tmp_path):
             "G:0,0,0;X:0.5,0,0",
             "--npoints",
             "20",
+            "--nbnd",
+            "8",
             "--attach-pao",
             "--pao-basis",
             "auto",
@@ -481,6 +498,10 @@ def test_menu_nscf_optics_direct(monkeypatch, capsys):
             "optics",
             "--from",
             str(source),
+            "--kpoints",
+            "gamma",
+            "--nbnd",
+            "8",
             "--optics-omega-max",
             "1.5",
             "--optics-npoints",
@@ -513,9 +534,7 @@ def test_menu_nscf_preflight_warnings_force_continue(monkeypatch, capsys, tmp_pa
 
     captured = capsys.readouterr()
     assert "the source [OUT] section is not inherited" in captured.err
-    assert "no --nbnd specified" in captured.err
     assert "edit option 2 (Source SCF input)" in captured.err
-    assert "choose option 5 (NBND)" in captured.err
     assert "Run this command? [y/N]" in captured.out
     assert calls == [
         (
@@ -530,6 +549,8 @@ def test_menu_nscf_preflight_warnings_force_continue(monkeypatch, capsys, tmp_pa
             "G:0,0,0;X:0.5,0,0",
             "--npoints",
             "20",
+            "--nbnd",
+            "8",
         )
     ]
 
@@ -1057,6 +1078,27 @@ class _TtyInput:
         return True
 
 
+def test_menu_nscf_auto_values_stay_neutral_until_manual(monkeypatch):
+    for key in ("NO_COLOR", "CLICOLOR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+    responses = iter(["2", "2", str(SCF_INPUT), "5", "20", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = out.getvalue()
+    assert "\033[32m  Source SCF" in output
+    assert "\033[32m  K-points" not in output
+    assert "\033[32m  NBND        = 8" not in output
+    assert "\033[32m  NBND        = 20" in output
+
+
 def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
     for key in ("NO_COLOR", "CLICOLOR"):
         monkeypatch.delenv(key, raising=False)
@@ -1365,8 +1407,12 @@ def test_menu_config_init_validation_error_is_form_managed(monkeypatch, capsys):
     assert captured.out.count("!!! ERROR K-points are not set.") == 1
 
 
-def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys):
-    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "scf.toml"
+    source.write_text(
+        SCF_INPUT.read_text(encoding="utf-8").split("[kpoints]")[0],
+        encoding="utf-8",
+    )
     responses = iter(["2", "2", str(source), "8", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 

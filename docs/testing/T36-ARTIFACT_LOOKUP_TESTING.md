@@ -26,7 +26,7 @@
 
 ```text
 .venv/bin/python -m pytest -q
-865 passed
+867 passed
 .venv/bin/ruff check .
 All checks passed!
 .venv/bin/ruff format --check .

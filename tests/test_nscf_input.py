@@ -52,7 +52,14 @@ def test_nscf_generates_from_scf(tmp_path):
     assert parsed["control"]["startingpot"] == "file"
     assert parsed["system"]["nbnd"] == 20
     assert parsed["kpoints"]["mode"] == "line"
-    assert "[OUT]" not in output.read_text(encoding="utf-8")
+    source = config.load(SCF_INPUT)
+    assert parsed["system"]["ecutwfc"] == source["system"]["ecutwfc"]
+    text = output.read_text(encoding="utf-8")
+    assert "[OUT]" not in text
+    assert "[CTRL]" in text
+    assert "[SYS]" in text
+    assert "[KPTS]" in text
+    assert 'DFT = "lda"' in text
 
 
 def test_nscf_default_output_uses_task_name(tmp_path, monkeypatch):

@@ -10,7 +10,7 @@ import shlex
 import shutil
 import sys
 import unicodedata
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import redirect_stderr
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -33,6 +33,7 @@ from ares_tools.ares.config import (
     PAO_BASIS_OPTIONS,
     PAO_SHIFT_OPTIONS,
 )
+from ares_tools.ares.config import load as load_config
 from ares_tools.ares.kpoints import KPOINT_MODES, parse_generators, parse_manual_path
 from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS, PAO_PROPERTY_FLAGS
 from ares_tools.ares.structure_edit import parse_atom_selection, parse_axes
@@ -2795,6 +2796,129 @@ def _sync_prefix(
     draft.prefix_ambiguous = bool(candidates)
 
 
+def _format_number(value: object) -> str:
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return f"{value:g}"
+    return str(value)
+
+
+def _format_vector(value: object) -> str | None:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        return None
+    return " ".join(_format_number(item) for item in value)
+
+
+def _source_path_text(path: object) -> str | None:
+    if not isinstance(path, Sequence) or isinstance(path, (str, bytes)):
+        return None
+    nodes: list[str] = []
+    for node in path:
+        if not isinstance(node, Sequence) or isinstance(node, (str, bytes)):
+            return None
+        if len(node) == 4:
+            label = node[0]
+            if not isinstance(label, str) or not label:
+                return None
+            nodes.append(f"{label}:{','.join(_format_number(value) for value in node[1:])}")
+        elif len(node) == 3:
+            nodes.append(",".join(_format_number(value) for value in node))
+        else:
+            return None
+    return ";".join(nodes)
+
+
+def _source_kpoint_draft(document: Mapping[str, object], task: str) -> KPointDraft | None:
+    kpoints = document.get("kpoints")
+    if not isinstance(kpoints, Mapping):
+        return None
+    mode = kpoints.get("mode")
+    if not isinstance(mode, str) or mode not in KPOINT_MODES:
+        return None
+    if task == "bands" and mode not in {"line", "explicit"}:
+        return None
+    draft = KPointDraft()
+    draft.reset(mode)
+    if mode == "gamma":
+        return draft
+    if mode == "automatic":
+        grid = _format_vector(kpoints.get("grid"))
+        if grid is None:
+            return None
+        draft.grid = grid
+        shift = _format_vector(kpoints.get("shift"))
+        if shift is not None:
+            draft.shift = shift
+        return draft
+    if mode == "spacing":
+        spacing = kpoints.get("spacing")
+        if isinstance(spacing, bool) or not isinstance(spacing, (int, float)):
+            return None
+        draft.spacing = _format_number(float(spacing))
+        shift = _format_vector(kpoints.get("shift"))
+        if shift is not None:
+            draft.shift = shift
+        return draft
+    if mode == "reduced":
+        generators = kpoints.get("generators")
+        if (
+            not isinstance(generators, Sequence)
+            or isinstance(generators, (str, bytes))
+            or len(generators) != 3
+        ):
+            return None
+        rows: list[str] = []
+        for row in generators:
+            if not isinstance(row, Sequence) or isinstance(row, (str, bytes)) or len(row) != 3:
+                return None
+            rows.append(",".join(_format_number(item) for item in row))
+        draft.generators = ";".join(rows)
+        shift = _format_vector(kpoints.get("shift"))
+        if shift is not None:
+            draft.shift = shift
+        return draft
+    if mode == "explicit":
+        return None
+    if mode == "line":
+        npoints = kpoints.get("npoints")
+        path = _source_path_text(kpoints.get("path"))
+        if not isinstance(npoints, int) or isinstance(npoints, bool) or path is None:
+            return None
+        draft.npoints = str(npoints)
+        draft.path = path
+        return draft
+    return None
+
+
+def _sync_nscf_source(draft: NscfDraft, ctx: MenuContext) -> None:
+    touched = ctx.field_touched.setdefault("Create input", set())
+    document: Mapping[str, object] | None = None
+    if draft.source:
+        try:
+            loaded = load_config(Path(draft.source).resolve())
+        except AresToolsError:
+            loaded = None
+        if isinstance(loaded, Mapping):
+            document = loaded
+    if document is None:
+        if "K-points" not in touched:
+            draft.kpoints = KPointDraft()
+        if "NBND (optional)" not in touched:
+            draft.nbnd = None
+        return
+    if "K-points" not in touched:
+        draft.kpoints = _source_kpoint_draft(document, draft.task) or KPointDraft()
+    if "NBND (optional)" not in touched:
+        system = document.get("system")
+        nbnd = system.get("nbnd") if isinstance(system, Mapping) else None
+        draft.nbnd = (
+            str(nbnd) if isinstance(nbnd, int) and not isinstance(nbnd, bool) and nbnd > 0 else None
+        )
+
+
 def _action_inspect(ctx: MenuContext) -> None:
     draft = ctx.inspect
 
@@ -3488,6 +3612,8 @@ def _action_structure_align_z(ctx: MenuContext) -> None:
 
 def _action_nscf(ctx: MenuContext) -> None:
     draft = ctx.nscf
+    run_label = "Create input"
+    _sync_nscf_source(draft, ctx)
 
     def edit_task(_: MenuContext) -> None:
         draft.task = _ask_choice(
@@ -3498,6 +3624,7 @@ def _action_nscf(ctx: MenuContext) -> None:
             NSCF_TASKS,
             default=draft.task,
         )
+        _sync_nscf_source(draft, ctx)
 
     def edit_source(_: MenuContext) -> None:
         draft.source = _ask_text(
@@ -3505,6 +3632,7 @@ def _action_nscf(ctx: MenuContext) -> None:
             default=draft.source,
             validator=_validate_file,
         )
+        _sync_nscf_source(draft, ctx)
 
     def edit_kpoints(_: MenuContext) -> None:
         _edit_kpoints(draft.kpoints)
@@ -3583,7 +3711,7 @@ def _action_nscf(ctx: MenuContext) -> None:
         header=draft.header_lines,
         fields=fields,
         execute=execute,
-        run_label="Create input",
+        run_label=run_label,
     )
 
 
