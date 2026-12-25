@@ -420,6 +420,27 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `nscf` 生成匹配的
 固定势任务。固定势任务不能绕过匹配的 SCF 电子态。
 
+### 5.8 Python 输入对象 API
+
+用户要求用 Python 脚本生成和修改 ARES 输入，不只限于交互菜单模板。新增可写的
+`AresInput` 对象，作为现有配置模板和 `ares/vocabulary.py` 之上的薄封装：
+
+- 可从现有文件、`build_init_config`、`build_derived_config` 或
+  `build_pao_config` 的结果构造；`from_init`、`from_derived`、`from_pao_properties`
+  只构造对象，不直接写文件。
+- 参数路径按 ARES 块/键名点号分隔，表数组用 `[index]`；也接受名称和整数组成的序列。
+  每一段接受 ARES 官方大写名称或规范小写名称。
+- `set` 修改任意当前词表内的参数；中间块不存在时自动创建。表数组不自动补空条目，需要
+  先用 `append` 加入条目。列入支持 ARES 枚举词或数字、布尔值或 `1/0`。
+- 每次修改后在完整文档上重新规范化，再写出 ARES 大写名称、数字枚举和 `true/false`；
+  未知字段从文件读入时原样保留，但写入路径不接受词表外名称。
+- 提供 `get`、`remove`、`validate`、`render` 和 `write`。写出前默认做与 `config check`
+  相同的本地检查；本地检查不替代 ARES 自身的科学输入检查。
+- 新增 `docs/guides/PYTHON_API.md` 作为脚本使用说明；README 提供开发者文档入口。
+
+该能力由 `T26-PYTHON_INPUT_API` 定义，不改变现有 CLI 子命令和 `build_*` 函数的返回
+语义。
+
 ## 6. 结构与 k 点
 
 ### 6.1 结构输入
@@ -814,7 +835,7 @@ arestools = "ares_tools.cli:main"
 
 - WFC/aresbin/PAW/EBS/TDM 等，如果要做，应作为独立可选组件，不进入当前轻量包核心；
 - 磁空间群路径另行设计；
-- 批处理任务文件或 Python API 稳定化按需求决定。
+- Python 输入对象 API 由 `T26-PYTHON_INPUT_API` 提供；批处理任务文件按需求决定。
 
 ## 12. 待确认项
 

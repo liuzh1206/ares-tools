@@ -63,6 +63,7 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/kpoints.py` | `[kpoints]` fragments and line paths |
 | `ares/structures.py` | ares.cell structure reading |
 | `ares/vocabulary.py` | ARES block/key names, table scopes and enum permanent codes |
+| `ares/input.py` | Mutable `AresInput` object, template wrappers and vocabulary-aware parameter edits |
 | `ares/artifacts.py` | Report and artifact discovery from the ARES report and input configuration |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |
