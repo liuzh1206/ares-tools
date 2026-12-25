@@ -16,7 +16,7 @@
 - 新增独立的 `nscf` 输入生成入口，支持直接 k 点和 optics；`config derive` 已移除。
 - 新增 PAO `projection`、`uv`、`properties` 三阶段输入生成，properties 菜单可按功能设置
   参数，并自动补入 ARES 默认值。
-- 交互菜单增加生成前确认、warning 预检、字段状态颜色和长诊断续行对齐。
+- 交互菜单增加生成前确认和 warning 提示，表单会显示已填/未填状态，出错后保留已填设置。
 
 ## 安装
 
@@ -66,24 +66,61 @@ arestools kpoints generate --mode line --npoints 20 \
 
 ### 交互菜单
 
+在交互终端运行：
+
 ```bash
 arestools
 ```
 
-在交互终端直接运行 `arestools` 进入菜单。菜单第一项是 `SCF/relax input generation`，
-第二项是 `NSCF input generation`，后面依次是 `Structure editing`、`Run inspection`、
-Bands、DOS/PDOS、配置检查/应用、PAO、Help 和 Version。各表单顶部显示 `Current settings`，
-`Structure editing` 会持续显示当前结构文件。
+会看到编号菜单：
 
-`NSCF input generation` 用 Calculation 选择 nscf/bands/dos/pdos/optics，K-points 直接
-设置 mode 和参数（片段是补充入口），并保留 Output、NBND、PAO 附加和 optics 设置。命令
-失败时保留设置并留在当前表单；命令以 `>>>` 开头，错误以 `!!! ERROR` 开头，warning 以
-`*** WARNING` 开头。菜单校验和 CLI 错误里的 `HINT` 会指出该进入的菜单编号；终端太窄时，
-`ERROR`/`WARNING`/`HINT` 会按词换行，续行和正文对齐。
+```text
+1. SCF/relax input generation
+2. NSCF input generation
+3. Structure editing
+4. Run inspection
+5. Bands extraction / plotting
+6. DOS/PDOS extraction / plotting
+7. Configuration check / apply
+8. PAO input generation
+9. Help
+10. Version
+0. Exit
+```
 
-交互终端下用基础 ANSI 颜色给整行上色：必填未设置字段红色，设置后绿色，默认字段不染色。
-SCF/relax、NSCF 和 PAO 生成前会确认；有 warning 时默认 `[y/N]`，无 warning 时默认
-`[Y/n]`。下一次执行会替换上一次的命令和错误；命令返回 0 后退出菜单。
+结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也用同样的编号表单，按提示设置
+需要的项即可。
+
+输入编号进入功能。表单里的字段也有编号，输入编号可以设置或修改；表单里输入 `0` 返回上一层，
+`q` 退出。表单顶部的 `Current settings` 会显示已设置的值，默认值带 `(default)`；没填的
+必填项显示红色，填好后变绿。选项可以输入数字，也可以输入唯一前缀（例如 `a` 代表
+`automatic`）。
+
+生成输入时，菜单会先显示对应的 `arestools` 命令，有 warning 也会一起显示。确认后才写文件：
+有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。生成成功后退出
+菜单；如果命令失败，会留在当前表单，已经填好的内容不会丢，改完可以重新提交。
+
+**生成 SCF 输入**
+
+1. 选 `1. SCF/relax input generation`。
+2. 按编号设置 `Task`、`Structure / output directory`、`K-points`；需要时再改
+   `Advanced settings` 和 `Output path`。
+3. 选 `Generate input file and exit`，检查命令后确认。
+4. 输入文件写到 `Output path` 指定的位置。
+
+**生成 NSCF/bands/DOS 输入**
+
+1. 选 `2. NSCF input generation`。
+2. 在 `Calculation` 里选 `nscf`、`bands`、`dos`、`pdos` 或 `optics`，设置
+   `Source SCF input`。
+3. `bands` 需要把 `K-points` 设成 `line` 或 `explicit`；其他任务可以复用 SCF 网格，也可以
+   直接修改。
+4. 需要时设置 `NBND`；选 `nscf` 时可以加 PAO，选 optics 时再设置光学参数。
+5. 选 `Create input` 并确认。
+
+PAO 用第 8 项生成：先做 projection，再用投影文件做 properties；properties 的
+`Function parameters` 可以设置各功能的参数。完整字段说明见
+[使用指南](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/USAGE.md)。
 
 ### PAO 投影、U/V 求解与性质计算
 

@@ -43,8 +43,7 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 ### 交互菜单
 
-在交互终端直接运行 `arestools` 会进入编号菜单。菜单只是
-命令行前端：每个动作先打印等价命令，再调用同一个 CLI 入口。
+在交互终端直接运行 `arestools` 会进入编号菜单：
 
 ```text
 1. SCF/relax input generation
@@ -60,48 +59,48 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 0. Exit
 ```
 
-`SCF/relax input generation`、`NSCF input generation`、`Structure editing`、`Run inspection`、
-Bands/DOS 的提取和绘图、配置检查和配置合并都使用状态化表单。表单会持续显示已设置的值；
-命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `>>>` 开头，错误以
-`!!! ERROR` 开头，Hint 缩进为 `HINT`，warning 以 `*** WARNING` 开头；下一次执行会替换
-上一次的命令和错误块。
+结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也用同样的编号表单，按提示设置
+需要的项即可。
 
-交互终端下用基础 ANSI 颜色给整行上色。字段和 `Current settings` 摘要里，必填未设置字段为
-红色，用户设置后为绿色，默认字段不染色，用户把默认字段改成显式值后也显示绿色。`NO_COLOR`、
-`CLICOLOR=0`、`TERM=dumb` 或非 TTY 时自动关闭颜色；`HINT` 行继承所属错误/警告的颜色。
+输入编号进入功能。表单里的字段也有编号，输入编号可以设置或修改；表单里输入 `0` 返回上一层，
+`q` 退出，顶层菜单的 `0` 退出。
 
-菜单自身的校验错误也使用 `!!! ERROR`，并在 `HINT` 行给出该进入的菜单编号；文件已存在时
-也会指出当前表单的输出/覆盖编号；其他 CLI Hint 会尽量指出当前或上一层菜单的编号。
-`SCF/relax input generation` 的 Output path 与 Overwrite output 是两个独立菜单项，摘要中的
-`Overwrite = yes/no` 显示当前状态。所有编号菜单和摘要区域在 TTY 下使用固定区域刷新，不做
-全屏 TUI；非 TTY 不会进入菜单。
+每个表单顶部显示 `Current settings`，已经设置的值会留在那里，默认值带 `(default)`。没填的
+必填项显示红色，填好后变绿。选项可以输入数字，也可以输入唯一前缀（如 `a` 表示
+`automatic`）。填错或漏填时，菜单会指出要改哪一项；改完再提交即可。
 
-选择类参数可以输入数字，也可以输入唯一前缀（如 `a` 表示 `automatic`）。必须填写的参数在
-设置前显示红色，设置后显示绿色；K-points 等设置后菜单项会显示当前模式（如
-`3. K-points (automatic)`）。摘要中的默认值会直接显示并标注 `(default)`，例如
-`Structure = ares.cell (default)`。泛函、杂化泛函和 XC backend 也使用编号列表。
+每个动作都会先显示对应的 `arestools` 命令；生成输入的命令还会显示 warning，确认后才写文件。
+有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。命令成功后退出
+菜单；如果失败，会留在当前表单，已经填好的内容不会丢，修改后可以重新提交。
 
-选择项按编号显示，过长的列表会按终端宽度折行；用户输入从新的一行 `> ` 开始。所有多步骤
-表单都显示固定的 `Current settings` 块；`Structure editing` 的结构操作还会持续显示当前结构
-文件，NSCF/PAO 表单显示对应的 Calculation、PAO 附加或 optics 设置。
+#### 生成 SCF 输入
 
-SCF/relax、NSCF 和 PAO 输入生成前会显示最终命令并确认；有预检 warning 时默认 `[y/N]`，
-无 warning 时默认 `[Y/n]`，warning 不阻止生成。取消后留在当前表单并保留设置。NSCF 的
-K-points 可以直接设置 mode 和参数，片段文件是补充入口；所有生成功能都不再把 fragment 当成
-前置要求。
+1. 选 `1. SCF/relax input generation`。
+2. 按编号设置 `Task`（`scf`、`relax`、`vc-relax` 或 `md`）、`Structure / output directory`、
+   `K-points`。
+3. 需要时修改 `Advanced settings`、`Output path` 和 `Overwrite output`。
+4. 选 `Generate input file and exit`，检查命令后确认。
+5. 生成的输入写到 `Output path`，默认是 `ares.toml`。
 
-菜单输入会立即校验：例如 grid/shift/pbc/FFT 必须恰好三个数，数值范围、文件路径、生成
-矩阵和路径文本不合法会拒绝并重试；重新设置时旧提示和旧模式参数会被覆盖。交互终端下超长的
-`ERROR`、`WARNING`、`HINT` 会按词换行，续行缩进与消息正文对齐；非 TTY 保持整行原文。
+#### 生成 NSCF/bands/DOS/PDOS/optics 输入
 
-命令返回 0 时退出菜单；失败或取消时留在菜单并保留设置。Help/Version 执行后返回菜单。
+1. 选 `2. NSCF input generation`。
+2. 在 `Calculation` 里选任务，设置 `Source SCF input`。
+3. `bands` 需要把 `K-points` 设为 `line` 或 `explicit`；其他任务可以复用 SCF 网格，也可以
+   直接修改。
+4. 需要时设置 `NBND`；选 `nscf` 时可以打开 PAO 附加，选 optics 时设置光学参数。
+5. 选 `Create input` 并确认；输出文件默认是 `<task>.toml`。
 
-`Structure editing` 先通过 `Structure file` 选择结构，摘要会一直显示该路径，再选择超胞、
-固定原子、真空层或沿 z 居中。每个操作有自己的参数表单；命令失败时留在该操作表单，保留
-当前结构文件和参数。
+#### 生成 PAO 输入
 
-`kpoints` 可在 SCF/relax 和 NSCF 表单里直接选择模式和参数，不需要先运行 `kpoints generate`。
-`--kpoints FILE` 仍是补充片段入口。
+PAO 用第 8 项，按投影、U/V 迭代、性质计算三步生成：
+
+1. 选 `8. PAO input generation`。
+2. `Generate PAO projection input`：填 `Source SCF input` 和投影设置，生成 projection 输入。
+3. 需要 U/V 迭代时用 `Generate PAO U/V solve input`；不需要就跳到下一步。
+4. `Generate PAO properties input`：把第 2 步生成的投影文件填到
+   `Source PAO projection input`，选择性质任务和 `Function parameters`，生成 `ares-pao` 输入。
+   没设置的参数会按 ARES 默认值写入。
 
 ### Python 导入（import）
 
