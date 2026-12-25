@@ -572,8 +572,9 @@ arestools kpoints generate \
    `<prefix>.bands.proj.dat`、`<prefix>.dos.dat`、`<prefix>.pdos.dat`）在该 outdir 查找
    唯一匹配。
 2. **手动指定 outdir/prefix**：`--prefix`/`--outdir` 显式覆盖输入配置的值。只给 `--outdir`
-   而没有可用 prefix 时，按所需产物后缀扫描该目录：如果存在多个不同 prefix，列出候选并
-   报错，不自动选一个；只有一个 prefix 时使用它。
+   且配置和命令行都没有可用 prefix 时，按所需产物后缀扫描该目录：如果存在多个不同
+   prefix，列出候选并报错，提示用 `--prefix` 重新指定；配置或 `--prefix` 已给出 prefix
+   时按该 prefix 定位，不报歧义。
 3. **显式文件兜底**：只有前两种方式无法得到所需产物，或用户明确选择覆盖时，才使用
    `--file FILE`；仍按该产物的 kind、schema 和格式校验。
 

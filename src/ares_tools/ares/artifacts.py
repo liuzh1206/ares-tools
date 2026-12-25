@@ -350,7 +350,7 @@ def _search_outdir(
                 names = ", ".join(sorted(matches))
                 raise ArtifactError(
                     f"multiple prefixes found in {outdir} for {kind}: {names}",
-                    hint="disambiguate with --prefix or pass --file",
+                    hint="re-run with --prefix PREFIX or pass --file",
                 )
             prefix, path = next(iter(matches.items()))
             return prefix, path.resolve()

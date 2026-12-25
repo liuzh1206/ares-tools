@@ -19,12 +19,13 @@
 | LOOKUP-09 | inspect 仍为报告中心 | 现有 inspect/报告测试 | 通过 |
 | LOOKUP-10 | 显式 prefix 消除 outdir 歧义 | `test_prefix_disambiguates_outdir` | 通过 |
 | LOOKUP-11 | 菜单表单暴露定位字段和绘图文件字段 | `test_menu_bands_extract_form`、`test_menu_bands_plot_locator_form`、`test_menu_dos_plot_locator_form` | 通过 |
+| LOOKUP-12 | 配置 prefix 可消除 outdir 多 prefix 歧义 | `test_config_prefix_disambiguates_outdir` | 通过 |
 
 ## 执行证据
 
 ```text
 .venv/bin/python -m pytest -q
-858 passed
+859 passed
 .venv/bin/ruff check .
 All checks passed!
 .venv/bin/ruff format --check .

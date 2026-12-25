@@ -609,6 +609,22 @@ def test_prefix_disambiguates_outdir(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["kind"] == "bands"
 
 
+def test_config_prefix_disambiguates_outdir(tmp_path, capsys):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ares.toml").write_text(
+        '[control]\nPREFIX = "beta"\nOUTDIR = "../out"\n',
+        encoding="utf-8",
+    )
+    out = tmp_path / "out"
+    out.mkdir()
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "alpha.bands.dat")
+    shutil.copyfile(BANDS_SI_RUN / "ares.bands.dat", out / "beta.bands.dat")
+
+    assert main(["bands", "extract", "--dir", str(run), "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out)["kind"] == "bands"
+
+
 def test_explicit_file_without_config(tmp_path, capsys):
     assert (
         main(

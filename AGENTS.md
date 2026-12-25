@@ -29,9 +29,11 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    intact when a command fails, and exit only on success. New menu features must follow this;
    stateless actions such as Help/Version are the only exceptions.
 8. Every result post-processing or plotting command resolves its input through
-   `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, unique-prefix outdir
-   search only when the prefix is unavailable (multiple prefixes are an error), and `--file` as
-   the explicit fallback. Menus expose the same fields. Do not add another path-discovery rule.
+   `ares.artifacts.resolve_data_source`: input-config outdir/prefix first, and outdir search only
+   when neither the config nor the CLI supplies a prefix. If that search still finds multiple
+   prefixes, fail and tell the user to specify `--prefix`; an explicit config/CLI prefix wins.
+   `--file` is the explicit fallback. Menus expose the same fields. Do not add another
+   path-discovery rule.
 
 ## Local context
 

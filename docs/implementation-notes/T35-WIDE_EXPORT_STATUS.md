@@ -21,8 +21,8 @@
 ## 验证
 
 - 目标测试：`tests/test_bands.py`、`tests/test_dos.py`、`tests/test_export.py`、
-  `tests/test_bands_cli.py`、`tests/test_dos_cli.py` 共 163 passed。
-- 全量测试：858 passed。
+  `tests/test_bands_cli.py`、`tests/test_dos_cli.py` 共 164 passed。
+- 全量测试：859 passed。
 - `ruff check .` / `ruff format --check .`：通过。
 - cicd：提交 `8ce2935` 的 wheel 安装到 `plot-window-venv`；156 个相关测试通过；Si 能带
   和 DOS/PDOS `.dat` 宽表已用 CLI 生成。记录见 `~/Documents/dat-export-tests/README.md`。
