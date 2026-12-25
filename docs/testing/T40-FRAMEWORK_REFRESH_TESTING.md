@@ -14,4 +14,4 @@
 | T40-A04 | `menu` 拆分 | 现有菜单测试和兼容导出通过；`menu.shutil`、`_execute` 等钩子保留 | 通过 |
 | T40-A05 | 功能审计 | [T40 审计记录](../implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md) | 通过 |
 
-后续 EPC/PAO 缺口审计补齐、菜单展开、字段补齐和 Origin `.dat` 导出后的全量验证：`972 passed`。
+后续 EPC/PAO 缺口审计补齐、菜单展开、字段补齐、Origin `.dat` 导出和 EpcInput API 后的全量验证：`974 passed`。

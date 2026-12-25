@@ -185,13 +185,52 @@ for nbnd in (16, 20, 24):
 
 运行前建议先调用一次 `cfg.validate()`，再交给 `ares` 运行。
 
-## 6. 其他顶层接口
+## 6. ARES-EPC 控制输入
+
+`EpcInput` 和 `AresInput` 一样支持“构造模板 → 改参数 → 写出”：
+
+```python
+from ares_tools import EpcInput
+
+# 从 ARES TOML 模板生成 phonon/elph 控制输入，不立即写文件
+elph = EpcInput.from_ares(
+    source="scf.toml",
+    output="elph.in",
+    calc_type="elph",
+    q_mesh=(2, 2, 2),
+    k_mesh=(4, 4, 4),
+)
+elph.set("dispAmplitude", 0.02)
+elph.set("calcPhononThermal", True)
+elph.write("elph.in")
+
+# 超导输入不需要结构源
+sc = EpcInput.from_superconductor(output="superconduct.in")
+sc.set("scAlpha2FFile", "elph_alpha2f.dat")
+sc.set("scLambdaTotalFile", "elph_total_lambda.yaml")
+sc.write("superconduct.in")
+```
+
+读取已有 EPC 输入后修改：
+
+```python
+cfg = EpcInput.load("elph.in")
+cfg.set("calcRun", "postprocess")
+cfg.write("elph.in", force=True)
+```
+
+`set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
+`true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
+`write` 默认拒绝覆盖已有文件，`force=True` 才替换。`EpcInput` 已从 `ares_tools` 顶层导出。
+
+## 7. 其他顶层接口
 
 包顶层导出这些接口，配置生成函数返回的字典可以直接交给 `AresInput.from_document`：
 
 ```python
 from ares_tools import (
     AresInput,
+    EpcInput,
     __version__,
     align_z,
     build_derived_config,

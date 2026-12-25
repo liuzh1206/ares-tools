@@ -45,6 +45,7 @@ def test_public_api_exports():
     expected = {
         "__version__",
         "AresInput",
+        "EpcInput",
         "align_z",
         "build_derived_config",
         "build_init_config",

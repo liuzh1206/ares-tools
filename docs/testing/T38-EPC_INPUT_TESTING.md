@@ -13,6 +13,7 @@
 | T38-A03 | 对角/非对角约束 | `test_epc_input_diagonal_requires_supermatrix`：缺矩阵失败，合法矩阵生成 `superMatrix` | 通过 |
 | T38-A04 | `--set`、覆盖保护和预检 | `test_epc_input_set_and_key_validation`、`test_epc_input_requires_source_for_phonon_and_elph`、`test_epc_input_refuses_overwrite_without_force`、`test_epc_input_dry_run_validates_without_writing` | 通过 |
 | T38-A05 | 顶层菜单和输入表单 | `test_menu_lists_result_entries`、`test_menu_epc_input_generation_form`、`test_menu_epc_input_uses_dry_run_preflight`、`test_epc_input_generates_elph_from_ares_source` | 通过 |
+| T38-A06 | Python API | `test_epc_input_api_load_modify_write`、`test_epc_input_api_from_ares_and_superconductor`、`test_public_api_exports` | 通过 |
 
 ## 夹具来源
 

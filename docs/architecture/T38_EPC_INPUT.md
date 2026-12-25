@@ -41,6 +41,9 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
 - `EpcInput.render()` 输出稳定的 `key = value` 文本。字符串写成双引号，整数向量和
   3x3 矩阵写成方括号形式；注释和空行不是必需的。
+- Python API 与 `AresInput` 对齐：`EpcInput.load()` 读取已有输入；`from_ares()`/
+  `from_superconductor()` 构造模板；`set()` 接受 Python 类型；`write()` 原子写出；
+  `copy()` 返回独立副本。
 - `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
   `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
 

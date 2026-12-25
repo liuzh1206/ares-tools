@@ -92,7 +92,7 @@
 | `ares/vocabulary.py` | ARES 大写/规范小写名称与枚举编号的唯一事实源 | 大写或规范小写名称转内部规范名；解析表作用域；枚举词或数字转内部值；输出大写名称和数字 |
 | `ares/config.py` | 读取、生成、派生、检查和安全合并 TOML | `load`、`build_init_config`、`build_derived_config`、`build_pao_config`、`generate_pao_config`、`apply_fragment`、`check_config_document`、`render_toml` |
 | `ares/input.py` | 可写的 ARES 输入对象、模板包装和参数路径编辑 | `AresInput`、`set`/`get`/`append`/`remove`、自动建块、写出前本地检查 |
-| `ares/epc.py` | ARES-EPC 控制输入模型、键清单和生成 | `EpcInput`、`build_epc_input`、`EPC_INPUT_KEYS`、默认方法和默认文件名 |
+| `ares/epc.py` | ARES-EPC 控制输入模型、键清单、生成和可写对象 | `EpcInput`（`load`/`from_ares`/`from_superconductor`/`set`/`write`）、`build_epc_input`、`EPC_INPUT_KEYS`、默认方法和默认文件名 |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/pao.py` | PAO 三阶段字段分类、模型来源检查和性质输入合并 | `merge_pao_properties`、`check_pao_model_source`、`validate_pao_model_intent` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |

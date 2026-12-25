@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from ares_tools import EpcInput
 from ares_tools.ares.epc import EPC_INPUT_KEYS
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE
@@ -333,3 +334,64 @@ def test_epc_input_key_registry_matches_ares_epc_manifest():
     }
 
     assert set(EPC_INPUT_KEYS) == keys
+
+
+def test_epc_input_api_load_modify_write(tmp_path):
+    output = tmp_path / "elph.in"
+    assert (
+        main(
+            [
+                "epc",
+                "input",
+                "--from",
+                str(_source(tmp_path)),
+                "--calc-type",
+                "elph",
+                "--qmesh",
+                "2",
+                "2",
+                "2",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    config = EpcInput.load(output)
+    assert config.values["calcType"] == '"elph"'
+    config.set("dispAmplitude", 0.02)
+    modified = tmp_path / "modified.in"
+    config.write(modified)
+
+    text = modified.read_text(encoding="utf-8")
+    assert 'calcType = "elph"' in text
+    assert "dispAmplitude = 0.02" in text
+
+
+def test_epc_input_api_from_ares_and_superconductor(tmp_path):
+    source = _source(tmp_path)
+    elph = EpcInput.from_ares(
+        source=source,
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+    )
+    elph.set("dispAmplitude", 0.02)
+    elph.write(tmp_path / "elph.in")
+
+    elph_text = (tmp_path / "elph.in").read_text(encoding="utf-8")
+    assert f'structFile = "{source.resolve()}"' in elph_text
+    assert "dispAmplitude = 0.02" in elph_text
+
+    superconducting = EpcInput.from_superconductor(
+        output=tmp_path / "superconduct.in",
+        calc_method="MAD",
+    )
+    superconducting.set("scMuStar", 0.1)
+    superconducting.write(tmp_path / "superconduct.in")
+
+    text = (tmp_path / "superconduct.in").read_text(encoding="utf-8")
+    assert 'calcType = "superconductor"' in text
+    assert 'calcMethod = "MAD"' in text
+    assert "scMuStar = 0.1" in text

@@ -153,7 +153,7 @@ src/ares_tools/
 | --- | --- | --- |
 | `Structure` | `ares/structures.py` | 只读结构；不修改源结构 |
 | `AresInput` | `ares/input.py` | 可写的 ARES 输入文档；内部保存规范模型，写出时转为 ARES 形式 |
-| `EpcInput` | `ares/epc.py` | 有序 ARES-EPC `key = value` 控制输入；`render` 生成文本 |
+| `EpcInput` | `ares/epc.py` | 有序 ARES-EPC `key = value` 控制输入；支持加载、模板构造、类型化修改和写出 |
 | `RunContext`、`Artifact`、`DataSource`、`ResultRoot` | `ares/artifacts.py` | 运行目录、报告/配置解析结果、产物状态、后处理数据源和参数化输出的位置根 |
 | `BandData`、`EigenData` | `results/bands.py` | 保留 ARES 自旋编号、1-based k/band 索引和 Ha/eV 单位 |
 | `DosData`、`PdosData` | `results/dos.py` | 总 DOS、投影通道和自旋信息 |
