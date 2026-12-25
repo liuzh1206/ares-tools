@@ -18,3 +18,5 @@
   `mobility` 默认 `mobility_xx`；可用 `--column` 覆盖。
 - `cond`/`linresp` 从输入配置推导参数化文件集合；`--component`/`--spin`/`--label`
   只过滤已推导的集合，`--file` 仍是单表覆盖入口。不做无配置的模糊目录搜索。
+- `cond` 的 spin 后缀按 ARES 的 0 基索引；`nspin=4` 只有一个 `_0` 通道（ARES
+  `spin_channels` 映射）。

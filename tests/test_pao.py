@@ -82,8 +82,29 @@ def test_parameterized_targets_follow_input_configuration(tmp_path):
         outdir=tmp_path,
     )
 
-    assert cond == (("xx_1", tmp_path / "workflow.pao.cond_xx_1.dat"),)
+    assert cond == (("xx_0", tmp_path / "workflow.pao.cond_xx_0.dat"),)
     assert linresp == (("SHC_EVEN_xxx", tmp_path / "workflow.pao.linresp.SHC_EVEN_xxx.dat"),)
+
+
+def test_cond_targets_use_ares_spin_index(tmp_path):
+    def targets(nspin: int):
+        return parameterized_cond_targets(
+            {
+                "system": {"nspin": nspin},
+                "pao": {
+                    "pao_conductivity": True,
+                    "pao_conductivity_components": [[0, 0]],
+                },
+            },
+            prefix="workflow",
+            outdir=tmp_path,
+        )
+
+    assert targets(2) == (
+        ("xx_0", tmp_path / "workflow.pao.cond_xx_0.dat"),
+        ("xx_1", tmp_path / "workflow.pao.cond_xx_1.dat"),
+    )
+    assert targets(4) == (("xx_0", tmp_path / "workflow.pao.cond_xx_0.dat"),)
 
 
 def test_reads_generic_pao_table():

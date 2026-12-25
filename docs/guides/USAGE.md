@@ -119,7 +119,7 @@ NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points �
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并也使用同样的编号表单。
 `7. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF / PAO input generation` 子菜单的 `PAO input generation (ares-pao)` 里。`8. Optics` 与
+`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
 Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. ARES-EPC input generation` 从
 ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
@@ -129,8 +129,8 @@ Result file；EPC result 表单使用 Result directory、Result file 和 Result 
 和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
 多 prefix 错误色沿用能带/DOS 表单的规则。PAO plot 的 Result kind 包含全部注册绘图类型，
 并额外列出 `cond` 和 `linresp`；这两个类型从输入配置的组件/开关推导文件集合，
-`--file` 仍是单表覆盖入口。`--column`、`--temperature`、`--mu`、`--spin`、`--label`
-目前通过 CLI 提供，菜单绘图使用各 kind 的默认列/默认集合。
+`--file` 仍是单表覆盖入口。菜单 PAO plot 表单提供 `Column`、`Temperature`、`Mu`、
+`Spin`、`Label`，CLI 对应 `--column`、`--temperature`、`--mu`、`--spin`、`--label`。
 
 `10. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
@@ -169,11 +169,11 @@ settings、Output config 和 Overwrite。提交前显示等价命令并确认；
 
 #### 生成 PAO 输入
 
-PAO 输入在 `2. NSCF / PAO input generation` → `2. PAO input generation (ares-pao)`，按投影、U/V 迭代、
+PAO 输入在 `2. NSCF / PAO input generation` 里直接选择三项输入生成，按投影、U/V 迭代、
 性质计算三步生成：
 
-1. 选 `2. NSCF / PAO input generation`，再选 `2. PAO input generation (ares-pao)`。
-2. `Generate PAO projection input`：填 `Source SCF input` 和投影设置，生成 projection 输入。
+1. 选 `2. NSCF / PAO input generation`。
+2. 选 `2. Generate PAO projection input`：填 `Source SCF input` 和投影设置，生成 projection 输入。
 3. 需要 U/V 迭代时用 `Generate PAO U/V solve input`；不需要就跳到下一步。
 4. `Generate PAO properties input`：把第 2 步生成的投影文件填到
    `Source PAO projection input`，选择性质任务和 `Function parameters`，生成 `ares-pao` 输入。

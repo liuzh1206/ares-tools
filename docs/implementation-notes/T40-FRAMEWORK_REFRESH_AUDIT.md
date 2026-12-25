@@ -2,7 +2,7 @@
 
 - 状态：已完成
 - 任务：`T40-FRAMEWORK_REFRESH`
-- 基线：EPC/PAO 补齐后的 966 项测试
+- 基线：菜单展开/字段补齐后的 968 项测试
 - 对照：README、`docs/guides/USAGE.md`、TASKS、T37/T38/T39、CLI `--help`、菜单树
 
 ## 1. 结果后处理覆盖
@@ -25,13 +25,12 @@ EPC 14 个注册类型全部可绘图；`status` 等字符串列在 `.dat` 中�
 ## 2. 菜单与 CLI 对照
 
 - 一级菜单 1–13 的文案已与 README/USAGE、T20/T37 同步；`NSCF / PAO input generation`
-  内含固定势输入和 `PAO input generation (ares-pao)`；PAO 结果位于 DOS 下面；
+  直接含固定势输入和三个 PAO 输入动作；PAO 结果位于 DOS 下面；
   `ARES-EPC results` 只含 EPC 结果。
 - 菜单和 CLI 共用 `PAO_KIND_ARTIFACTS`、`PAO_PLOT_KINDS`、`PAO_ALL_PLOT_KINDS` 和
   `EPC_KIND_ARTIFACTS`/`EPC_PLOT_KINDS`，不再各自维护 kind 列表。
-- 已知菜单限制：PAO 的 `--column`、`--temperature`、`--mu`、`--spin`、`--label`
-  目前只在 CLI 提供；菜单 PAO plot 使用各 kind 的默认列/默认集。`Component`/`Part`
-  仍通过表单提供。
+- 菜单 PAO plot 已提供 `Column`、`Temperature`、`Mu`、`Spin`、`Label` 字段；与 CLI 的
+  `--component`/`--part` 一起组成完整选择集合。
 - `pao plot --kind` 的 `cond`/`linresp` 从输入配置推导输出文件；配置缺相应开关时会明确
   报错，不会退回模糊目录搜索。
 
@@ -44,8 +43,9 @@ EPC 14 个注册类型全部可绘图；`status` 等字符串列在 `.dat` 中�
 
 ## 4. 后续建议
 
-以下不属于本轮实现范围，留作后续任务：
+PAO `cond` 的 spin 使用 ARES 的 0 基文件名后缀：`nspin = 2` 生成 `_0`/`_1`，
+`nspin = 1/4` 生成单个 `_0`。该规则由 ARES2026
+`crates/ares-cli/src/commands/pao.rs::spin_channels` 和
+`crates/ares-pao/src/pao/optics/driver.rs` 的 spin 循环核实。
 
-1. 在菜单 PAO plot 表单暴露 `Column`、`Temperature`、`Mu`、`Spin`、`Label` 字段。
-2. 如需支持 `nspin = 4`/非共线 PAO 电导的 spin 通道集合，再按 ARES 实际输出修正
-   `cond` 的 spin 推导。
+当前无未决功能缺口。

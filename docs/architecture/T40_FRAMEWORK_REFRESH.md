@@ -17,7 +17,7 @@
 - `EPC input generation` → `ARES-EPC input generation`
 - `Other results` → `ARES-EPC results`
 - 表单字段 `Source ARES input` → `Source ARES TOML (structFile)`
-- 子菜单 `PAO input generation` → `PAO input generation (ares-pao)`
+- 不再保留 `PAO input generation` 子菜单；三个 PAO 输入动作直接展开到 NSCF 菜单
 
 菜单节点名称、帮助文字、README/USAGE 和任务状态文档必须同步。顶层编号不再因为本次
 文案调整而改变。
@@ -70,4 +70,4 @@
 
 审计记录见 [T40 功能审计](../implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)。
 PAO 的 23 个注册结果类型和 `cond`/`linresp` 输入配置驱动入口已覆盖；EPC 14 个类型
-全部可绘图；菜单里的 `Column`/`Temperature`/`Mu`/`Spin`/`Label` 字段仍待后续。
+全部可绘图；菜单里的 `Column`/`Temperature`/`Mu`/`Spin`/`Label` 字段已提供。

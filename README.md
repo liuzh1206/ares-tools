@@ -117,7 +117,7 @@ arestools
 
 结构编辑、运行检查、能带/DOS 提取和绘图、配置检查/合并都使用同样的编号表单。
 `7. PAO results extraction / plotting` 在 DOS 处理下面；PAO 输入生成在
-`2. NSCF / PAO input generation` 子菜单的 `PAO input generation (ares-pao)` 里。`8. Optics` 与
+`2. NSCF / PAO input generation` 菜单里，直接选择 projection、U/V 或 properties。`8. Optics` 与
 Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`10. ARES-EPC input generation` 从
 ARES TOML 源生成 ARES-EPC 控制输入；`13. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
@@ -158,7 +158,8 @@ Bands/DOS 的提取和绘图表单里有 Config、Prefix、Outdir 和 File。设
 菜单里不显示的结构、赝势、XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF
 保留下来，并在生成输入时写成大写。
 
-PAO 输入在 `2. NSCF / PAO input generation` → `2. PAO input generation (ares-pao)` 里：先做 projection，
+PAO 输入在 `2. NSCF / PAO input generation` 里直接选择 `2. Generate PAO projection input`、
+`3. Generate PAO U/V solve input` 或 `4. Generate PAO properties input`：先做 projection，
 再用投影文件做 properties；properties 的 `Function parameters` 可以设置各功能的参数。
 完整字段说明见 [使用指南](docs/guides/USAGE.md)。PAO 结果提取/绘图是第 7 项
 `PAO results extraction / plotting`。

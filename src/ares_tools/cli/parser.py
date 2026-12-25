@@ -1088,9 +1088,9 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     pao_plot_parser.add_argument(
         "--spin",
         type=int,
-        choices=(1, 2),
+        choices=(0, 1),
         default=None,
-        help="select one spin channel for a conductivity-family plot",
+        help="select one ARES spin index for a conductivity-family plot (0/1)",
     )
     pao_plot_parser.add_argument(
         "--label",

@@ -24,5 +24,7 @@
   `pao_topology_mode`、`pao_linear_response_kind`、`pao_linear_response_components`
   和 `pao_linear_response_t_odd` 推导。`--component`/`--spin`/`--label` 只做过滤，
   `--file` 仍是单表覆盖入口。
+- `cond` 的 spin 后缀使用 ARES 的 0 基索引；`nspin=2` 为 `_0`/`_1`，`nspin=1/4`
+  为单个 `_0`。菜单 PAO plot 表单提供 `Column`/`Temperature`/`Mu`/`Spin`/`Label`。
 - `pao plot` 支持 `--column`、`--temperature`、`--mu`；`(T, mu)` 表默认热图，可切片。
 - `pdos-manifest` 继续只提取、不绘图。

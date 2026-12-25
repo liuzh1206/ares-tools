@@ -23,7 +23,9 @@
 菜单选择。输入配置会给出 `pao_conductivity_components`、`nspin`、
 `pao_linear_response_kind`、`pao_linear_response_components` 等参数；参数化类型从这些
 配置推导文件名集合，而不是做模糊搜索。目录模式可用 `--component`/`--spin` 过滤
-`cond`，用 `--label` 过滤 `linresp`；`--file` 保留为单表覆盖入口。
+`cond`，用 `--label` 过滤 `linresp`；`--file` 保留为单表覆盖入口。`cond` 的 spin 是
+ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成单个 `_0`
+（ARES2026 `spin_channels` 与电导 spin 循环）。
 
 ## 2. 类型矩阵
 
@@ -46,7 +48,8 @@
 `--component`/`--part`；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
 普通 kind 的 `--dir` 定位仍走 `resolve_data_source`；`cond`/`linresp` 的位置由
 `resolve_result_root` 从输入配置的 prefix/outdir 解析，再用参数集合构造文件名。菜单的
-PAO result plot 使用同一 kind 注册表，不再显示不完整的手写列表。
+PAO result plot 使用同一 kind 注册表，并在表单中提供 `Column`、`Temperature`、`Mu`、
+`Spin`、`Label` 字段。
 
 ## 4. 测试
 

@@ -915,6 +915,11 @@ class OtherResultsDraft:
     output_format: str = "csv"
     component: str = "all"
     part: str = "both"
+    column: str | None = None
+    temperature: str | None = None
+    mu: str | None = None
+    spin: str | None = None
+    label: str | None = None
     output: str | None = None
     force: bool = False
     show: bool = False
@@ -937,6 +942,17 @@ class OtherResultsDraft:
             argv += ["--format", self.output_format]
         elif self.family in {"optics", "pao"}:
             argv += ["--component", self.component, "--part", self.part]
+            if self.family == "pao":
+                if self.column:
+                    argv += ["--column", self.column]
+                if self.temperature:
+                    argv += ["--temperature", self.temperature]
+                if self.mu:
+                    argv += ["--mu", self.mu]
+                if self.spin:
+                    argv += ["--spin", self.spin]
+                if self.label:
+                    argv += ["--label", self.label]
         if self.output:
             argv += ["-o", self.output]
             if self.force:
@@ -1005,6 +1021,31 @@ class OtherResultsDraft:
                         ),
                     ]
                 )
+                if self.family == "pao":
+                    lines.extend(
+                        [
+                            _summary_line(
+                                f"  Column    = {self.column or '-'}",
+                                keys=("Column (optional)",),
+                            ),
+                            _summary_line(
+                                f"  Temperature = {self.temperature or '-'}",
+                                keys=("Temperature in K (optional)",),
+                            ),
+                            _summary_line(
+                                f"  Mu        = {self.mu or '-'}",
+                                keys=("Mu in table unit (optional)",),
+                            ),
+                            _summary_line(
+                                f"  Spin      = {self.spin or '-'}",
+                                keys=("Spin index (0/1; optional)",),
+                            ),
+                            _summary_line(
+                                f"  Label     = {self.label or '-'}",
+                                keys=("Linear-response label (optional)",),
+                            ),
+                        ]
+                    )
             default_output = (
                 "optics.png"
                 if self.family == "optics"

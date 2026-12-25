@@ -203,7 +203,7 @@ MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`
 
 - 用户确认 optics/PAO 结果是 ARES 自身结果，不放在 `ARES-EPC results` 下。PAO 结果提取/
   绘图是 `PAO results extraction / plotting` 一级入口（第 7 项，放在 DOS 处理下面）；
-  PAO 输入生成在 `NSCF / PAO input generation` 内的 `PAO input generation (ares-pao)`。Optics 与
+  PAO 输入生成直接位于 `NSCF / PAO input generation` 菜单。Optics 与
   Bands/DOS 并列。`ARES-EPC results` 目前只保留 EPC 结果提取和绘图。
 - Optics/PAO 结果先解析输入配置的 outdir/prefix，再按规范文件名查找；菜单沿用
   `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `ARES-EPC results` 入口。

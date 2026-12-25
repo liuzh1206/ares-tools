@@ -199,13 +199,13 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
     [
         (
             "projection",
-            "1",
+            "2",
             "pao_projection.toml",
             [],
         ),
         (
             "uv",
-            "2",
+            "3",
             "pao_uv.toml",
             ["--pao-acbn0", "--pao-acbn0-max-iter", "1"],
         ),
@@ -213,7 +213,7 @@ def test_menu_inspect_builds_cli_argv(monkeypatch, capsys):
 )
 def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["2", "2", choice, "1", str(source), "6", "y"])
+    responses = iter(["2", choice, "1", str(source), "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -245,7 +245,7 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
 
 def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["2", "2", "3", "1", str(source), "2", "1 2 3 5-6", "6", "y"])
+    responses = iter(["2", "4", "1", str(source), "2", "1 2 3 5-6", "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -289,8 +289,7 @@ def test_menu_pao_property_function_parameters(monkeypatch, capsys, tmp_path):
     responses = iter(
         [
             "2",
-            "2",
-            "3",
+            "4",
             "1",
             str(source),
             "2",
@@ -348,7 +347,7 @@ def test_menu_pao_property_function_parameters(monkeypatch, capsys, tmp_path):
 
 def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["2", "2", "3", "1", str(source), "2", "1", "6", "y", "0", "0", "0", "0"])
+    responses = iter(["2", "4", "1", str(source), "2", "1", "6", "y", "0", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -631,7 +630,7 @@ def test_menu_note_does_not_flip_confirmation(monkeypatch, capsys):
 
 def test_menu_pao_model_preflight_warnings(monkeypatch, capsys, tmp_path):
     source = _warn_source(tmp_path)
-    responses = iter(["2", "2", "1", "1", str(source), "6", "y"])
+    responses = iter(["2", "2", "1", str(source), "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -1473,7 +1472,7 @@ def test_menu_nscf_missing_kpoint_notice(monkeypatch, capsys, tmp_path):
 
 
 def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
-    responses = iter(["2", "2", "3", "1", str(SCF_INPUT), "2", "1", "6", "0", "0", "0", "0"])
+    responses = iter(["2", "4", "1", str(SCF_INPUT), "2", "1", "6", "0", "0", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0, preflight=main) == 0

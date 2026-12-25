@@ -58,16 +58,6 @@ CONFIGURATION_MENU = MenuNode(
 )
 
 
-PAO_MENU = MenuNode(
-    "PAO input generation (ares-pao)",
-    (
-        MenuItem("Generate PAO projection input", action=_action_pao_projection),
-        MenuItem("Generate PAO U/V solve input", action=_action_pao_uv),
-        MenuItem("Generate PAO properties input", action=_action_pao_properties),
-    ),
-)
-
-
 OPTICS_MENU = MenuNode(
     "Optics extraction / plotting",
     (
@@ -84,7 +74,9 @@ NSCF_MENU = MenuNode(
             "Fixed-potential input (NSCF/bands/DOS/PDOS/optics)",
             action=_action_nscf,
         ),
-        MenuItem("PAO input generation (ares-pao)", node=PAO_MENU),
+        MenuItem("Generate PAO projection input", action=_action_pao_projection),
+        MenuItem("Generate PAO U/V solve input", action=_action_pao_uv),
+        MenuItem("Generate PAO properties input", action=_action_pao_properties),
     ),
 )
 

@@ -13,7 +13,7 @@ EPC_PHONON = FIXTURES / "epc" / "phonon_spectrum.dat"
 
 
 def test_menu_lists_result_entries(monkeypatch, capsys):
-    responses = iter(["2", "2", "0", "0", "7", "0", "13", "0", "0"])
+    responses = iter(["2", "0", "7", "0", "13", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
@@ -21,7 +21,9 @@ def test_menu_lists_result_entries(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "2. NSCF / PAO input generation" in output
     assert "1. Fixed-potential input (NSCF/bands/DOS/PDOS/optics)" in output
-    assert "2. PAO input generation (ares-pao)" in output
+    assert "2. Generate PAO projection input" in output
+    assert "3. Generate PAO U/V solve input" in output
+    assert "4. Generate PAO properties input" in output
     assert "7. PAO results extraction / plotting" in output
     assert "8. Optics extraction / plotting" in output
     assert "9. Configuration check / apply" in output
@@ -31,7 +33,6 @@ def test_menu_lists_result_entries(monkeypatch, capsys):
     assert "13. ARES-EPC results" in output
     assert "1. PAO result extraction" in output
     assert "2. PAO result plot" in output
-    assert "1. Generate PAO projection input" in output
     assert "1. EPC result extraction" in output
 
 
@@ -126,6 +127,59 @@ def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_
     assert menu.run(lambda argv: 0) == 0
 
     assert "Prefix    = workflow" in capsys.readouterr().out
+
+
+def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
+    responses = iter(
+        [
+            "7",
+            "2",
+            "6",
+            "cond",
+            "7",
+            "xx",
+            "9",
+            "sigma_xx",
+            "10",
+            "300",
+            "11",
+            "-0.1",
+            "12",
+            "0",
+            "13",
+            "SHC_EVEN_xxx",
+            "17",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    assert calls == [
+        (
+            "pao",
+            "plot",
+            "--dir",
+            ".",
+            "--kind",
+            "cond",
+            "--component",
+            "xx",
+            "--part",
+            "both",
+            "--column",
+            "sigma_xx",
+            "--temperature",
+            "300.0",
+            "--mu",
+            "-0.1",
+            "--spin",
+            "0",
+            "--label",
+            "SHC_EVEN_xxx",
+        )
+    ]
 
 
 def test_menu_optics_plot_form_carries_component_and_part(monkeypatch, capsys):

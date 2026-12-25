@@ -187,7 +187,7 @@ def parameterized_cond_targets(
         pairs = (pairs[labels.index(component)],)
         labels = (component,)
     nspin = _pao_nspin(document)
-    spins = (1, 2) if nspin == 2 else (1,)
+    spins = (0, 1) if nspin == 2 else (0,)
     if spin is not None:
         if spin not in spins:
             raise ArtifactError(f"PAO conductivity spin {spin} is not produced for nspin={nspin}")

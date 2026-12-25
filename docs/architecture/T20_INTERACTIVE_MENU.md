@@ -13,7 +13,7 @@
   Advanced、Output 后统一 `Generate input file and exit`；返回上级或切换菜单时保留当前草稿。
 - `Structure editing` 也是状态化表单：先选 `Structure file`，当前结构文件持续显示；各结构
   操作不重复询问输入文件。结构选择只保留在菜单会话内。
-- 其余多步骤操作也使用状态化表单：NSCF / PAO input generation、PAO input generation (ares-pao)、Run inspection、Bands/DOS 提取与绘图、
+- 其余多步骤操作也使用状态化表单：NSCF / PAO input generation、Run inspection、Bands/DOS 提取与绘图、
   Check configuration、Apply section fragment，以及结构编辑的四个操作表单。每项草稿都保留在
   菜单会话内，摘要持续显示已设置值。
 - Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还提供 `dat`
@@ -57,10 +57,9 @@ arestools menu
   1. SCF/relax input generation
   2. NSCF / PAO input generation
        1. Fixed-potential input (NSCF/bands/DOS/PDOS/optics)
-       2. PAO input generation (ares-pao)
-            1. Generate PAO projection input
-            2. Generate PAO U/V solve input
-            3. Generate PAO properties input
+       2. Generate PAO projection input
+       3. Generate PAO U/V solve input
+       4. Generate PAO properties input
   3. Structure editing
        Current settings: Structure = ...
        1. Structure file (ares.cell)
@@ -119,13 +118,13 @@ pseudopotential directory、Output prefix。XC and hybrid functional 的泛函�
 都显示编号，可输入数字或名称。只有实际选择并填写的字段才进入最终 argv；每个提示
 说明缩写含义和输入示例（如 PBC 的 3D/2D/1D 例子）。
 
-`NSCF / PAO input generation` 是菜单节点，含固定势输入表单和 `PAO input generation (ares-pao)` 子菜单。
+`NSCF / PAO input generation` 是菜单节点，直接含固定势输入表单和三个 PAO 输入生成动作。
 固定势输入表单用 Calculation 选择 nscf/bands/dos/pdos/optics。nscf 任务提供
 Attach PAO 和 PAO 设置，optics 任务提供直接参数或片段输入；nscf 接受全部 k 点模式，
 bands 需要直接 line 或 explicit k 点（或补充片段），dos/pdos/optics 默认复用源 SCF 网格。
 ARES 原生 optics 是独立
 fixed-potential 计算，不是 SCF/NSCF 布尔开关；PAO 的 `pao_optics` 属于 T24 性质任务。
-T24 的 `PAO input generation (ares-pao)` 子菜单含三个直接设置表单：projection/U/V 表单直接编辑
+T24 的三个 PAO 输入生成动作直接位于该菜单内：projection/U/V 表单直接编辑
 PAO 参数，properties 表单按编号多选 ares-pao 性质任务，支持空格分隔和范围输入。
 
 `Structure editing` 表单的固定摘要：

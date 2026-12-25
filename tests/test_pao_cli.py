@@ -209,7 +209,7 @@ def test_pao_plot_parameterized_kind_uses_input_configuration(tmp_path):
         "pao_linear_response_components = [[0, 0, 0]]\n",
         encoding="utf-8",
     )
-    shutil.copy(PAO_FIXTURES / "workflow.pao.cond_xx_up.dat", run / "workflow.pao.cond_xx_1.dat")
+    shutil.copy(PAO_FIXTURES / "workflow.pao.cond_xx_up.dat", run / "workflow.pao.cond_xx_0.dat")
     shutil.copy(
         PAO_FIXTURES / "workflow.pao.linresp.dos.dat",
         run / "workflow.pao.linresp.SHC_EVEN_xxx.dat",

@@ -24,6 +24,7 @@ from .state import (
     DosPlotDraft,
     OtherResultsDraft,
 )
+from .validators import _finite_float, _nonnegative_float
 
 
 def _sync_prefix(
@@ -441,6 +442,33 @@ def _action_other_results(
             default=draft.part,
         )
 
+    def edit_column(_: MenuContext) -> None:
+        draft.column = _ask_clearable("Column (optional)", draft.column)
+
+    def edit_temperature(_: MenuContext) -> None:
+        draft.temperature = _ask_clearable(
+            "Temperature in K (optional)",
+            draft.temperature,
+            _nonnegative_float("Temperature"),
+        )
+
+    def edit_mu(_: MenuContext) -> None:
+        draft.mu = _ask_clearable(
+            "Mu in table unit (optional)",
+            draft.mu,
+            lambda value: str(_finite_float(value, "Mu")),
+        )
+
+    def edit_spin(_: MenuContext) -> None:
+        draft.spin = _ask_clearable(
+            "Spin index (0/1; optional)",
+            draft.spin,
+            lambda value: value if value in {"0", "1"} else _bad_spin(),
+        )
+
+    def edit_label(_: MenuContext) -> None:
+        draft.label = _ask_clearable("Linear-response label (optional)", draft.label)
+
     def edit_output(_: MenuContext) -> None:
         if draft.action == "extract":
             prompt = "Output file (blank for stdout)"
@@ -482,6 +510,16 @@ def _action_other_results(
                     _FormField("Part (real/imag/both)", edit_part),
                 ]
             )
+            if draft.family == "pao":
+                items.extend(
+                    [
+                        _FormField("Column (optional)", edit_column),
+                        _FormField("Temperature in K (optional)", edit_temperature),
+                        _FormField("Mu in table unit (optional)", edit_mu),
+                        _FormField("Spin index (0/1; optional)", edit_spin),
+                        _FormField("Linear-response label (optional)", edit_label),
+                    ]
+                )
         if draft.action == "extract":
             items.append(_FormField("Output file (blank for stdout)", edit_output))
         else:
@@ -522,3 +560,7 @@ def _action_epc_extract(ctx: MenuContext) -> None:
 
 def _action_epc_plot(ctx: MenuContext) -> None:
     _action_other_results(ctx, ctx.other_epc_plot, "EPC plot")
+
+
+def _bad_spin() -> str:
+    raise ValueError("Spin must be 0 or 1")

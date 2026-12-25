@@ -13,7 +13,8 @@
 | T39-A03 | 光谱类 | `test_pao_plot_each_result_kind[sigma/derived/jdos/emissivity/emist]` | 通过 |
 | T39-A04 | 输运类 | `test_pao_plot_each_result_kind[transport/sigma-dc/hall/nernst/mobility]`、`test_pao_plot_grid_slice` | 通过 |
 | T39-A05 | 拓扑/响应类 | `test_pao_plot_each_result_kind[berry/chern/wilson/weyl/hall-ac/polarization]` | 通过 |
-| T39-A06 | 参数化表 | `test_parameterized_targets_follow_input_configuration`、`test_pao_plot_parameterized_kind_uses_input_configuration`、`test_pao_plot_detects_parameterized_file` | 通过 |
+| T39-A06 | 参数化表 | `test_parameterized_targets_follow_input_configuration`、`test_cond_targets_use_ares_spin_index`、`test_pao_plot_parameterized_kind_uses_input_configuration`、`test_pao_plot_detects_parameterized_file` | 通过 |
+| T39-A07 | 菜单选择器 | `test_menu_pao_plot_form_carries_selectors` | 通过 |
 
 ## 夹具来源
 
@@ -21,4 +22,4 @@
 - 其余 PAO 结果使用紧凑 schema 夹具，列名和表头来自 ARES2026 的
   `crates/ares-pao/src/pao/output/` 写出器；这些夹具不是计算运行结果，只用于绘图
   分派和坐标轴 smoke test。
-- 全量验证：`966 passed`，`ruff check .` 和 `ruff format --check .` 通过。
+- 全量验证：`968 passed`，`ruff check .` 和 `ruff format --check .` 通过。
