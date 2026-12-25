@@ -18,6 +18,7 @@ MODULES = [
     "ares_tools.core.export",
     "ares_tools.ares",
     "ares_tools.ares.config",
+    "ares_tools.ares.input",
     "ares_tools.ares.kpoints",
     "ares_tools.ares.structures",
     "ares_tools.ares.structure_edit",
@@ -43,9 +44,11 @@ def test_version_present():
 def test_public_api_exports():
     expected = {
         "__version__",
+        "AresInput",
         "align_z",
         "build_derived_config",
         "build_init_config",
+        "build_pao_config",
         "check_config",
         "fix_atoms",
         "inspect_run",

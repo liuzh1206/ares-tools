@@ -48,11 +48,14 @@ __all__ = [
     "PAO_SHIFT_OPTIONS",
     "build_init_config",
     "build_derived_config",
+    "build_pao_config",
+    "check_config_document",
     "generate_pao_config",
     "check_config",
     "apply_fragment",
     "derive_config",
     "load",
+    "render_toml",
     "resolve_init_structure",
     "source_structure_path",
     "write_init_config",
@@ -1093,16 +1096,12 @@ def derive_config(
     return output, notices
 
 
-def generate_pao_config(
+def _prepare_pao_config(
     *,
     source_path: str | Path,
     output_path: str | Path | None = None,
     overrides: Mapping[str, Any] | None = None,
-    force: bool = False,
-    dry_run: bool = False,
-) -> tuple[Path, list[str]]:
-    """Generate a PAO property input from an existing PAO model."""
-
+) -> tuple[Path, dict[str, Any], list[str]]:
     source_file = Path(source_path).resolve()
     if output_path is None:
         output_path = "pao_properties.toml"
@@ -1147,8 +1146,42 @@ def generate_pao_config(
         target_input_paths,
         [],
     )
+    return output, vocabulary.emit_document(document), notices
+
+
+def build_pao_config(
+    *,
+    source_path: str | Path,
+    output_path: str | Path | None = None,
+    overrides: Mapping[str, Any] | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Build a PAO property input from an existing PAO model without writing it."""
+
+    _output, document, notices = _prepare_pao_config(
+        source_path=source_path,
+        output_path=output_path,
+        overrides=overrides,
+    )
+    return document, notices
+
+
+def generate_pao_config(
+    *,
+    source_path: str | Path,
+    output_path: str | Path | None = None,
+    overrides: Mapping[str, Any] | None = None,
+    force: bool = False,
+    dry_run: bool = False,
+) -> tuple[Path, list[str]]:
+    """Generate a PAO property input from an existing PAO model."""
+
+    output, document, notices = _prepare_pao_config(
+        source_path=source_path,
+        output_path=output_path,
+        overrides=overrides,
+    )
     if not dry_run:
-        write_text(output, _render_toml(vocabulary.emit_document(document)), force=force)
+        write_text(output, _render_toml(document), force=force)
     return output, notices
 
 
@@ -1456,19 +1489,10 @@ def _unified_diff(original: str, updated: str, target: Path) -> str:
     )
 
 
-def check_config(path: str | Path) -> ConfigCheckReport:
-    """Run the documented local checks without invoking ARES."""
-
-    file = Path(path).resolve()
-    try:
-        document = load(file)
-    except InputError as error:
-        return ConfigCheckReport(
-            file,
-            (ConfigIssue("invalid_input", "$", error.message, error.hint),),
-            (),
-        )
-
+def _check_normalized_document(
+    document: Mapping[str, Any],
+    file: Path,
+) -> ConfigCheckReport:
     errors: list[ConfigIssue] = []
     warnings: list[ConfigIssue] = []
     for field_path in vocabulary.unknown_fields(document):
@@ -1490,6 +1514,40 @@ def check_config(path: str | Path) -> ConfigCheckReport:
     _check_spin_and_xc(document, errors)
     _check_task_consistency(document, errors, warnings)
     return ConfigCheckReport(file, tuple(errors), tuple(warnings))
+
+
+def check_config(path: str | Path) -> ConfigCheckReport:
+    """Run the documented local checks without invoking ARES."""
+
+    file = Path(path).resolve()
+    try:
+        document = load(file)
+    except InputError as error:
+        return ConfigCheckReport(
+            file,
+            (ConfigIssue("invalid_input", "$", error.message, error.hint),),
+            (),
+        )
+    return _check_normalized_document(document, file)
+
+
+def check_config_document(
+    document: Mapping[str, Any],
+    *,
+    source: str | Path = "<memory>",
+) -> ConfigCheckReport:
+    """Run the documented local checks on an in-memory ARES document."""
+
+    file = Path(source)
+    try:
+        normalized = vocabulary.normalize_document(document)
+    except InputError as error:
+        return ConfigCheckReport(
+            file,
+            (ConfigIssue("invalid_input", "$", error.message, error.hint),),
+            (),
+        )
+    return _check_normalized_document(normalized, file)
 
 
 _TOP_LEVEL_TABLES = (
@@ -2548,6 +2606,12 @@ def _render_toml(document: Mapping[str, Any]) -> str:
         parts.append(toml.dumps(root_scalars).strip())
     parts.extend(sections)
     return "\n\n".join(parts) + "\n"
+
+
+def render_toml(document: Mapping[str, Any]) -> str:
+    """Render an already-emitted ARES document to TOML text."""
+
+    return _render_toml(document)
 
 
 def _render_init_toml(document: Mapping[str, Any]) -> str:
