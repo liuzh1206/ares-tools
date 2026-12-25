@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -87,6 +88,62 @@ def test_plot_eigen_energy_is_shifted_by_fermi(tmp_path, monkeypatch):
     expected = [row.eigenvalue_ev - fermi for row in band_one]
     assert axis.get_ylabel() == "E - E_F (eV)"
     assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+
+
+def test_plot_bands_energy_window(tmp_path, monkeypatch):
+    data = read_bands(BANDS_SI)
+    before = data
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(
+        data,
+        tmp_path / "bands_window.png",
+        energy_min=-5.0,
+        energy_max=5.0,
+    )
+
+    axis = captured["figure"].axes[0]
+    assert axis.get_ylim() == pytest.approx((-5.0, 5.0))
+    assert data == before
+    band_one = sorted(
+        (row for row in data.rows if row.band_index == 1),
+        key=lambda row: row.k_index,
+    )
+    assert len(axis.lines[0].get_ydata()) == len(band_one)
+
+
+def test_plot_bands_energy_window_invalid(tmp_path):
+    with pytest.raises(InputError):
+        plot_bands(
+            read_bands(BANDS_SI),
+            tmp_path / "bands_window.png",
+            energy_min=5.0,
+            energy_max=-5.0,
+        )
+
+
+def test_plot_bands_energy_window_without_fermi_uses_absolute_energy(
+    tmp_path,
+    monkeypatch,
+):
+    data = replace(
+        read_bands(BANDS_SI),
+        fermi_energy_ha=None,
+        fermi_up_ha=None,
+        fermi_down_ha=None,
+    )
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(
+        data,
+        tmp_path / "bands_window.png",
+        energy_min=-5.0,
+        energy_max=5.0,
+    )
+
+    axis = captured["figure"].axes[0]
+    assert axis.get_ylabel() == "Energy (eV)"
+    assert axis.get_ylim() == pytest.approx((-5.0, 5.0))
 
 
 def test_plot_bands_schema_1(tmp_path):

@@ -82,6 +82,56 @@ def test_bands_plot_spin_schema_2(tmp_path, capsys):
     _assert_png(output)
 
 
+def test_bands_plot_energy_window(tmp_path, capsys):
+    output = tmp_path / "bands_window.png"
+
+    assert (
+        main(
+            [
+                "bands",
+                "plot",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--energy-window",
+                "-5",
+                "5",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    _assert_png(output)
+
+
+def test_bands_plot_energy_window_invalid(tmp_path, capsys):
+    output = tmp_path / "bands_window.png"
+
+    assert (
+        main(
+            [
+                "bands",
+                "plot",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--energy-window",
+                "5",
+                "-5",
+                "-o",
+                str(output),
+            ]
+        )
+        == EXIT_INPUT
+    )
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert not output.exists()
+
+
 def test_dos_plot_default_output(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
 

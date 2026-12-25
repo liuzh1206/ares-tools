@@ -467,6 +467,17 @@ def _register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="replace an existing output image",
     )
     bands_plot_parser.add_argument(
+        "--energy-window",
+        nargs=2,
+        type=float,
+        metavar=("MIN", "MAX"),
+        default=None,
+        help=(
+            "inclusive visible energy window in eV; relative to E_F when available, "
+            "otherwise absolute"
+        ),
+    )
+    bands_plot_parser.add_argument(
         "--show",
         action="store_true",
         help="display the figure when a display backend is available",
@@ -1350,6 +1361,8 @@ def _handle_bands_plot(args: argparse.Namespace) -> int:
         output_path,
         show=args.show,
         force=args.force,
+        energy_min=args.energy_window[0] if args.energy_window else None,
+        energy_max=args.energy_window[1] if args.energy_window else None,
     )
     return 0
 

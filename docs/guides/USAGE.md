@@ -30,12 +30,16 @@ arestools inspect --dir RUN --json
 ```bash
 arestools bands extract --dir RUN --format csv -o bands.csv
 arestools bands plot --dir RUN -o bands.png
+arestools bands plot --dir RUN --energy-window -5 5 -o bands_zoom.png
 arestools dos extract --dir RUN --format json -o dos.json
 arestools dos plot --dir RUN --kind pdos -o pdos.png
 ```
 
 结果默认写 stdout；`-o FILE` 写文件。覆盖已有输出需要 `--force`。图片支持 PNG/PDF/SVG，
 无显示环境默认使用 Agg；`--show` 显式显示。
+
+能带图的 `--energy-window MIN MAX` 可选，默认不设置；窗口用 eV，有 Fermi 能时按
+`E - E_F` 解释，否则按绝对能量解释。DOS 的能量窗需要显式给出 `--energy-unit ha|ev`。
 
 ### 交互菜单
 

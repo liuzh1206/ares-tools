@@ -11,6 +11,7 @@ from ares_tools.plotting._common import (
     finalize_figure,
     import_pyplot,
     resolve_image_path,
+    validate_energy_window,
 )
 from ares_tools.results.bands import BandData, BandRow, EigenData, EigenRow
 
@@ -23,11 +24,19 @@ def plot_bands(
     *,
     show: bool = False,
     force: bool = False,
+    energy_min: float | None = None,
+    energy_max: float | None = None,
 ) -> Path:
-    """Plot an ARES band or eigen table and save it to an image file."""
+    """Plot an ARES band/eigen table, optionally clipped to a visible energy window."""
 
     if not data.rows:
         raise InputError("cannot plot empty band data")
+    if energy_min is not None or energy_max is not None:
+        validate_energy_window(
+            energy_min=energy_min,
+            energy_max=energy_max,
+            energy_unit="ev",
+        )
     output_path, image_format = resolve_image_path(output, "bands.png")
     pyplot = import_pyplot(show=show)
     spins = sorted({row.spin for row in data.rows})
@@ -53,6 +62,8 @@ def plot_bands(
             _draw_nodes(axis, data, node_positions)
             _set_high_symmetry_ticks(axis, data, node_positions)
             axis.set_xlim(0.0, _max_path_coordinate(data))
+        if energy_min is not None or energy_max is not None:
+            axis.set_ylim(energy_min, energy_max)
         if fermi is not None:
             axis.axhline(0.0, color="0.35", linestyle="--", linewidth=0.8)
         axis.set_xlabel(x_label)

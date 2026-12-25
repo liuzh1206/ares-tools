@@ -71,7 +71,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T30-CONFIG_INIT_OUTPUT`：已完成，`config init` 默认按任务命名输出文件；
 - `T31-NOTE_SEVERITY`：已完成，自动 k 路径说明改为 note，不改变确认默认值；
 - `T32-PLOT_AXES`：已完成，能带/DOS 坐标轴和自旋布局调整；
-- `T33-PLOT_WINDOW`：进行中，能带图可选能量窗口，默认全范围；
+- `T33-PLOT_WINDOW`：已完成，能带图可选能量窗口，默认全范围；
 
 `T05-EXTRACT_BANDS` 已完成，设计见
 [T05-EXTRACT_BANDS 设计](architecture/T05_EXTRACT_BANDS.md)。`T06-EXTRACT_DOS` 已完成，
@@ -158,8 +158,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T32` 已完成，
-`T33-PLOT_WINDOW` 进行中。
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T33` 已完成。
 任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 

@@ -1,6 +1,6 @@
 # T33-PLOT_WINDOW 设计
 
-- 状态：进行中（R0）
+- 状态：已完成（R1）
 - 任务：`T33-PLOT_WINDOW`
 - 依据：[T08-PLOTTING](T08_PLOTTING.md)、[T32-PLOT_AXES](T32_PLOT_AXES.md)
 - 依赖：`T08-PLOTTING`、`T32-PLOT_AXES`
