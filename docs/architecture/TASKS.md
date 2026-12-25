@@ -60,7 +60,7 @@
 | `T31-NOTE_SEVERITY` | 后续 | `T14-KPOINTS_AUTO`、`T20-INTERACTIVE_MENU` | 自动 k 路径说明改为 note；菜单确认默认不被 note 改变 | 已完成 |
 | `T32-PLOT_AXES` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T08-PLOTTING` | 能带横轴高对称点/范围、纵轴 E-E_F；DOS/PDOS 纵轴规则和 Fermi 竖线 | 已完成 |
 | `T33-PLOT_WINDOW` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 能带图可选能量窗口，默认全范围，只设置 y 轴显示范围 | 已完成 |
-| `T34-SCALAR_FERMI` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 绘图统一使用标量 Fermi 能，不画自旋通道两条 Fermi 线 | 已完成 |
+| `T34-SCALAR_FERMI` | 后续 | `T08-PLOTTING`、`T32-PLOT_AXES` | 绘图统一使用标量 Fermi 能；优先从 JSON 报告取标量，不画两条 Fermi 线 | 已完成 |
 
 依赖关系：
 

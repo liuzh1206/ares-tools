@@ -62,8 +62,8 @@
   标签来自节点 `label`，空标签不写文字；标签直接作为横轴刻度，不再在顶部重复显示。
   `EigenData` 没有节点和路径坐标，不画节点线。
 - Fermi 参考线（T34 统一使用标量值）：有值时画在平移后的 0 处：
-  - `BandData`：优先标量 `fermi_energy_ha`；如果 bands 文件没有标量字段但 up/down
-    都存在，取二者算术平均作为标量平均值；
+  - `bands plot` 优先使用 JSON 报告 `summary.fermi_energy_ha`；独立 `plot_bands` 可用
+    显式标量覆盖，否则用数据标量，bands 文件没有标量字段时取 up/down 平均；
   - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；
   - ARES 只提供 Ha 的 Fermi 值时，按标准 Hartree-to-eV 常量 `27.211386245988` 转换后
     画线；能带值始终使用文件已有 eV 列。
