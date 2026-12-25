@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import io
 import sys
 from pathlib import Path
 
@@ -529,7 +530,9 @@ def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_pat
 
     captured = capsys.readouterr()
     assert "Command exited with code" not in captured.err
-    assert "already exists" in captured.err
+    assert "$ arestools structure supercell" in captured.out
+    assert "! arestools: output file already exists" in captured.err
+    assert "! Hint:" in captured.err
     assert read_structure(output).natoms == 8
 
 
@@ -543,7 +546,41 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
 
     captured = capsys.readouterr()
     assert "Command exited with code" not in captured.err
+    assert "! arestools:" in captured.err
     assert f"Directory = {run_dir}" in captured.out
+
+
+class _TtyBuffer(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+class _TtyInput:
+    def isatty(self) -> bool:
+        return True
+
+
+def test_menu_clears_previous_command_and_error_block(monkeypatch):
+    out = _TtyBuffer()
+    err = _TtyBuffer()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", _TtyInput())
+
+    def execute(argv):
+        print("arestools: boom", file=sys.stderr)
+        return 5
+
+    screen = menu._Screen()
+    ctx = menu.MenuContext(execute=execute, screen=screen)
+
+    menu._execute(ctx, ["config", "init"])
+    menu._execute(ctx, ["config", "init"])
+
+    output = out.getvalue()
+    assert output.count("$ arestools config init") == 2
+    assert "\033[2A" in output
+    assert "! arestools: boom" in err.getvalue()
 
 
 def test_menu_kpoint_pbc_summary_explains_periodicity():

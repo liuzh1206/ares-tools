@@ -74,6 +74,7 @@ arestools --menu
 Version。
 
 各菜单表单都会在顶部显示 `Current settings`，命令失败时保留设置并留在当前表单；
+命令预览以 `$` 开头，错误以 `!` 开头，下一次执行会替换上一次的命令和错误。
 `Create new input` 会显示 nscf 的 PAO 附加状态，以及 pao/optics 已设置的参数。
 `Input file generation` 会保留已设置的 Task、Structure、K-points、Advanced 和 Output，
 最后统一生成并退出。Output path 和 Overwrite output 是两项，摘要会显示

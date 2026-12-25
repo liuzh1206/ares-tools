@@ -61,7 +61,8 @@ arestools dos plot --dir RUN --kind pdos -o pdos.png
 
 `Input file generation`、`Structure editing`、Run inspection、Bands/DOS 的提取和绘图、
 `Create new input`、配置检查和配置合并都使用状态化表单；每个表单的摘要持续显示已设置的
-值，命令失败时留在当前表单，保留设置并显示 CLI 错误。`Input file generation` 的 Output path
+值，命令失败时留在当前表单，保留设置并显示 CLI 错误。命令预览以 `$` 开头，错误以 `!` 开头；
+下一次执行会替换上一次的命令和错误块。`Input file generation` 的 Output path
 与 Overwrite output 是两个独立菜单项，摘要中的 `Overwrite = yes/no` 显示当前状态。所有编号
 菜单和摘要区域在 TTY 下都使用固定区域刷新，不做全屏 TUI；非 TTY 仍不会进入菜单。
 

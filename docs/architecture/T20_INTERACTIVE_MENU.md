@@ -110,6 +110,8 @@ Current settings:
   pao 增加 PAO 设置，optics 增加光学设置，vc-relax 增加晶格自由度）。
 - 执行失败时不退出表单、不丢草稿；CLI 的文件不存在、输入范围或强制覆盖提示会留在终端，
   菜单不再额外追加通用的 `Command exited with code ...` 行。
+- 命令预览以 `$ ` 开头；CLI 的诊断行以 `! `（非零退出）或 `* `（成功但带 warning）开头。
+  下一次执行或确认新命令时，先清除上一次的命令预览和诊断块，避免重复堆叠。
 - 执行成功（返回码 0）后退出菜单。
 - 结构操作表单额外显示外层当前结构文件，并为每个操作保留 repeat/atoms/thickness/axes、
   output 和 overwrite 设置。

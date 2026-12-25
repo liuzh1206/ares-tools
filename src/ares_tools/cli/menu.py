@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import math
 import shlex
 import sys
 from collections.abc import Callable, Sequence
+from contextlib import redirect_stderr
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -742,6 +744,7 @@ class _Screen:
     def __init__(self) -> None:
         self._lines = 0
         self._form_lines = 0
+        self._command_lines = 0
         self._header: Callable[[], Sequence[str]] | None = None
         self._ansi = bool(sys.stdin.isatty() and sys.stdout.isatty())
 
@@ -764,6 +767,17 @@ class _Screen:
             sys.stdout.write(f"\033[{self._form_lines}A\r\033[J")
             sys.stdout.flush()
         self._form_lines = 0
+
+    def clear_command(self) -> None:
+        """Remove the previous command preview and its diagnostics."""
+
+        if self._command_lines and self._ansi:
+            sys.stdout.write(f"\033[{self._command_lines}A\r\033[J")
+            sys.stdout.flush()
+        self._command_lines = 0
+
+    def set_command_lines(self, count: int) -> None:
+        self._command_lines = max(0, count)
 
     def clear(self) -> None:
         self.clear_form()
@@ -1268,13 +1282,26 @@ def _ask_clearable(
 
 def _execute(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> int | None:
     ctx.screen.clear_form()
-    print(f"arestools {shlex.join(argv)}")
+    ctx.screen.clear_command()
+    print(f"$ arestools {shlex.join(argv)}")
+    ctx.screen.set_command_lines(1)
     if confirm and not _ask_yes_no("Run this command?", default=True):
         ctx.screen.clear_form()
+        ctx.screen.clear_command()
         return None
     if confirm:
         ctx.screen.clear_form()
-    return int(ctx.execute(argv))
+    stderr = io.StringIO()
+    with redirect_stderr(stderr):
+        code = int(ctx.execute(argv))
+    diagnostics = stderr.getvalue()
+    if diagnostics:
+        marker = "!" if code != 0 else "*"
+        lines = diagnostics.splitlines()
+        sys.stderr.write("".join(f"{marker} {line}\n" for line in lines))
+        sys.stderr.flush()
+        ctx.screen.set_command_lines(1 + len(lines))
+    return code
 
 
 def _execute_and_exit(ctx: MenuContext, argv: Sequence[str], *, confirm: bool = False) -> None:
@@ -1316,6 +1343,7 @@ def _run_form(
             if 1 <= index <= len(current):
                 current[index - 1].edit(ctx)
             elif index == len(current) + 1:
+                screen.clear_command()
                 execute()
             else:
                 print(f"Invalid selection: {choice!r}", file=sys.stderr)
@@ -2300,6 +2328,7 @@ def _action_config_init(ctx: MenuContext) -> None:
             elif choice == "6":
                 draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
             elif choice == "7":
+                screen.clear_command()
                 if draft.kpoints.mode is None:
                     print("K-points are not set; choose option 3 first.", file=sys.stderr)
                     continue
