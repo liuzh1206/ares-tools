@@ -374,6 +374,21 @@ reader = ResultReader("RUN", prefix="workflow")
 plot_pao_parameterized("cond", reader.pao_series("cond"), "cond.png")
 ```
 
+PAO 和 EPC 结果：
+
+```python
+reader = ResultReader("RUN", prefix="workflow")
+
+sigma = reader.pao("sigma-dc")
+eps = reader.pao_eps()
+table = reader.pao_table("sigma-dc")
+series = reader.pao_series("cond")
+
+epc = reader.epc("alpha2f")
+epc_table = reader.epc_table("total-lambda")
+phonon = reader.phonon_spectrum()
+```
+
 ## 9. 其他顶层接口
 
 包顶层导出这些接口，配置生成函数返回的字典可以直接交给 `AresInput.from_document`：
@@ -477,6 +492,123 @@ from ares_tools import main, read_structure, supercell, write_structure
 
 write_structure(supercell(read_structure("ares.cell"), (2, 2, 1)), "super.cell")
 exit_code = main(["inspect", "--dir", "RUN"])
+```
+
+## 10. 按功能查找导入入口
+
+| CLI 功能 | Python 导入入口 |
+| --- | --- |
+| `inspect` | `inspect_run`、`inspect_payload` |
+| `config init/check/apply` | `write_init_config`/`AresInput.from_init`、`check_config`、`apply_fragment` |
+| `nscf`、`pao projection/uv` | `AresInput.from_derived`、`derive_config` |
+| `pao properties` | `AresInput.from_pao_properties`、`build_pao_config`、`generate_pao_config` |
+| `epc input` | `EpcInput.from_ares`、`EpcInput.from_superconductor` |
+| `structure` | `read_structure`、`supercell`、`fix_atoms`、`vacuum`、`align_z`、`write_structure` |
+| `kpoints generate` | `build_fragment`、`render_fragment`、`ase_auto_path` |
+| `bands`/`dos`/`optics`/`pao`/`epc` 提取 | `resolve_data_source` + `read_*` + `*_to_dataset` + `render_dataset` |
+| `bands`/`dos`/`optics`/`pao`/`epc` 绘图 | `plot_*` |
+| `pao plot --kind cond/linresp` | `resolve_result_root` + `parameterized_cond_targets`/`parameterized_linresp_targets` + `read_pao_dataset` + `plot_pao_parameterized` |
+| 绑定运行/结果位置 | `AresRun`、`AresRun.results`、`ResultReader` |
+| 交互菜单 | `run_menu`、`main` |
+| `--help` / `--version` | `main(["--help"])`、`main(["--version"])`、`__version__` |
+
+### 10.1 结构、运行和配置
+
+```python
+from ares_tools import inspect_payload, inspect_run, read_structure, supercell, write_structure
+
+run = inspect_run("RUN")
+payload = inspect_payload(run)
+structure = read_structure("ares.cell")
+write_structure(supercell(structure, (2, 2, 1)), "super.cell")
+```
+
+```python
+from ares_tools import (
+    apply_fragment,
+    build_derived_config,
+    build_init_config,
+    build_pao_config,
+    check_config,
+    derive_config,
+    generate_pao_config,
+    write_init_config,
+)
+
+document = build_init_config(
+    task="scf",
+    structure_path="ares.cell",
+    output_path="scf.toml",
+    kpoints_fragment={"mode": "gamma"},
+)
+report = check_config("scf.toml")
+```
+
+### 10.2 k 点
+
+```python
+from pathlib import Path
+from ares_tools import KPOINT_MODES, ase_auto_path, build_fragment, render_fragment
+
+fragment = build_fragment("automatic", grid=(4, 4, 4))
+Path("kpoints.toml").write_text(render_fragment(fragment), encoding="utf-8")
+```
+
+```python
+from ares_tools import ase_auto_path, build_fragment, read_structure
+
+nodes, notes = ase_auto_path(read_structure("ares.cell"), pbc=(1, 1, 0))
+fragment = build_fragment("line", path=nodes, npoints=20)
+```
+
+### 10.3 交互菜单
+
+```python
+from ares_tools import run_menu
+
+run_menu()
+```
+
+### 10.4 结果数据和模块级导入
+
+```python
+from ares_tools import (
+    bands_to_dataset,
+    read_alpha2f,
+    read_bands,
+    read_dos,
+    read_epc_table,
+    read_optics,
+    read_pao_eps,
+    read_pao_table,
+    read_pdos,
+    read_phonon_dos,
+    read_phonon_spectrum,
+    read_phonon_thermal,
+    render_dataset,
+)
+
+bands = read_bands("RUN/si.bands.dat")
+dos = read_dos("RUN/si.dos.dat")
+pdos = read_pdos("RUN/si.pdos.dat")
+optics = read_optics("RUN/si.optics.dat")
+pao_eps = read_pao_eps("RUN/workflow.pao.eps.dat")
+pao_table = read_pao_table("RUN/workflow.pao.sigma.dat")
+epc_alpha2f = read_alpha2f("RUN/elph_alpha2f.dat")
+epc_table = read_epc_table("RUN/elph_total_lambda.yaml")
+
+csv_text = render_dataset(bands_to_dataset(bands), "csv")
+```
+
+`read_bands` 也支持读取 eigen 表；`read_epc_dataset` 返回通用 `Dataset`。
+`detect_pao_plot_kind` 和 `detect_epc_kind` 用于按文件内容识别绘图类型。
+
+```python
+from ares_tools.results import bands, dos, optics, pao, epc
+from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_table, plot_epc_table
+
+bands_data = bands.read("RUN/si.bands.dat")
+dataset = bands.to_dataset(bands_data)
 ```
 
 开发环境、模块边界和测试要求见 [DEVELOPMENT.md](../../DEVELOPMENT.md)；代码规范见

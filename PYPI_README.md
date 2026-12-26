@@ -347,81 +347,12 @@ Result directory、Result file、Result kind 和输出；绘图表单可设置 R
 
 ### Python 导入
 
-包顶层直接导出输入、结构、结果、绘图函数和位置绑定类；需要按模块访问时也可以导入
-`ares_tools.results` 或 `ares_tools.plotting`。
+`AresInput`/`EpcInput` 生成和修改输入，`AresRun`/`ResultReader` 读取运行位置和结果。完整接口、参数和示例见 [Python API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)。
 
-| CLI 功能 | 导入入口 |
-| --- | --- |
-| `inspect` | `inspect_run`、`inspect_payload` |
-| `config init/check/apply` | `write_init_config`/`AresInput.from_init`、`check_config`、`apply_fragment` |
-| `nscf`、`pao projection/uv` | `AresInput.from_derived`、`derive_config` |
-| `pao properties` | `AresInput.from_pao_properties`、`build_pao_config`、`generate_pao_config` |
-| `epc input` | `EpcInput.from_ares`、`EpcInput.from_superconductor` |
-| `structure` | `read_structure`、`supercell`、`fix_atoms`、`vacuum`、`align_z`、`write_structure` |
-| `kpoints generate` | `build_fragment`、`render_fragment`、`ase_auto_path` |
-| `bands`/`dos`/`optics`/`pao`/`epc` 提取 | `resolve_data_source` + `read_*` + `*_to_dataset` + `render_dataset` |
-| `bands`/`dos`/`optics`/`pao`/`epc` 绘图 | `plot_*` |
-| `pao plot --kind cond/linresp` | `resolve_result_root` + `parameterized_cond_targets`/`parameterized_linresp_targets` + `read_pao_dataset` + `plot_pao_parameterized` |
-| 绑定运行/结果位置 | `AresRun`、`AresRun.results`、`ResultReader` |
-| 交互菜单 | `run_menu`、`main` |
-| `--help` / `--version` | `main(["--help"])`、`main(["--version"])`、`__version__` |
-
-#### AresRun / ResultReader
-
-`AresRun` 绑定一次运行位置，`inspect` 和结果读取共用同一组 `config`/`prefix`/`outdir`：
+生成 SCF 配置：
 
 ```python
-from ares_tools import AresRun
-
-run = AresRun("RUN", prefix="si")
-context = run.inspect()
-payload = run.inspect_payload()
-
-bands = run.results.bands()
-dos = run.results.dos()
-optics = run.results.optics()
-```
-
-只需要读结果时，可以直接用 `ResultReader`：
-
-```python
-from ares_tools import ResultReader
-
-reader = ResultReader(
-    "RUN",
-    config="RUN/ares.toml",
-    prefix="si",
-    outdir="RUN/out",
-)
-
-bands = reader.bands()
-dos = reader.dos()
-pdos = reader.pdos()
-optics = reader.optics()
-```
-
-PAO 和 EPC：
-
-```python
-reader = ResultReader("RUN", prefix="workflow")
-
-sigma = reader.pao("sigma-dc")
-eps = reader.pao_eps()
-table = reader.pao_table("sigma-dc")
-series = reader.pao_series("cond")
-
-epc = reader.epc("alpha2f")
-epc_table = reader.epc_table("total-lambda")
-phonon = reader.phonon_spectrum()
-```
-
-每个读取方法都接受 `file=` 作为显式兜底；其他定位参数在构造 `AresRun`/`ResultReader` 时
-传入。
-
-#### 输入与配置
-
-```python
-from ares_tools import AresInput, EpcInput
+from ares_tools import AresInput
 
 cfg = AresInput.from_init(
     task="scf",
@@ -432,291 +363,31 @@ cfg = AresInput.from_init(
 )
 cfg.set("SYS.ECUT", 60.0)
 cfg.write("scf.toml", force=True)
-
-epc = EpcInput.from_ares(
-    source="scf.toml",
-    output="elph.in",
-    calc_type="elph",
-    q_mesh=(2, 2, 2),
-    k_mesh=(4, 4, 4),
-)
-epc.set("calcElphLambda", True)
-epc.write("elph.in")
 ```
 
-固定势和 PAO 输入用 `from_derived`；PAO 性质输入用 `from_pao_properties`：
-
-```python
-from ares_tools import AresInput, build_fragment
-
-nscf = AresInput.from_derived(
-    source_path="scf.toml",
-    task="bands",
-    output_path="bands.toml",
-    kpoints_fragment=build_fragment("line", path=[["G", 0, 0, 0], ["X", 0.5, 0, 0]], npoints=20),
-)
-nscf.write("bands.toml", force=True)
-
-projection = AresInput.from_derived(
-    source_path="scf.toml",
-    task="pao",
-    output_path="pao_projection.toml",
-    pao_intent="projection",
-)
-projection.write("pao_projection.toml", force=True)
-uv = AresInput.from_derived(
-    source_path="scf.toml",
-    task="pao",
-    output_path="pao_uv.toml",
-    pao_intent="uv",
-    pao_options={"pao_acbn0": True},
-)
-uv.write("pao_uv.toml", force=True)
-properties = AresInput.from_pao_properties(
-    source_path="pao_projection.toml",
-    output_path="pao_properties.toml",
-    overrides={"pao_dos": True},
-)
-properties.write("pao_properties.toml", force=True)
-```
-
-已有 EPC 输入可以读取后单独修改：
+生成 ARES-EPC 输入：
 
 ```python
 from ares_tools import EpcInput
 
-cfg = EpcInput.load("elph.in")
-cfg.set("calcRun", "postprocess")
-cfg.set("dispAmplitude", 0.02)
-cfg.write("elph.in", force=True)
-```
-
-`AresInput.render()`/`write()` 和 `EpcInput.render()`/`write()` 默认输出带字段注释的输入；
-两者都支持 `comments=False` 关闭注释。EPC 输入支持 ARES-EPC 的注册键，`load` 兼容原生写法。
-
-`EpcInput.write(..., dry_run=True)` 对应 `epc input --dry-run`。
-
-#### 结构与运行
-
-```python
-from ares_tools import inspect_payload, inspect_run, read_structure, supercell, write_structure
-
-run = inspect_run("RUN")
-payload = inspect_payload(run)
-structure = read_structure("ares.cell")
-write_structure(supercell(structure, (2, 2, 1)), "super.cell")
-```
-
-`inspect_run` 返回运行目录的 `RunContext`，包含配置、报告和 `artifacts` 清单；
-`inspect_payload` 返回 `inspect --json` 使用的字典。结构编辑还可使用 `vacuum`、`fix_atoms`
-和 `align_z`。
-
-#### 配置生成与检查
-
-```python
-from ares_tools import (
-    apply_fragment,
-    build_derived_config,
-    build_init_config,
-    build_pao_config,
-    check_config,
-    derive_config,
-    generate_pao_config,
-    write_init_config,
+epc = EpcInput.from_ares(
+    source="scf.toml",
+    output="phonon.in",
+    calc_type="phonon",
+    q_mesh=(2, 2, 2),
 )
-
-document = build_init_config(
-    task="scf",
-    structure_path="ares.cell",
-    output_path="scf.toml",
-    kpoints_fragment={"mode": "gamma"},
-)
-report = check_config("scf.toml")
+epc.write("phonon.in", force=True)
 ```
 
-`build_init_config`/`build_derived_config`/`build_pao_config` 只返回文档，不写文件；
-`write_init_config`/`derive_config`/`generate_pao_config` 直接写出输入并保留覆盖保护；
-默认带字段注释，选项见 [Python API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)；
-`check_config` 返回本地检查报告（`.as_dict()` 对应 `--json`），`apply_fragment` 合并简单
-顶层 section 片段。`derive_config`/`generate_pao_config` 的 `dry_run=True` 对应 CLI 的
-`--dry-run`。
-
-#### k 点
+读取运行结果：
 
 ```python
-from pathlib import Path
-from ares_tools import KPOINT_MODES, ase_auto_path, build_fragment, render_fragment
+from ares_tools import AresRun
 
-fragment = build_fragment("automatic", grid=(4, 4, 4))
-Path("kpoints.toml").write_text(render_fragment(fragment), encoding="utf-8")
+run = AresRun("RUN", prefix="si")
+bands = run.results.bands()
+dos = run.results.dos()
 ```
-
-`KPOINT_MODES` 列出支持的采样模式；`ase_auto_path` 用于自动高对称路径。
-
-```python
-from ares_tools import ase_auto_path, build_fragment, read_structure
-
-nodes, notes = ase_auto_path(read_structure("ares.cell"), pbc=(1, 1, 0))
-fragment = build_fragment("line", path=nodes, npoints=20)
-```
-
-CLI 的 `--auto-path` 对应 `ase_auto_path` + `build_fragment`：把得到的 `fragment` 传给
-`write_init_config`、`AresInput.from_init` 或 `AresInput.from_derived`。
-
-#### 交互菜单
-
-```python
-from ares_tools import run_menu
-
-run_menu()
-```
-
-`run_menu()` 使用与 `arestools` 相同的编号菜单；`main(["--help"])` 和
-`main(["--version"])` 分别对应 CLI 的帮助和版本入口。
-
-#### 结果数据
-
-```python
-from ares_tools import (
-    bands_to_dataset,
-    read_bands,
-    read_dos,
-    read_epc_dataset,
-    read_epc_table,
-    read_optics,
-    read_pao_dataset,
-    read_pao_eps,
-    read_pao_table,
-    read_pdos,
-    read_phonon_dos,
-    read_phonon_spectrum,
-    read_phonon_thermal,
-    read_alpha2f,
-    render_dataset,
-)
-
-bands = read_bands("RUN/si.bands.dat")
-dos = read_dos("RUN/si.dos.dat")
-pdos = read_pdos("RUN/si.pdos.dat")
-optics = read_optics("RUN/si.optics.dat")
-pao_eps = read_pao_eps("RUN/workflow.pao.eps.dat")
-pao_table = read_pao_table("RUN/workflow.pao.sigma.dat")
-epc_alpha2f = read_alpha2f("RUN/elph_alpha2f.dat")
-epc_table = read_epc_table("RUN/elph_total_lambda.yaml")
-
-csv_text = render_dataset(bands_to_dataset(bands), "csv")
-```
-
-结果对象提供解析后的行和元数据；`*_to_dataset` 和 `render_dataset` 用于 CSV/TSV/`.dat`/
-JSON 导出。`read_bands` 也支持读取 eigen 表；`read_epc_dataset` 返回通用 `Dataset`。
-`detect_pao_plot_kind` 和 `detect_epc_kind` 用于按文件内容识别绘图类型。
-
-#### 从输入文件 / outdir（prefix）定位结果
-
-`resolve_data_source` 复用命令行相同的定位规则：输入配置中的 outdir/prefix 优先，显式
-prefix/outdir 可覆盖，目录匹配有多个 prefix 且未指定时要求指定，`file=` 是最后的兜底。
-`ResultReader` 是这组规则的类封装；下面的函数级例子用于需要直接控制 `kinds`/`fixed_files`
-的场景。
-
-```python
-from ares_tools import bands_to_dataset, read_bands, render_dataset, resolve_data_source
-
-source = resolve_data_source(
-    "RUN",
-    config="RUN/ares.toml",
-    prefix="si",
-    outdir="RUN/out",
-    kinds=("bands", "eigen"),
-)
-bands = read_bands(source.artifact)
-csv_text = render_dataset(bands_to_dataset(bands), "csv")
-```
-
-PAO 和 EPC 的结果类型使用对应常量和固定文件名：
-
-```python
-from ares_tools import (
-    EPC_FIXED_FILES,
-    EPC_KIND_ARTIFACTS,
-    PAO_KIND_ARTIFACTS,
-    read_alpha2f,
-    read_pao_eps,
-    resolve_data_source,
-)
-
-pao_source = resolve_data_source("RUN", prefix="workflow", kinds=(PAO_KIND_ARTIFACTS["eps"],))
-pao_eps = read_pao_eps(pao_source.artifact)
-
-artifact = EPC_KIND_ARTIFACTS["alpha2f"]
-epc_source = resolve_data_source(
-    "RUN",
-    kinds=(artifact,),
-    fixed_files={artifact: EPC_FIXED_FILES[artifact]},
-)
-epc = read_alpha2f(epc_source.artifact)
-```
-
-#### 自定义绘图
-
-读出的数据可以直接取 `rows`、`columns` 和 metadata 交给自己的 matplotlib 或导出流程：
-
-```python
-import matplotlib.pyplot as plt
-from ares_tools import ResultReader
-
-results = ResultReader("RUN", prefix="si")
-dos = results.dos()
-energy = [row.energy_ev for row in dos.rows]
-values = [row.dos_states_per_ev for row in dos.rows]
-plt.plot(energy, values)
-plt.xlabel("Energy (eV)")
-plt.ylabel("DOS (states/eV)")
-plt.savefig("my_dos.png")
-```
-
-也可以使用包内绘图函数：
-
-```python
-from ares_tools import (
-    plot_alpha2f,
-    plot_bands,
-    plot_dos,
-    plot_epc_table,
-    plot_optics,
-    plot_pao_eps,
-    plot_pao_table,
-    read_alpha2f,
-    read_bands,
-    read_dos,
-    read_epc_table,
-    read_optics,
-    read_pao_dataset,
-    read_pao_eps,
-)
-
-plot_bands(read_bands("RUN/si.bands.dat"), "bands.png")
-plot_dos(read_dos("RUN/si.dos.dat"), "dos.png")
-plot_optics(read_optics("RUN/si.optics.dat"), "optics.png")
-plot_pao_eps(read_pao_eps("RUN/workflow.pao.eps.dat"), "pao_eps.png")
-plot_pao_table("sigma", read_pao_dataset("RUN/workflow.pao.sigma.dat"), "pao_sigma.png")
-plot_epc_table("total-lambda", read_epc_table("RUN/elph_total_lambda.yaml"), "lambda.png")
-plot_alpha2f(read_alpha2f("RUN/elph_alpha2f.dat"), "alpha2f.png")
-```
-
-#### 模块级导入
-
-需要更细的类型或检测函数时，按模块导入：
-
-```python
-from ares_tools.results import bands, dos, optics, pao, epc
-from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_table, plot_epc_table
-
-bands_data = bands.read("RUN/si.bands.dat")
-dataset = bands.to_dataset(bands_data)
-```
-
-顶层还导出 `Dataset`、`ColumnSpec`、`resolve_result_root` 等辅助接口；完整列表见
-[Python API](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PYTHON_API.md)。
 
 ## 文档
 
