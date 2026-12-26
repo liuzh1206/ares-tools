@@ -495,7 +495,7 @@ cfg.write("elph.in", force=True)
 
 `AresInput.render()` 和 `write()` 输出带字段注释的 ARES TOML；`EpcInput.render()` 输出
 ARES-EPC 整行注释。EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和
-整行注释。
+整行或行内 `#`/`!` 注释。
 
 `EpcInput.write(..., dry_run=True)` 对应 `epc input --dry-run`。
 

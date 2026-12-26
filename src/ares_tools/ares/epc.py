@@ -215,8 +215,8 @@ def _raw_scalar(value: str) -> str:
 def _parse_epc_entries(text: str, source: Path) -> list[tuple[str, str]]:
     lines: list[str] = []
     for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line or line[0] in "#!/":
+        line = _strip_epc_comment(raw_line)
+        if not line or line[0] == "/":
             continue
         lines.append(line)
 
@@ -239,6 +239,17 @@ def _parse_epc_entries(text: str, source: Path) -> list[tuple[str, str]]:
             index += 1
         entries.append((key, value))
     return entries
+
+
+def _strip_epc_comment(line: str) -> str:
+    """Remove ARES-EPC inline ``#``/``!`` comments and surrounding whitespace."""
+
+    end = len(line)
+    for marker in ("#", "!"):
+        position = line.find(marker)
+        if position != -1 and position < end:
+            end = position
+    return line[:end].strip()
 
 
 def _feature_enabled(value: str | None) -> bool:
@@ -367,8 +378,8 @@ class EpcInput:
         for key, value in self.values.items():
             comment = EPC_KEY_COMMENTS.get(key)
             if comment is not None:
-                # ARES-EPC skips full-line comments but treats inline '#' text as
-                # input tokens, so comments must stand on their own line.
+                # ARES-EPC supports inline # and ! comments, but generated
+                # comments stay full-line so long field descriptions remain readable.
                 lines.append(f"# {comment}")
             lines.append(f"{key} = {value}")
         return "\n".join(lines) + "\n"

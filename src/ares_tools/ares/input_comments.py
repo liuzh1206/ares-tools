@@ -1,4 +1,4 @@
-"""Inline comments for generated ARES PAO and ARES-EPC inputs.
+"""Field comments for generated ARES PAO and ARES-EPC inputs.
 
 PAO descriptions follow ARES2026 `PaoConfig` (d9745854e); ARES-EPC descriptions
 follow ARES-EPC `7907333` `src/inputKeys.h`.

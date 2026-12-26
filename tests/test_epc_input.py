@@ -530,6 +530,20 @@ def test_epc_input_load_native_ares_epc_syntax(tmp_path):
     assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
 
 
+def test_epc_preprocess_examples_accept_inline_comments():
+    phonon = EpcInput.load(Path(__file__).parent / "fixtures" / "epc" / "epc_phonon_preprocess.in")
+    assert phonon.values["calcType"] == '"phonon"'
+    assert phonon.values["calcMethod"] == '"nondiagonal"'
+    assert phonon.values["calcRun"] == '"preprocess"'
+    assert phonon.values["structFile"] == '"ares.toml"'
+    assert phonon.values["qMesh"] == "[2, 2, 2]"
+
+    elph = EpcInput.load(Path(__file__).parent / "fixtures" / "epc" / "epc_elph_preprocess.in")
+    assert elph.values["calcType"] == '"elph"'
+    assert elph.values["qMesh"] == "[2, 2, 2]"
+    assert elph.values["kMesh"] == "[4, 4, 4]"
+
+
 def test_epc_input_api_from_ares_and_superconductor(tmp_path):
     source = _source(tmp_path)
     elph = EpcInput.from_ares(

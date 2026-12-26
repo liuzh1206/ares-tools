@@ -40,7 +40,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 - 其余键都可以通过可重复的 `--set KEY=VALUE` 传入，值按原样写出。这样 89 个键没有
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
 - `EpcInput.render()` 输出稳定的 `key = value` 文本。字符串写成双引号，整数向量和
-  3x3 矩阵写成方括号形式；每个键前写整行 `#` 注释（ARES-EPC 不把行内 `#` 当注释），
+  3x3 矩阵写成方括号形式；每个键前写整行 `#` 注释（ARES-EPC 解析器也接受行内 `#`/`!`
+  注释；生成器保留整行形式），
   注释来自 ARES-EPC `inputKeys.h` 的字段说明，字符串枚举同时写出允许值。
 - Python API 与 `AresInput` 对齐：`EpcInput.load()` 读取已有输入；`from_ares()`/
   `from_superconductor()` 构造模板；`set()` 接受 Python 类型；`write()` 原子写出；

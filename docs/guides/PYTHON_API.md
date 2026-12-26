@@ -227,7 +227,7 @@ cfg.write("elph.in", force=True)
 
 `set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
 `true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
-`load` 兼容 ARES-EPC 原生的无引号标量、无方括号数组和 `#`/`!`/`/` 注释行。
+`load` 兼容 ARES-EPC 原生的无引号标量、无方括号数组和 `#`/`!` 行内或整行、`/` 整行注释。
 `write` 默认拒绝覆盖已有文件，`force=True` 才替换。启用功能开关时，缺失的基础参数按
 ARES-EPC 默认值补齐，显式设置优先；例如 `cfg.set("calcElphLambda", True)` 会补
 `phononSelfEnergyMethod` 和 double-delta smearing。`EpcInput` 已从 `ares_tools` 顶层导出。
