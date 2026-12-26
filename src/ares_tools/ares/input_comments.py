@@ -8,9 +8,15 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-__all__ = ["EPC_KEY_COMMENTS", "FIELD_COMMENT_COLUMN", "PAO_FIELD_COMMENTS"]
+__all__ = [
+    "EPC_COMMENT_COLUMN",
+    "EPC_KEY_COMMENTS",
+    "FIELD_COMMENT_COLUMN",
+    "PAO_FIELD_COMMENTS",
+]
 
 FIELD_COMMENT_COLUMN = 32
+EPC_COMMENT_COLUMN = 40
 
 PAO_FIELD_COMMENTS = MappingProxyType(
     {

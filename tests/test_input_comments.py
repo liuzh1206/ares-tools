@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from ares_tools.ares import vocabulary
 from ares_tools.ares.epc import EPC_INPUT_KEYS
-from ares_tools.ares.input_comments import EPC_KEY_COMMENTS, PAO_FIELD_COMMENTS
+from ares_tools.ares.input_comments import (
+    EPC_COMMENT_COLUMN,
+    EPC_KEY_COMMENTS,
+    FIELD_COMMENT_COLUMN,
+    PAO_FIELD_COMMENTS,
+)
 
 
 def test_comment_tables_cover_every_registered_key():
@@ -13,6 +18,11 @@ def test_comment_tables_cover_every_registered_key():
     assert set(EPC_KEY_COMMENTS) == set(EPC_INPUT_KEYS)
     assert all(comment.strip() for comment in PAO_FIELD_COMMENTS.values())
     assert all(comment.strip() for comment in EPC_KEY_COMMENTS.values())
+
+
+def test_comment_columns_match_ares_and_epc_layouts():
+    assert FIELD_COMMENT_COLUMN == 32
+    assert EPC_COMMENT_COLUMN == 40
 
 
 def test_pao_numeric_enum_comments_explain_codes():

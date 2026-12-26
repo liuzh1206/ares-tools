@@ -12,7 +12,7 @@ from types import MappingProxyType
 from typing import Any
 
 from ares_tools.ares.config import load as load_config
-from ares_tools.ares.input_comments import EPC_KEY_COMMENTS, FIELD_COMMENT_COLUMN
+from ares_tools.ares.input_comments import EPC_COMMENT_COLUMN, EPC_KEY_COMMENTS
 from ares_tools.core.errors import FileIOError, InputError, UsageError
 from ares_tools.core.fs import write_text
 
@@ -444,7 +444,7 @@ class EpcInput:
             line = f"{key} = {value}"
             comment = EPC_KEY_COMMENTS.get(key)
             if comment is not None:
-                target = max(FIELD_COMMENT_COLUMN, len(line) + 1)
+                target = max(EPC_COMMENT_COLUMN, len(line) + 1)
                 line = f"{line.ljust(target)}# {comment}"
             lines.append(line)
         return "\n".join(lines) + "\n"

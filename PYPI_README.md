@@ -50,7 +50,7 @@
   两者都只转发现有定位/解析逻辑。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
-- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 和 ARES TOML 都使用行内注释并按 ARES 的 32 列对齐，枚举字段
+- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 和 ARES TOML 都使用行内注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列，枚举字段
   在注释中说明数值码含义。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
@@ -145,7 +145,7 @@ arestools epc input --calc-type superconductor --calc-method Eliashberg \
 `phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
 `superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理显式传
 `--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
-基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释，注释与 ARES 一样对齐到第 32 列。
+基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释，注释与 ARES 一样对齐，EPC 使用第 40 列。
 
 生成器还会写入常用计算默认值：`phonon` 写入位移、对称性、SCF k 点模式和输出设置，并默认
 打开 `calcPhononThermal`/`calcPhononDos`/`calcPhononSpectrum`；`elph` 写入位移、对称性、
@@ -761,7 +761,7 @@ python -m twine check dist/*
 
 ### Unreleased
 
-- EPC 生成输入改为在参数值后写行内字段注释，并按 ARES 的 32 列规则对齐 `#`；`EpcInput.load`
+- EPC 生成输入改为在参数值后写行内字段注释，并按第 40 列规则对齐 `#`；`EpcInput.load`
   支持行内 `#`/`!` 注释。
 - EPC 生成器为 `phonon`/`elph`/`superconductor` 写入常用默认配置，并默认打开常用 phonon
   后处理功能（热力学/DOS/声子谱）和 elph 功能（lambda/alpha2F/phonon self-energy）。

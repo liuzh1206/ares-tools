@@ -9,7 +9,7 @@ import pytest
 
 from ares_tools import EpcInput
 from ares_tools.ares.epc import EPC_INPUT_KEYS
-from ares_tools.ares.input_comments import FIELD_COMMENT_COLUMN
+from ares_tools.ares.input_comments import EPC_COMMENT_COLUMN
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE, FileIOError
 
@@ -64,7 +64,7 @@ def test_epc_input_generates_elph_from_ares_source(tmp_path):
     assert "# Workflow: phonon, elph, or superconductor." in text
     for key in ("calcType", "qMesh"):
         line = next(line for line in text.splitlines() if line.startswith(f"{key} = "))
-        assert line.index("#") == FIELD_COMMENT_COLUMN
+        assert line.index("#") == EPC_COMMENT_COLUMN
 
 
 def test_epc_input_phonon_profile_defaults(tmp_path):

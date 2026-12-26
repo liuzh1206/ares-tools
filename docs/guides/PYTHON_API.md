@@ -223,7 +223,7 @@ cfg.write("elph.in", force=True)
 ```
 
 `AresInput.render()` 和 `write()` 同样输出带字段注释的 ARES TOML；枚举字段的注释列出
-数值码含义。`EpcInput.render()` 把字段注释写在参数值后，并按 ARES 的 32 列规则对齐 `#`。
+数值码含义。`EpcInput.render()` 把字段注释写在参数值后，并按第 40 列规则对齐 `#`。
 
 `set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
 `true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
