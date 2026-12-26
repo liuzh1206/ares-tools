@@ -14,6 +14,14 @@
 `ares.toml`，生成 k 点，读写 `ares.cell`，生成 ARES/PAO/EPC 输入，检查运行目录，提取并
 绘制能带、DOS、光学、PAO 和 EPC 结果。
 
+## 安装
+
+需要 Python 3.10 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
+
+```bash
+python -m pip install ares-tools
+```
+
 ## 功能
 
 - `inspect`：读取 ARES 运行报告和输入配置，检查任务状态、产物、k 点和带数。
@@ -54,14 +62,6 @@
 ares-tools 不运行 ARES，只处理输入、配置和结果文件。原生 ARES 光学、`ares-pao` 文本结果、
 ARES-EPC 文本/YAML 后处理以及 ARES-EPC 控制输入生成已经支持；作业提交和其余未实现范围见
 [使用指南](docs/guides/USAGE.md)。
-
-## 安装
-
-需要 Python 3.10 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
-
-```bash
-python -m pip install ares-tools
-```
 
 ## 使用
 
@@ -722,14 +722,12 @@ dataset = bands.to_dataset(bands_data)
 
 - [使用指南](docs/guides/USAGE.md)
 - [Python API](docs/guides/PYTHON_API.md)
-- [开发者文档](DEVELOPMENT.md)
 - [发布与兼容说明](docs/guides/RELEASE_AND_COMPATIBILITY.md)
 - [设计与任务文档](docs/README.md)
 
 ## 开发者文档
 
 - [开发环境、模块边界、测试和贡献流程](DEVELOPMENT.md)
-- [Python API](docs/guides/PYTHON_API.md)
 - [代码规范](docs/guides/CODING_STANDARDS.md)
 - [项目规范](docs/guides/PROJECT_STANDARDS.md)
 
