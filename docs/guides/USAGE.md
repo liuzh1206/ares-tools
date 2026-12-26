@@ -1,7 +1,8 @@
 # 使用指南
 
-`ares-tools`（命令 `arestools`）处理 ARES 输入/输出文件：生成配置、检查/合并配置、生成 k 点
-片段、读取运行报告、提取结果数据和绘图。
+`ares-tools`（命令 `arestools`）是 [ARES](https://ares-docs.mzq.cn/) 的输入/输出工具，
+处理 ARES 输入/输出文件：生成配置、检查/合并配置、生成 k 点片段、读取运行报告、提取结果
+数据和绘图。ARES 本身的安装、输入格式和运行方式见 [ARES 官网](https://ares-docs.mzq.cn/)。
 
 ## 安装
 

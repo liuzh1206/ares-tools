@@ -5,13 +5,14 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/liuzh1206/ares-tools/ci.yml?branch=main)](https://github.com/liuzh1206/ares-tools/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/liuzh1206/ares-tools)](LICENSE)
 
-[PyPI](https://pypi.org/project/ares-tools/) · [GitHub](https://github.com/liuzh1206/ares-tools) ·
+[ARES 官网](https://ares-docs.mzq.cn/) · [PyPI](https://pypi.org/project/ares-tools/) ·
+[GitHub](https://github.com/liuzh1206/ares-tools) ·
 [使用指南](docs/guides/USAGE.md) · [开发者文档](DEVELOPMENT.md) ·
 [问题反馈](https://github.com/liuzh1206/ares-tools/issues)
 
-`ares-tools` 是 ARES 的输入/输出工具。它可以生成和检查 `ares.toml`，生成 k 点，读写
-`ares.cell`，生成 ARES/PAO/EPC 输入，检查运行目录，提取并绘制能带、DOS、光学、PAO
-和 EPC 结果。
+`ares-tools` 是 [ARES](https://ares-docs.mzq.cn/) 的输入/输出工具。它可以生成和检查
+`ares.toml`，生成 k 点，读写 `ares.cell`，生成 ARES/PAO/EPC 输入，检查运行目录，提取并
+绘制能带、DOS、光学、PAO 和 EPC 结果。
 
 ## 功能
 
