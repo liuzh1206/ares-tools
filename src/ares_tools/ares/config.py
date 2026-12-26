@@ -20,7 +20,7 @@ import toml
 
 from ares_tools.ares import pao as pao_rules
 from ares_tools.ares import vocabulary
-from ares_tools.ares.input_comments import PAO_FIELD_COMMENTS
+from ares_tools.ares.input_comments import FIELD_COMMENT_COLUMN, PAO_FIELD_COMMENTS
 from ares_tools.ares.structures import Structure, read_structure
 from ares_tools.core import toml_render
 from ares_tools.core.errors import FileIOError, InputError, UsageError
@@ -128,7 +128,6 @@ INIT_DFTU_PROJECTORS = tuple(
 )
 INIT_VDW_RECIPES = vocabulary.VDW_D3_RECIPE_NAMES
 _DERIVE_SOURCE_NAMES = ("scf.toml", "ares.toml")
-_COMMENT_COLUMN = 32
 _KEY_LINE = re.compile(r"^([A-Z][A-Z0-9_]*) = ")
 _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
     {
@@ -2683,7 +2682,7 @@ def _render_commented_toml(document: Mapping[str, Any]) -> str:
                 path = f"{section}.{key}" if section else key
                 comment = _FIELD_COMMENTS.get(path)
                 if comment is not None:
-                    target = max(_COMMENT_COLUMN, len(line) + 1)
+                    target = max(FIELD_COMMENT_COLUMN, len(line) + 1)
                     line = f"{line.ljust(target)}# {comment}"
         lines.append(line)
     return "\n".join(lines) + "\n"

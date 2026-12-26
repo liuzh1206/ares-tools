@@ -9,6 +9,7 @@ import pytest
 
 from ares_tools import EpcInput
 from ares_tools.ares.epc import EPC_INPUT_KEYS
+from ares_tools.ares.input_comments import FIELD_COMMENT_COLUMN
 from ares_tools.cli import main
 from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE, FileIOError
 
@@ -58,11 +59,12 @@ def test_epc_input_generates_elph_from_ares_source(tmp_path):
     assert 'dftCode = "ares"' in text
     assert "qMesh = [2, 2, 2]" in text
     assert "kMesh = [4, 4, 4]" in text
-    assert (
-        f'structFile = "{source.resolve()}"  # Structure file; its format follows dftCode.' in text
-    )
-    assert "qMesh = [2, 2, 2]  # Commensurate q mesh of the nondiagonal method." in text
-    assert 'calcType = "elph"  # Workflow: phonon, elph, or superconductor.' in text
+    assert "# Structure file; its format follows dftCode." in text
+    assert "# Commensurate q mesh of the nondiagonal method." in text
+    assert "# Workflow: phonon, elph, or superconductor." in text
+    for key in ("calcType", "qMesh"):
+        line = next(line for line in text.splitlines() if line.startswith(f"{key} = "))
+        assert line.index("#") == FIELD_COMMENT_COLUMN
 
 
 def test_epc_input_generates_superconductor_without_source(tmp_path):
@@ -512,7 +514,7 @@ def test_epc_input_load_native_ares_epc_syntax(tmp_path):
     source.write_text(
         "# native ARES-EPC input\n"
         "! optional comment\n"
-        "calcType = elph\n"
+        "calcType = elph ! inline comment\n"
         "calcMethod = nondiagonal\n"
         "calcRun = postprocess\n"
         "dftCode = ares\n"
