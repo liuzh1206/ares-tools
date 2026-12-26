@@ -2,9 +2,10 @@
 
 ## Toolchain and source of truth
 
-- The package requires Python >= 3.11 as declared in [pyproject.toml](pyproject.toml).
-  The verified CI matrix is Python 3.11, 3.12 and 3.13 on Ubuntu; the decision is recorded in
-  OQ-07.
+- The package requires Python >= 3.10 as declared in [pyproject.toml](pyproject.toml).
+  The verified CI matrix is Python 3.10 through 3.15 on Ubuntu; the decision is recorded in
+  OQ-07. On Python 3.10, pip resolves dependency versions that still support 3.10 (the latest
+  `ase` release requires Python 3.11).
 - `pyproject.toml` owns package metadata, dependencies, the `arestools` console script, pytest
   configuration and ruff configuration. Keep the `src/` layout.
 - Use a project-local virtual environment. Do not commit `.venv/` or local notes.
@@ -16,20 +17,21 @@ python -m pip install -U pip
 python -m pip install -e ".[dev]"
 ```
 
-CI runs the same install, test, lint and format commands on Python 3.11, 3.12 and 3.13.
+CI runs the same install, test, lint and format commands on Python 3.10 through 3.15.
 
-- Dependencies are intentionally unpinned by the design. Record installed versions in test
-  evidence when a result depends on them.
+- Dependencies are intentionally not exact-pinned; `pyproject.toml` declares the tested lower
+  bounds and pip resolves versions. Record installed versions in test evidence when a result
+  depends on them.
 - Do not introduce an alternative build or dependency owner. Use `pyproject.toml` and pip.
 
 ### Runtime dependencies
 
 | Package | Role |
 | --- | --- |
-| `numpy` | Numeric arrays for parsed scientific data |
-| `toml` | Parsing and validating TOML input and fragments |
+| `numpy` (`>=1.26.4`) | Numeric arrays for parsed scientific data |
+| `toml` (`>=0.10.2`) | Parsing and validating TOML input and fragments |
 | `ase` (`>=3.24`) | Automatic 1D/2D/3D high-symmetry path backend |
-| `matplotlib` | Plotting layer |
+| `matplotlib` (`>=3.8.4`) | Plotting layer |
 
 ASE and matplotlib are base dependencies; installing the base package enables both automatic
 k-point paths and plotting. ASE also pulls SciPy, which is not imported directly by this

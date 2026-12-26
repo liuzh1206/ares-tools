@@ -42,18 +42,19 @@
 
 ## 3. 依赖和 Python 版本
 
-- 基础运行时依赖为 `numpy`、`toml`、`ase`（`>=3.24`）和 `matplotlib`；没有运行时 optional
-  extra。ASE 用于自动 1D/2D/3D k 路径，matplotlib 用于绘图。`spglib` 不直接导入。
+- 基础运行时依赖为 `numpy>=1.26.4`、`toml>=0.10.2`、`ase>=3.24` 和 `matplotlib>=3.8.4`；
+  没有运行时 optional extra。ASE 用于自动 1D/2D/3D k 路径，matplotlib 用于绘图。`spglib`
+  不直接导入。
 - 不引入 pandas、pymatgen、Rust/PyO3 或同类重依赖；新增依赖必须在设计/架构中说明
   必要性、体积、许可证和降级行为。
 - 开发依赖为 `pytest`、`ruff`；验证命令以 `DEVELOPMENT.md` 为准。ASE 和 matplotlib 是基础
   依赖，缺失不是受支持的运行状态；退出码 6 保留给未来 optional 依赖。
-- `requires-python` 是 Python 版本契约（当前 `>=3.11`）；提高最低版本需要设计/开放问题决定、
-  测试矩阵证据和一次明确的兼容性说明。当前验证矩阵为 Python 3.11、3.12、3.13；ASE 的最低
-  版本要求为 `3.24`，更高 ASE 版本可能提高 Python 下限，由 pip 选择兼容版本。
+- `requires-python` 是 Python 版本契约（当前 `>=3.10`）；改变最低版本需要设计/开放问题决定、
+  测试矩阵证据和一次明确的兼容性说明。当前验证矩阵为 Python 3.10–3.15；ASE 的最低版本要求为
+  `3.24`，更高 ASE 版本可能提高 Python 下限，由 pip 选择兼容版本。
 - 不运行 ARES、DFT 或作业系统；不把外部求解器变成测试或运行时的硬依赖。
-- 依赖版本不写死在本仓库的运行时配置中（设计明确未固定）；当某次结果依赖具体版本时，
-  在任务测试记录中写下实际安装版本。
+- 依赖不固定到单一版本；在 `pyproject.toml` 中声明经过兼容性验证的下限，由 pip 选择兼容
+  版本。当某次结果依赖具体版本时，在任务测试记录中写下实际安装版本。
 
 ## 4. 对外接口与兼容性
 

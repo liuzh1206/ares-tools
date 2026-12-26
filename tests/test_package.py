@@ -145,6 +145,12 @@ def test_runtime_dependencies_include_ase_and_matplotlib():
         for requirement in requirements
     }
     assert {"ase", "matplotlib", "numpy", "toml"}.issubset(names)
+    assert {
+        "ase>=3.24",
+        "matplotlib>=3.8.4",
+        "numpy>=1.26.4",
+        "toml>=0.10.2",
+    }.issubset(requirements)
     assert not any(
         'extra == "plot"' in requirement or 'extra == "kpath"' in requirement
         for requirement in requirements
@@ -154,7 +160,7 @@ def test_runtime_dependencies_include_ase_and_matplotlib():
 def test_requires_python_contract():
     metadata = importlib.metadata.metadata("ares-tools")
 
-    assert metadata["Requires-Python"] == ">=3.11"
+    assert metadata["Requires-Python"] == ">=3.10"
 
 
 def test_console_script_entry_point():

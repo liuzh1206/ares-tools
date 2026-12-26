@@ -11,7 +11,7 @@
 
 新增 `docs/guides/USAGE.md`，面向最终用户覆盖：
 
-- 安装基础包和开发环境；Python 最低 3.11，ASE 与 matplotlib 是基础依赖；
+- 安装基础包和开发环境；Python 最低 3.10，ASE 与 matplotlib 是基础依赖；
 - 核心命令：`inspect`、`bands extract/plot`、`dos extract/plot`、
   `config init/derive/check/apply`、`kpoints generate`；
 - 输入/输出示例：ARES TOML、报告/结果文件、CSV/TSV/JSON 片段和 k 点片段；
@@ -25,7 +25,7 @@
 新增 `docs/guides/RELEASE_AND_COMPATIBILITY.md`，包含：
 
 - 当前版本 `0.1.0` 是骨架版本；功能里程碑版本仍由后续发布任务决定；本任务不改版本号。
-- 支持的 Python：3.11/3.12/3.13；运行依赖：numpy、toml、ASE、matplotlib。
+- 支持的 Python：3.10–3.15；运行依赖：numpy、toml、ASE、matplotlib。
 - ARES 输入/输出兼容范围：
   - TOML：接受大写和规范小写名称、枚举词或数字；生成使用大写名称和数字枚举；
   - 报告：`<prefix>.json` schema 1；

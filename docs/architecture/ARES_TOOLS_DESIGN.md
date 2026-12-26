@@ -16,7 +16,7 @@
 | PyPI 分发名 | `ares-tools` |
 | Python 导入名 | `ares_tools` |
 | 命令行 | `arestools` |
-| Python 最低版本 | 3.11+（CI 验证 3.11、3.12、3.13） |
+| Python 最低版本 | 3.10+（CI 验证 3.10–3.15） |
 
 安装方式：
 
@@ -811,9 +811,9 @@ PAO 谱图和 EPC 文本/YAML 图的具体范围见
 
 ```text
 ase        # >=3.24；自动 1D/2D/3D 高对称 line 路径
-matplotlib # 绘图
-numpy
-toml
+matplotlib # >=3.8.4；绘图
+numpy      # >=1.26.4
+toml       # >=0.10.2
 ```
 
 标准库：

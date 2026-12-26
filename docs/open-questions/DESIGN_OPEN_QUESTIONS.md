@@ -101,17 +101,20 @@
 - 影响：打包元数据、安装测试、发布文档和 `--version` 输出；`0.1.0` 是骨架版本，正式功能
   版本按路线图里程碑发布。
 
-## OQ-07 Python 版本与 CI 矩阵（decided，2026-12-24）
+## OQ-07 Python 版本与 CI 矩阵（decided，2026-12-24；更新 2026-12-26）
 
 - 问题：最低 Python 版本和 CI 环境矩阵。
 - 决定：
-  - 最低版本为 Python **3.11**；`pyproject.toml` 改为 `requires-python = ">=3.11"`，
-    Ruff 目标版本改为 `py311`。
-  - GitHub Actions 在 `ubuntu-latest` 上验证 Python 3.11、3.12、3.13；安装开发依赖后运行
+  - 最低版本为 Python **3.10**；`pyproject.toml` 改为 `requires-python = ">=3.10"`，
+    Ruff 目标版本改为 `py310`。
+  - GitHub Actions 在 `ubuntu-latest` 上验证 Python 3.10–3.15；安装开发依赖后运行
     pytest、`ruff check .` 和 `ruff format --check .`。
-  - 当前 ASE 较新版本要求 Python 3.11，Python 3.9/3.10 已过支持窗口；先验证三个连续主版本，
-    跨操作系统矩阵留作后续扩展。
-- 依据：ASE/Matplotlib/NumPy 的当前版本要求、项目纯 Python 实现和 T15 CI 验证结果。
+  - Python 3.9 不支持；源码和测试分别使用 `zip(..., strict=True)` 与
+    `importlib.metadata.entry_points(group=...)`，这些都需要 Python 3.10 及以上。
+  - Python 3.10 已过生命周期支持窗口；保留 3.10 兼容是按用户要求。最新 ASE 要求
+    Python 3.11，pip 会在 3.10 上选择仍支持该版本的依赖。
+  - 跨操作系统矩阵留作后续扩展。
+- 依据：ASE/Matplotlib/NumPy 的当前版本要求、项目纯 Python 实现和现有测试验证结果。
 - 影响：打包元数据、开发环境、CI、Ruff 目标和发布兼容范围；不新增运行时依赖。
 
 ## OQ-08 数据后处理产物定位（decided，2026-12-25）

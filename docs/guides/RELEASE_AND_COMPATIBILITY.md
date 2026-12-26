@@ -9,6 +9,9 @@
 
 ## 未发布变化
 
+- Python 最低支持版本降到 3.10；CI 矩阵覆盖 3.10–3.15。
+- 明确运行时依赖下限：`numpy>=1.26.4`、`toml>=0.10.2`、`ase>=3.24`、
+  `matplotlib>=3.8.4`。
 - EPC 生成输入改为行内字段注释；`EpcInput.load` 支持行内 `#`/`!` 注释。
 - 生成器按 `calcType` 写入常用 phonon/elph/superconductor 默认配置，并默认打开常用
   phonon 后处理功能和 elph lambda/alpha2F/phonon self-energy；显式值仍优先。
@@ -109,8 +112,10 @@
 
 ## 运行环境
 
-- Python：最低 3.11；CI 验证 3.11、3.12、3.13（Ubuntu）。
-- 运行时依赖：`numpy`、`toml`、`ase>=3.24`、`matplotlib`；ASE 会带入 SciPy。
+- Python：最低 3.10；CI 验证 3.10–3.15（Ubuntu）。Python 3.10 下 pip 会选择仍支持
+  3.10 的依赖版本。
+- 运行时依赖：`numpy>=1.26.4`、`toml>=0.10.2`、`ase>=3.24`、`matplotlib>=3.8.4`；
+  ASE 会带入 SciPy。
 - 开发依赖：`pytest`、`ruff`、`build`、`twine`。
 - 运行时没有可选依赖分组，也没有全局用户配置文件。
 

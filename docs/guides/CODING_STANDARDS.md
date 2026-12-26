@@ -236,4 +236,4 @@
 | [pytest](https://docs.pytest.org/en/stable/) | fixture、参数化、临时目录、异常断言 |
 | [NumPy 文档风格](https://numpydoc.readthedocs.io/en/latest/format.html) | 科学 API 的 docstring 与单位说明 |
 | [Requests 发布历史](https://requests.readthedocs.io/en/latest/community/updates/) / [pytest 向后兼容政策](https://pytest.org/en/stable/backwards-compatibility.html) | 向后兼容、弃用提示、公开 API 与内部实现分离 |
-| [Python 3.11 文档：类型提示](https://docs.python.org/3/library/typing.html) / [importlib.metadata](https://docs.python.org/3/library/importlib.metadata.html) | 最低版本兼容和包版本读取 |
+| [Python 3.10 文档：类型提示](https://docs.python.org/3/library/typing.html) / [importlib.metadata](https://docs.python.org/3/library/importlib.metadata.html) | 最低版本兼容和包版本读取 |

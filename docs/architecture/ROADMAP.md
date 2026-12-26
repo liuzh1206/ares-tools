@@ -176,7 +176,7 @@ post-processing；projection/U-V 拒绝这些设置。
 | --- | --- | --- |
 | ARES 词表与规范一致性 | 名称/枚举表是否与 ARES 输入规范一致 | 按 ARES 输入规范独立维护并测试；不复制 ARES 源码 |
 | 真实 ARES 输出夹具 | `T04-INSPECT`/`EXTRACT_*` 的 schema 验收 | 先建立小型真实算例夹具并记录输入、单位和校验和 |
-| OQ-07 Python/CI | 语法兼容和发布验证范围 | 已确定 Python >=3.11 和 3.11/3.12/3.13 CI 矩阵 |
+| OQ-07 Python/CI | 语法兼容和发布验证范围 | 已确定 Python >=3.10 和 3.10–3.15 CI 矩阵 |
 | GitHub 推送/Trusted Publishing | CI 和发布自动化 | 先确认 GitHub 推送可用；本地 twine 发布不依赖 GitHub |
 | `0.1.0` 为骨架版本 | 用户可能误用 | README/发布说明保持“框架阶段”说明，首个功能版本后再提升可用性 |
 

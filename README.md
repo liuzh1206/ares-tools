@@ -57,7 +57,7 @@ ARES-EPC 文本/YAML 后处理以及 ARES-EPC 控制输入生成已经支持；�
 
 ## 安装
 
-需要 Python 3.11 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
+需要 Python 3.10 或更高版本。安装时会一并装上 `numpy`、`toml`、`ase` 和 `matplotlib`。
 
 ```bash
 python -m pip install ares-tools
@@ -751,6 +751,9 @@ python -m twine check dist/*
 
 ### Unreleased
 
+- Python 最低支持版本降到 3.10；CI 矩阵覆盖 3.10–3.15。
+- 明确运行时依赖下限：`numpy>=1.26.4`、`toml>=0.10.2`、`ase>=3.24`、
+  `matplotlib>=3.8.4`。
 - EPC 生成输入改为带行内字段注释；`EpcInput.load` 支持行内 `#`/`!` 注释。
 - EPC 生成器为 `phonon`/`elph`/`superconductor` 写入常用默认配置，并默认打开常用 phonon
   后处理功能（热力学/DOS/声子谱）和 elph 功能（lambda/alpha2F/phonon self-energy）。
