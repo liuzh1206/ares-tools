@@ -20,6 +20,7 @@ from ares_tools.ares.config import (
     build_pao_config,
     check_config_document,
     render_commented_toml,
+    render_toml,
 )
 from ares_tools.ares.config import load as load_config
 from ares_tools.core.errors import InputError, UsageError
@@ -160,10 +161,13 @@ class AresInput:
 
         return vocabulary.emit_document(self._document)
 
-    def render(self) -> str:
-        """Render the document as commented ARES TOML text."""
+    def render(self, *, comments: bool = True) -> str:
+        """Render the document as ARES TOML text, with field comments by default."""
 
-        return render_commented_toml(self.to_ares_dict())
+        document = self.to_ares_dict()
+        if comments:
+            return render_commented_toml(document)
+        return render_toml(document)
 
     def validate(self):
         """Run the local ``config check`` rules on this document."""
@@ -181,8 +185,12 @@ class AresInput:
         *,
         force: bool = False,
         validate: bool = True,
+        comments: bool = True,
     ) -> Path:
-        """Write the input atomically, checking it first by default."""
+        """Write the input atomically, checking it first by default.
+
+        Pass ``comments=False`` to write plain TOML without field comments.
+        """
 
         if str(path) == "-":
             raise UsageError(
@@ -198,7 +206,7 @@ class AresInput:
                     f"input validation failed at {first.path}: {first.message}",
                     hint="fix the document or pass validate=False to write it anyway",
                 )
-        write_text(target, self.render(), force=force)
+        write_text(target, self.render(comments=comments), force=force)
         return target
 
     def get(self, path: str | Sequence[str | int], default: Any = None) -> Any:

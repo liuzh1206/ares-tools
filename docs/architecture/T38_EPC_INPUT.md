@@ -40,19 +40,21 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   `qMesh`、`kMesh`、`superMatrix`）不允许再用 `--set` 覆盖；分别由专用选项控制。
 - 其余键都可以通过可重复的 `--set KEY=VALUE` 传入，值按原样写出。这样 89 个键没有
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
-- `EpcInput.render()` 输出稳定的 `key = value` 文本。字符串写成双引号，整数向量和
+- `EpcInput.render()` 默认输出稳定的 `key = value` 文本并带字段注释；`comments=False` 时不写
+  文件头和字段注释。字符串写成双引号，整数向量和
   3x3 矩阵写成方括号形式；字段注释写在参数值后并按 EPC 第 40 列规则对齐 `#`（ARES-EPC 解析器也接受整行 `#`/`!`
   注释），
   注释来自 ARES-EPC `inputKeys.h` 的字段说明，字符串枚举同时写出允许值。
 - Python API 与 `AresInput` 对齐：`EpcInput.load()` 读取已有输入；`from_ares()`/
   `from_superconductor()` 构造模板；`set()` 接受 Python 类型；`write()` 原子写出；
-  `copy()` 返回独立副本。`load()` 按 ARES-EPC 原生行语法读取：`key = value`、可省略
+  `copy()` 返回独立副本；`write()`/`render()` 默认带注释，并支持 `comments=False`。`load()`
+  按 ARES-EPC 原生行语法读取：`key = value`、可省略
   引号/方括号的标量和数组、以 `#`/`!`/`/` 开头的注释行，以及不带 `=` 的续行。
 - 常用默认配置由 `EPC_PROFILE_DEFAULTS` 提供；功能默认值由 `EPC_FEATURE_DEFAULTS`/
   `EPC_METHOD_DEFAULTS` 和 `apply_epc_defaults()` 承担。`build_epc_input()` 先补常用默认
   配置，再补功能/方法默认值；`EpcInput.set()` 和 `EpcInput.load()` 也会补齐功能/方法缺失项。
-- `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
-  `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
+- `structFile` 写成源 ARES TOML 相对输出文件所在目录的路径；ARES-EPC 按进程工作目录解析
+  `structFile`，因此通常在输出目录启动 ARES-EPC 或保持该相对路径有效。`dftCode` 写入 `ares`。
 
 ## 3. 生成规则
 
@@ -165,7 +167,7 @@ arestools epc input --calc-type superconductor \
 
 ## 6. 测试和边界
 
-- 输入模型测试覆盖 ARES 源校验、`structFile` 绝对路径、默认文件名/方法、对角/非对角
+- 输入模型测试覆盖 ARES 源校验、`structFile` 相对输出目录、默认文件名/方法、对角/非对角
   约束、超导无源分支、`--set` 键名校验和覆盖保护。
 - CLI 测试使用 `tests/fixtures/ares_runs/scf_si_gamma/ares.toml` 作为真实 ARES TOML
   源；没有伪造 ARES-EPC 运行结果。

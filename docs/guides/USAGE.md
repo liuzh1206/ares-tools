@@ -63,9 +63,9 @@ arestools epc input --calc-type superconductor \
 
 `phonon`/`elph` 需要 `--from` 源 ARES TOML，生成的输入把 `structFile` 指向该源并写
 `dftCode = "ares"`；`superconductor` 不使用源。默认输出分别是 `phonon.in`、`elph.in`
-和 `superconduct.in`，默认 `calcType` 是 `phonon`。`structFile` 写绝对路径，避免
-ARES-EPC 从其他工作目录运行时按 cwd 找不到源；`--set KEY=VALUE` 可设置 ARES-EPC 的
-其他注册键；`--dry-run` 只检查不写入。
+和 `superconduct.in`，默认 `calcType` 是 `phonon`。`structFile` 写成相对输出文件所在目录
+的路径；ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启动 ARES-EPC，或保持该
+相对路径有效。`--set KEY=VALUE` 可设置 ARES-EPC 的其他注册键；`--dry-run` 只检查不写入。
 
 通过 `--set` 或 Python API 打开功能开关时，生成器会补缺失的基础默认参数（例如
 `calcElphLambda` 对应 phonon self-energy 方法和 smearing，`calcPhononThermal` 对应
@@ -231,7 +231,9 @@ cfg.write("ares.toml", force=True)
 [Python API](PYTHON_API.md)。
 
 ARES-EPC 控制输入也有对应的 `EpcInput`：可用 `from_ares()`/`from_superconductor()`
-构造模板、`set()` 修改参数、`write()` 写出，或用 `load()` 读取已有 EPC 输入。
+构造模板、`set()` 修改参数、`write()` 写出，或用 `load()` 读取已有 EPC 输入。生成文件中的
+`structFile` 相对输出文件所在目录；`render()`/`write()` 默认带字段注释，可传 `comments=False`
+关闭。
 
 结果后处理同样可以从 Python 调用：`resolve_data_source()` 按输入配置/outdir/prefix 定位
 输出，`read_*`/`*_to_dataset` 读取和转换数据，`render_dataset()` 导出，`plot_*` 绘图；
@@ -424,7 +426,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 - ARES TOML 接受大写名称和规范小写名称，枚举可写 ARES 枚举词或数字；生成片段统一用大写
   名称和数字枚举。
-- 生成的 ARES/PAO/EPC 输入带行内字段注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列；ARES-EPC 解析器也接受 `#`/`!` 整行注释；
+- 生成的 ARES/PAO/EPC 输入带行内字段注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列；ARES-EPC 解析器也接受 `#`/`!` 整行注释；Python 输入 API 可用 `comments=False` 关闭注释；
   枚举字段的注释说明数值码含义。
 - 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。

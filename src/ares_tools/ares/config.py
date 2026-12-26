@@ -683,10 +683,14 @@ def write_init_config(
     *,
     output_path: str | Path,
     force: bool = False,
+    comments: bool = True,
     protected_input_paths: Sequence[str | Path] = (),
     **options: Any,
 ) -> Path:
-    """Write an initial ARES configuration atomically, refusing overwrite by default."""
+    """Write an initial ARES configuration atomically, refusing overwrite by default.
+
+    Pass ``comments=False`` to write plain TOML without field comments.
+    """
 
     if str(output_path) == "-":
         raise UsageError(
@@ -719,7 +723,8 @@ def write_init_config(
                 hint="choose a different --output path",
             )
     document = build_init_config(output_path=output, **options)
-    write_text(output, _render_commented_toml(document), force=force)
+    text = _render_commented_toml(document) if comments else _render_toml(document)
+    write_text(output, text, force=force)
     return output
 
 
@@ -1075,8 +1080,12 @@ def derive_config(
     attach_pao: bool = False,
     force: bool = False,
     dry_run: bool = False,
+    comments: bool = True,
 ) -> tuple[Path, list[str]]:
-    """Write a derived ARES configuration atomically and return its notices."""
+    """Write a derived ARES configuration atomically and return its notices.
+
+    Pass ``comments=False`` to write plain TOML without field comments.
+    """
 
     if source_path is None:
         for candidate in _DERIVE_SOURCE_NAMES:
@@ -1123,7 +1132,8 @@ def derive_config(
         attach_pao=attach_pao,
     )
     if not dry_run:
-        write_text(output, _render_commented_toml(document), force=force)
+        text = _render_commented_toml(document) if comments else _render_toml(document)
+        write_text(output, text, force=force)
     return output, notices
 
 
@@ -1203,8 +1213,12 @@ def generate_pao_config(
     overrides: Mapping[str, Any] | None = None,
     force: bool = False,
     dry_run: bool = False,
+    comments: bool = True,
 ) -> tuple[Path, list[str]]:
-    """Generate a PAO property input from an existing PAO model."""
+    """Generate a PAO property input from an existing PAO model.
+
+    Pass ``comments=False`` to write plain TOML without field comments.
+    """
 
     output, document, notices = _prepare_pao_config(
         source_path=source_path,
@@ -1212,7 +1226,8 @@ def generate_pao_config(
         overrides=overrides,
     )
     if not dry_run:
-        write_text(output, _render_commented_toml(document), force=force)
+        text = _render_commented_toml(document) if comments else _render_toml(document)
+        write_text(output, text, force=force)
     return output, notices
 
 

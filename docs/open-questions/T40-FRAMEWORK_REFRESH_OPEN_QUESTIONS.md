@@ -5,7 +5,7 @@
 
 ## 已决定
 
-- EPC 按 ARES-EPC 规范：`calcType` 默认 `phonon`，`structFile` 写绝对路径。
+- EPC 按 ARES-EPC 规范：`calcType` 默认 `phonon`，`structFile` 写相对输出文件所在目录的路径。
 - 菜单只改表述，不改变层级和顶层编号。
 - `main`/`menu` 拆分按纯重构处理，测试断言不改。
 - 功能审计只报告缺口和后续任务，不夹带新功能。

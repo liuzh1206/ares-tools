@@ -8,6 +8,7 @@
 | TOML-A4 | 派生基础字段有注释 | 同上 | 通过 |
 | TOML-A5 | `config init` 注释和数组格式保持 | `test_init_comments_describe_defaults_and_align`、`test_init_comments_cover_optional_fields` | 通过 |
 | TOML-A6 | 共享渲染器用于配置和 k 点 | 目标测试与全量测试 | 通过 |
+| TOML-A7 | Python API 注释默认开启且可关闭 | `test_python_input_render_and_write_can_omit_comments`、`test_epc_input_render_and_write_can_omit_comments`、`test_init_comments_can_be_omitted`、`test_derived_output_can_omit_comments`、`test_pao_properties_can_omit_comments` | 通过 |
 
 ## 证据
 

@@ -13,6 +13,10 @@
   `#`/`!` 注释。
 - 生成器按 `calcType` 写入常用 phonon/elph/superconductor 默认配置，并默认打开常用
   phonon 后处理功能和 elph lambda/alpha2F/phonon self-energy；显式值仍优先。
+- EPC 的 `structFile` 改为相对输出文件所在目录的路径；ARES-EPC 从运行工作目录解析，运行时需
+  从输出目录启动或保持相对路径有效。
+- Python 输入 API 的 `render`/`write` 和直接写输入的 API 函数默认带字段注释，并支持
+  `comments=False` 关闭。
 - 新增 phonon/elph 预处理示例夹具，覆盖行内注释和 ARES-EPC 预处理验证。
 
 ## 0.4.1 主要变化
@@ -47,6 +51,7 @@
 
 - 顶层菜单编号发生变化；脚本/文档如果记录旧编号，请按当前菜单更新。
 - ARES-EPC 生成器把字段注释写在参数值后，并按第 40 列规则对齐 `#`；解析器也接受 `#`/`!` 整行注释。
+  EPC 的 `structFile` 现在相对输出文件所在目录；运行 ARES-EPC 时需保持该相对路径有效。
 - 现有 `inspect`、`config`、`nscf`、PAO 输入生成和结果提取命令的参数语义保持不变。
 
 ## 0.3.2 主要变化

@@ -18,8 +18,8 @@
   单行。
 - `config init`、`nscf` 派生配置和 `kpoints generate` 片段使用同一套 TOML 渲染器。
 - 生成配置继续使用集中维护的字段注释表；补上光学字段和派生输入中常见的基础字段。
-- `config init` 和 `nscf` 派生输出使用字段注释渲染；`render_toml`/`AresInput` 的纯文本
-  输出不使用注释表。
+- `config init`、`nscf` 派生输出、`AresInput` 和直接写输入的 API 默认使用字段注释渲染；
+  `comments=False` 可关闭注释；`render_toml` 保持纯 TOML。
 - 注释只在字段存在时写出，长度超过对齐列时保留一个空格再写 `#`。
 - 生成文件改变的是排版，不改变 TOML 值、单位、顺序或解析结果。
 

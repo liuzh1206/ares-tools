@@ -266,7 +266,7 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 PAO 的 `PAO_PROPERTY_DEFAULTS` 和 ARES-EPC 的 `EPC_FEATURE_DEFAULTS`/
 `EPC_METHOD_DEFAULTS` 都按此规则实现。
 生成的输入同样要有字段注释：ARES TOML 和 ARES-EPC 生成器都使用行内注释；ARES TOML
-对齐到第 32 列，ARES-EPC 对齐到第 40 列。ARES-EPC 解析器也接受 `#`/`!` 整行注释。注释来自所属程序公开的字段说明，不编造含义；注释表集中在
+对齐到第 32 列，ARES-EPC 对齐到第 40 列。ARES-EPC 解析器也接受 `#`/`!` 整行注释。Python 输入 API 默认带字段注释，`comments=False` 可关闭；`render_toml` 保持纯 TOML。注释来自所属程序公开的字段说明，不编造含义；注释表集中在
 `ares/input_comments.py`。枚举字段在注释中写出数值码对应的名称。
 
 ### 5.1 ARES 名称与枚举输入/数字输出
@@ -454,7 +454,8 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 - 每次修改后在完整文档上重新规范化，再写出 ARES 大写名称、数字枚举和 `true/false`；
   未知字段从文件读入时原样保留，但写入路径不接受词表外名称。
 - 提供 `get`、`remove`、`validate`、`render` 和 `write`。写出前默认做与 `config check`
-  相同的本地检查；本地检查不替代 ARES 自身的科学输入检查。
+  相同的本地检查；本地检查不替代 ARES 自身的科学输入检查。`render`/`write` 默认带字段注释，
+  传 `comments=False` 可输出纯 TOML；直接写输入的 API 同样支持该参数。
 - 新增 `docs/guides/PYTHON_API.md` 作为脚本使用说明；README 提供开发者文档入口。
 
 该能力由 `T26-PYTHON_INPUT_API` 定义，不改变现有 CLI 子命令和 `build_*` 函数的返回
@@ -463,7 +464,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 ### 5.9 ARES-EPC 控制输入
 
 ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。`epc input` 从 ARES
-TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源文件的绝对路径并写
+TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源 ARES TOML 相对输出文件所在目录的路径并写
 `dftCode = "ares"`；`superconductor` 不读取结构源。生成器写显式设置的键、流程必需键、
 按 `calcType` 选择的常用默认配置，以及启用功能/方法的缺失基础默认值，其余键交给
 ARES-EPC 默认值；核心参数有专用选项，

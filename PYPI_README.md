@@ -30,7 +30,7 @@
   alpha2F 可以先画图。
 - `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
   不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
-  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
+  超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写相对输出目录的路径，
   默认 `calcType` 为 `phonon`；生成器写入常用 phonon/elph/superconductor 默认参数，并默认
   打开常用 phonon/elph 后处理功能；功能开关的缺失基础参数按 ARES-EPC 默认值补齐。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
@@ -50,7 +50,7 @@
   两者都只转发现有定位/解析逻辑。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
-- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 和 ARES TOML 都使用行内注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列，枚举字段
+- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 和 ARES TOML 都使用行内注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列，Python API 可用 `comments=False` 关闭注释，枚举字段
   在注释中说明数值码含义。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
@@ -142,10 +142,11 @@ arestools epc input --calc-type superconductor --calc-method Eliashberg \
   --set scLambdaTotalFile=elph_total_lambda.yaml -o superconduct.in
 ```
 
-`phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
+`phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 写成相对输出文件所在目录的路径；
 `superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理显式传
 `--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
-基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释，注释与 ARES 一样对齐，EPC 使用第 40 列。
+基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释，注释与 ARES 一样对齐，EPC 使用第 40 列；Python API 默认同样带注释，可传
+`comments=False` 关闭。
 
 生成器还会写入常用计算默认值：`phonon` 写入位移、对称性、SCF k 点模式和输出设置，并默认
 打开 `calcPhononThermal`/`calcPhononDos`/`calcPhononSpectrum`；`elph` 写入位移、对称性、
@@ -501,9 +502,9 @@ cfg.set("dispAmplitude", 0.02)
 cfg.write("elph.in", force=True)
 ```
 
-`AresInput.render()` 和 `write()` 输出带字段注释的 ARES TOML；`EpcInput.render()` 输出
-ARES-EPC 行内注释，并按 ARES 的规则对齐 `#`。EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和
-整行或行内 `#`/`!` 注释。
+`AresInput.render()` 和 `write()` 默认输出带字段注释的 ARES TOML；`EpcInput.render()` 输出
+ARES-EPC 行内注释，并按 ARES 的规则对齐 `#`。两者都支持 `comments=False` 输出或写入无注释文本。
+EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和整行或行内 `#`/`!` 注释。
 
 `EpcInput.write(..., dry_run=True)` 对应 `epc input --dry-run`。
 
@@ -546,7 +547,8 @@ report = check_config("scf.toml")
 ```
 
 `build_init_config`/`build_derived_config`/`build_pao_config` 只返回文档，不写文件；
-`write_init_config`/`derive_config`/`generate_pao_config` 直接写出输入并保留覆盖保护；
+`write_init_config`/`derive_config`/`generate_pao_config` 直接写出输入并保留覆盖保护，默认带字段注释，
+可用 `comments=False` 写出纯 TOML；
 `check_config` 返回本地检查报告（`.as_dict()` 对应 `--json`），`apply_fragment` 合并简单
 顶层 section 片段。`derive_config`/`generate_pao_config` 的 `dry_run=True` 对应 CLI 的
 `--dry-run`。
@@ -765,7 +767,9 @@ python -m twine check dist/*
   支持行内 `#`/`!` 注释。
 - EPC 生成器为 `phonon`/`elph`/`superconductor` 写入常用默认配置，并默认打开常用 phonon
   后处理功能（热力学/DOS/声子谱）和 elph 功能（lambda/alpha2F/phonon self-energy）。
+- EPC 的 `structFile` 改为相对输出文件所在目录的路径；ARES-EPC 从运行工作目录解析，运行时需从输出目录启动或保持相对路径有效。
 - 新增 phonon/elph 预处理示例夹具，覆盖行内注释和 ARES-EPC 预处理验证。
+- Python 输入 API 的 `render`/`write` 默认带字段注释，并支持 `comments=False`；直接写输入的 API 函数同样支持关闭注释。
 
 ### 0.4.1
 

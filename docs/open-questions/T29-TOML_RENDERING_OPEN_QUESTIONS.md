@@ -12,5 +12,6 @@
 
 ## T29-OQ-03：纯 Python 渲染是否带注释
 
-- 决定：`render_toml` 和 `AresInput.render` 保持纯 TOML；文件生成路径使用注释渲染。
-- 理由：保持已有字符串接口稳定，同时让 CLI/菜单生成的文件可读。
+- 决定：`render_toml` 保持纯 TOML；`AresInput.render`、`EpcInput.render` 和直接写输入的 API
+  默认带字段注释，传 `comments=False` 时输出纯 TOML。
+- 理由：API 生成的文件默认可读，同时保留已有纯 TOML 接口和无注释输出能力。

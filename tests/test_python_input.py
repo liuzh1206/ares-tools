@@ -57,6 +57,19 @@ def test_python_input_creates_missing_blocks(tmp_path):
     assert "# task code:" in raw
 
 
+def test_python_input_render_and_write_can_omit_comments(tmp_path):
+    cfg = _init(tmp_path)
+    assert "# task code:" in cfg.render()
+
+    plain = cfg.render(comments=False)
+    assert "CALC = 0" in plain
+    assert "# task code:" not in plain
+
+    output = tmp_path / "plain.toml"
+    cfg.write(output, comments=False)
+    assert output.read_text(encoding="utf-8") == plain
+
+
 def test_python_input_from_document_roundtrip(tmp_path):
     emitted = build_init_config(
         task="scf",

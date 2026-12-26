@@ -222,8 +222,9 @@ cfg.set("calcRun", "postprocess")
 cfg.write("elph.in", force=True)
 ```
 
-`AresInput.render()` 和 `write()` 同样输出带字段注释的 ARES TOML；枚举字段的注释列出
-数值码含义。`EpcInput.render()` 把字段注释写在参数值后，并按第 40 列规则对齐 `#`。
+`AresInput.render()` 和 `write()` 默认输出带字段注释的 ARES TOML，传 `comments=False` 可输出纯
+TOML；枚举字段的注释列出数值码含义。`EpcInput.render()` 把字段注释写在参数值后，并按第 40 列
+规则对齐 `#`，同样支持 `comments=False`。
 
 `set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
 `true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
@@ -234,7 +235,8 @@ ARES-EPC 默认值补齐，显式设置优先；例如 `cfg.set("calcElphLambda"
 还会写入各类计算的常用默认配置，并默认打开 phonon 热力学/DOS/能带和 elph
 lambda/alpha2F/phonon self-energy；`--set`/`extra` 可覆盖或关闭。`EpcInput` 已从
 `ares_tools` 顶层导出。
-`write(..., dry_run=True)` 只做输出检查和渲染，不写文件，对应 `epc input --dry-run`。
+`EpcInput.write(..., dry_run=True)` 只做输出检查和渲染，不写文件，对应 `epc input --dry-run`。
+`EpcInput.from_ares`/`from_superconductor` 生成的 `structFile` 写成相对输出文件所在目录的路径。
 
 ## 7. 结果定位、读取、导出与绘图
 
@@ -466,7 +468,8 @@ from ares_tools import (
 
 `build_init_config`、`build_derived_config`（返回文档和提示）、`build_pao_config` 只返回
 字典，不写文件；对应的对象可以通过 `AresInput.from_document` 包装。
-`write_init_config`、`derive_config`、`generate_pao_config` 直接写文件并保留覆盖保护；
+`write_init_config`、`derive_config`、`generate_pao_config` 直接写文件并保留覆盖保护，默认带字段注释，
+可用 `comments=False` 写出纯 TOML；
 `apply_fragment` 对应 `config apply`，`inspect_payload` 对应 `inspect --json`，`run_menu`
 调用交互菜单。k 点接口为 `build_fragment`/`render_fragment`/`ase_auto_path` 及路径解析
 函数。结构编辑仍用 `read_structure`、`supercell`、`write_structure` 等函数，命令行入口

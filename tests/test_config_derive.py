@@ -501,6 +501,21 @@ def test_written_output_has_no_out_section_and_roundtrips(tmp_path):
     assert parsed["control"]["startingpot"] == "file"
 
 
+def test_derived_output_can_omit_comments(tmp_path):
+    output = tmp_path / "bands.toml"
+    path, _notices = config.derive_config(
+        source_path=SCF_INPUT,
+        task="bands",
+        output_path=output,
+        kpoints_path=_kpoints_line(tmp_path),
+        comments=False,
+    )
+
+    text = path.read_text(encoding="utf-8")
+    assert "CALC = 2" in text
+    assert "# task code:" not in text
+
+
 def test_default_input_and_output_paths(tmp_path, monkeypatch):
     (tmp_path / "scf.toml").write_text(SCF_INPUT.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.chdir(tmp_path)

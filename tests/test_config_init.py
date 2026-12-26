@@ -520,6 +520,21 @@ def test_init_comments_describe_defaults_and_align(tmp_path):
     assert len({lines[key].index("#") for key in ("CONV", "MAXSCF", "BETA", "SAVEWFC")}) == 1
 
 
+def test_init_comments_can_be_omitted(tmp_path):
+    output = tmp_path / "ares.toml"
+    config.write_init_config(
+        output_path=output,
+        task="scf",
+        structure_path=_write_cell(tmp_path / "si.cell"),
+        kpoints_path=_write_kpoints(tmp_path / "kpoints.toml"),
+        comments=False,
+    )
+
+    text = output.read_text(encoding="utf-8")
+    assert "CALC = 0" in text
+    assert "# task code:" not in text
+
+
 def test_init_comments_cover_optional_fields(tmp_path):
     output = tmp_path / "ares.toml"
     v_pairs = tmp_path / "v.pairs"

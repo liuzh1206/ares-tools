@@ -395,6 +395,21 @@ def test_pao_properties_generate_sparse_files_mode(tmp_path):
     assert "# Sparse package codes: 0=off, 1=save, 2=load." in text
 
 
+def test_pao_properties_can_omit_comments(tmp_path):
+    projection = _projection(tmp_path)
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=projection,
+        output_path=output,
+        overrides={"pao_sparse": "save"},
+        comments=False,
+    )
+
+    text = output.read_text(encoding="utf-8")
+    assert "# Sparse package codes:" not in text
+
+
 def test_pao_properties_require_projection_input(tmp_path):
     with pytest.raises(InputError, match="calculation = pao"):
         config.generate_pao_config(

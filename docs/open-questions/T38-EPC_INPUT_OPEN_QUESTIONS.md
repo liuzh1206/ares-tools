@@ -11,7 +11,8 @@
 - 使用 ARES-EPC 的 89 个注册键做键名校验；核心工作流直填，其余键通过 `--set`。
 - `calcType` 默认 `phonon`；默认方法分别为 `nondiagonal`/`MAD`；默认文件为
   `phonon.in`/`elph.in`/`superconduct.in`。
-- `structFile` 写绝对路径，避免 ARES-EPC 按进程 cwd 解析时找不到源文件。
+- `structFile` 写相对输出文件所在目录的路径；ARES-EPC 按进程 cwd 解析，运行时从输出目录启动
+  或保持相对路径有效。
 - 已有 ARES-EPC 输入可通过 `EpcInput.load()` 读取后修改；不复制完整键表默认值和完整
   科学校验。
 - 生成器按 `calcType` 写入常用默认配置，并默认打开常用 phonon/elph 后处理功能；功能/方法

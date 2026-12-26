@@ -41,13 +41,14 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    config or unique directory match, and show the Prefix field in error color when a
    directory-only search has multiple prefixes. ARES-EPC results use the same resolver's
    fixed-filename mode without a prefix or report. Do not add another path-discovery rule.
-9. Input generators fill only missing basic defaults for enabled tasks, features or methods,
-   using the owning program's documented defaults. Explicit source, CLI and menu values win;
-   do not invent `automatic` values or write `false` for disabled features. PAO property
-   defaults and ARES-EPC feature/method defaults follow this rule. Generated input files
-   carry field comments: inline comments for ARES TOML fields and full-line comments for
-   ARES-EPC fields, using documented field semantics rather than invented text. Enum fields
-   name their numeric code meanings in the comment.
+9. Input generators write required workflow fields and the owning program's documented
+   defaults for the selected calculation type; when a feature or method is enabled they fill
+   its missing basic defaults. Explicit source, CLI, menu and API values win; do not invent
+   `automatic` values or write `false` for disabled features. PAO property defaults and
+   ARES-EPC profile/feature/method defaults follow this rule. Generated input files carry
+   field comments by default: inline comments for ARES TOML and ARES-EPC, aligned per their
+   layout, using documented field semantics rather than invented text. API writers accept
+   `comments=False` to omit them. Enum fields name their numeric code meanings in the comment.
 
 ## Workspace rules
 

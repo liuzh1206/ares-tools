@@ -28,7 +28,8 @@
 以 ARES-EPC 规范为准：
 
 - `calcType` 默认值为 `phonon`，不再使用本包的 `elph` 默认值。
-- `structFile` 写绝对路径，避免 ARES-EPC 按进程工作目录解析相对路径时找不到源文件。
+- `structFile` 写相对输出文件所在目录的路径；ARES-EPC 按进程工作目录解析，运行时从输出目录
+  启动或保持相对路径有效。
 - 保留 ARES TOML 源校验和现有核心参数约束。
 - 89 个注册键与 ARES-EPC `inputKeys.h` 的来源记录在测试中核对；不复制逐键科学
   校验逻辑。

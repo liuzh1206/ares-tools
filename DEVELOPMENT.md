@@ -89,13 +89,15 @@ Keep these boundaries:
   locator.
 - `ares/config.py` reads, generates, derives and applies configuration; it does not reproduce ARES's
   full scientific validation.
-- Input generation enables task/feature/method defaults only for selected items and only when the
-  key is missing; explicit source, CLI and menu values win. Use the owning program's documented
-  defaults, never invented `automatic` values or `false` for disabled features. PAO property
-  defaults (`PAO_PROPERTY_DEFAULTS`) and ARES-EPC defaults (`EPC_FEATURE_DEFAULTS`/
-  `EPC_METHOD_DEFAULTS`) are the reference implementations. Generated inputs include field
-  comments from `ares/input_comments.py`: inline comments for ARES TOML and full-line comments
-  for ARES-EPC, never invented descriptions; enum fields spell out their code meanings.
+- Input generation writes required workflow fields and the owning program's documented defaults
+  for the selected calculation type; enabled feature/method defaults are filled only when the
+  key is missing. Explicit source, CLI, menu and API values win. Use only documented defaults,
+  never invented `automatic` values or `false` for disabled features. PAO property defaults
+  (`PAO_PROPERTY_DEFAULTS`) and ARES-EPC defaults (`EPC_PROFILE_DEFAULTS`/
+  `EPC_FEATURE_DEFAULTS`/`EPC_METHOD_DEFAULTS`) are the reference implementations. Generated
+  inputs include field comments from `ares/input_comments.py` by default: inline comments for
+  ARES TOML and ARES-EPC, never invented descriptions; API writers accept `comments=False`;
+  enum fields spell out their code meanings.
 - `ares/vocabulary.py` is the only owner of ARES input spelling: uppercase and canonical
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and
