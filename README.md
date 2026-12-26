@@ -49,7 +49,7 @@
   两者都只转发现有定位/解析逻辑。
 - 结果导出支持 CSV、TSV、JSON 和 `.dat`；图片支持 PNG、PDF、SVG。
 - Python API 的 `EpcInput` 支持读取/模板生成、修改参数和写出 ARES-EPC 控制输入。
-- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 使用 ARES-EPC 兼容的整行注释，枚举字段
+- 生成的 ARES/PAO/EPC 输入文件带字段注释；EPC 和 ARES TOML 都使用行内注释，枚举字段
   在注释中说明数值码含义。
 
 这个包只处理输入、配置和结果文件；ARES 本身由外部程序运行。原生 ARES 光学、
@@ -144,7 +144,7 @@ arestools epc input --calc-type superconductor --calc-method Eliashberg \
 `phonon`/`elph` 的 `--from` 是 ARES TOML 源，生成的 `structFile` 指向该源的绝对路径；
 `superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理显式传
 `--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
-基础参数会按 ARES-EPC 默认值补齐。生成的输入带整行字段注释。
+基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释。
 
 #### structure
 
@@ -494,7 +494,7 @@ cfg.write("elph.in", force=True)
 ```
 
 `AresInput.render()` 和 `write()` 输出带字段注释的 ARES TOML；`EpcInput.render()` 输出
-ARES-EPC 整行注释。EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和
+ARES-EPC 行内注释。EPC 输入支持 89 个注册键，`load` 兼容原生无引号标量、无方括号数组和
 整行或行内 `#`/`!` 注释。
 
 `EpcInput.write(..., dry_run=True)` 对应 `epc input --dry-run`。

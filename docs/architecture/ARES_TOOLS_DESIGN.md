@@ -265,8 +265,8 @@ stderr 必须提供可执行的修复提示；不得只写 “failed”。
 默认值，不伪造 `automatic` 值，也不因为功能关闭而主动写 `false`。ARES 的 `config init`、
 PAO 的 `PAO_PROPERTY_DEFAULTS` 和 ARES-EPC 的 `EPC_FEATURE_DEFAULTS`/
 `EPC_METHOD_DEFAULTS` 都按此规则实现。
-生成的输入同样要有字段注释：ARES TOML 使用行内注释，ARES-EPC 生成器使用整行注释；
-ARES-EPC 解析器也接受 `#`/`!` 行内注释。注释来自所属程序公开的字段说明，不编造含义；注释表集中在
+生成的输入同样要有字段注释：ARES TOML 和 ARES-EPC 生成器都使用行内注释；
+ARES-EPC 解析器也接受 `#`/`!` 整行注释。注释来自所属程序公开的字段说明，不编造含义；注释表集中在
 `ares/input_comments.py`。枚举字段在注释中写出数值码对应的名称。
 
 ### 5.1 ARES 名称与枚举输入/数字输出

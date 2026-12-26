@@ -58,11 +58,11 @@ def test_epc_input_generates_elph_from_ares_source(tmp_path):
     assert 'dftCode = "ares"' in text
     assert "qMesh = [2, 2, 2]" in text
     assert "kMesh = [4, 4, 4]" in text
-    assert "# Structure file; its format follows dftCode." in text
-    assert "# Commensurate q mesh of the nondiagonal method." in text
-    assert next(line for line in text.splitlines() if line.startswith("calcType = ")) == (
-        'calcType = "elph"'
+    assert (
+        f'structFile = "{source.resolve()}"  # Structure file; its format follows dftCode.' in text
     )
+    assert "qMesh = [2, 2, 2]  # Commensurate q mesh of the nondiagonal method." in text
+    assert 'calcType = "elph"  # Workflow: phonon, elph, or superconductor.' in text
 
 
 def test_epc_input_generates_superconductor_without_source(tmp_path):
