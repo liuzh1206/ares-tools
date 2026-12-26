@@ -153,6 +153,7 @@ cfg.write("ares.toml", force=True)
 ```
 
 - `render` 和 `write` 使用 ARES 官方大写名称、数字枚举、`true`/`false`。
+- `render` 和 `write` 默认带字段注释；传 `comments=False` 输出纯 TOML。
 - `write` 默认先做本地 `config check`；有 error 时不写文件，可以先用 `validate()` 查看：
   ```python
   report = cfg.validate()
@@ -222,18 +223,14 @@ cfg.set("calcRun", "postprocess")
 cfg.write("elph.in", force=True)
 ```
 
-`AresInput.render()` 和 `write()` 默认输出带字段注释的 ARES TOML，传 `comments=False` 可输出纯
-TOML；枚举字段的注释列出数值码含义。`EpcInput.render()` 把字段注释写在参数值后，并按第 40 列
-规则对齐 `#`，同样支持 `comments=False`。
+`EpcInput.render()` 和 `write()` 默认带字段注释；传 `comments=False` 可关闭。枚举字段的注释
+会列出数值码含义。
 
 `set` 接受 Python `str`、`bool`、数字和数字序列；字符串自动加双引号，布尔写成
 `true`/`false`，数组写成方括号。`load` 读取已有 `key = value` 文件，顺序保持不变；
 `load` 兼容 ARES-EPC 原生的无引号标量、无方括号数组和 `#`/`!` 行内或整行、`/` 整行注释。
-`write` 默认拒绝覆盖已有文件，`force=True` 才替换。启用功能开关时，缺失的基础参数按
-ARES-EPC 默认值补齐，显式设置优先；例如 `cfg.set("calcElphLambda", True)` 会补
-`phononSelfEnergyMethod` 和 double-delta smearing。`from_ares`/`from_superconductor`
-还会写入各类计算的常用默认配置，并默认打开 phonon 热力学/DOS/能带和 elph
-lambda/alpha2F/phonon self-energy；`--set`/`extra` 可覆盖或关闭。`EpcInput` 已从
+`write` 默认拒绝覆盖已有文件，`force=True` 才替换。`from_ares`/`from_superconductor`
+会写入每类计算的常用默认设置，显式设置优先；`extra` 可覆盖或关闭这些设置。`EpcInput` 已从
 `ares_tools` 顶层导出。
 `EpcInput.write(..., dry_run=True)` 只做输出检查和渲染，不写文件，对应 `epc input --dry-run`。
 `EpcInput.from_ares`/`from_superconductor` 生成的 `structFile` 写成相对输出文件所在目录的路径。

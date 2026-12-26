@@ -38,6 +38,16 @@
 对应一组三份记录，由 AI 按 [AI 开发流程](AI_END_TO_END_WORKFLOW.md) 维护。测试夹具放在
 `tests/fixtures/`，不放在 `docs/`。
 
+## 文档职责
+
+- README 写项目概览、安装、常用入口和文档链接。
+- `docs/guides/USAGE.md` 按任务写使用步骤和常见示例，不展开内部默认值、实现步骤或测试证据。
+- `docs/guides/PYTHON_API.md` 写公开 Python 接口、参数和行为。
+- `docs/guides/RELEASE_AND_COMPATIBILITY.md` 写用户可见变化、兼容性和发布检查。
+- `docs/architecture/` 写行为契约、默认值、算法和模块边界。
+- `docs/implementation-notes/`、`docs/testing/` 和 `docs/open-questions/` 写实施状态、验证证据
+  和决策记录。
+
 ## 当前状态
 
 项目已完成 M1–M7 的主要功能：`T01-CLI_BASELINE`、`T02-VOCABULARY`、`T03-STRUCTURES`、

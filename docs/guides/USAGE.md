@@ -63,33 +63,12 @@ arestools epc input --calc-type superconductor \
 
 `phonon`/`elph` 需要 `--from` 源 ARES TOML，生成的输入把 `structFile` 指向该源并写
 `dftCode = "ares"`；`superconductor` 不使用源。默认输出分别是 `phonon.in`、`elph.in`
-和 `superconduct.in`，默认 `calcType` 是 `phonon`。`structFile` 写成相对输出文件所在目录
-的路径；ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启动 ARES-EPC，或保持该
-相对路径有效。`--set KEY=VALUE` 可设置 ARES-EPC 的其他注册键；`--dry-run` 只检查不写入。
+和 `superconduct.in`，默认 `calcType` 是 `phonon`。`structFile` 相对输出文件所在目录；
+ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启动 ARES-EPC，或保持该相对路径
+有效。`--set KEY=VALUE` 可设置 ARES-EPC 的其他注册键；`--dry-run` 只检查不写入。
 
-通过 `--set` 或 Python API 打开功能开关时，生成器会补缺失的基础默认参数（例如
-`calcElphLambda` 对应 phonon self-energy 方法和 smearing，`calcPhononThermal` 对应
-`tempRange`）；用户显式设置的值优先。
-
-生成器也会为每类计算写入常用默认配置，使同一声子/电声输入在把 `calcRun` 改成
-`postprocess` 后还能覆盖常见后处理：
-
-- `phonon`：`dispAmplitude = 0.01`、`useCentralDiff`、`forceExplicitMinusDisplacement`、
-  `useSymmetry`、`useTimeReversalSymmetry`、`symTolerance`、`acousticSumRule`、
-  `scfKPointsMode`、`minPhononFreq`、`saveForceConstants`、`savePhononFreq`，并默认打开
-  `calcPhononThermal`、`calcPhononDos`、`calcPhononSpectrum`；由功能默认值补出
-  `tempRange`、`dosRange`、`qMeshFine`。`diagonal` phonon 的 `qMeshFine` 必须显式设置，
-  因此不自动打开热力学/DOS。
-- `elph`：`dispAmplitude = 0.001`、同上位移/对称性设置、`elphNumBands = all`、
-  `elphWfcSource = nscf`、`elphWfcKPoints = full`、`checkProjectability = true`，并默认打开
-  `calcElphLambda`、`calcElphAlpha2F`、`calcElphPhononSelfEnergy`；由功能默认值补出
-  `phononSelfEnergyMethod`、smearing 和 `alpha2FRangeTHz`。
-- `superconductor`：`scMuStar = 0.10`、`scAlpha2FFile = "elph_alpha2f.dat"`、
-  `scLambdaTotalFile = "elph_total_lambda.yaml"`；`Eliashberg` 方法还会补 Matsubara/收敛设置
-  和 `scEliashbergSourceBroadeningEV = 0.05`。
-
-这些默认值只在字段缺失时写入；`--set` 或 Python API 的显式值优先，`--set KEY=false` 可以
-关闭默认功能。
+生成器会写入常用默认设置，并默认打开常用后处理功能；显式设置优先，`--set KEY=false` 可以
+关闭某个默认功能。对角方法的 `qMeshFine` 需要显式设置，热力学和 DOS 才会生效。
 
 这里生成的是 ARES-EPC 的原生控制输入文件；从 `phonon.in`/`elph.in` 生成
 `SUPERCELL.*/DISP.*/ares.toml` 等超胞、位移 ARES 输入是 ARES-EPC preprocess 的职责，
@@ -230,10 +209,8 @@ cfg.write("ares.toml", force=True)
 读取已有输入、固定势模板、PAO 性质模板、参数路径、数组和检查方式见
 [Python API](PYTHON_API.md)。
 
-ARES-EPC 控制输入也有对应的 `EpcInput`：可用 `from_ares()`/`from_superconductor()`
-构造模板、`set()` 修改参数、`write()` 写出，或用 `load()` 读取已有 EPC 输入。生成文件中的
-`structFile` 相对输出文件所在目录；`render()`/`write()` 默认带字段注释，可传 `comments=False`
-关闭。
+ARES-EPC 控制输入也有对应的 `EpcInput`；接口、默认值和注释开关见
+[Python API](PYTHON_API.md)。
 
 结果后处理同样可以从 Python 调用：`resolve_data_source()` 按输入配置/outdir/prefix 定位
 输出，`read_*`/`*_to_dataset` 读取和转换数据，`render_dataset()` 导出，`plot_*` 绘图；
@@ -251,8 +228,7 @@ dos = run.results.dos()
 ```
 
 `ResultReader("RUN", config=..., prefix=..., outdir=...)` 也可单独使用，按 kind 读取
-`bands`/`dos`/`pdos`/`optics`/PAO/EPC 结果；每个方法支持 `file=` 兜底。这两个类只绑定
-位置并转发现有函数，不缓存结果或新增定位规则。
+`bands`/`dos`/`pdos`/`optics`/PAO/EPC 结果；每个方法支持 `file=` 兜底。
 
 ### PAO 投影、U/V 求解与性质计算
 
@@ -426,8 +402,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 - ARES TOML 接受大写名称和规范小写名称，枚举可写 ARES 枚举词或数字；生成片段统一用大写
   名称和数字枚举。
-- 生成的 ARES/PAO/EPC 输入带行内字段注释，ARES TOML 对齐到第 32 列、EPC 对齐到第 40 列；ARES-EPC 解析器也接受 `#`/`!` 整行注释；Python 输入 API 可用 `comments=False` 关闭注释；
-  枚举字段的注释说明数值码含义。
+- 生成的 ARES/PAO/EPC 输入带字段注释，枚举字段的注释说明数值码含义。
 - 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。
@@ -435,13 +410,12 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 
 ## 当前范围限制
 
-- ARES 原生光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的后处理已列入 T37
-  设计。原生 ARES 光学已经支持 `optics extract/plot`；PAO 文本结果支持
-  `pao extract/plot`；EPC 文本/YAML 结果支持 `epc extract/plot`（HDF5 不在范围内）。
-  PAO 投影/ACBN0、性质计算和独立 `ares-pao` 输入生成已经支持；Wannier 输入生成不在
-  范围内。
-- ARES-EPC 控制输入生成由 T38 支持；当前覆盖 `dftCode=ares` 的 `phonon`/`elph`/
-  `superconductor`，支持读取已有 EPC 输入后修改，也不运行 ARES-EPC。
+- 原生 ARES 光学、`ares-pao` 文本结果和 ARES-EPC 文本/YAML 结果的后处理已经支持；
+  PAO 文本结果支持 `pao extract/plot`，EPC 文本/YAML 结果支持 `epc extract/plot`（HDF5
+  不在范围内）。PAO 投影、U/V 求解、性质计算和独立 `ares-pao` 输入生成已经支持；
+  Wannier 输入生成不在范围内。
+- ARES-EPC 控制输入支持 `dftCode=ares` 的 `phonon`/`elph`/`superconductor`，也支持读取已有
+  EPC 输入后修改；本工具不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
 - 当前发布版本是 `0.4.1`。
