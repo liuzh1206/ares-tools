@@ -381,12 +381,17 @@ epc.write("phonon.in", force=True)
 
 读取运行结果：
 
+`AresRun` 绑定运行位置和 `inspect`，`ResultReader` 按 `kind` 直接读取结果：
+
 ```python
-from ares_tools import AresRun
+from ares_tools import AresRun, ResultReader
 
 run = AresRun("RUN", prefix="si")
 bands = run.results.bands()
 dos = run.results.dos()
+
+reader = ResultReader("RUN", prefix="si")
+epc = reader.epc("alpha2f")
 ```
 
 ## 文档
