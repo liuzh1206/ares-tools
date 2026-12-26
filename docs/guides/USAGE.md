@@ -71,6 +71,26 @@ ARES-EPC 从其他工作目录运行时按 cwd 找不到源；`--set KEY=VALUE` 
 `calcElphLambda` 对应 phonon self-energy 方法和 smearing，`calcPhononThermal` 对应
 `tempRange`）；用户显式设置的值优先。
 
+生成器也会为每类计算写入常用默认配置，使同一声子/电声输入在把 `calcRun` 改成
+`postprocess` 后还能覆盖常见后处理：
+
+- `phonon`：`dispAmplitude = 0.01`、`useCentralDiff`、`forceExplicitMinusDisplacement`、
+  `useSymmetry`、`useTimeReversalSymmetry`、`symTolerance`、`acousticSumRule`、
+  `scfKPointsMode`、`minPhononFreq`、`saveForceConstants`、`savePhononFreq`，并默认打开
+  `calcPhononThermal`、`calcPhononDos`、`calcPhononSpectrum`；由功能默认值补出
+  `tempRange`、`dosRange`、`qMeshFine`。`diagonal` phonon 的 `qMeshFine` 必须显式设置，
+  因此不自动打开热力学/DOS。
+- `elph`：`dispAmplitude = 0.001`、同上位移/对称性设置、`elphNumBands = all`、
+  `elphWfcSource = nscf`、`elphWfcKPoints = full`、`checkProjectability = true`，并默认打开
+  `calcElphLambda`、`calcElphAlpha2F`、`calcElphPhononSelfEnergy`；由功能默认值补出
+  `phononSelfEnergyMethod`、smearing 和 `alpha2FRangeTHz`。
+- `superconductor`：`scMuStar = 0.10`、`scAlpha2FFile = "elph_alpha2f.dat"`、
+  `scLambdaTotalFile = "elph_total_lambda.yaml"`；`Eliashberg` 方法还会补 Matsubara/收敛设置
+  和 `scEliashbergSourceBroadeningEV = 0.05`。
+
+这些默认值只在字段缺失时写入；`--set` 或 Python API 的显式值优先，`--set KEY=false` 可以
+关闭默认功能。
+
 这里生成的是 ARES-EPC 的原生控制输入文件；从 `phonon.in`/`elph.in` 生成
 `SUPERCELL.*/DISP.*/ares.toml` 等超胞、位移 ARES 输入是 ARES-EPC preprocess 的职责，
 本工具不执行这一步。

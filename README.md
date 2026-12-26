@@ -31,7 +31,8 @@
 - `epc input`：从 ARES TOML 源生成 ARES-EPC `phonon`/`elph` 控制输入；`superconductor`
   不需要结构源。核心参数直接设置，其余注册键用 `--set`。从 EPC 输入生成 ARES
   超胞/位移输入属于 ARES-EPC preprocess，不在本工具内；`structFile` 写绝对路径，
-  默认 `calcType` 为 `phonon`；功能开关的缺失基础参数按 ARES-EPC 默认值补齐。
+  默认 `calcType` 为 `phonon`；生成器写入常用 phonon/elph/superconductor 默认参数，并默认
+  打开常用 phonon/elph 后处理功能；功能开关的缺失基础参数按 ARES-EPC 默认值补齐。
 - `structure`：扩胞、固定原子、加真空层（默认 c 轴，可用 `--axis` 选 a/b/c）、二维材料沿 z
   居中，并写回 `ares.cell`。菜单表单默认输出分别为 `supercell.cell`、`fix.cell`、
   `vacuum.cell`、`center.cell`。
@@ -145,6 +146,13 @@ arestools epc input --calc-type superconductor --calc-method Eliashberg \
 `superconductor` 不需要源。`calcRun` 默认是 `preprocess`，后处理显式传
 `--calc-run postprocess`。`--set` 可以设置 ARES-EPC 的注册键；启用功能开关时，缺失的
 基础参数会按 ARES-EPC 默认值补齐。生成的输入带行内字段注释，注释与 ARES 一样对齐到第 32 列。
+
+生成器还会写入常用计算默认值：`phonon` 写入位移、对称性、SCF k 点模式和输出设置，并默认
+打开 `calcPhononThermal`/`calcPhononDos`/`calcPhononSpectrum`；`elph` 写入位移、对称性、
+`elphNumBands`、波函数来源和可投影性检查，并默认打开 `calcElphLambda`/`calcElphAlpha2F`/
+`calcElphPhononSelfEnergy`；`superconductor` 写入 `scMuStar`、`scAlpha2FFile` 和
+`scLambdaTotalFile`。显式 `--set` 值优先，可用 `--set KEY=false` 关闭某个默认功能。
+`diagonal` phonon 需要显式 `qMeshFine` 才能做热力学/DOS，因此不自动打开这两个功能。
 
 #### structure
 
@@ -750,6 +758,14 @@ python -m twine check dist/*
 ```
 
 ## 版本变化
+
+### Unreleased
+
+- EPC 生成输入改为在参数值后写行内字段注释，并按 ARES 的 32 列规则对齐 `#`；`EpcInput.load`
+  支持行内 `#`/`!` 注释。
+- EPC 生成器为 `phonon`/`elph`/`superconductor` 写入常用默认配置，并默认打开常用 phonon
+  后处理功能（热力学/DOS/声子谱）和 elph 功能（lambda/alpha2F/phonon self-energy）。
+- 新增 phonon/elph 预处理示例夹具，覆盖行内注释和 ARES-EPC 预处理验证。
 
 ### 0.4.1
 

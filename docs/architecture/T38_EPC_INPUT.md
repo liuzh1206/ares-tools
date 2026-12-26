@@ -27,8 +27,9 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   源文件用现有 `load_config` 校验。
 - `superconductor` 不读取结构源，不写 `structFile`、`dftCode`、`calcRun`、`qMesh`、
   `kMesh` 或 `superMatrix`。
-- 写入用户显式设置的键、流程必需键和启用功能/方法时的基础默认参数；其余键交给
-  ARES-EPC 默认值。用户显式值优先，不伪造 ARES 的 `automatic` 值。
+- 写入用户显式设置的键、流程必需键、按 `calcType` 选择的常用默认配置，以及启用功能/方法
+  时的基础默认参数；其余键交给 ARES-EPC 默认值。用户显式值优先，不伪造 ARES 的
+  `automatic` 值。
 
 ## 2. 输入模型
 
@@ -47,8 +48,9 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   `from_superconductor()` 构造模板；`set()` 接受 Python 类型；`write()` 原子写出；
   `copy()` 返回独立副本。`load()` 按 ARES-EPC 原生行语法读取：`key = value`、可省略
   引号/方括号的标量和数组、以 `#`/`!`/`/` 开头的注释行，以及不带 `=` 的续行。
-- 功能默认值由 `EPC_FEATURE_DEFAULTS`/`EPC_METHOD_DEFAULTS` 和 `apply_epc_defaults()`
-  承担，`build_epc_input()`、`EpcInput.set()` 和 `EpcInput.load()` 都会补齐缺失项。
+- 常用默认配置由 `EPC_PROFILE_DEFAULTS` 提供；功能默认值由 `EPC_FEATURE_DEFAULTS`/
+  `EPC_METHOD_DEFAULTS` 和 `apply_epc_defaults()` 承担。`build_epc_input()` 先补常用默认
+  配置，再补功能/方法默认值；`EpcInput.set()` 和 `EpcInput.load()` 也会补齐功能/方法缺失项。
 - `structFile` 写成源 ARES TOML 的绝对路径；ARES-EPC 按进程工作目录解析
   `structFile`，绝对路径避免从其他目录运行时找不到源文件。`dftCode` 写入 `ares`。
 
@@ -79,6 +81,21 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 `calcType` 的默认是 `phonon`，与 ARES-EPC 自身默认一致；`elph` 和
 `superconductor` 可显式选择。
 
+常用默认配置（`EPC_PROFILE_DEFAULTS`；只在字段缺失时写入，显式值优先）：
+
+- `phonon`：`dispAmplitude = 0.01`、`useCentralDiff`、`forceExplicitMinusDisplacement`、
+  `useSymmetry`、`useTimeReversalSymmetry`、`symTolerance`、`acousticSumRule`、
+  `scfKPointsMode`、`minPhononFreq`、`saveForceConstants`、`savePhononFreq`；默认打开
+  `calcPhononThermal`、`calcPhononDos`、`calcPhononSpectrum`。
+- `phonon` 的 `diagonal` 方法不自动打开热力学/DOS，因为 `qMeshFine` 必须显式给出；保留
+  `calcPhononSpectrum`。
+- `elph`：`dispAmplitude = 0.001`、上述位移/对称性设置、`elphNumBands = "all"`、
+  `elphWfcSource = "nscf"`、`elphWfcKPoints = "full"`、`checkProjectability = true`；
+  默认打开 `calcElphLambda`、`calcElphAlpha2F`、`calcElphPhononSelfEnergy`。显式设置
+  `elphWfcSource = "scf"` 时不再写 `scfKPointsMode`。
+- `superconductor`：`scMuStar = 0.10`、`scAlpha2FFile = "elph_alpha2f.dat"`、
+  `scLambdaTotalFile = "elph_total_lambda.yaml"`。
+
 功能默认值（来源：ARES-EPC `7907333` 的 `input_keys.md`/`keys_*.md` 默认值）：
 
 - `calcPhononThermal`：`tempRange = [0, 1000, 10]`、`minPhononFreq = 1e-5`；存在
@@ -91,7 +108,8 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 - `calcElphAlpha2F`：上述电声基础参数，另加 `alpha2FRangeTHz = [0, 0, 0]`。
 - `calcElphElectronSelfEnergy`：`electronSelfEnergyEtaEV = 0.05`、
   `elphTemperature = [50, 300, 50]`、`minPhononFreq = 1e-5`。
-- `calcMethod = Eliashberg`：补 `scEliashbergPhononCutoffFactor = 40`、
+- `calcMethod = Eliashberg`：补 `scEliashbergSourceBroadeningEV = 0.05`、
+  `scEliashbergPhononCutoffFactor = 40`、
   `scEliashbergMaxMatsubaraPoints = 40000`、`scEliashbergMaxIterations = 500`、
   `scEliashbergTcSearch = true`、`scEliashbergMixing = 0.7`、
   `scEliashbergTolerance = 1e-10`、`scEliashbergTcToleranceK = 0.1`。

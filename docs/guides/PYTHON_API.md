@@ -230,7 +230,10 @@ cfg.write("elph.in", force=True)
 `load` 兼容 ARES-EPC 原生的无引号标量、无方括号数组和 `#`/`!` 行内或整行、`/` 整行注释。
 `write` 默认拒绝覆盖已有文件，`force=True` 才替换。启用功能开关时，缺失的基础参数按
 ARES-EPC 默认值补齐，显式设置优先；例如 `cfg.set("calcElphLambda", True)` 会补
-`phononSelfEnergyMethod` 和 double-delta smearing。`EpcInput` 已从 `ares_tools` 顶层导出。
+`phononSelfEnergyMethod` 和 double-delta smearing。`from_ares`/`from_superconductor`
+还会写入各类计算的常用默认配置，并默认打开 phonon 热力学/DOS/能带和 elph
+lambda/alpha2F/phonon self-energy；`--set`/`extra` 可覆盖或关闭。`EpcInput` 已从
+`ares_tools` 顶层导出。
 `write(..., dry_run=True)` 只做输出检查和渲染，不写文件，对应 `epc input --dry-run`。
 
 ## 7. 结果定位、读取、导出与绘图

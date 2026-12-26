@@ -67,6 +67,110 @@ def test_epc_input_generates_elph_from_ares_source(tmp_path):
         assert line.index("#") == FIELD_COMMENT_COLUMN
 
 
+def test_epc_input_phonon_profile_defaults(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "phonon.in",
+        calc_type="phonon",
+        q_mesh=(2, 2, 2),
+    )
+
+    assert config.values["dispAmplitude"] == "0.01"
+    assert config.values["useCentralDiff"] == "true"
+    assert config.values["forceExplicitMinusDisplacement"] == "true"
+    assert config.values["useSymmetry"] == "true"
+    assert config.values["useTimeReversalSymmetry"] == "true"
+    assert config.values["symTolerance"] == "1e-05"
+    assert config.values["acousticSumRule"] == '"simple"'
+    assert config.values["scfKPointsMode"] == '"folded"'
+    assert config.values["minPhononFreq"] == "1e-05"
+    assert config.values["saveForceConstants"] == "true"
+    assert config.values["savePhononFreq"] == "true"
+    assert config.values["calcPhononThermal"] == "true"
+    assert config.values["calcPhononDos"] == "true"
+    assert config.values["calcPhononSpectrum"] == "true"
+    assert config.values["tempRange"] == "[0.0, 1000.0, 10.0]"
+    assert config.values["dosRange"] == "[0.0, 0.0, 0.0]"
+    assert config.values["qMeshFine"] == "[2, 2, 2]"
+
+
+def test_epc_input_elph_profile_defaults(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+        k_mesh=(4, 4, 4),
+    )
+
+    assert config.values["dispAmplitude"] == "0.001"
+    assert config.values["elphNumBands"] == '"all"'
+    assert config.values["elphWfcSource"] == '"nscf"'
+    assert config.values["elphWfcKPoints"] == '"full"'
+    assert config.values["checkProjectability"] == "true"
+    assert config.values["calcElphLambda"] == "true"
+    assert config.values["calcElphAlpha2F"] == "true"
+    assert config.values["calcElphPhononSelfEnergy"] == "true"
+    assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
+    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.05, 10.0]"
+    assert config.values["alpha2FRangeTHz"] == "[0.0, 0.0, 0.0]"
+
+
+def test_epc_input_superconductor_profile_defaults():
+    config = EpcInput.from_superconductor(output="superconduct.in")
+
+    assert config.values["scMuStar"] == "0.1"
+    assert config.values["scAlpha2FFile"] == '"elph_alpha2f.dat"'
+    assert config.values["scLambdaTotalFile"] == '"elph_total_lambda.yaml"'
+
+
+def test_epc_input_profile_keeps_explicit_overrides(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "phonon.in",
+        calc_type="phonon",
+        q_mesh=(2, 2, 2),
+        extra={
+            "calcPhononThermal": "false",
+            "dispAmplitude": "0.02",
+        },
+    )
+
+    assert config.values["calcPhononThermal"] == "false"
+    assert config.values["dispAmplitude"] == "0.02"
+    assert "tempRange" not in config.values
+    assert config.values["calcPhononDos"] == "true"
+
+
+def test_epc_input_diagonal_phonon_profile_omits_fine_mesh_features(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "phonon.in",
+        calc_type="phonon",
+        calc_method="diagonal",
+        super_matrix=(2, 0, 0, 0, 2, 0, 0, 0, 2),
+    )
+
+    assert "calcPhononThermal" not in config.values
+    assert "calcPhononDos" not in config.values
+    assert config.values["calcPhononSpectrum"] == "true"
+    assert "qMeshFine" not in config.values
+
+
+def test_epc_input_elph_scf_profile_omits_scf_kpoints_mode(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+        k_mesh=(4, 4, 4),
+        extra={"elphWfcSource": "scf"},
+    )
+
+    assert config.values["elphWfcSource"] == "scf"
+    assert "scfKPointsMode" not in config.values
+
+
 def test_epc_input_generates_superconductor_without_source(tmp_path):
     output = tmp_path / "superconduct.in"
 
@@ -494,6 +598,7 @@ def test_epc_input_eliashberg_defaults(tmp_path):
     assert config.values["scEliashbergMixing"] == "0.7"
     assert config.values["scEliashbergTolerance"] == "1e-10"
     assert config.values["scEliashbergTcToleranceK"] == "0.1"
+    assert config.values["scEliashbergSourceBroadeningEV"] == "0.05"
 
 
 def test_epc_input_set_feature_fills_defaults(tmp_path):

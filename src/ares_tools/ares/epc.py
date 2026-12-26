@@ -21,6 +21,7 @@ __all__ = [
     "EPC_FEATURE_DEFAULTS",
     "EPC_KEY_COMMENTS",
     "EPC_METHOD_DEFAULTS",
+    "EPC_PROFILE_DEFAULTS",
     "EpcInput",
     "apply_epc_defaults",
     "build_epc_input",
@@ -195,6 +196,7 @@ EPC_METHOD_DEFAULTS = MappingProxyType(
     {
         "Eliashberg": MappingProxyType(
             {
+                "scEliashbergSourceBroadeningEV": 0.05,
                 "scEliashbergPhononCutoffFactor": 40.0,
                 "scEliashbergMaxMatsubaraPoints": 40000,
                 "scEliashbergMaxIterations": 500,
@@ -204,6 +206,69 @@ EPC_METHOD_DEFAULTS = MappingProxyType(
                 "scEliashbergTcToleranceK": 0.1,
             }
         )
+    }
+)
+
+_EPC_PHONON_COMMON_DEFAULTS = MappingProxyType(
+    {
+        "useCentralDiff": True,
+        "forceExplicitMinusDisplacement": True,
+        "useSymmetry": True,
+        "useTimeReversalSymmetry": True,
+        "symTolerance": 1e-5,
+        "acousticSumRule": "simple",
+        "scfKPointsMode": "folded",
+        "minPhononFreq": 1e-5,
+        "saveForceConstants": True,
+        "savePhononFreq": True,
+    }
+)
+_EPC_ELPH_COMMON_DEFAULTS = MappingProxyType(
+    {
+        "elphNumBands": "all",
+        "elphWfcSource": "nscf",
+        "elphWfcKPoints": "full",
+        "checkProjectability": True,
+    }
+)
+_EPC_PHONON_FEATURE_DEFAULTS = MappingProxyType(
+    {
+        "calcPhononThermal": True,
+        "calcPhononDos": True,
+        "calcPhononSpectrum": True,
+    }
+)
+_EPC_ELPH_FEATURE_DEFAULTS = MappingProxyType(
+    {
+        "calcElphLambda": True,
+        "calcElphAlpha2F": True,
+        "calcElphPhononSelfEnergy": True,
+    }
+)
+EPC_PROFILE_DEFAULTS = MappingProxyType(
+    {
+        "phonon": MappingProxyType(
+            {
+                **_EPC_PHONON_COMMON_DEFAULTS,
+                "dispAmplitude": 0.01,
+                **_EPC_PHONON_FEATURE_DEFAULTS,
+            }
+        ),
+        "elph": MappingProxyType(
+            {
+                **_EPC_PHONON_COMMON_DEFAULTS,
+                "dispAmplitude": 0.001,
+                **_EPC_ELPH_COMMON_DEFAULTS,
+                **_EPC_ELPH_FEATURE_DEFAULTS,
+            }
+        ),
+        "superconductor": MappingProxyType(
+            {
+                "scMuStar": 0.10,
+                "scAlpha2FFile": "elph_alpha2f.dat",
+                "scLambdaTotalFile": "elph_total_lambda.yaml",
+            }
+        ),
     }
 )
 
@@ -433,6 +498,22 @@ def default_epc_output(calc_type: str) -> str:
     return _DEFAULT_OUTPUTS[calc_type]
 
 
+def _epc_profile_defaults(
+    calc_type: str,
+    method: str,
+    extra: Mapping[str, str] | None,
+) -> Mapping[str, Any]:
+    profile = dict(EPC_PROFILE_DEFAULTS[calc_type])
+    if calc_type == "phonon" and method == "diagonal":
+        profile.pop("calcPhononThermal", None)
+        profile.pop("calcPhononDos", None)
+    if calc_type == "elph":
+        source = (extra or {}).get("elphWfcSource")
+        if source is not None and _raw_scalar(source).lower() == "scf":
+            profile.pop("scfKPointsMode", None)
+    return profile
+
+
 def build_epc_input(
     *,
     source: str | Path | None,
@@ -531,6 +612,10 @@ def build_epc_input(
         input_file._set_raw("kMesh", _vector(k_mesh))
     if super_matrix is not None:
         input_file._set_raw("superMatrix", _vector(super_matrix))
+
+    for key, value in _epc_profile_defaults(calc_type, method, extra).items():
+        if key not in input_file.values:
+            input_file._set_raw(key, _render_value(key, deepcopy(value)))
 
     for key, value in (extra or {}).items():
         if key not in EPC_INPUT_KEYS:

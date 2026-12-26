@@ -7,6 +7,14 @@
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
+## 未发布变化
+
+- EPC 生成输入改为行内字段注释，并按 ARES 的 32 列规则对齐 `#`；`EpcInput.load` 支持行内
+  `#`/`!` 注释。
+- 生成器按 `calcType` 写入常用 phonon/elph/superconductor 默认配置，并默认打开常用
+  phonon 后处理功能和 elph lambda/alpha2F/phonon self-energy；显式值仍优先。
+- 新增 phonon/elph 预处理示例夹具，覆盖行内注释和 ARES-EPC 预处理验证。
+
 ## 0.4.1 主要变化
 
 - 新增 `AresRun`/`ResultReader` 位置绑定类，统一绑定 `directory`/`config`/`prefix`/`outdir`

@@ -15,6 +15,7 @@
 | T38-A05 | 顶层菜单和输入表单 | `test_menu_lists_result_entries`、`test_menu_epc_input_generation_form`、`test_menu_epc_input_uses_dry_run_preflight`、`test_epc_input_generates_elph_from_ares_source` | 通过 |
 | T38-A06 | Python API | `test_epc_input_api_load_modify_write`、`test_epc_input_api_from_ares_and_superconductor`、`test_epc_input_load_native_ares_epc_syntax`、`test_public_api_exports` | 通过 |
 | T38-A07 | 功能默认值 | `test_epc_input_feature_defaults_for_phonon`、`test_epc_input_feature_defaults_for_elph`、`test_epc_input_feature_defaults_keep_explicit_values`、`test_epc_input_eliashberg_defaults`、`test_epc_input_set_feature_fills_defaults` | 通过 |
+| T38-A08 | 常用默认配置 | `test_epc_input_phonon_profile_defaults`、`test_epc_input_elph_profile_defaults`、`test_epc_input_superconductor_profile_defaults`、`test_epc_input_profile_keeps_explicit_overrides`、`test_epc_input_diagonal_phonon_profile_omits_fine_mesh_features`、`test_epc_input_elph_scf_profile_omits_scf_kpoints_mode` | 通过 |
 
 ## 夹具来源
 
