@@ -313,8 +313,8 @@ plt.savefig("my_dos.png")
 
 ## 8. 位置绑定门面类
 
-`AresRun` 和 `ResultReader` 是对前面定位/读取函数的薄封装。它们只保存 `directory`、
-`config`、`prefix`、`outdir`，不缓存数据，也不改变 `resolve_data_source` 的定位规则。
+`AresRun` 和 `ResultReader` 绑定一次运行位置，并使用与 `resolve_data_source` 相同的定位
+规则。
 
 ### 8.1 `AresRun`
 

@@ -343,7 +343,7 @@ Result directory、Result file、Result kind 和输出；绘图表单可设置 R
 
 #### 12–13. Help / Version
 
-`Help` 显示命令帮助；`Version` 显示包版本和 ARES 报告 schema。
+`Help` 显示命令帮助；`Version` 显示包版本和 ARES 报告格式版本。
 
 ### Python 导入
 
@@ -402,23 +402,9 @@ dos = run.results.dos()
 - [代码规范](docs/guides/CODING_STANDARDS.md)
 - [项目规范](docs/guides/PROJECT_STANDARDS.md)
 
-```bash
-python -m pip install -e ".[dev]"
-python -m pytest
-ruff check .
-ruff format --check .
-```
-
-构建发行包：
-
-```bash
-python -m build --no-isolation
-python -m twine check dist/*
-```
-
 ## 版本变化
 
-### Unreleased
+### 0.4.2
 
 - Python 最低支持版本降到 3.10；CI 矩阵覆盖 3.10–3.15。
 - 明确运行时依赖下限：`numpy>=1.26.4`、`toml>=0.10.2`、`ase>=3.24`、

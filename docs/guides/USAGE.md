@@ -23,7 +23,7 @@ arestools inspect --dir RUN
 arestools inspect --dir RUN --json
 ```
 
-`inspect` 读取 `<outdir>/<prefix>.json`（schema 1）和输入配置，报告状态、产物和 k 点/带数；
+`inspect` 读取 `<outdir>/<prefix>.json` 和输入配置，报告状态、产物和 k 点/带数；
 不存在的产物显示为缺失，不扫描目录猜测。
 
 ### 提取与绘图
@@ -404,7 +404,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 - ARES TOML 接受大写名称和规范小写名称，枚举可写 ARES 枚举词或数字；生成片段统一用大写
   名称和数字枚举。
 - 生成的 ARES/PAO/EPC 输入带字段注释，枚举字段的注释说明数值码含义。
-- 结果文件按声明的 schema 解析；缺少必需字段/列、坏行、错误列数或不支持 schema 时明确失败。
+- 结果文件缺少必需字段/列、出现坏行或格式不支持时明确失败。
 - 数据输出写 stdout 或文件；诊断和 warning 写 stderr。
 - 非 TTY 环境不等待输入；交互菜单只在 TTY 中使用。
 - 改写配置前会先备份；没有全局用户配置文件，也不读取 `HOME` 下的配置。
@@ -419,7 +419,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
   EPC 输入后修改；本工具不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
-- 当前发布版本是 `0.4.1`。
+- 当前发布版本是 `0.4.2`。
 - 支持 Python 3.10 及以上，CI 在 Ubuntu 上验证 3.10–3.15。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。
