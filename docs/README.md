@@ -59,6 +59,10 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
 2026-12-24 确认，OQ-01～OQ-08 已决定；`0.4.2` 已发布到 PyPI。
 
+当前进行中：`T42-INPUT_DRIVEN_MENUS`，目标是让菜单读取 ARES/ARES-EPC 输入后解析计算
+状态，按输入打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见
+[T42-INPUT_DRIVEN_MENUS](architecture/T42_INPUT_DRIVEN_MENUS.md)。
+
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
 `SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
 [T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
