@@ -144,6 +144,28 @@ def test_reads_pao_dos_and_pdos_tables():
     assert len(pdos.metadata["channels"]) == 8
 
 
+def test_reads_current_tab_separated_pdos_manifest(tmp_path):
+    manifest = tmp_path / "workflow.pao.pdos.columns.tsv"
+    manifest.write_text(
+        (
+            "# ARES pao-pdos-manifest schema=1 columns=1\n"
+            "# column\tspin\tbasis_index\tatom_index\tatom_tag\tl\tm\ttwo_j\ttwo_m_j"
+            "\tchannel_label\tpaoflow_label\tpaoflow_file\n"
+            "1\t0\t1\t1\t1\t0\t0\t-\t-\tSi_s\tSi_s\tSi_s.dat\n"
+        ),
+        encoding="utf-8",
+    )
+
+    dataset = read_dataset(manifest)
+
+    assert dataset.kind == "pao-pdos-manifest"
+    assert len(dataset.columns) == 12
+    assert dataset.columns[0].name == "column"
+    assert dataset.columns[1].name == "spin"
+    assert dataset.rows[0][8] == "-"
+    assert dataset.rows[0][11] == "Si_s.dat"
+
+
 def test_pao_bands_reuses_ares_band_parser():
     dataset = read_dataset(BANDS)
 

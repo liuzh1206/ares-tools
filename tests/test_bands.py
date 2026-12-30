@@ -114,6 +114,26 @@ def test_read_real_bands_schema_2_spin():
     assert data.rows[-1].spin == 2
 
 
+def test_read_whitespace_node_lines_from_current_ares(tmp_path):
+    text = (
+        "# ARES bands schema=1 energy_units=Ha,eV k_coordinate=crystal\n"
+        "# node 1 G\n"
+        "# node 2\n"
+        "# k_index path_coordinate kx ky kz band_index eigenvalue_ha eigenvalue_ev\n"
+        "1 0 0 0 0 1 -0.5 -13.6\n"
+        "2 0.5 0.5 0 0 1 -0.4 -10.9\n"
+    )
+    path = _write(tmp_path, "current.bands.dat", text)
+
+    data = read(path)
+
+    assert data.nodes == (
+        BandNode(k_index=1, label="G"),
+        BandNode(k_index=2, label=None),
+    )
+    assert len(data.rows) == 2
+
+
 def test_read_real_bands_eigen_unavailable_optional_fields():
     data = read(EIGEN_SI)
 
@@ -475,7 +495,7 @@ def test_invalid_eigen_files(tmp_path, text, message):
             "expected 8 columns",
         ),
         (_BANDS_HEADER.replace("# node\t1\tG", "# node\t99\tG") + _BANDS_ROW, "outside 1..1"),
-        (_BANDS_HEADER.replace("# node\t1\tG", "# node 1 G") + _BANDS_ROW, "malformed node line"),
+        (_BANDS_HEADER.replace("# node\t1\tG", "# node") + _BANDS_ROW, "malformed node line"),
         (_BANDS_HEADER, "bands file has no data rows"),
         (
             "# ARES bands schema=1 energy_units=Ha,eV k_coordinate=crystal\n",

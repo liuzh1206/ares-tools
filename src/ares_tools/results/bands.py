@@ -95,6 +95,9 @@ _BANDS_COLUMNS = (
     ColumnSpec("eigenvalue_ev", "eV"),
     ColumnSpec("spin"),
 )
+_NODE_LINE_ERROR = (
+    "malformed node line; expected '# node<TAB>index<TAB>label' or '# node index [label]'"
+)
 
 
 @dataclass(frozen=True)
@@ -731,13 +734,44 @@ def _parse_first_header(
 
 
 def _parse_node(line: str, path: Path, line_number: int) -> BandNode:
-    parts = line.split("\t")
-    if len(parts) != 3 or parts[0] != "# node":
+    text = line.rstrip("\r\n")
+    label: str | None
+    if "\t" in text:
+        parts = text.split("\t")
+        if len(parts) not in (2, 3) or parts[0] != "# node":
+            raise _file_error(
+                path,
+                line_number,
+                _NODE_LINE_ERROR,
+            )
+        index_text = parts[1]
+        label = parts[2] if len(parts) == 3 and parts[2] else None
+    else:
+        stripped = text.lstrip()
+        if not stripped.startswith("# node"):
+            raise _file_error(
+                path,
+                line_number,
+                _NODE_LINE_ERROR,
+            )
+        fields = stripped[len("# node") :].split(maxsplit=1)
+        if not fields:
+            raise _file_error(
+                path,
+                line_number,
+                _NODE_LINE_ERROR,
+            )
+        index_text = fields[0]
+        label = fields[1] if len(fields) == 2 else None
+    if label is not None:
+        label = label or None
+    if not index_text:
         raise _file_error(
-            path, line_number, "malformed node line; expected '# node<TAB>index<TAB>label'"
+            path,
+            line_number,
+            _NODE_LINE_ERROR,
         )
-    k_index = _parse_positive_int(parts[1], path, line_number, "node k_index")
-    label = parts[2] if parts[2] else None
+    k_index = _parse_positive_int(index_text, path, line_number, "node k_index")
     return BandNode(k_index=k_index, label=label)
 
 

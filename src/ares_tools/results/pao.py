@@ -571,8 +571,10 @@ def _read_manifest(source: Path) -> PaoTable:
         stripped = line.strip()
         if not stripped:
             continue
-        if stripped.startswith("# column "):
-            columns = tuple(ColumnSpec(name) for name in stripped[len("# column ") :].split())
+        if stripped.startswith("# column") and not stripped.startswith("# columns:"):
+            names = stripped[1:].split()
+            if names:
+                columns = tuple(ColumnSpec(name) for name in names)
             continue
         if stripped.startswith("#"):
             continue

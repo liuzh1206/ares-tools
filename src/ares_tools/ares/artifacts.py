@@ -34,6 +34,9 @@ ReportStatus = Literal["running", "completed", "failed", "stopped"]
 ArtifactKind = Literal[
     "report",
     "log",
+    "pao_log",
+    "input_snapshot",
+    "pao_model",
     "steps",
     "eigen",
     "bands",
@@ -84,6 +87,9 @@ ArtifactKind = Literal[
 
 _REPORT_STATUSES = frozenset({"running", "completed", "failed", "stopped"})
 _SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = (
+    (".input.toml", "input_snapshot"),
+    (".pao.json", "pao_model"),
+    (".pao.log", "pao_log"),
     (".bands.proj.dat", "bands_projection"),
     (".eigen.dat", "eigen"),
     (".bands.dat", "bands"),

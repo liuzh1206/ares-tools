@@ -286,6 +286,24 @@ def test_artifact_kind_mapping(tmp_path):
     assert all(artifact.exists for artifact in context.artifacts)
 
 
+def test_artifact_kind_mapping_for_current_ares_outputs(tmp_path):
+    artifacts = [
+        "ares.input.toml",
+        "ares.pao.json",
+        "ares.pao.log",
+    ]
+    run = _write_run(tmp_path, report=_report(artifacts=artifacts), extra_files=tuple(artifacts))
+
+    context = inspect_run(run)
+
+    assert [artifact.kind for artifact in context.artifacts] == [
+        "input_snapshot",
+        "pao_model",
+        "pao_log",
+    ]
+    assert all(artifact.exists for artifact in context.artifacts)
+
+
 def test_missing_report_is_an_artifact_error(tmp_path):
     run = _write_run(tmp_path, report=None)
     report_path = (run / "ares.json").resolve()
@@ -403,6 +421,20 @@ def test_detect_data_prefix_scans_directory(tmp_path):
     out.mkdir()
     (out / "si2.bands.dat").write_text("data", encoding="utf-8")
     (out / "si2.eigen.dat").write_text("data", encoding="utf-8")
+
+    assert detect_data_prefix(tmp_path / "run", outdir=out) == ("si2", ())
+
+
+def test_detect_data_prefix_handles_current_pao_sidecars(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for name in (
+        "si2.bands.dat",
+        "si2.pao.json",
+        "si2.pao.log",
+        "si2.input.toml",
+    ):
+        (out / name).write_text("data", encoding="utf-8")
 
     assert detect_data_prefix(tmp_path / "run", outdir=out) == ("si2", ())
 
