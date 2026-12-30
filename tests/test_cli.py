@@ -1853,7 +1853,7 @@ def test_menu_fixed_help_hint_is_printed_once(monkeypatch, capsys):
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    hint = "At any prompt: :b back, :q quit"
+    hint = "Shortcuts: :b back, :q quit"
     assert output.count(hint) == 1
     assert output.index(hint) < output.index("arestools menu")
 

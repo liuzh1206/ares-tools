@@ -351,7 +351,7 @@ class _Screen:
 
 _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
 _RUNTIME_CONTEXT_FIELDS = frozenset({"execute", "preflight", "field_touched", "screen"})
-_MENU_PROMPT_HINT = "At any prompt: :b back, :q quit"
+_MENU_PROMPT_HINT = "Shortcuts: :b back, :q quit"
 _MENU_BACK_TOKENS = frozenset({":b", ":back"})
 _MENU_QUIT_TOKENS = frozenset({":q", ":quit"})
 
