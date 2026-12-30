@@ -1018,7 +1018,7 @@ def test_menu_bands_plot_autofills_prefix_from_config(monkeypatch, capsys, tmp_p
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Prefix    = si2" in capsys.readouterr().out
+    assert "Prefix override = si2" in capsys.readouterr().out
 
 
 def test_menu_bands_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_path):
@@ -1031,7 +1031,7 @@ def test_menu_bands_plot_autofills_prefix_from_directory(monkeypatch, capsys, tm
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Prefix    = si2" in capsys.readouterr().out
+    assert "Prefix override = si2" in capsys.readouterr().out
 
 
 def test_menu_structure_failure_keeps_form_settings(monkeypatch, capsys, tmp_path):
@@ -1194,7 +1194,7 @@ def test_menu_prefix_error_color_for_ambiguous_directory(monkeypatch, tmp_path):
 
     output = out.getvalue()
     assert "\033[31m3. Prefix override (optional)" in output
-    assert "\033[31m  Prefix    = -" in output
+    assert "\033[31m  Prefix override = -" in output
 
 
 def test_menu_field_colors_show_required_and_user_set_states(monkeypatch):
@@ -1281,6 +1281,24 @@ def test_menu_numbered_functional_and_xc_choices(monkeypatch, capsys):
     assert "1=default 2=pbe 3=pbe0 4=hse06 5=b3lyp 6=lda 7=scan 8=r2scan" in captured.out
     assert "1=builtin 2=libxc" in captured.out
     assert "Advanced  = dft=pbe0, xc=builtin" in captured.out
+
+
+def test_menu_terminal_columns_prefers_actual_tty_over_columns(monkeypatch):
+    from ares_tools.cli.menu import engine as menu_engine
+
+    class _Stdout:
+        def fileno(self):
+            return 1
+
+    monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setattr(sys, "stdout", _Stdout())
+    monkeypatch.setattr(
+        menu_engine.os,
+        "get_terminal_size",
+        lambda fd: os.terminal_size((40, 24)),
+    )
+
+    assert menu._line_rows("x" * 41) == 2
 
 
 def test_menu_clears_wrapped_command_diagnostic(monkeypatch):

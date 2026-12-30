@@ -151,8 +151,12 @@ Result kinds。bands/DOS/PAO/EPC 表单用 `Result kinds` 编号多选可用结�
 Part、Output image 和 Show figure。Prefix 自动识别和多 prefix 错误色沿用能带/DOS 表单
 的规则。PAO plot 的 Result kinds 包含全部注册绘图类型，并额外列出 `cond` 和 `linresp`；
 这两个类型从输入配置的组件/开关推导文件集合，`--file` 仍是单表覆盖入口。菜单 PAO plot
-表单提供 `Column`、`Temperature`、`Mu`、`Spin`、`Label`，CLI 对应 `--column`、
-`--temperature`、`--mu`、`--spin`、`--label`。`7. DOS/PDOS extraction / plotting` 提供
+表单按所选 kind 只显示相关选择器：`eps`/`sigma` 为 Component/Part，`cond` 为
+Component/Spin，`linresp` 为 Label，`sigma-dc`/`hall`/`nernst`/`mobility` 为
+Column/Temperature/Mu；多 kind 显示并集，`--file` 模式未确定 kind 时显示全部。CLI 对应
+`--column`、`--temperature`、`--mu`、`--spin`、`--label`。结果表单顶部的
+`Prefix override`/`Outdir override` 是显式覆盖字段；输入解析出的实际值显示在 `Input`
+摘要行。`7. DOS/PDOS extraction / plotting` 提供
 `Extract DOS/PDOS` 和 `Plot DOS/PDOS` 两个表单，在表单内选择 total/pdos。
 
 `3. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或

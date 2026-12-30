@@ -130,7 +130,7 @@ def test_menu_optics_plot_autofills_prefix_from_directory(monkeypatch, capsys, t
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Prefix    = si2" in capsys.readouterr().out
+    assert "Prefix override = si2" in capsys.readouterr().out
 
 
 def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_path):
@@ -143,7 +143,7 @@ def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_
 
     assert menu.run(lambda argv: 0) == 0
 
-    assert "Prefix    = workflow" in capsys.readouterr().out
+    assert "Prefix override = workflow" in capsys.readouterr().out
 
 
 def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
@@ -155,17 +155,9 @@ def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
             "cond",
             "7",
             "xx",
-            "9",
-            "sigma_xx",
-            "10",
-            "300",
-            "11",
-            "-0.1",
-            "12",
+            "8",
             "0",
-            "13",
-            "SHC_EVEN_xxx",
-            "17",
+            "12",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
@@ -173,6 +165,13 @@ def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
 
     assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
 
+    output = capsys.readouterr().out
+    assert "Component (all/xx/yy/zz/xy/xz/yz)" in output
+    assert "Spin index (0/1; optional)" in output
+    assert "Column (optional)" not in output
+    assert "Temperature in K (optional)" not in output
+    assert "Mu in table unit (optional)" not in output
+    assert "Linear-response label (optional)" not in output
     assert calls == [
         (
             "pao",
@@ -185,16 +184,8 @@ def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
             "xx",
             "--part",
             "both",
-            "--column",
-            "sigma_xx",
-            "--temperature",
-            "300.0",
-            "--mu",
-            "-0.1",
             "--spin",
             "0",
-            "--label",
-            "SHC_EVEN_xxx",
         )
     ]
 
@@ -317,7 +308,7 @@ def test_menu_pao_extract_uses_numeric_kind_selection(monkeypatch, capsys, tmp_p
 
 def test_menu_pao_plot_supports_numeric_range(monkeypatch, capsys, tmp_path):
     run = _pao_optics_input(tmp_path)
-    responses = iter(["8", "2", "1", str(run), "6", "1-3", "17"])
+    responses = iter(["8", "2", "1", str(run), "6", "1-3", "12"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -343,6 +334,51 @@ def test_menu_pao_plot_supports_numeric_range(monkeypatch, capsys, tmp_path):
             "both",
         )
     ]
+
+
+def test_menu_pao_plot_eps_hides_unrelated_selector_fields(monkeypatch, capsys, tmp_path):
+    run = _pao_optics_input(tmp_path)
+    responses = iter(["8", "2", "1", str(run), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Kinds     = eps, sigma, derived, jdos" in output
+    assert "Component (all/xx/yy/zz/xy/xz/yz)" in output
+    assert "Part (real/imag/both)" in output
+    assert "Column (optional)" not in output
+    assert "Temperature in K (optional)" not in output
+    assert "Mu in table unit (optional)" not in output
+    assert "Spin index (0/1; optional)" not in output
+    assert "Linear-response label (optional)" not in output
+
+
+def test_pao_plot_selector_fields_follow_selected_kinds():
+    cases = [
+        (("eps",), ("component", "part")),
+        (("sigma",), ("component", "part")),
+        (("cond",), ("component", "spin")),
+        (("linresp",), ("label",)),
+        (("sigma-dc",), ("column", "temperature", "mu")),
+        (("eps", "sigma-dc"), ("component", "part", "column", "temperature", "mu")),
+        (("dos",), ()),
+    ]
+    for kinds, expected in cases:
+        draft = OtherResultsDraft("pao", "plot", kinds=kinds)
+        assert draft.plot_selector_fields() == expected
+
+    assert OtherResultsDraft("pao", "plot", source_file="result.dat").plot_selector_fields() == (
+        "component",
+        "part",
+        "column",
+        "temperature",
+        "mu",
+        "spin",
+        "label",
+    )
+    assert OtherResultsDraft("optics", "plot").plot_selector_fields() == ("component", "part")
+    assert OtherResultsDraft("pao", "extract", kinds=("eps",)).plot_selector_fields() == ()
 
 
 def test_menu_pao_blocks_input_with_no_supported_results(monkeypatch, capsys, tmp_path):

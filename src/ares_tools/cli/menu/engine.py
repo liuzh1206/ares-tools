@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import re
 import shlex
 import shutil
@@ -55,7 +56,18 @@ def _display_width(text: str) -> int:
 
 
 def _terminal_columns() -> int:
-    return max(1, shutil.get_terminal_size(fallback=(80, 24)).columns)
+    """Return the terminal width, preferring the real tty over stale COLUMNS."""
+
+    columns = 0
+    fileno = getattr(sys.stdout, "fileno", None)
+    if callable(fileno):
+        try:
+            columns = os.get_terminal_size(fileno()).columns
+        except (OSError, ValueError):
+            columns = 0
+    if columns <= 0:
+        columns = shutil.get_terminal_size(fallback=(80, 24)).columns
+    return max(1, columns)
 
 
 def _line_rows(text: str) -> int:

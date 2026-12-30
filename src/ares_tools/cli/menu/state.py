@@ -737,8 +737,8 @@ class InspectDraft:
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
-            _summary_line(f"  Prefix    = {self.prefix or '-'}", keys=("Prefix override",)),
-            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  Prefix override = {self.prefix or '-'}", keys=("Prefix override",)),
+            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
             _summary_line(
                 f"  JSON      = {'yes' if self.json_output else 'no'}",
                 keys=("JSON output",),
@@ -808,11 +808,11 @@ class BandsExtractDraft:
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
-                f"  Prefix    = {self.prefix or '-'}",
+                f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -892,11 +892,11 @@ class BandsPlotDraft:
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
-                f"  Prefix    = {self.prefix or '-'}",
+                f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -978,11 +978,11 @@ class DosExtractDraft:
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
-                f"  Prefix    = {self.prefix or '-'}",
+                f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -1066,11 +1066,11 @@ class DosPlotDraft:
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
-                f"  Prefix    = {self.prefix or '-'}",
+                f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -1096,6 +1096,40 @@ class DosPlotDraft:
             ),
         ]
         return lines
+
+
+_PAO_PLOT_KIND_SELECTORS = {
+    "eps": ("component", "part"),
+    "sigma": ("component", "part"),
+    "cond": ("component", "spin"),
+    "linresp": ("label",),
+    "sigma-dc": ("column", "temperature", "mu"),
+    "hall": ("column", "temperature", "mu"),
+    "nernst": ("column", "temperature", "mu"),
+    "mobility": ("column", "temperature", "mu"),
+}
+_PAO_PLOT_SELECTOR_ORDER = (
+    "component",
+    "part",
+    "column",
+    "temperature",
+    "mu",
+    "spin",
+    "label",
+)
+
+
+def _pao_plot_selector_fields(
+    kinds: Sequence[str],
+    *,
+    file_mode: bool,
+) -> tuple[str, ...]:
+    if file_mode:
+        return _PAO_PLOT_SELECTOR_ORDER
+    active: set[str] = set()
+    for kind in kinds:
+        active.update(_PAO_PLOT_KIND_SELECTORS.get(kind, ()))
+    return tuple(field for field in _PAO_PLOT_SELECTOR_ORDER if field in active)
 
 
 @dataclass
@@ -1166,6 +1200,20 @@ class OtherResultsDraft:
             argv.append("--show")
         return argv
 
+    def plot_selector_fields(self) -> tuple[str, ...]:
+        """Return the plot selectors that apply to the selected result kinds."""
+
+        if self.action != "plot":
+            return ()
+        if self.family == "optics":
+            return ("component", "part")
+        if self.family != "pao":
+            return ()
+        return _pao_plot_selector_fields(
+            self.kinds,
+            file_mode=self.source_file is not None,
+        )
+
     def header_lines(self) -> list[str]:
         effective_family = _OTHER_FAMILY_LABELS[self.family]
         lines = [
@@ -1181,12 +1229,12 @@ class OtherResultsDraft:
                         keys=("Config file (optional; default ares.toml)",),
                     ),
                     _summary_line(
-                        f"  Prefix    = {self.prefix or '-'}",
+                        f"  Prefix override = {self.prefix or '-'}",
                         required=self.prefix_ambiguous,
                         keys=("Prefix override (optional)",),
                     ),
                     _summary_line(
-                        f"  Outdir    = {self.outdir or '-'}",
+                        f"  Outdir override = {self.outdir or '-'}",
                         keys=("Outdir override (optional)",),
                     ),
                 ]
@@ -1236,44 +1284,56 @@ class OtherResultsDraft:
                 "default files in current directory" if len(self.kinds) > 1 else "stdout"
             )
         else:
-            if self.family in {"optics", "pao"}:
-                lines.extend(
-                    [
-                        _summary_line(
-                            f"  Component = {self.component}",
-                            keys=("Component (all/xx/yy/zz/xy/xz/yz)",),
-                        ),
-                        _summary_line(
-                            f"  Part      = {self.part}",
-                            keys=("Part (real/imag/both)",),
-                        ),
-                    ]
-                )
-                if self.family == "pao":
-                    lines.extend(
-                        [
-                            _summary_line(
-                                f"  Column    = {self.column or '-'}",
-                                keys=("Column (optional)",),
-                            ),
-                            _summary_line(
-                                f"  Temperature = {self.temperature or '-'}",
-                                keys=("Temperature in K (optional)",),
-                            ),
-                            _summary_line(
-                                f"  Mu        = {self.mu or '-'}",
-                                keys=("Mu in table unit (optional)",),
-                            ),
-                            _summary_line(
-                                f"  Spin      = {self.spin or '-'}",
-                                keys=("Spin index (0/1; optional)",),
-                            ),
-                            _summary_line(
-                                f"  Label     = {self.label or '-'}",
-                                keys=("Linear-response label (optional)",),
-                            ),
-                        ]
+            selectors = set(self.plot_selector_fields())
+            if "component" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Component = {self.component}",
+                        keys=("Component (all/xx/yy/zz/xy/xz/yz)",),
                     )
+                )
+            if "part" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Part      = {self.part}",
+                        keys=("Part (real/imag/both)",),
+                    )
+                )
+            if "column" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Column    = {self.column or '-'}",
+                        keys=("Column (optional)",),
+                    )
+                )
+            if "temperature" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Temperature = {self.temperature or '-'}",
+                        keys=("Temperature in K (optional)",),
+                    )
+                )
+            if "mu" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Mu        = {self.mu or '-'}",
+                        keys=("Mu in table unit (optional)",),
+                    )
+                )
+            if "spin" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Spin      = {self.spin or '-'}",
+                        keys=("Spin index (0/1; optional)",),
+                    )
+                )
+            if "label" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Label     = {self.label or '-'}",
+                        keys=("Linear-response label (optional)",),
+                    )
+                )
             if self.family == "optics":
                 default_output = "optics.png"
             elif len(self.kinds) > 1:

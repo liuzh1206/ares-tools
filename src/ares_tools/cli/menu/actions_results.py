@@ -807,6 +807,16 @@ def _action_other_results(
     def edit_show(_: MenuContext) -> None:
         draft.show = _ask_yes_no("Show figure interactively?", default=draft.show)
 
+    selector_fields = {
+        "component": _FormField("Component (all/xx/yy/zz/xy/xz/yz)", edit_component),
+        "part": _FormField("Part (real/imag/both)", edit_part),
+        "column": _FormField("Column (optional)", edit_column),
+        "temperature": _FormField("Temperature in K (optional)", edit_temperature),
+        "mu": _FormField("Mu in table unit (optional)", edit_mu),
+        "spin": _FormField("Spin index (0/1; optional)", edit_spin),
+        "label": _FormField("Linear-response label (optional)", edit_label),
+    }
+
     def execute() -> None:
         error = _input_kind_error(draft)
         if error:
@@ -851,22 +861,7 @@ def _action_other_results(
         if draft.action == "extract":
             items.append(_FormField("Format (csv/tsv/dat/json)", edit_format))
         elif sync_prefix:
-            items.extend(
-                [
-                    _FormField("Component (all/xx/yy/zz/xy/xz/yz)", edit_component),
-                    _FormField("Part (real/imag/both)", edit_part),
-                ]
-            )
-            if draft.family == "pao":
-                items.extend(
-                    [
-                        _FormField("Column (optional)", edit_column),
-                        _FormField("Temperature in K (optional)", edit_temperature),
-                        _FormField("Mu in table unit (optional)", edit_mu),
-                        _FormField("Spin index (0/1; optional)", edit_spin),
-                        _FormField("Linear-response label (optional)", edit_label),
-                    ]
-                )
+            items.extend(selector_fields[name] for name in draft.plot_selector_fields())
         if draft.action == "extract":
             items.append(_FormField("Output file (blank for stdout)", edit_output))
         else:

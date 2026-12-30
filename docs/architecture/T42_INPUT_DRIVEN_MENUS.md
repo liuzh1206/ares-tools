@@ -159,6 +159,8 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
 - 菜单顶部显示已解析的输入状态摘要（计算类型、prefix/outdir、kpoints、nspin/nbnd 等；
   EPC 另显示 calcType/calcRun/功能），PAO/EPC 可用 kind 由 `Result kinds` 字段列出；
   自动读取值在手动编辑前保持默认色。
+- 顶部 `Prefix override`/`Outdir override` 是显式覆盖字段（未设置时为 `-`）；输入解析出
+  的 prefix/outdir 在 `Input` 摘要行显示。PAO plot 只显示所选 kind 相关的选择器。
 
 ### 4.2 输入生成表单
 

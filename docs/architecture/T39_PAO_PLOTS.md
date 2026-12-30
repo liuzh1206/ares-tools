@@ -49,9 +49,12 @@ ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成�
 `--component`/`--part`；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
 普通 kind 的 `--dir` 定位仍走 `resolve_data_source`；`cond`/`linresp` 的位置由
 `resolve_result_root` 从输入配置的 prefix/outdir 解析，再用参数集合构造文件名。菜单的
-PAO result plot 使用同一 kind 注册表，并在表单中提供 `Column`、`Temperature`、`Mu`、
-`Spin`、`Label` 字段；读取输入配置后只列出输入启用的受支持 kind，用编号和 `1,2`/
-`1-3` 这类范围多选（T42）。多 kind 时每 kind 生成一张默认名图片，`-o` 为输出目录。
+PAO result plot 使用同一 kind 注册表，并按所选 kind 只显示相关选择器：`eps`/`sigma`
+显示 `Component`/`Part`，`cond` 显示 `Component`/`Spin`，`linresp` 显示 `Label`，
+`sigma-dc`/`hall`/`nernst`/`mobility` 显示 `Column`/`Temperature`/`Mu`；读取输入配置后只
+列出输入启用的受支持 kind，用编号和 `1,2`/`1-3` 这类范围多选（T42）。多 kind 时显示
+所选 kind 相关字段的并集；`--file` 模式在 kind 未确定前保留全部选择器。多 kind 时每
+kind 生成一张默认名图片，`-o` 为输出目录。
 
 ## 4. 测试
 
