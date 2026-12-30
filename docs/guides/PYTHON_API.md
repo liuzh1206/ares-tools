@@ -71,10 +71,12 @@ cfg = AresInput.from_pao_properties(
 `pao_hrs_full_fft` 或非默认模型变换满足 `files` 模式要求；`projection`/`uv` 会拒绝这些
 独立后续处理设置。
 
-生成的文档只含 `[control]` 的 prefix/outdir、`[pao]`，以及在选中 `pao_bands` 时含 line
-`[kpoints]`；其他上下文由 `ares-pao` 从 `<outdir>/<prefix>.input.toml` 快照继承。outdir
-按输出文件所在目录重定位，来源默认使用 `ares`/`./`。`validate()`/`check_config` 接受这种
-不带 `[[SPEC]]` 的最小 PAO 输入，不报缺 species 或错误的 line k 点 warning。
+生成的文档只含 `[control]` 的 `calculation = "pao"`/prefix/outdir、`[pao]`，以及在选中
+`pao_bands` 时含 line `[kpoints]`；其他上下文由 `ares-pao` 从
+`<outdir>/<prefix>.input.toml` 快照继承。outdir 按输出文件所在目录重定位，来源默认使用
+`ares`/`./`。`from_pao_properties` 也接受 `kpoints_fragment=` 或 `kpoints_path=` 为
+`pao_bands` 提供显式 line k 点；`validate()`/`check_config` 接受这种不带 `[[SPEC]]` 的
+最小 PAO 输入，不报缺 species 或错误的 line k 点 warning。
 
 `from_derived` 和 `from_pao_properties` 的生成提示放在 `cfg.notices` 里：
 

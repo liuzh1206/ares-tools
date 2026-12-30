@@ -418,9 +418,12 @@ epc = reader.epc("alpha2f")
   （单结果行为不变）；EPC 结果支持 `--config`，PAO/EPC 未给 kind 时可由输入推导。
 - 生成菜单从源输入读取计算状态并回填可编辑设置（NSCF/PAO/EPC），未显示的源设置继续
   保留；菜单显示解析后的计算状态摘要。
-- `pao properties` 输出收敛为最小 `ares-pao` 输入：`[control]` 只含 `prefix`/`outdir`，
-  加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；outdir 随输出位置重定位，并拒绝覆盖
-  来源输入或 `<outdir>/<prefix>.input.toml` 快照。
+- 菜单按实际终端宽度重绘，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
+  选择器（例如 `eps` 只显示 Component/Part）。
+- `pao properties` 输出收敛为最小 `ares-pao` 输入：`[control]` 默认含
+  `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；
+  可用 `--kpoints` 直接提供能带 k 点。outdir 随输出位置重定位，并拒绝覆盖来源输入、
+  k 点片段或 `<outdir>/<prefix>.input.toml` 快照。
 - 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
   决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
 - 支持 ARES2026 新增的 `[parallel]` FFT 输入、`read_*`/PAO 路径重定位，以及新的

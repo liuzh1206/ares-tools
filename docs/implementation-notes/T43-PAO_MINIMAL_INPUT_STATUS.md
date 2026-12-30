@@ -10,7 +10,8 @@
 ## 范围
 
 - `pao properties`/`build_pao_config`/`generate_pao_config` 输出最小 ares-pao 输入：
-  `[control]` 只含 prefix/outdir，`[pao]` 含性质任务，需要时补 line `[kpoints]`。
+  `[control]` 含 calculation/prefix/outdir，`[pao]` 含性质任务，需要时补 line
+  `[kpoints]`。
 - 来源 outdir 重定位到输出目录；快照路径覆盖保护。
 - 最小 PAO 输入的 line k 点检查不误报。
 - 测试和用户/设计文档更新。
@@ -23,20 +24,22 @@
 
 ## 现状
 
-`_prepare_pao_config` 只构建 `[control]` prefix/outdir 和 `[pao]`，在 `pao_bands` 时读取
-来源或最小来源快照的 line `[kpoints]`；来源 outdir 按输出目录重定位；输出拒绝覆盖来源
-输入和 `<outdir>/<prefix>.input.toml` 快照。`config check`/`AresInput.validate()` 接受
-无 species 的最小 PAO 输入，最小 line 能带路径不产生错误任务 warning。
+`_prepare_pao_config` 构建 `[control]` calculation/prefix/outdir 和 `[pao]`，在 `pao_bands`
+时优先使用显式 k 点，其次读取来源或最小来源快照的 line `[kpoints]`；来源 outdir 按输出目录
+重定位；输出拒绝覆盖来源输入和 `<outdir>/<prefix>.input.toml` 快照。`config check`/
+`AresInput.validate()` 接受无 species 的最小 PAO 输入，最小 line 能带路径不产生错误任务
+warning。
 
 ## 已冻结约定
 
-- 只写 `[control]` prefix/outdir、`[pao]`、必要的 `[kpoints]`。
+- 默认写 `[control]` `calculation = "pao"`、prefix/outdir、`[pao]`、必要的 `[kpoints]`。
 - 来源缺省 prefix/outdir 使用 `ares`/`./`，并相对来源/输出输入目录正确重定位。
 - 仅 `pao_bands` 需要 `[kpoints]`；优先来源 line 路径，最小来源可读取快照 line 路径；非 line
-  或缺失则报错。
+  或缺失则报错；显式 `--kpoints`/API kpoints 优先级最高，未选 `pao_bands` 时不得传入。
 - 输出不得覆盖来源快照路径。
 - 最小 PAO 输入在 `config check` 中接受 line k 点，不产生错误任务 warning。
 - 最小 PAO 输入不要求 `[[SPEC]]`，由快照提供上下文。
+- 菜单在选中 `pao_bands` 时显示 `Band k-points` 字段；来源/快照没有 line 路径时必填。
 
 ## 阶段
 
@@ -48,10 +51,21 @@
 
 ## 验证结果
 
-- `pytest -q`：1114 passed。
+- `pytest -q`：1127 passed（含后续修订）。
 - `ruff check .`、`ruff format --check .`：通过。
-- 覆盖：最小输出形态、prefix/outdir 默认与重定位、来源和快照 line k 点、非 line/缺失
-  报错、快照覆盖保护、丢弃块未知字段、最小输入的本地检查与 `AresInput.validate()`。
+- 覆盖：最小输出形态、默认 calculation、prefix/outdir 默认与重定位、显式/来源/快照
+  line k 点、非 line/缺失报错、k 点片段保护、快照覆盖保护、丢弃块未知字段、最小输入的
+  本地检查与 `AresInput.validate()`。
+
+## 后续修订
+
+2026-12-30 在 `fix/menu-display` 上按用户测试反馈补充：
+
+- `pao properties` 默认写 `calculation = "pao"`。
+- `pao properties` 增加 `--kpoints`（line 模式或 line 片段），菜单增加 `Band k-points`
+  字段；来源/快照已有 line 路径时可留空。
+- 菜单结果重绘使用实际 TTY 宽度，PAO plot 按所选 kind 只显示相关字段；这些是本任务
+  测试期间发现的菜单修复，详见 USAGE 和 T42/T39 文档。
 
 ## 恢复入口
 

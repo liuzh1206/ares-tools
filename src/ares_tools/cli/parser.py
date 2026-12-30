@@ -1022,6 +1022,14 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="validate and print warnings without writing the output file",
     )
+    pao_properties_parser.add_argument(
+        "--kpoints",
+        dest="kpoints_path",
+        default=None,
+        metavar="FILE_OR_MODE",
+        help=("band k-point fragment FILE or line mode (only with pao_bands); modes: line"),
+    )
+    _add_kpoint_generation_arguments(pao_properties_parser)
     _add_pao_property_arguments(pao_properties_parser)
     pao_properties_parser.set_defaults(handler=_handle_pao_properties)
 

@@ -16,6 +16,11 @@ SCF_INPUT = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / 
 _LINE_KPOINTS = (
     '[kpoints]\nmode = "line"\nnpoints = 4\npath = [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]]\n'
 )
+_LINE_FRAGMENT = {
+    "mode": "line",
+    "npoints": 8,
+    "path": [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]],
+}
 
 
 def _projection(tmp_path: Path) -> Path:
@@ -302,7 +307,7 @@ def test_pao_properties_reads_projection_input(tmp_path):
     document = config.load(output)
     pao = document["pao"]
     assert set(document) == {"control", "pao"}
-    assert document["control"] == {"prefix": "ares", "outdir": "."}
+    assert document["control"] == {"calculation": "pao", "prefix": "ares", "outdir": "."}
     assert pao["pao_hk"] is True
     assert pao["pao_dos"] is True
     assert pao["pao_dos_grid"] == [2, 2, 3]
@@ -424,7 +429,7 @@ def test_pao_properties_accepts_nscf_assembly_source(tmp_path):
     )
 
     document = config.load(output)
-    assert document["control"] == {"prefix": "ares", "outdir": "."}
+    assert document["control"] == {"calculation": "pao", "prefix": "ares", "outdir": "."}
     assert document["pao"] == {"pao_hk": True}
 
 
@@ -440,7 +445,7 @@ def test_pao_properties_accepts_pao_without_pao_table(tmp_path):
     )
 
     document = config.load(output)
-    assert document["control"] == {"prefix": "ares", "outdir": "."}
+    assert document["control"] == {"calculation": "pao", "prefix": "ares", "outdir": "."}
     assert document["pao"] == {"pao_hk": True}
 
 
@@ -528,7 +533,7 @@ def test_pao_properties_rebase_direct_paths(tmp_path, monkeypatch):
     )
 
     document = config.load(output)
-    assert document["control"] == {"prefix": "ares", "outdir": ".."}
+    assert document["control"] == {"calculation": "pao", "prefix": "ares", "outdir": ".."}
     assert document["pao"]["pao_pbands"] == "../kpath.dat"
 
 
@@ -549,7 +554,7 @@ def test_pao_properties_write_only_control_pao_and_optional_kpoints(tmp_path):
 
     document = config.load(output)
     assert set(document) == {"control", "pao"}
-    assert document["control"] == {"prefix": "si", "outdir": "run"}
+    assert document["control"] == {"calculation": "pao", "prefix": "si", "outdir": "run"}
     assert document["pao"] == {"pao_hk": True}
     assert config.check_config(output).ok
 
@@ -602,7 +607,7 @@ def test_pao_properties_rebase_source_outdir_and_defaults(tmp_path):
     )
 
     document = config.load(output)
-    assert document["control"] == {"prefix": "ares", "outdir": "../work"}
+    assert document["control"] == {"calculation": "pao", "prefix": "ares", "outdir": "../work"}
 
 
 def test_pao_properties_bands_read_live_snapshot_kpoints(tmp_path):
@@ -629,6 +634,107 @@ def test_pao_properties_bands_read_live_snapshot_kpoints(tmp_path):
     document = config.load(output)
     assert document["kpoints"]["mode"] == "line"
     assert document["kpoints"]["npoints"] == 4
+
+
+def test_pao_properties_accept_direct_kpoints_for_bands(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+        kpoints_fragment=_LINE_FRAGMENT,
+    )
+
+    document = config.load(output)
+    assert document["control"]["calculation"] == "pao"
+    assert document["kpoints"]["mode"] == "line"
+    assert document["kpoints"]["npoints"] == 8
+
+
+def test_pao_properties_explicit_kpoints_override_source(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n'
+        '[pao]\npao_basis = "upf"\n'
+        '[kpoints]\nmode = "gamma"\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+        kpoints_fragment=_LINE_FRAGMENT,
+    )
+
+    assert config.load(output)["kpoints"]["mode"] == "line"
+
+
+def test_pao_properties_read_kpoints_fragment_file(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    fragment = tmp_path / "band-path.toml"
+    fragment.write_text(_LINE_KPOINTS, encoding="utf-8")
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+        kpoints_path=fragment,
+    )
+
+    assert config.load(output)["kpoints"]["npoints"] == 4
+
+    with pytest.raises(FileIOError, match="overwrite an input file"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=fragment,
+            overrides={"pao_bands": True},
+            kpoints_path=fragment,
+        )
+
+
+def test_pao_properties_reject_kpoints_without_bands(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="only used with pao_bands"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=tmp_path / "pao_properties.toml",
+            overrides={"pao_hk": True},
+            kpoints_fragment=_LINE_FRAGMENT,
+        )
+
+
+def test_pao_properties_reject_non_line_explicit_kpoints(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="pao_bands requires a line"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=tmp_path / "pao_properties.toml",
+            overrides={"pao_bands": True},
+            kpoints_fragment={"mode": "gamma"},
+        )
 
 
 @pytest.mark.parametrize(
@@ -734,3 +840,82 @@ def test_cli_pao_properties_reports_missing_projection(tmp_path, capsys):
         == EXIT_INPUT
     )
     assert "PAO assembly model" in capsys.readouterr().err
+
+
+def test_cli_pao_properties_accepts_line_kpoints(tmp_path):
+    projection = _projection(tmp_path)
+    output = tmp_path / "pao_properties.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "properties",
+                "--from",
+                str(projection),
+                "--pao-bands",
+                "--kpoints",
+                "line",
+                "--path",
+                "G:0,0,0;X:0.5,0,0",
+                "--npoints",
+                "8",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    document = config.load(output)
+    assert document["control"]["calculation"] == "pao"
+    assert document["kpoints"]["mode"] == "line"
+    assert document["kpoints"]["npoints"] == 8
+
+
+def test_cli_pao_properties_accepts_kpoints_fragment_file(tmp_path):
+    projection = _projection(tmp_path)
+    fragment = tmp_path / "band-path.toml"
+    fragment.write_text(_LINE_KPOINTS, encoding="utf-8")
+    output = tmp_path / "pao_properties.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "properties",
+                "--from",
+                str(projection),
+                "--pao-bands",
+                "--kpoints",
+                str(fragment),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    assert config.load(output)["kpoints"]["npoints"] == 4
+
+
+def test_cli_pao_properties_rejects_non_line_kpoints_mode(tmp_path, capsys):
+    projection = _projection(tmp_path)
+
+    assert (
+        main(
+            [
+                "pao",
+                "properties",
+                "--from",
+                str(projection),
+                "--pao-bands",
+                "--kpoints",
+                "gamma",
+                "-o",
+                str(tmp_path / "pao_properties.toml"),
+            ]
+        )
+        == EXIT_INPUT
+    )
+    assert "only supports --kpoints line" in capsys.readouterr().err

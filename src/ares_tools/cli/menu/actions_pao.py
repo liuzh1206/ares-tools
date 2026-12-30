@@ -11,10 +11,11 @@ from ares_tools.ares.config import (
     PAO_BASIS_OPTIONS,
     PAO_SHIFT_OPTIONS,
 )
-from ares_tools.ares.input_state import load_input_state
+from ares_tools.ares.input_state import effective_input_document, load_input_state
 from ares_tools.ares.pao import PAO_PROPERTY_FLAGS, check_pao_model_source
 from ares_tools.core.errors import AresToolsError
 
+from .actions_config import _edit_kpoints
 from .engine import (
     MenuContext,
     _ask_choice,
@@ -149,6 +150,7 @@ def _sync_pao_property_source(
         draft.source_summary = None
         draft.source_error = None
         draft.source_pao_summary = None
+        draft.source_line_kpoints = False
         return
     try:
         state = load_input_state(draft.source)
@@ -156,11 +158,19 @@ def _sync_pao_property_source(
         draft.source_summary = None
         draft.source_error = error.message
         draft.source_pao_summary = None
+        draft.source_line_kpoints = False
         return
     draft.source_summary = state.summary()
     draft.source_pao_summary = (
         _pao_draft_from_source(state.pao, state.path).summary() if state.pao else None
     )
+    try:
+        effective = effective_input_document(state)
+    except AresToolsError:
+        draft.source_line_kpoints = False
+    else:
+        kpoints = effective.get("kpoints")
+        draft.source_line_kpoints = isinstance(kpoints, Mapping) and kpoints.get("mode") == "line"
     try:
         check_pao_model_source(state.document)
     except AresToolsError as error:
@@ -359,6 +369,13 @@ def _action_pao_properties(ctx: MenuContext) -> None:
     def edit_parameters(_: MenuContext) -> None:
         _run_node(_PAO_PARAMETER_MENU, ctx)
 
+    def edit_kpoints(_: MenuContext) -> None:
+        _edit_kpoints(
+            draft.kpoints,
+            modes=("line",),
+            prompt="K-point mode\n  line: band path",
+        )
+
     def edit_output(_: MenuContext) -> None:
         draft.output = _ask_text(
             "Output config",
@@ -381,20 +398,46 @@ def _action_pao_properties(ctx: MenuContext) -> None:
                 hint="choose option 2 (ares-pao property tasks).",
             )
             return
+        if (
+            "pao_bands" in draft.tasks
+            and draft.kpoints.mode is None
+            and not draft.source_line_kpoints
+        ):
+            ctx.screen.error(
+                "Band k-points are not set.",
+                hint=("the source/snapshot has no line k path; choose option 3 (Band k-points)."),
+            )
+            return
         _execute_and_exit(ctx, draft.argv(), confirm=True, preflight=True)
 
-    _run_form(
-        ctx,
-        header=draft.header_lines,
-        fields=lambda: (
+    def fields() -> list[_FormField]:
+        current = [
             _FormField(
                 "Source PAO projection input", edit_source, required=lambda: not draft.source
             ),
             _FormField("ares-pao property tasks", edit_tasks, required=lambda: not draft.tasks),
-            _FormField("Function parameters", edit_parameters),
-            _FormField("Output config", edit_output),
-            _FormField("Overwrite output", edit_force),
-        ),
+        ]
+        if "pao_bands" in draft.tasks:
+            current.append(
+                _FormField(
+                    "Band k-points (pao_bands line path)",
+                    edit_kpoints,
+                    required=lambda: draft.kpoints.mode is None and not draft.source_line_kpoints,
+                )
+            )
+        current.extend(
+            [
+                _FormField("Function parameters", edit_parameters),
+                _FormField("Output config", edit_output),
+                _FormField("Overwrite output", edit_force),
+            ]
+        )
+        return current
+
+    _run_form(
+        ctx,
+        header=draft.header_lines,
+        fields=fields,
         execute=execute,
         run_label="Create PAO properties input",
     )

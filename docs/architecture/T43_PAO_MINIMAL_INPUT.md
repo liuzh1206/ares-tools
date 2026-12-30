@@ -9,7 +9,8 @@
   [T41-ARES_IO_SYNC](T41_ARES_IO_SYNC.md)、[T42-INPUT_DRIVEN_MENUS](T42_INPUT_DRIVEN_MENUS.md)
 - 依赖：`T24-PAO_PROPERTIES`、`T41-ARES_IO_SYNC`、`T42-INPUT_DRIVEN_MENUS`
 - 范围：把 `pao properties` 生成的独立 `ares-pao` 性质输入改成 ARES2026 允许的最小形态：
-  `[control]` 只含 `prefix`/`outdir`，加 `[pao]`，需要 k 点时再加 `[kpoints]`
+  `[control]` 含 `prefix`/`outdir` 和默认计算类型 `calculation = "pao"`，加 `[pao]`，
+  需要 k 点时再加 `[kpoints]`
 - 非目标：改变 `ares pao`/`pao projection`/`pao uv` 的输出；改变 `ares-pao` 的输入读取；
   改变 PAO 结果后处理；新增 PAO 输入字段；运行 ARES/`ares-pao`
 
@@ -24,6 +25,7 @@ ARES2026 的 `ares-pao` 输入以 `<outdir>/<prefix>.input.toml` 快照补齐上
 
 ```toml
 [control]
+calculation = "pao"
 prefix = "si"
 outdir = "out"
 
@@ -40,8 +42,8 @@ mode = "line"
 
 ### 2.1 只写三类块
 
-1. `[control]`：只写 `prefix` 和 `outdir`；不写 `calculation`、`structure`、`species`、
-   `system`、`electrons`、`output` 等块。
+1. `[control]`：写 `prefix`、`outdir` 和默认计算类型 `calculation = "pao"`；不写
+   `structure`、`species`、`system`、`electrons`、`output` 等块。
 2. `[pao]`：沿用 `merge_pao_properties` 的结果，包含性质任务、性质参数、`pao_sparse`、
    模型变换和来源中未删除的 PAO 键；性质/模型路径按输出文件所在目录重定位。
 3. `[kpoints]`：仅当 `[pao] pao_bands = true` 时写出，且必须是 line 路径；其余任务不写
@@ -60,12 +62,18 @@ mode = "line"
 
 ### 2.3 需要 k 点的判定
 
-`pao_bands = true` 时：
+`pao_bands = true` 时，优先级如下：
 
-1. 来源输入自带 `[kpoints]`：必须是 `mode = "line"`，否则报错并提示提供 line 路径。
-2. 来源输入是 T42 的最小 PAO 输入（有 `prefix`/`outdir`、无 `structure`/`species`）且自身
+1. 显式 k 点（`pao properties --kpoints` 或 API 的 `kpoints_path`/`kpoints_fragment`）：
+   必须是 line 路径，写入输出并覆盖来源/快照；片段文件或直接 k 点源文件受到覆盖保护。
+2. 来源输入自带 `[kpoints]`：必须是 `mode = "line"`，否则报错并提示提供 line 路径。
+3. 来源输入是 T42 的最小 PAO 输入（有 `prefix`/`outdir`、无 `structure`/`species`）且自身
    没有 `[kpoints]`：从有效快照读取 `[kpoints]`；若为 line，则复制到输出；否则报错。
-3. 其他情况（完整来源输入没有 `[kpoints]`，或快照也无 line 路径）：报错，不猜测路径。
+4. 其他情况（完整来源输入没有 `[kpoints]`，或快照也无 line 路径）：报错，不猜测路径。
+
+显式 k 点只在 `pao_bands = true` 时允许；`pao_bands = false` 时传入会报错，不静默丢弃。
+菜单的 `Band k-points` 字段只在选中 `pao_bands` 时出现；来源/快照已有 line 路径时可不设置，
+否则必须设置。CLI 的 `--kpoints` 只接受 line 模式或 line 片段文件。
 
 最小输入的判定与快照读取沿用 T42 规则。为避免 `ares/config.py` 反向依赖
 `ares/input_state.py`，共享的判定放在 `ares/pao.py` 的 `is_minimal_pao_input`，生成器直接
@@ -83,6 +91,7 @@ k 点（若有）。
 - 来源文档引用的输入文件（现有 `_guard_derived_output` 规则）；
 - 来源 `<outdir>/<prefix>.input.toml` 快照路径（无论当前是否存在）。生成后该快照仍是
   `ares-pao` 的上下文来源，不能被 properties 输入覆盖。
+- 显式 k 点片段文件，以及直接 k 点参数引用的路径文件、结构文件。
 
 ### 2.5 提示与检查
 
@@ -91,6 +100,8 @@ k 点（若有）。
 - `config check`/`AresInput.validate()` 对“没有 `calculation`、有 `pao_bands`、line
   `[kpoints]`”的最小 PAO 输入不再给出“只有 bands/nscf/pao 才能用 line”的错误 warning；
   其他状态保持原规则。
+- 生成输入默认写 `calculation = "pao"`；`config check` 对显式 `calculation = "pao"` 或未写
+  calculation 的 PAO 性质输入按同一规则接受 line k 点。
 - 最小 PAO 输入通常不含 `[[SPEC]]` 和 `control.structure`；本地检查对满足
   `is_minimal_pao_input`（control 有 `prefix`/`outdir`、无 `structure`、无 `species`）的
   输入不报缺 species，由快照提供上下文。其他输入继续要求 species。
@@ -101,14 +112,19 @@ k 点（若有）。
   k 点来源判定和快照保护。
 - `src/ares_tools/ares/config.py`：`_check_task_consistency` 识别最小 PAO 输入。
 - `src/ares_tools/ares/pao.py`：共享最小 PAO 输入判定；`ares/input_state.py` 使用同一判定。
+- `src/ares_tools/cli/parser.py`、`cli/commands/inputs.py`：`pao properties` 的 `--kpoints`
+  和 line k 点参数。
+- `src/ares_tools/cli/menu/actions_pao.py`、`actions_config.py`、`state.py`：PAO properties
+  表单的 `Band k-points` 字段和来源/快照回退。
 - `tests/test_pao_properties.py`、`tests/test_python_input.py`、菜单测试更新为最小形态。
 - 设计/指南：T24、T41、T42、USAGE、PYTHON_API、README、发布说明。
 
 ## 4. 验收
 
-- 生成输入只有 `control`（prefix/outdir）、`pao`，且仅在需要时含 `kpoints`。
+- 生成输入只有 `control`（calculation/prefix/outdir）、`pao`，且仅在需要时含 `kpoints`。
 - 输出 outdir 在目标目录变化时仍指向同一路径；来源缺省 prefix/outdir 使用 ARES 默认值。
 - `pao_bands` 的 line k 点/错误路径符合 2.3；普通任务不输出 k 点块。
+- 显式 k 点优先级、覆盖保护、非 line 报错和 CLI/菜单输入路径符合 2.3。
 - 快照路径受到覆盖保护；PAO 任务、参数、路径重定位和提示保持。
 - `AresInput.from_pao_properties().validate().ok` 保持，最小 PAO 输入不触发错误的 line
   warning。

@@ -40,7 +40,8 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 - `projection` 和 `uv` 的 `--from` 必须是 SCF 输入。
 - `properties` 的 `--from` 必须是可组装模型且未请求 `ares-pao` files 工作的输入；
   `calculation = "pao"` 或带 `[PAO]` 组装表的电子输入均可；输出不写模式键，并只保留
-  `[control]` 的 prefix/outdir、`[pao]` 以及 `pao_bands` 需要的 line `[kpoints]`。
+  `[control]` 的 calculation/prefix/outdir、`[pao]` 以及 `pao_bands` 需要的 line
+  `[kpoints]`。
 - PAO 设置使用直接选项；不提供 PAO 片段文件入口。
 - `projection` 直接选项：`--pao-basis`、`--pao-threshold`、`--pao-shift`、
   `--pao-nspinor`、`--pao-interp`。
@@ -57,6 +58,9 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
   温度/弛豫时间、transport 轴、topology 模式/平面/网格/路径/搜索盒、conductivity
   能窗、`--pao-fermi-surface`、`--pao-doping`、`--pao-wavefunction`、`--pao-pbands`、
   `--pao-atomic-proj` 和 `--pao-scattering`。
+- `properties` 的能带 k 点使用 `--kpoints line`（配合 `--path`/`--path-file` 等直接
+  k 点参数）或 line `[kpoints]` 片段文件；只在选中 `pao_bands` 时允许，显式值覆盖来源和
+  快照。
 - 选中的性质任务需要基础默认参数时，生成器在字段缺失时补入 ARES 默认值；显式来源值、
   命令行值和菜单值优先。默认值来源为 ARES2026 commit `feef85f2f` 的
   `crates/ares-io/src/config/pao.rs`（`PaoConfig::default`）：
@@ -117,8 +121,8 @@ DOS 处理下面。
   或非默认 `pao_sparse`。
 - 移除来源中的组装字段、U/V 迭代字段、restart 和 Hubbard-card；保留性质阶段需要的模型、
   sparse 和任务设置。
-- 不生成 SCF/NSCF 任务，也不写 `calculation`、`structure`、`[[SPEC]]`、`[system]`、
-  `[electrons]`、`[output]` 等上下文块；这些由 `ares-pao` 从
+- 不生成 SCF/NSCF 任务；`[control]` 默认写 `calculation = "pao"`，但不写 `structure`、
+  `[[SPEC]]`、`[system]`、`[electrons]`、`[output]` 等上下文块；这些由 `ares-pao` 从
   `<outdir>/<prefix>.input.toml` 快照继承。
 - 输出不写 `pao_mode`；由运行 `ares-pao` 选择 files 阶段。
 
@@ -128,6 +132,7 @@ DOS 处理下面。
 - 来源 `control.prefix` 保持；来源 `control.outdir` 以来源文件目录解析后，改写为相对输出
   文件目录的同一实际路径。来源缺省时使用 ARES 默认 prefix `ares` 和 outdir `./`。
 - 输出不能覆盖来源输入、来源引用的输入或来源 `<outdir>/<prefix>.input.toml` 快照。
+- 显式 k 点片段文件及直接 k 点参数引用的路径/结构文件同样不能被输出覆盖。
 - 直接性质参数中的相对路径以当前工作目录为基准，再重定位到输出目录。
 - 输出采用现有配置原子写入、拒绝静默覆盖和 `--force` 语义。
 

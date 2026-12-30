@@ -1141,6 +1141,9 @@ def _prepare_pao_config(
     source_path: str | Path,
     output_path: str | Path | None = None,
     overrides: Mapping[str, Any] | None = None,
+    kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
+    protected_input_paths: Sequence[str | Path] = (),
 ) -> tuple[Path, dict[str, Any], list[str]]:
     source_file = Path(source_path).resolve()
     if output_path is None:
@@ -1156,11 +1159,25 @@ def _prepare_pao_config(
             "refusing to overwrite the source PAO model input",
             hint="choose a different --output path",
         )
+    if kpoints_path is not None and kpoints_fragment is not None:
+        raise InputError(
+            "pass either a k-point fragment path or direct k-point values, not both",
+            hint="choose --kpoints FILE or --kpoints MODE with its options",
+        )
     source_dir = source_file.parent
     output_dir = output.parent
     document = load(source_file)
     source_pao = pao_rules.check_pao_model_source(document)
     source_input_paths = _document_input_paths(document, source_dir)
+    source_input_paths.extend(Path(path).resolve() for path in protected_input_paths)
+    explicit_kpoints: Mapping[str, Any] | None = None
+    if kpoints_path is not None:
+        explicit_kpoints = _load_fragment(kpoints_path, "kpoints", "--kpoints")
+        source_input_paths.append(Path(kpoints_path).resolve())
+    elif kpoints_fragment is not None:
+        if not isinstance(kpoints_fragment, Mapping) or not kpoints_fragment:
+            raise InputError("--kpoints fragment must not be empty")
+        explicit_kpoints = dict(kpoints_fragment)
     control = document.get("control")
     if control is None:
         control = {}
@@ -1191,12 +1208,28 @@ def _prepare_pao_config(
     )
     target: dict[str, Any] = {
         "control": {
+            "calculation": "pao",
             "prefix": prefix,
             "outdir": _relative_path(source_outdir, output_dir),
         },
         "pao": merged,
     }
-    if merged.get("pao_bands") is True:
+    if explicit_kpoints is not None:
+        if merged.get("pao_bands") is not True:
+            raise InputError(
+                "--kpoints is only used with pao_bands",
+                hint="enable pao_bands or omit the k-point setting",
+            )
+        if explicit_kpoints.get("mode") != "line":
+            raise InputError(
+                "pao_bands requires a line [kpoints] path",
+                hint=(
+                    "use --kpoints line with --path/--path-file, or a [kpoints] fragment "
+                    "with mode = line"
+                ),
+            )
+        target["kpoints"] = copy.deepcopy(dict(explicit_kpoints))
+    elif merged.get("pao_bands") is True:
         target["kpoints"] = _pao_band_kpoints(
             document,
             prefix=prefix,
@@ -1247,14 +1280,16 @@ def _pao_band_kpoints(
                 "pao_bands requires a line [kpoints] path",
                 hint=(
                     f"no [kpoints] in the source input or in its snapshot {snapshot}; "
-                    "provide a line k path"
+                    "pass --kpoints line with --path/--path-file, or provide a line k path"
                 ),
             )
     if not isinstance(kpoints, Mapping) or kpoints.get("mode") != "line":
         raise InputError(
             "pao_bands requires a line [kpoints] path",
-            hint="use a source input with a line k path; ARES2026 only writes PAO bands "
-            "along mode = line",
+            hint=(
+                "pass --kpoints line with --path/--path-file, or use a source input with a "
+                "line k path; ARES2026 only writes PAO bands along mode = line"
+            ),
         )
     return copy.deepcopy(dict(kpoints))
 
@@ -1264,6 +1299,9 @@ def build_pao_config(
     source_path: str | Path,
     output_path: str | Path | None = None,
     overrides: Mapping[str, Any] | None = None,
+    kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
+    protected_input_paths: Sequence[str | Path] = (),
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a PAO property input from an existing PAO model without writing it."""
 
@@ -1271,6 +1309,9 @@ def build_pao_config(
         source_path=source_path,
         output_path=output_path,
         overrides=overrides,
+        kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=protected_input_paths,
     )
     return document, notices
 
@@ -1280,6 +1321,9 @@ def generate_pao_config(
     source_path: str | Path,
     output_path: str | Path | None = None,
     overrides: Mapping[str, Any] | None = None,
+    kpoints_path: str | Path | None = None,
+    kpoints_fragment: Mapping[str, Any] | None = None,
+    protected_input_paths: Sequence[str | Path] = (),
     force: bool = False,
     dry_run: bool = False,
     comments: bool = True,
@@ -1293,6 +1337,9 @@ def generate_pao_config(
         source_path=source_path,
         output_path=output_path,
         overrides=overrides,
+        kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=protected_input_paths,
     )
     if not dry_run:
         text = _render_commented_toml(document) if comments else _render_toml(document)

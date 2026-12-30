@@ -464,8 +464,10 @@ class PaoPropertyDraft:
     source_summary: str | None = None
     source_error: str | None = None
     source_pao_summary: str | None = None
+    source_line_kpoints: bool = False
     tasks: set[str] = field(default_factory=set)
     parameters: dict[str, str] = field(default_factory=dict)
+    kpoints: KPointDraft = field(default_factory=KPointDraft)
     output: str = "pao_properties.toml"
     force: bool = False
 
@@ -474,6 +476,8 @@ class PaoPropertyDraft:
         for field_name, flag in PAO_PROPERTY_FLAGS:
             if field_name in self.tasks:
                 argv.append(flag)
+        if "pao_bands" in self.tasks and self.kpoints.mode is not None:
+            argv += self.kpoints.argv()
         argv += _pao_parameter_argv(self.parameters)
         if self.force:
             argv.append("--force")
@@ -490,6 +494,13 @@ class PaoPropertyDraft:
             for field_name, _flag in PAO_PROPERTY_FLAGS
             if field_name in self.tasks
         ]
+        kpoints_display = (
+            self.kpoints.summary()
+            if self.kpoints.mode is not None
+            else "source/snapshot line path"
+            if self.source_line_kpoints
+            else "not set (required)"
+        )
         return [
             "PAO properties input (ares-pao)",
             "Current settings:",
@@ -517,6 +528,17 @@ class PaoPropertyDraft:
                 f"  Tasks     = {', '.join(enabled) or '(none)'}",
                 required=not self.tasks,
                 keys=("ares-pao property tasks",),
+            ),
+            *(
+                [
+                    _summary_line(
+                        f"  K-points  = {kpoints_display}",
+                        required=self.kpoints.mode is None and not self.source_line_kpoints,
+                        keys=("Band k-points",),
+                    )
+                ]
+                if "pao_bands" in self.tasks
+                else []
             ),
             _summary_line(
                 f"  Parameters = {self.parameter_summary()}",

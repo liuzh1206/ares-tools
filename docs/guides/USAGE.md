@@ -282,12 +282,25 @@ arestools pao properties --from pao_projection.toml \
 `pao_output` 会被 ARES 拒绝。
 
 `ares-pao` 只需要 `[control]` 的 `prefix`/`outdir` 和 `[pao]`，其余上下文从
-`<outdir>/<prefix>.input.toml` 快照继承。因此 `properties` 只生成 `[control]` 和 `[pao]`
-（需要 k 点时再加 line `[kpoints]`），不复制 `calculation`、`structure`、`[[SPEC]]`、
-`[system]`、`[output]` 等块。来源的 `prefix` 保持不变；来源 `outdir` 按来源文件目录解析
-后，会改写为相对输出文件目录的同一实际路径，缺省使用 ARES 默认 `ares`/`./`。
-`--pao-bands` 优先使用来源输入的 line 路径；最小 PAO 来源自身没有 `[kpoints]` 时会读取
-快照的 line 路径，否则报错。生成器不会用输出覆盖来源输入或该快照。
+`<outdir>/<prefix>.input.toml` 快照继承；`properties` 默认写
+`calculation = "pao"`，因此只生成 `[control]`（calculation/prefix/outdir）和 `[pao]`
+（需要 k 点时再加 line `[kpoints]`），不复制 `structure`、`[[SPEC]]`、`[system]`、
+`[output]` 等块。来源的 `prefix` 保持不变；来源 `outdir` 按来源文件目录解析后，会改写为
+相对输出文件目录的同一实际路径，缺省使用 ARES 默认 `ares`/`./`。`--pao-bands` 的 k 点
+优先级为显式 `--kpoints`、来源输入、最小 PAO 来源的快照；都没有 line 路径则报错。
+生成器不会用输出覆盖来源输入或该快照。
+
+为 `pao_bands` 直接提供 k 点：
+
+```bash
+arestools pao properties --from pao_projection.toml \
+  --pao-bands \
+  --kpoints line --path 'G:0,0,0;X:0.5,0,0' --npoints 20 \
+  -o pao_properties.toml
+```
+
+`--kpoints` 也接受只含 `[kpoints]` 的片段文件；模式只支持 `line`。菜单选中 `pao_bands`
+后会多出 `Band k-points` 字段，来源/快照已有 line 路径时可留空。
 
 `projection`/`uv` 会补缺失的常用 ARES PAO 默认参数（基组、阈值、shift、spinor），`uv`
 在启用 ACBN0/eACBN0 时补迭代上限、容差和 mixing 等默认值；`nscf --attach-pao` 只附加
@@ -311,8 +324,8 @@ arestools pao properties --from pao_projection.toml \
 - `properties` 菜单的 `Function parameters` 子菜单按 DOS、光学、输运、拓扑、电导、
   Fermi surface/doping 和任务文件分组设置直接参数；选中功能里没设置的参数会按 ARES
   默认值补入，显式参数优先。
-- `--pao-bands` 需要输出输入中的 `[kpoints]` 为 `mode = "line"`；生成时会检查，缺少 line
-  路径则报错；最小 PAO 来源也可以从快照取得 line 路径。
+- `--pao-bands` 需要 line `[kpoints]`；可用 `--kpoints line ...` 或片段文件提供，菜单有
+  `Band k-points` 字段；未提供时回退到来源/快照，仍缺少则报错。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
 ### 结构编辑

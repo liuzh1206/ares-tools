@@ -269,7 +269,23 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
 
 def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
-    responses = iter(["2", "4", "1", str(source), "2", "1 2 3 5-6", "6", "y"])
+    responses = iter(
+        [
+            "2",
+            "4",
+            "1",
+            str(source),
+            "2",
+            "1 2 3 5-6",
+            "3",
+            "line",
+            "20",
+            "text",
+            "G:0,0,0;X:0.5,0,0",
+            "7",
+            "y",
+        ]
+    )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -280,6 +296,7 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
     assert "  1. hk" in captured.out
     assert "  16. conductivity" in captured.out
     assert "Enter numbers or ranges (e.g. 1 2 3 or 2 4-6)" in captured.out
+    assert "Band k-points (pao_bands line path)" in captured.out
     assert calls == [
         (
             "pao",
@@ -293,6 +310,12 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
             "--pao-bands",
             "--pao-optics",
             "--pao-transport",
+            "--kpoints",
+            "line",
+            "--path",
+            "G:0,0,0;X:0.5,0,0",
+            "--npoints",
+            "20",
         )
     ]
 
@@ -306,6 +329,50 @@ def test_menu_pao_property_parameters_cover_cli_options():
 
     assert actual == expected
     assert defaults <= actual
+
+
+def test_menu_pao_properties_requires_band_kpoints(monkeypatch, capsys):
+    source = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    responses = iter(["2", "4", "1", str(source), "2", "1 2 3 5-6", "7", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Band k-points are not set." in output
+    assert "choose option 3 (Band k-points)" in output
+    assert calls == []
+
+
+def test_menu_pao_properties_uses_source_line_kpoints(monkeypatch, capsys, tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "."\n'
+        '[pao]\npao_basis = "upf"\n'
+        '[kpoints]\nmode = "line"\nnpoints = 4\n'
+        'path = [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]]\n',
+        encoding="utf-8",
+    )
+    responses = iter(["2", "4", "1", str(source), "2", "3", "7", "y"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "K-points  = source/snapshot line path" in output
+    assert calls == [
+        (
+            "pao",
+            "properties",
+            "--from",
+            str(source),
+            "-o",
+            "pao_properties.toml",
+            "--pao-bands",
+        )
+    ]
 
 
 def test_menu_pao_property_function_parameters(monkeypatch, capsys, tmp_path):

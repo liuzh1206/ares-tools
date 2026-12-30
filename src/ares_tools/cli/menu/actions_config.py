@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 
 from ares_tools.ares import vocabulary
 from ares_tools.ares.config import (
@@ -136,14 +137,19 @@ def _edit_config_structure(ctx: MenuContext) -> None:
     draft.outdir = _ask_clearable("Outdir (ARES output directory; optional)", draft.outdir)
 
 
-def _edit_kpoints(draft: KPointDraft) -> None:
-    mode = _ask_choice(
+def _edit_kpoints(
+    draft: KPointDraft,
+    *,
+    modes: Sequence[str] = KPOINT_MODES,
+    prompt: str | None = None,
+) -> None:
+    mode_prompt = prompt or (
         "K-point mode\n"
         "  gamma: Gamma only; automatic: regular NX NY NZ grid\n"
         "  spacing: reciprocal-space spacing; reduced: ARES KGEN/KSHIFT\n"
-        "  explicit: weighted points file; line: band path",
-        KPOINT_MODES,
+        "  explicit: weighted points file; line: band path"
     )
+    mode = _ask_choice(mode_prompt, modes)
     draft.reset(mode)
     if mode == "automatic":
         draft.grid = _ask_text(

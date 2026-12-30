@@ -11,10 +11,11 @@
 
 - 菜单读取输入配置后解析计算状态，只列出输入启用的受支持结果，并支持数字/范围/名称
   多选；生成菜单从源输入回填 PAO、光学、NBND 等可编辑设置。
-- `pao properties` 只生成最小 `ares-pao` 输入：`[control]` 的 `prefix`/`outdir` 加
-  `[pao]`，仅在 `pao_bands` 时写 line `[kpoints]`；来源 outdir 重定位，输出拒绝覆盖
-  来源输入及其 `<outdir>/<prefix>.input.toml` 快照。`config check`/`AresInput.validate()`
-  接受无 `[[SPEC]]` 的最小 PAO 输入。
+- `pao properties` 只生成最小 `ares-pao` 输入：`[control]` 默认含
+  `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，仅在 `pao_bands` 时写 line
+  `[kpoints]`；可用 `--kpoints` 提供 line k 点或片段。来源 outdir 重定位，输出拒绝覆盖
+  来源输入、k 点片段及其 `<outdir>/<prefix>.input.toml` 快照。
+  `config check`/`AresInput.validate()` 接受无 `[[SPEC]]` 的最小 PAO 输入。
 - `--kind` 可重复；多结果时 `-o` 为输出目录，单结果保留原有 stdout/默认文件名。
   PAO/EPC 结果未给 `--kind` 时可由输入配置推导；EPC 结果新增 `--config`。
 - 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
@@ -30,10 +31,9 @@
 - 单 kind 的提取/绘图默认输出保持不变；多 kind 必须写文件，`-o` 表示目录。
 - 菜单在提供有效输入时只显示输入启用的结果，并使用可用 kind 列表；不提供输入或输入
   缺失时保持原手工选择。
-- `pao properties` 不再复制来源的 `calculation`、`structure`、`[[SPEC]]`、`[system]`、
-  `[electrons]` 和 `[output]` 等块；依赖这些字段的下游脚本应读取 `ares-pao` 输入所引用
-  的快照或其运行产物。生成的最小输入不靠 `calculation = "pao"` 选择阶段，请用
-  `ares-pao` 入口运行。
+- `pao properties` 不再复制来源的 `structure`、`[[SPEC]]`、`[system]`、`[electrons]` 和
+  `[output]` 等块；`calculation = "pao"` 是生成器的默认值。依赖来源上下文字段的下游脚本
+  应读取 `ares-pao` 输入所引用的快照或其运行产物；性质后处理仍请用 `ares-pao` 入口运行。
 
 ## 0.4.2 主要变化
 

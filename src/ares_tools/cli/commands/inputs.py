@@ -203,13 +203,52 @@ def _handle_pao_model(args: argparse.Namespace) -> int:
 
 
 def _handle_pao_properties(args: argparse.Namespace) -> int:
+    raw_kpoints = args.kpoints_path
+    direct_mode = raw_kpoints if raw_kpoints in KPOINT_MODES else None
+    kpoints_path: str | None = None
+    kpoints_fragment: dict[str, Any] | None = None
+    source_paths: list[Path] = []
+    notes: list[str] = []
+    if direct_mode is not None:
+        if direct_mode != "line":
+            raise InputError(
+                "pao properties only supports --kpoints line",
+                hint=(
+                    "use --kpoints line with --path/--path-file, or pass a [kpoints] "
+                    "fragment file with mode = line"
+                ),
+            )
+        structure_path = None
+        if args.auto_path:
+            structure_path = source_structure_path(args.source)
+            if structure_path is None:
+                raise InputError(
+                    "--auto-path requires the source PAO input to reference a structure file",
+                    hint="add a structure path to the source, or use --path/--path-file",
+                )
+        kpoints_fragment, source_paths, notes = _build_kpoints_from_args(
+            args,
+            mode=direct_mode,
+            structure_path=structure_path,
+        )
+    else:
+        if _has_direct_kpoint_options(args):
+            raise InputError(
+                f"direct k-point options require --kpoints MODE, got {raw_kpoints!r}",
+                hint="pass --kpoints line with its options or a fragment FILE",
+            )
+        kpoints_path = raw_kpoints
     _path, notices = generate_pao_config(
         source_path=args.source,
         output_path=args.output,
         overrides=_pao_property_overrides(args) or None,
+        kpoints_path=kpoints_path,
+        kpoints_fragment=kpoints_fragment,
+        protected_input_paths=source_paths,
         force=args.force,
         dry_run=args.dry_run,
     )
+    _print_notes(notes)
     for notice in notices:
         print(f"arestools: warning: {notice}", file=sys.stderr)
     return 0
