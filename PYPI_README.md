@@ -421,7 +421,8 @@ epc = reader.epc("alpha2f")
 - 菜单按实际终端宽度重绘，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
   选择器（例如 `eps` 只显示 Component/Part）。
 - 所有绘图统一科研风格：衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi；
-  `optics plot` 和 PAO `eps`/`sigma` 的多分量默认按分量分面板、各自独立纵轴。
+  `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
+  独立纵轴（`--component all --part both` 共 12 个分组面板）。
 - `pao properties` 输出收敛为最小 `ares-pao` 输入：`[control]` 默认含
   `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；
   可用 `--kpoints` 直接提供能带 k 点。outdir 随输出位置重定位，并拒绝覆盖来源输入、

@@ -14,7 +14,8 @@
 - 菜单按实际终端宽度重绘，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
   选择器。
 - 所有绘图统一科研风格（衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi）；
-  `optics plot` 和 PAO `eps`/`sigma` 的多分量默认按分量分面板、各自独立纵轴。
+  `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
+  独立纵轴（`--component all --part both` 共 12 个分组面板）。
 - `pao properties` 只生成最小 `ares-pao` 输入：`[control]` 默认含
   `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，仅在 `pao_bands` 时写 line
   `[kpoints]`；可用 `--kpoints` 提供 line k 点或片段。来源 outdir 重定位，输出拒绝覆盖
@@ -38,8 +39,9 @@
 - `pao properties` 不再复制来源的 `structure`、`[[SPEC]]`、`[system]`、`[electrons]` 和
   `[output]` 等块；`calculation = "pao"` 是生成器的默认值。依赖来源上下文字段的下游脚本
   应读取 `ares-pao` 输入所引用的快照或其运行产物；性质后处理仍请用 `ares-pao` 入口运行。
-- 多分量 `optics`/`pao eps`/`pao sigma` 的 `--component all` 现在生成分面板布局（仍是
-  单个图片文件）；单分量和 `--part real|imag` 行为保持。图片统一使用科研风格。
+- `optics`/`pao eps`/`pao sigma` 的 `--part both` 现在把每个分量的实部和虚部分别画到
+  独立面板（仍是单个图片文件）；`--part real|imag` 只画对应部分。单分量仍只有该分量
+  的面板；图片统一使用科研风格。
 
 ## 0.4.2 主要变化
 

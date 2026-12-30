@@ -82,9 +82,9 @@ ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启�
 需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
 
 所有图片使用统一科研风格：白底、四边向内刻度、主/次刻度、衬线字体、无网格、无图例边框，
-并以 300 dpi 保存。`optics plot` 与 PAO `eps`/`sigma` 在 `--component all` 时为每个
-张量分量使用独立面板和独立纵轴，不再把所有方向叠在同一坐标轴上；`--part both` 在同一
-分量的面板中显示实部和虚部，`--component xx` 等只画所选分量。
+并以 300 dpi 保存。`optics plot` 与 PAO `eps`/`sigma` 为每个 `(分量, 实/虚部)` 组合使用
+独立面板和独立纵轴，不再把所有方向或实虚部叠在同一坐标轴上；`--component all --part both`
+共 12 个分组面板，`--component xx` 只画所选分量，`--part real`/`imag` 只画对应部分。
 
 `--kind` 可以重复选择多个结果；多 kind 时 `-o` 是输出目录（省略时写当前目录），每个
 kind 一个文件，图片按 kind 使用默认名。单 kind 仍按上面的 stdout/默认文件规则；`--file`

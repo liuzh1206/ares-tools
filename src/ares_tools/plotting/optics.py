@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from ares_tools.results.optics import OPTICS_COMPONENTS, OpticsData
 __all__ = ["plot_optics"]
 
 _PARTS = ("real", "imag")
+_PART_TITLES = {"real": "Re", "imag": "Im"}
 _REAL_COLOR = "#0072B2"
 _IMAG_COLOR = "#D55E00"
 
@@ -24,28 +25,33 @@ _IMAG_COLOR = "#D55E00"
 def _plot_component_panels(
     pyplot: Any,
     components: Sequence[str],
+    parts: Sequence[str],
     *,
-    ylabel: str,
-    draw: Callable[[Any, str], None],
+    part_labels: Mapping[str, str],
+    draw: Callable[[Any, str, str], None],
 ) -> Any:
-    """Draw one independent panel per tensor component."""
+    """Draw one independent panel per tensor component and Re/Im part."""
 
-    count = len(components)
-    columns = 1 if count == 1 else 2
+    panels = [(component, part) for component in components for part in parts]
+    count = len(panels)
+    component_columns = 1 if len(components) == 1 else 2
+    columns = component_columns * len(parts)
     rows = (count + columns - 1) // columns
-    figsize = (5.6, 4.2) if count == 1 else (7.2, 2.6 * rows)
+    width = 5.6 if count == 1 else (7.2 if columns <= 2 else 10.8)
+    height = max(3.2, 2.6 * rows)
     figure, axes = pyplot.subplots(
         rows,
         columns,
         sharex=True,
         squeeze=False,
-        figsize=figsize,
+        figsize=(width, height),
     )
     grid = axes.ravel()
-    for axis, component in zip(grid[:count], components, strict=True):
-        draw(axis, component)
-        axis.set_title(component)
-        axis.set_ylabel(ylabel)
+    for axis, (component, part) in zip(grid[:count], panels, strict=True):
+        draw(axis, component, part)
+        title = component if len(parts) == 1 else f"{component} ({_PART_TITLES[part]})"
+        axis.set_title(title)
+        axis.set_ylabel(part_labels[part])
     for axis in grid[count:]:
         axis.set_visible(False)
     for axis in axes[-1, :]:
@@ -83,35 +89,24 @@ def plot_optics(
     output_path, image_format = resolve_image_path(output, "optics.png")
     pyplot = import_pyplot(show=show)
     energies = [row.energy_ev for row in data.rows]
+    part_labels = {"real": "Re ε", "imag": "Im ε"}
 
-    both = len(selected_parts) > 1
-
-    def draw(axis: Any, component_name: str) -> None:
+    def draw(axis: Any, component_name: str, current_part: str) -> None:
         index = OPTICS_COMPONENTS.index(component_name)
-        if "real" in selected_parts:
-            axis.plot(
-                energies,
-                [row.eps1[index] for row in data.rows],
-                color=_REAL_COLOR,
-                linewidth=1.2,
-                label="Re ε",
-            )
-        if "imag" in selected_parts:
-            axis.plot(
-                energies,
-                [row.eps2[index] for row in data.rows],
-                color=_IMAG_COLOR,
-                linewidth=1.2,
-                label="Im ε",
-            )
-        if both and component_name == selected_components[0]:
-            axis.legend(fontsize=8)
+        values = [(row.eps1 if current_part == "real" else row.eps2)[index] for row in data.rows]
+        axis.plot(
+            energies,
+            values,
+            color=_REAL_COLOR if current_part == "real" else _IMAG_COLOR,
+            linewidth=1.2,
+            label=part_labels[current_part],
+        )
 
-    ylabel = "ε" if both else ("Re ε" if selected_parts[0] == "real" else "Im ε")
     figure = _plot_component_panels(
         pyplot,
         selected_components,
-        ylabel=ylabel,
+        selected_parts,
+        part_labels=part_labels,
         draw=draw,
     )
     return finalize_figure(

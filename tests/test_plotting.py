@@ -456,11 +456,27 @@ def test_plot_optics_uses_independent_component_panels(tmp_path, monkeypatch):
     plot_optics(read_optics(OPTICS_FIXTURE), tmp_path / "optics.png")
 
     axes = captured["figure"].axes
-    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
-    assert all(len(axis.lines) == 2 for axis in axes)
+    assert [axis.get_title() for axis in axes] == [
+        "xx (Re)",
+        "xx (Im)",
+        "yy (Re)",
+        "yy (Im)",
+        "zz (Re)",
+        "zz (Im)",
+        "xy (Re)",
+        "xy (Im)",
+        "xz (Re)",
+        "xz (Im)",
+        "yz (Re)",
+        "yz (Im)",
+    ]
+    assert all(len(axis.lines) == 1 for axis in axes)
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
-    assert axes[0].get_ylim() != axes[3].get_ylim()
-    assert [line.get_label() for line in axes[0].lines] == ["Re ε", "Im ε"]
+    assert axes[0].get_ylim() != axes[1].get_ylim()
+    assert axes[0].get_ylim() != axes[6].get_ylim()
+    assert [line.get_label() for line in axes[0].lines] == ["Re ε"]
+    assert [line.get_label() for line in axes[1].lines] == ["Im ε"]
+    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re ε", "Im ε"]
 
 
 def test_plot_optics_single_component_real_part(tmp_path, monkeypatch):
@@ -481,15 +497,43 @@ def test_plot_optics_single_component_real_part(tmp_path, monkeypatch):
     assert axes[0].get_ylabel() == "Re ε"
 
 
+def test_plot_optics_single_component_separates_real_and_imag(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, optics_plotting)
+
+    plot_optics(read_optics(OPTICS_FIXTURE), tmp_path / "optics.png", component="xx")
+
+    axes = captured["figure"].axes
+    assert [axis.get_title() for axis in axes] == ["xx (Re)", "xx (Im)"]
+    assert all(len(axis.lines) == 1 for axis in axes)
+    assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
+    assert axes[0].get_ylim() != axes[1].get_ylim()
+    assert [axis.get_ylabel() for axis in axes] == ["Re ε", "Im ε"]
+
+
 def test_plot_pao_eps_uses_independent_component_panels(tmp_path, monkeypatch):
     captured = _capture_figure(monkeypatch, pao_plotting)
 
     plot_pao_eps(read_pao_eps(PAO_EPS_FIXTURE), tmp_path / "pao_eps.png")
 
     axes = captured["figure"].axes
-    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
-    assert all(len(axis.lines) == 2 for axis in axes)
+    assert [axis.get_title() for axis in axes] == [
+        "xx (Re)",
+        "xx (Im)",
+        "yy (Re)",
+        "yy (Im)",
+        "zz (Re)",
+        "zz (Im)",
+        "xy (Re)",
+        "xy (Im)",
+        "xz (Re)",
+        "xz (Im)",
+        "yz (Re)",
+        "yz (Im)",
+    ]
+    assert all(len(axis.lines) == 1 for axis in axes)
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
+    assert axes[0].get_ylim() != axes[1].get_ylim()
+    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re ε", "Im ε"]
 
 
 def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch):
@@ -502,6 +546,21 @@ def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch)
     )
 
     axes = captured["figure"].axes
-    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
-    assert all(len(axis.lines) == 2 for axis in axes)
+    assert [axis.get_title() for axis in axes] == [
+        "xx (Re)",
+        "xx (Im)",
+        "yy (Re)",
+        "yy (Im)",
+        "zz (Re)",
+        "zz (Im)",
+        "xy (Re)",
+        "xy (Im)",
+        "xz (Re)",
+        "xz (Im)",
+        "yz (Re)",
+        "yz (Im)",
+    ]
+    assert all(len(axis.lines) == 1 for axis in axes)
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
+    assert axes[0].get_ylim() != axes[1].get_ylim()
+    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re σ", "Im σ"]
