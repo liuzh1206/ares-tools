@@ -49,6 +49,11 @@ according to the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md)
    field comments by default: inline comments for ARES TOML and ARES-EPC, aligned per their
    layout, using documented field semantics rather than invented text. API writers accept
    `comments=False` to omit them. Enum fields name their numeric code meanings in the comment.
+10. When a menu form reads an input configuration, parse the calculation state and use it.
+    Result forms offer only the supported result kinds enabled by the input; multiple kinds
+    are selected by number, range or name. Generation forms auto-fill only menu-editable source
+    settings. Missing input keeps the manual behavior; an existing but invalid input shows an
+    error and retains the form. Single-kind extraction/plotting output stays unchanged.
 
 ## Workspace rules
 

@@ -160,19 +160,20 @@ arestools [--version]
 arestools inspect --dir RUN [--config FILE] [--prefix P] [--outdir DIR] [--json]
 
 arestools bands extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--file FILE]
+                         [--file FILE] [--kind bands|eigen ...]
                          [--spin all|up|down]
                          [--band-range MIN MAX]
                          [--energy-window MIN MAX --energy-unit ha|ev]
                          [--format csv|tsv|dat|json] [-o FILE] [--force]
 arestools bands plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
+                         [--kind bands|eigen ...]
                          [-o|--output IMAGE] [--force] [--show]
 
 arestools dos extract   --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--file FILE] [--kind total|pdos]
+                         [--file FILE] [--kind total|pdos ...]
                          [--spin all|up|down] [--format csv|tsv|dat|json] [-o FILE] [--force]
 arestools dos plot      --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                         [--kind total|pdos]
+                         [--kind total|pdos ...]
                          [--energy-window MIN MAX --energy-unit ha|ev]
                          [-o|--output IMAGE] [--force] [--show]
 
@@ -226,6 +227,8 @@ arestools config check  ares.toml [--json]
 ```
 
 > 具体参数字典以实现阶段冻结；命令名和“功能 → 子命令”的映射保持稳定。
+> `--kind` 可以重复；结果菜单的数字/范围选择与这些重复参数等价。PAO、EPC 的
+> extract/plot 也接受重复 `--kind`，EPC 另有 `--config` 读取控制输入。
 
 ### 4.3 通用规则
 
@@ -632,6 +635,29 @@ arestools kpoints generate \
 相同的 Config/Prefix/Outdir/File 字段。菜单在设置 Config 或 Directory 后自动填入可识别的
 prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Prefix 字段标成错误色并提示
 用户重新指定。
+
+### 7.1.2 输入驱动的后处理选择
+
+结果菜单读取显式 `--config` 或默认 `<dir>/ares.toml`（ARES-EPC 为显式 `--config` 指定的
+控制输入），解析计算状态并只列出输入启用的受支持结果：
+
+- ARES 原生结果按 `calculation`、`[output]` 的 save 开关和 `disk_io`；PAO 按 `[pao]` 功能、
+  拓扑模式、bands/DOS save 开关和 `pao_bands` 的 line k-points；ARES-EPC 按
+  `calcType`/`calcRun`/功能开关/方法；
+- 最小 PAO 输入（`[control] prefix/outdir`，无 `structure`/`species`）按 ARES2026 分层规则
+  合并 `<outdir>/<prefix>.input.toml` 的 `[output]`/`[kpoints]` 和快照表；快照缺失时使用
+  输入自身状态，执行时由 CLI 报告快照错误；
+- 工具未支持的结果不列出；输入有效但没有可用结果时阻止提交；`--file` 仍是显式兜底；
+- 生成表单从源输入回填可编辑字段，未显示的源设置继续由生成器保留；输入缺失保持原手工
+  行为，存在但无效的输入显示错误并保留草稿；
+- 结果菜单用编号列出可用 kind；数字选择支持 `1,2`、`1-3`、空格/逗号，也接受 kind 名或
+  唯一前缀；有效输入默认全选可用 kind。
+
+CLI 的 `--kind` 可重复。多 kind 时 `-o` 是输出目录（省略时写当前目录），每个 kind 一个
+文件；图片按 kind 使用默认名，提取按结果族使用 `<prefix>.arestools.<slug>.<format>` 或
+`epc_<kind>.<format>`。单 kind 的 stdout/默认文件/默认图片行为保持不变；`--file` 只允许
+一个 kind。PAO/EPC 在未给 `--kind` 且存在有效输入时由输入推导；bands/DOS/optics 省略
+`--kind` 的既有默认行为不变。
 
 ### 7.2 `inspect`
 

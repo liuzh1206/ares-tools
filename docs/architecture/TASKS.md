@@ -70,7 +70,7 @@
 | `T39-PAO_PLOTS` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | PAO 独立绘图模块和按类型分派的 PAO 结果绘图 | 已完成 |
 | `T40-FRAMEWORK_REFRESH` | 后续 | `T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 菜单表述/文档、EPC 输入规范、`main`/`menu` 拆分、功能审计 | 已完成 |
 | `T41-ARES_IO_SYNC` | 后续 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、`T37-EXTENDED_POSTPROCESS` | 对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式 | 已完成 |
-| `T42-INPUT_DRIVEN_MENUS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、`T37-EXTENDED_POSTPROCESS`、`T39-PAO_PLOTS`、`T41-ARES_IO_SYNC` | 菜单解析 ARES/ARES-EPC 输入状态；按输入限制后处理并支持数字多选；多 kind CLI；生成表单回填源设置 | 进行中（R4 已完成） |
+| `T42-INPUT_DRIVEN_MENUS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、`T37-EXTENDED_POSTPROCESS`、`T39-PAO_PLOTS`、`T41-ARES_IO_SYNC` | 菜单解析 ARES/ARES-EPC 输入状态；按输入限制后处理并支持数字多选；多 kind CLI；生成表单回填源设置 | 已完成（R1–R5） |
 
 依赖关系：
 
@@ -789,7 +789,7 @@ T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T23-PAO_PROJECTION, T24-PAO_PROPERTIES, T25-
 
 ### `T42-INPUT_DRIVEN_MENUS`
 
-- 状态：进行中（R0）。
+- 状态：已完成（R1–R5）。
 - 范围：菜单读取 ARES/ARES-EPC 输入后解析计算状态；按输入打开的功能限制原生、
   `ares-pao`、ARES-EPC 后处理 kind；数字多选和一次处理多个 kind；生成表单从源回填可编辑
   设置；多 kind CLI 输出规则。
@@ -816,7 +816,7 @@ T05-EXTRACT_BANDS, T06-EXTRACT_DOS, T23-PAO_PROJECTION, T24-PAO_PROPERTIES, T25-
 生成和一级菜单；`T39-PAO_PLOTS` 已完成
 PAO 类型化绘图；`T40-FRAMEWORK_REFRESH` 已完成菜单/文档、EPC 规范、CLI/menu 拆分和
 功能审计；`T41-ARES_IO_SYNC` 已完成 ARES2026 输入输出同步；`T42-INPUT_DRIVEN_MENUS`
-正在进行输入状态解析、结果多选和生成表单回填。
+已完成输入状态解析、结果多选和生成表单回填。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

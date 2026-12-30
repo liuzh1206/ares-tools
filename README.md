@@ -411,6 +411,11 @@ epc = reader.epc("alpha2f")
 
 ### Unreleased
 
+- 结果菜单读取 ARES/ARES-EPC 输入配置，按输入启用的功能只列出受支持的后处理结果；
+  支持 `1,2`、`1-3` 等数字/范围多选。CLI 的 `--kind` 可重复，多结果写入输出目录
+  （单结果行为不变）；EPC 结果支持 `--config`，PAO/EPC 未给 kind 时可由输入推导。
+- 生成菜单从源输入读取计算状态并回填可编辑设置（NSCF/PAO/EPC），未显示的源设置继续
+  保留；菜单显示解析后的计算状态摘要。
 - 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
   决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
 - 支持 ARES2026 新增的 `[parallel]` FFT 输入、`read_*`/PAO 路径重定位，以及新的

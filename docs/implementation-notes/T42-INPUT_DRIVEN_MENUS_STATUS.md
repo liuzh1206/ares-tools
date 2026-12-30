@@ -5,8 +5,8 @@
 - ARES 基线：`ARES2026@feef85f2f`
 - ARES-EPC 基线：`7907333`
 - 来源设计：[T42-INPUT_DRIVEN_MENUS](../architecture/T42_INPUT_DRIVEN_MENUS.md)
-- 当前阶段：R4 已完成，进入 R5
-- 首个未完成阶段：R5（文档与全量验证）
+- 当前阶段：已完成（R1–R5）
+- 首个未完成阶段：无
 
 ## 范围
 
@@ -57,11 +57,19 @@
 | R2 | 多 kind CLI、PAO/EPC 输入推导、EPC `--config`、命名与目录规则、测试 | R1 | 单 kind 回归、多 kind 输出和错误路径通过 | 已完成 |
 | R3 | 结果菜单数字多选、可用性过滤、状态摘要、菜单测试 | R2 | 菜单只列可用 kind、多选范围和草稿行为通过 | 已完成 |
 | R4 | 生成菜单源状态回填、PAO/EPC 表单状态和测试 | R3 | NSCF/PAO/EPC 回填和未显示设置保留通过 | 已完成 |
-| R5 | USAGE/设计/README/发布说明、全量验证、验收表收尾 | R4 | pytest/ruff 全绿，文档一致 | 待开始 |
+| R5 | USAGE/设计/README/发布说明、全量验证、验收表收尾 | R4 | pytest/ruff 全绿，文档一致 | 已完成 |
 
 ## 恢复入口
 
-R1 实现 `ares/input_state.py` 和 `ares/postprocess.py`；R2 已实现多 kind CLI、PAO/EPC
-输入推导和 EPC `--config`；R3 已实现结果菜单的状态解析、可用性过滤和数字多选；R4 已
-实现 NSCF/PAO/EPC 生成表单的源状态回填。下一步完成 R5 文档和全量验证。任务分支从
+R1 实现 `ares/input_state.py` 和 `ares/postprocess.py`；R2 实现多 kind CLI、PAO/EPC
+输入推导和 EPC `--config`；R3 实现结果菜单的状态解析、可用性过滤和数字多选；R4 实现
+NSCF/PAO/EPC 生成表单的源状态回填；R5 同步文档并完成全量验证。任务分支从
 `feat/ares-io-sync@28fafdf` 保持 T41 的全部提交。
+
+## 验证结果
+
+- `pytest -q`：1105 passed。
+- `ruff check .`、`ruff format --check .`：通过。
+- 覆盖：输入状态解析、原生/PAO/EPC 可用性、PAO 最小输入快照合并、CLI 多 kind 和输出
+  命名、PAO/EPC 输入推导、EPC `--config`、结果菜单可用性过滤和数字多选、生成表单源状态
+  回填、无效输入和失败保持。

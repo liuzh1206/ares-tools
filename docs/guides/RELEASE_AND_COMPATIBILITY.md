@@ -9,6 +9,10 @@
 
 ## 未发布变化
 
+- 菜单读取输入配置后解析计算状态，只列出输入启用的受支持结果，并支持数字/范围/名称
+  多选；生成菜单从源输入回填 PAO、光学、NBND 等可编辑设置。
+- `--kind` 可重复；多结果时 `-o` 为输出目录，单结果保留原有 stdout/默认文件名。
+  PAO/EPC 结果未给 `--kind` 时可由输入配置推导；EPC 结果新增 `--config`。
 - 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
   决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
 - 支持 `[parallel]` 新增的 `fft_y_ranks`/`fft_groups`/`fft_split_2d`，以及
@@ -16,6 +20,12 @@
 - 读取 ARES2026 的新 `.dat` 空白列格式（含无 tab 的 `# node` 行和 tab 分隔的 PDOS
   manifest），并识别 `.input.toml`、`.pao.log`、`.pao.json` 产物。
 - 旧输入中的 `pao_mode`/`pao_output` 在 ares-tools 的输入生成路径中明确报错。
+
+### 兼容性提示
+
+- 单 kind 的提取/绘图默认输出保持不变；多 kind 必须写文件，`-o` 表示目录。
+- 菜单在提供有效输入时只显示输入启用的结果，并使用可用 kind 列表；不提供输入或输入
+  缺失时保持原手工选择。
 
 ## 0.4.2 主要变化
 

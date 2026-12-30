@@ -1,7 +1,7 @@
 # T42-INPUT_DRIVEN_MENUS 开放问题
 
 - 设计：[T42-INPUT_DRIVEN_MENUS](../architecture/T42_INPUT_DRIVEN_MENUS.md)
-- 状态：R0
+- 状态：已决（任务已完成）
 
 ## 已决定
 

@@ -71,6 +71,8 @@ in the [source architecture](docs/architecture/SOURCE_ARCHITECTURE.md). The quic
 | `ares/epc.py` | ARES-EPC control-input key registry, model and generation |
 | `ares/input_comments.py` | Field comments for generated ARES PAO and ARES-EPC inputs |
 | `ares/artifacts.py` | Run context, report/artifact discovery and resolved data-source location |
+| `ares/input_state.py` | ARES input calculation-state parsing and PAO snapshot effective view |
+| `ares/postprocess.py` | Supported result kinds enabled by an ARES or ARES-EPC input |
 | `results/bands.py` | Band/eigenvalue reading, filtering and export |
 | `results/dos.py` | DOS/PDOS reading, filtering and export |
 | `results/optics.py` | `.optics.dat` reading and export |
@@ -165,6 +167,13 @@ Keep these boundaries:
   inputs in uppercase. Unusable or confirmation-required source values (for example, bands
   k-points from an SCF source) remain warning-colored until set manually. Help/Version are
   stateless exceptions.
+- When a menu form reads an input configuration, parse the calculation state with
+  `ares/input_state.py`. Result forms offer only the supported kinds enabled by the input
+  (`ares/postprocess.py`) and select multiple kinds by number, range or name; generation forms
+  auto-fill only menu-editable source settings. Missing input keeps the manual behavior, while
+  an existing invalid input shows an error and retains the form. Single-kind result output
+  behavior stays unchanged; multiple result kinds write one file per kind and treat `-o` as a
+  directory.
 - Out-of-scope features listed in design section 2.2 stay out of the package unless the design
   changes first.
 

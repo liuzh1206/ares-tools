@@ -134,17 +134,19 @@ ARES2026 的 manifest 列头是 tab 分隔的 `# column\t...`；读取器按空�
 
 ```text
 arestools pao extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                      [--file FILE] [--kind KIND] [--format csv|tsv|dat|json]
+                      [--file FILE] [--kind KIND ...] [--format csv|tsv|dat|json]
                       [-o|--output FILE] [--force]
 
 arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
-                      [--file FILE] [--kind KIND] [-o|--output IMAGE]
+                      [--file FILE] [--kind KIND ...] [-o|--output IMAGE]
                       [--force] [--show]
 ```
 
-`--file` 时必须能从文件头识别结果种类；`--kind` 可省略。目录定位时必须给 `--kind`，
-由 kind 注册表给出 `<prefix>.pao.<suffix>` 规范文件名；带参数的 kind 使用明确后缀，
-不接受模糊猜测。多个 prefix 同时匹配时沿用 T36 的报错和 `--prefix` 消歧规则。
+`--file` 时必须能从文件头识别结果种类；`--kind` 可省略。目录定位时如果输入配置存在，
+未给 `--kind` 可由输入启用的 PAO 结果推导；否则仍要求 `--kind`。kind 注册表给出
+`<prefix>.pao.<suffix>` 规范文件名；带参数的 kind 使用明确后缀，不接受模糊猜测。
+`--kind` 可重复，多个结果按 T42 的每 kind 文件规则写出。多个 prefix 同时匹配时沿用
+T36 的报错和 `--prefix` 消歧规则。
 
 `pao plot` 现在覆盖 23 个已注册 PAO 结果类型（`pdos-manifest` 只提取）。
 `bands`/`bands-eigen` 使用现有能带绘图规则，`dos` 使用总 DOS 规则，`eps` 使用 PAO
@@ -175,17 +177,19 @@ ARES-EPC 的结果分布在固定文件名中，没有 ARES 的 prefix/report �
 ### 6.2 CLI
 
 ```text
-arestools epc extract --dir RUN --kind KIND [--file FILE] [--format csv|tsv|dat|json]
-                      [-o|--output FILE] [--force]
-arestools epc plot    --dir RUN --kind KIND [--file FILE] [-o|--output IMAGE]
-                      [--force] [--show]
+arestools epc extract --dir RUN [--kind KIND ...] [--file FILE] [--config FILE]
+                      [--format csv|tsv|dat|json] [-o|--output FILE] [--force]
+arestools epc plot    --dir RUN [--kind KIND ...] [--file FILE] [--config FILE]
+                      [-o|--output IMAGE] [--force] [--show]
 ```
 
-`--kind` 是固定的 artifact 名，例如 `phonon-spectrum`、`phonon-dos`、
+`--kind` 可重复，是固定的 artifact 名，例如 `phonon-spectrum`、`phonon-dos`、
 `phonon-thermal`、`alpha2f`、`total-lambda`、`mode-coupling`、
 `electron-self-energy`、`sc-mad`、`sc-mcmillan`、`sc-eliashberg`、
 `sc-eliashberg-search`、`sc-eliashberg-gap`。有 `--file` 时可以从 frontmatter 的
 `artifact` 识别 kind；没有 `--file` 时按 kind 在 `--dir` 中找对应固定文件名。
+`--config` 读取 ARES-EPC 控制输入，在未给 `--kind` 时推导可用 kind（`calcType`、
+`calcRun`、功能开关和方法）。多 kind 时 `-o` 是输出目录，每 kind 一个文件。
 EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文件仍是
 `ArtifactError`，`--file` 仍是显式兜底。
 
@@ -210,6 +214,9 @@ MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`
   Bands/DOS 并列。`ARES-EPC results` 目前只保留 EPC 结果提取和绘图。
 - Optics/PAO 结果先解析输入配置的 outdir/prefix，再按规范文件名查找；菜单沿用
   `detect_data_prefix` 自动填 Prefix。EPC 继续使用固定文件名和 `ARES-EPC results` 入口。
+- 结果菜单读取输入配置后只列出输入启用的受支持 kind，用数字/范围/名称多选（T42）；
+  ARES-EPC 结果表单提供 EPC input file 字段并在未给 kind 时从控制输入推导。输入缺失时
+  保持原有手工选择，输入存在但无效时显示错误并保留草稿。
 - ARES-EPC 控制输入生成由 T38 单独提供顶层 `ARES-EPC input generation` 入口，不属于结果
   菜单，见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
 - 新增模块放在 `results/pao.py`、`results/epc.py`、`plotting/pao.py`、

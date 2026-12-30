@@ -25,8 +25,8 @@
 | MENU-A4 | 生成表单回填 | NSCF/PAO projection/UV 从源回填可编辑设置；未手动编辑才回填；未显示源设置保留 | 通过（`test_generation_menu_state`、`test_cli`） |
 | MENU-A5 | 概要与失败保持 | 结果和生成表单显示源状态摘要；CLI 失败后保留草稿并回到同一表单 | 通过（结果/生成菜单测试） |
 | MENU-A6 | EPC 结果表单 | EPC 输入字段、可用 kind、多选与等价的 `--config`/多 `--kind` argv | 通过（`test_result_menu`） |
-| DOC-A1 | 文档 | USAGE、T37/T39、README/PYPI_README、发布说明、任务表一致 | 待实现 |
-| VER-A1 | 全量验证 | `pytest`、`ruff check .`、`ruff format --check .` | 待实现 |
+| DOC-A1 | 文档 | USAGE、T37/T39、README/PYPI_README、发布说明、任务表一致 | 通过 |
+| VER-A1 | 全量验证 | `pytest` 1105 passed；`ruff check .`、`ruff format --check .` 通过 | 通过 |
 
 ## 基线风险
 

@@ -59,8 +59,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
 2026-12-24 确认，OQ-01～OQ-08 已决定；`0.4.2` 已发布到 PyPI。
 
-当前进行中：`T42-INPUT_DRIVEN_MENUS`，目标是让菜单读取 ARES/ARES-EPC 输入后解析计算
-状态，按输入打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见
+`T42-INPUT_DRIVEN_MENUS` 已完成：菜单读取 ARES/ARES-EPC 输入后解析计算状态，按输入
+打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见
 [T42-INPUT_DRIVEN_MENUS](architecture/T42_INPUT_DRIVEN_MENUS.md)。
 
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
@@ -185,7 +185,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T36` 已完成。
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T42` 已完成。
 任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 

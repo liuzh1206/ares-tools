@@ -51,7 +51,9 @@ src/ares_tools/
 │   ├── input.py             # 可写的 AresInput 对象、模板构造和参数树编辑
 │   ├── epc.py               # ARES-EPC 控制输入的 89 键清单和生成
 │   ├── kpoints.py           # k 点片段和 line 路径
-│   └── artifacts.py         # 运行上下文、报告和产物发现
+│   ├── artifacts.py         # 运行上下文、报告和产物发现
+│   ├── input_state.py       # 输入计算状态和 PAO 快照有效视图
+│   └── postprocess.py       # 输入启用的受支持后处理结果
 ├── results/
 │   ├── __init__.py
 │   ├── _common.py           # 结果表的共享表头/数值解析辅助
@@ -142,6 +144,8 @@ src/ares_tools/
 | `ares/input_comments.py` | ARES PAO/ARES-EPC 生成输入的字段注释表 | 生成配置、派生输入或运行外部程序 |
 | `ares/kpoints.py` | k 点片段生成、手动/自动 line 路径 | 写完整 `ares.toml`、生成全部中间 k 点 |
 | `ares/artifacts.py` | 由配置/报告/outdir 解析运行上下文、定位数据产物 | 读取 `.log` 作为科学数据、各自实现第二套搜索 |
+| `ares/input_state.py` | 读取 ARES 输入的计算状态；按 ARES2026 规则合并最小 PAO 输入与其快照 | 结果文件发现、结果解析、绘图、运行 ARES |
+| `ares/postprocess.py` | 把输入状态映射到受支持的后处理结果 kind（原生、PAO、ARES-EPC） | 解析结果文件、执行 ARES、复制完整科学校验 |
 | `run.py` | `AresRun`/`ResultReader` 位置绑定门面，转发 inspect 和结果读取 | 新的文件名规则、解析/绘图逻辑、缓存或写文件 |
 | `results/_common.py` | 结果表文件头、列、数值行的共享解析辅助 | 绑定某一个科研含义的列语义 |
 | `results/bands.py` | `.eigen.dat`/`.bands.dat` 解析、筛选和 `Dataset` 转换 | 物理修正、绘图、发现文件 |
@@ -160,6 +164,7 @@ src/ares_tools/
 | `Structure` | `ares/structures.py` | 只读结构；不修改源结构 |
 | `AresInput` | `ares/input.py` | 可写的 ARES 输入文档；内部保存规范模型，写出时转为 ARES 形式 |
 | `EpcInput` | `ares/epc.py` | 有序 ARES-EPC `key = value` 控制输入；支持加载、模板构造、类型化修改、功能默认值和写出 |
+| `AresInputState` | `ares/input_state.py` | 一个 ARES 输入的计算类型、prefix/outdir、kpoints、nbnd/nspin、output、pao 和 PAO 快照有效视图；只读 |
 | `RunContext`、`Artifact`、`DataSource`、`ResultRoot` | `ares/artifacts.py` | 运行目录、报告/配置解析结果、产物状态、后处理数据源和参数化输出的位置根 |
 | `BandData`、`EigenData` | `results/bands.py` | 保留 ARES 自旋编号、1-based k/band 索引和 Ha/eV 单位 |
 | `DosData`、`PdosData` | `results/dos.py` | 总 DOS、投影通道和自旋信息 |

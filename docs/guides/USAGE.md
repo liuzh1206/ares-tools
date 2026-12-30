@@ -43,11 +43,13 @@ arestools optics extract --dir RUN --format dat -o optics.dat
 arestools optics plot --dir RUN -o optics.png
 arestools pao extract --dir RUN --kind eps --format csv -o pao_eps.csv
 arestools pao extract --dir RUN --kind eps --format dat -o pao_eps.dat
+arestools pao extract --dir RUN --kind eps --kind sigma --format csv -o pao_out/
 arestools pao plot --dir RUN --kind eps -o pao_eps.png
 arestools pao plot --file workflow.pao.sigma_dc.dat --kind sigma-dc \
   --column sigma_xx --temperature 300 -o pao_sigma_dc.png
 arestools epc extract --dir RUN --kind alpha2f --format csv -o alpha2f.csv
 arestools epc extract --dir RUN --kind alpha2f --format dat -o alpha2f.dat
+arestools epc extract --dir RUN --kind alpha2f --kind total-lambda -o epc_out/
 arestools epc plot --dir RUN --kind alpha2f -o alpha2f.png
 ```
 
@@ -79,10 +81,21 @@ ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启�
 `<prefix>.arestools.<kind>.dat` 写文件，双自旋拆成 `.up.dat`/`.down.dat`；覆盖已有输出
 需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
 
+`--kind` 可以重复选择多个结果；多 kind 时 `-o` 是输出目录（省略时写当前目录），每个
+kind 一个文件，图片按 kind 使用默认名。单 kind 仍按上面的 stdout/默认文件规则；`--file`
+只搭配一个 kind。PAO/EPC 在未给 `--kind` 且存在有效输入时从输入配置推导可用结果；
+bands/DOS/optics 省略 kind 的既有默认行为不变。
+
 数据和绘图的输入默认按输入配置的 outdir/prefix 定位；报告缺失或未声明该产物时按
 `<prefix>.bands.dat`、`<prefix>.eigen.dat`、`<prefix>.dos.dat`、`<prefix>.pdos.dat`
 查找。只给 `--outdir` 且没有配置/命令行 prefix 时，若存在多个不同 prefix 会报错并要求
 用 `--prefix` 指定；`--file FILE` 是最后的显式兜底。
+
+结果菜单读取输入配置后只列出输入启用的受支持 kind，并用编号多选：可输入 `1,2`、`1-3`
+（空格或逗号都可），也可输入 kind 名或唯一前缀；有效输入默认全选可用 kind。输入有效但
+没有可用结果时会阻止提交；输入缺失保持手工填写，存在但无效时显示错误。生成表单读取源
+输入后会回填可编辑的 PAO/光学/NBND 等设置，并在 `Current settings` 中显示计算状态
+摘要；未显示的源设置仍由生成器保留。
 
 能带图的 `--energy-window MIN MAX` 可选，默认不设置；窗口用 eV，有 Fermi 能时按
 `E - E_F` 解释，否则按绝对能量解释。DOS 的能量窗需要显式给出 `--energy-unit ha|ev`。
@@ -132,16 +145,24 @@ ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 
 结果的提取与绘图表单。
 
 `Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
-Result file；EPC result 表单使用 Result directory、Result file 和 Result kind。提取表单有 Format
-和 Output file，绘图表单有 Component、Part、Output image 和 Show figure。Prefix 自动识别和
-多 prefix 错误色沿用能带/DOS 表单的规则。PAO plot 的 Result kind 包含全部注册绘图类型，
-并额外列出 `cond` 和 `linresp`；这两个类型从输入配置的组件/开关推导文件集合，
-`--file` 仍是单表覆盖入口。菜单 PAO plot 表单提供 `Column`、`Temperature`、`Mu`、
-`Spin`、`Label`，CLI 对应 `--column`、`--temperature`、`--mu`、`--spin`、`--label`。
+Result file；EPC result 表单使用 Result directory、EPC input file、Result file 和
+Result kinds。bands/DOS/PAO/EPC 表单用 `Result kinds` 编号多选可用结果；Optics 只有
+一个结果，不显示 kind 字段。提取表单有 Format 和 Output file，绘图表单有 Component、
+Part、Output image 和 Show figure。Prefix 自动识别和多 prefix 错误色沿用能带/DOS 表单
+的规则。PAO plot 的 Result kinds 包含全部注册绘图类型，并额外列出 `cond` 和 `linresp`；
+这两个类型从输入配置的组件/开关推导文件集合，`--file` 仍是单表覆盖入口。菜单 PAO plot
+表单提供 `Column`、`Temperature`、`Mu`、`Spin`、`Label`，CLI 对应 `--column`、
+`--temperature`、`--mu`、`--spin`、`--label`。`7. DOS/PDOS extraction / plotting` 提供
+`Extract DOS/PDOS` 和 `Plot DOS/PDOS` 两个表单，在表单内选择 total/pdos。
 
 `3. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
 SuperMatrix；`superconductor` 不需要源。表单还提供 Calculation、Method、Run stage、Extra
 settings、Output config 和 Overwrite。提交前显示等价命令并确认；失败时保留当前设置。
+
+生成表单读取源输入后会回填可编辑设置：NSCF 读取 kpoints/NBND 及源 `[pao]`/`[optics]`
+设置；PAO projection/U-V 读取源 PAO 设置和 NBND；PAO properties 显示源计算状态和 PAO
+模型设置；EPC input 显示源 ARES 输入状态。未手动修改的字段才会回填，未显示的源设置
+仍由生成器保留。
 
 先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
 `q` 退出，顶层菜单的 `0` 退出。

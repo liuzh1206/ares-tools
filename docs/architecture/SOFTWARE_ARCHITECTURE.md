@@ -34,6 +34,7 @@
 | A-12 | `config init` 生成配置时默认 `PREFIX` 为 cell 物种标签与原子数按顺序拼接的字符串（如 `Si2O2`），默认 `OUTDIR = "out"`；`--prefix`/`--outdir` 可覆盖，生成文件显式写入这两个字段。 |
 | A-13 | 交互菜单中带设置项的操作使用状态化表单：`Current settings` 常驻、草稿在菜单会话内保留、失败返回同一表单、成功后退出；nscf/PAO 等任务专属设置必须显示已生效值。SCF/relax、NSCF、PAO 和 EPC 输入生成前确认并显示 `--dry-run` 预检 note/warning，只有 warning 默认 `[y/N]`、note 或无 warning 默认 `[Y/n]`；note 不生成 warning HINT。字段和摘要按必填未设置红色、用户设置绿色、默认不染色、需要用户确认的 warning 黄色显示。菜单仍只打印等价命令并调用 `main(argv)`。 |
 | A-14 | 输入生成启用任务或功能开关时补齐缺失的基础默认参数；显式来源/CLI/菜单值优先。只使用所属程序公开的默认值，不伪造自动值，不为关闭的功能写 `false`。PAO 性质默认值、ARES-EPC 功能/方法默认值都是该规则的实现。生成输入带行内字段注释：ARES TOML 和 ARES-EPC 都把注释放在参数值后，分别对齐到第 32 列和第 40 列（ARES-EPC 解析器也接受 `#`/`!` 整行注释），注释表由 `ares/input_comments.py` 统一提供；Python 输入 API 默认带注释并支持 `comments=False`；枚举字段写明数值码含义。 |
+| A-15 | 菜单读取输入配置后解析计算状态（calculation、prefix/outdir、kpoints、nbnd、nspin、output、pao）；最小 PAO 输入按 ARES2026 快照规则取有效状态。结果菜单只列出输入启用的受支持 kind，默认全选，支持数字/范围/名称多选；生成菜单只回填可编辑字段，未显示源设置仍由生成器保留。输入缺失保持手工行为，存在但无效时显示错误并保留草稿。`--kind` 可重复；多 kind 时 `-o` 为输出目录，单 kind 输出语义不变。 |
 
 ## 3. 分层与模块依赖
 
@@ -98,6 +99,8 @@
 | `ares/epc.py` | ARES-EPC 控制输入模型、键清单、生成和可写对象 | `EpcInput`（`load`/`from_ares`/`from_superconductor`/`set`/`write`）、`build_epc_input`、`EPC_INPUT_KEYS`、默认方法和默认文件名 |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
 | `ares/pao.py` | PAO 三阶段字段分类、模型来源检查、常用默认值和性质输入合并 | `merge_pao_properties`、`apply_pao_model_defaults`、`check_pao_model_source`、`validate_pao_model_intent` |
+| `ares/input_state.py` | 读取 ARES 输入的计算状态；按 ARES2026 规则读取最小 PAO 输入的快照有效视图 | `AresInputState`、`load_input_state`、`effective_input_document`、`merge_snapshot` |
+| `ares/postprocess.py` | 把输入状态映射到受支持的原生、PAO、ARES-EPC 结果 kind | `available_*_kinds` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |
 | `ares/structure_edit.py` | 结构几何编辑 | `supercell`、`fix_atoms`、`vacuum`、`align_z`；不改变 `Structure` 模型语义 |
 | `ares/artifacts.py` | 由默认配置、报告和显式参数解析运行上下文和产物 | `resolve_run`、`find_artifact`、`inspect_run` |
@@ -119,6 +122,8 @@
   ARES-EPC 的简单键值文本写出；生成时按 `EPC_PROFILE_DEFAULTS` 写常用配置，启用功能/方法时
   再按 `EPC_FEATURE_DEFAULTS`/`EPC_METHOD_DEFAULTS` 补缺失基础参数；`render`/`write` 默认带
   字段注释，可传 `comments=False`。
+- `AresInputState`：只读输入状态视图；含计算类型、prefix/outdir、kpoints、nbnd、nspin、
+  lspinorb、output、pao 和 PAO 快照有效视图。它不发现结果文件，也不解析科学结果。
 - `RunContext`：运行目录、输入配置路径、报告路径、`prefix`、`outdir`、`calculation`、`status`、
   是否存在报告和产物清单。
 - `AresRun`/`ResultReader`：位置绑定门面；只保存 `directory`/`config`/`prefix`/`outdir`，
