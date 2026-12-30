@@ -118,6 +118,10 @@ Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提�
 Directory 后会自动识别唯一 prefix；只有目录匹配到多个 prefix 且尚未指定时，Prefix 字段
 会以错误色提示重新指定。
 
+在 ARES/PAO 结果表单中选定输入配置后，若尚未手动修改 `Result directory`，目录会自动
+跟到输入配置解析出的 outdir（包括最小 PAO 输入）；之后手动设置的目录会保留。
+EPC 输入文件只用于推导可用 kind，EPC 结果目录仍需在 `Result directory` 中指定。
+
 NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points 和 NBND 填入表单；
 自动读到的值保持默认色，只有手动设置后才变绿。其他不能从菜单修改的源态参数不在摘要
 显示，但生成输入时会保留并写成大写。

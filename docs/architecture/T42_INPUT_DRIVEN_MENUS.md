@@ -156,6 +156,9 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
 - 多 kind 时 `--file` 只允许一个 kind；选择多个 kind 时输出按 CLI 多结果规则处理。
 - 结果菜单保留现有 `Prefix` 自动识别和草稿；配置/目录变化重置为新的可用 kind，未变化时
   保留用户选择。
+- 结果菜单选定 ARES/PAO 输入配置后，若 `Directory` 尚未手动编辑，自动跟到输入配置解析出
+  的 outdir（含最小 PAO 输入的 `[control] outdir`）；手动编辑过 `Directory` 则保留用户值。
+  EPC 输入文件只用于推导可用 kind，不改变 EPC 结果目录。
 - 菜单顶部显示已解析的输入状态摘要（计算类型、prefix/outdir、kpoints、nspin/nbnd 等；
   EPC 另显示 calcType/calcRun/功能），PAO/EPC 可用 kind 由 `Result kinds` 字段列出；
   自动读取值在手动编辑前保持默认色。
@@ -210,6 +213,8 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
   分层；无效输入不会生成半解析状态。
 - 原生、PAO、EPC 可用性表与 ARES/ARES-EPC 当前规则一致；未支持的结果不出现。
 - 菜单只列可用 kind，数字多选支持 `1,2`、`1-3`；默认、重置、空集和文件兜底符合 4.1。
+- ARES/PAO 结果表单选定输入后，未手动编辑的目录跟随输入 outdir；手动目录和 EPC 结果
+  目录不被输入文件覆盖。
 - 生成表单从源回填可编辑字段，未显示源设置不丢失；失败保留草稿。
 - 单 kind 回归通过；多 kind CLI 输出命名、目录、`--force`、`--file` 冲突有测试。
 - `pytest`、`ruff check .`、`ruff format --check .` 全绿，文档与实现一致。

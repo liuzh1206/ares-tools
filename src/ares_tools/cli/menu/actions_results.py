@@ -59,6 +59,25 @@ def _sync_prefix(
     draft.prefix_ambiguous = bool(candidates)
 
 
+def _adopt_config_outdir(
+    draft: BandsExtractDraft | BandsPlotDraft | DosExtractDraft | DosPlotDraft | OtherResultsDraft,
+    ctx: MenuContext,
+    run_label: str,
+    *,
+    directory_label: str,
+) -> None:
+    """Follow a selected ARES/PAO input's outdir unless the directory was edited."""
+
+    touched = ctx.field_touched.setdefault(run_label, set())
+    if directory_label in touched or not draft.config:
+        return
+    try:
+        state = load_input_state(draft.config)
+    except AresToolsError:
+        return
+    draft.directory = str(state.outdir_path)
+
+
 _RESULT_FAMILY_LABELS = {
     "bands": "bands",
     "dos": "DOS",
@@ -263,6 +282,12 @@ def _action_bands_extract(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _adopt_config_outdir(
+            draft,
+            ctx,
+            run_label,
+            directory_label="Run directory (ARES output folder)",
+        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -379,6 +404,12 @@ def _action_bands_plot(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _adopt_config_outdir(
+            draft,
+            ctx,
+            run_label,
+            directory_label="Run directory (ARES output folder)",
+        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -475,6 +506,12 @@ def _action_dos_extract(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _adopt_config_outdir(
+            draft,
+            ctx,
+            run_label,
+            directory_label="Run directory (ARES output folder)",
+        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -597,6 +634,12 @@ def _action_dos_plot(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        _adopt_config_outdir(
+            draft,
+            ctx,
+            run_label,
+            directory_label="Run directory (ARES output folder)",
+        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -717,6 +760,13 @@ def _action_other_results(
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable(config_label, draft.config)
+        if sync_prefix:
+            _adopt_config_outdir(
+                draft,
+                ctx,
+                run_label,
+                directory_label="Result directory",
+            )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:

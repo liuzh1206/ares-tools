@@ -146,6 +146,55 @@ def test_menu_pao_plot_autofills_prefix_from_directory(monkeypatch, capsys, tmp_
     assert "Prefix override = workflow" in capsys.readouterr().out
 
 
+def test_menu_pao_plot_config_follows_input_outdir(monkeypatch, capsys, tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    config = run / "pao.toml"
+    config.write_text(
+        '[control]\nprefix = "workflow"\noutdir = "results"\n[pao]\npao_optics = true\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["8", "2", "2", str(config), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert f"Directory = {(run / 'results').resolve()}" in output
+    assert "prefix=workflow, outdir=results" in output
+
+
+def test_menu_pao_plot_keeps_manually_set_result_directory(monkeypatch, capsys, tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    config = run / "pao.toml"
+    config.write_text(
+        '[control]\nprefix = "workflow"\noutdir = "results"\n[pao]\npao_optics = true\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["8", "2", "1", "custom", "2", str(config), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Directory = custom" in output
+    assert f"Directory = {(run / 'results').resolve()}" not in output
+
+
+def test_menu_bands_extract_config_follows_input_outdir(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    responses = iter(["6", "1", "2", str(BANDS_RUN / "ares.toml"), "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert f"Directory = {BANDS_RUN.resolve()}" in output
+
+
 def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
     responses = iter(
         [

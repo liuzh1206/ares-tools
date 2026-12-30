@@ -657,6 +657,8 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
   行为，存在但无效的输入显示错误并保留草稿；
 - 结果菜单用编号列出可用 kind；数字选择支持 `1,2`、`1-3`、空格/逗号，也接受 kind 名或
   唯一前缀；有效输入默认全选可用 kind。
+- 结果菜单选定 ARES/PAO 输入配置后，若 `Directory` 尚未手动编辑，自动跟到输入解析出的
+  outdir；手动编辑过 `Directory` 时保留用户值。EPC 输入不改变 EPC 结果目录。
 
 CLI 的 `--kind` 可重复。多 kind 时 `-o` 是输出目录（省略时写当前目录），每个 kind 一个
 文件；图片按 kind 使用默认名，提取按结果族使用 `<prefix>.arestools.<slug>.<format>` 或
