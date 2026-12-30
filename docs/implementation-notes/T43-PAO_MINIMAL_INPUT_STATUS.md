@@ -4,8 +4,8 @@
 - 基线分支/提交：`feat/input-driven-menus` / `ebe9e72`（含 T42；`main@eb753f9`）
 - ARES 基线：`ARES2026@feef85f2f`
 - 来源设计：[T43-PAO_MINIMAL_INPUT](../architecture/T43_PAO_MINIMAL_INPUT.md)
-- 当前阶段：R1 已完成，R2 待开始
-- 首个未完成阶段：R2（文档与全量验证）
+- 当前阶段：已完成（R1–R2）
+- 首个未完成阶段：无
 
 ## 范围
 
@@ -23,8 +23,10 @@
 
 ## 现状
 
-`_prepare_pao_config` 当前复制来源完整文档、保留 `calculation`/`[output]`/结构等块，只重定位
-部分路径；来源 outdir 不随输出目录变化；没有保护 `<outdir>/<prefix>.input.toml`。
+`_prepare_pao_config` 只构建 `[control]` prefix/outdir 和 `[pao]`，在 `pao_bands` 时读取
+来源或最小来源快照的 line `[kpoints]`；来源 outdir 按输出目录重定位；输出拒绝覆盖来源
+输入和 `<outdir>/<prefix>.input.toml` 快照。`config check`/`AresInput.validate()` 接受
+无 species 的最小 PAO 输入，最小 line 能带路径不产生错误任务 warning。
 
 ## 已冻结约定
 
@@ -34,6 +36,7 @@
   或缺失则报错。
 - 输出不得覆盖来源快照路径。
 - 最小 PAO 输入在 `config check` 中接受 line k 点，不产生错误任务 warning。
+- 最小 PAO 输入不要求 `[[SPEC]]`，由快照提供上下文。
 
 ## 阶段
 
@@ -41,10 +44,17 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、状态、测试矩阵、开放问题、任务表和索引 | T42 | 范围和约定明确；仅文档 | 已完成 |
 | R1 | 最小生成、路径重定位、k 点判定、覆盖保护、检查规则和测试 | R0 | 生成形态、k 点、outdir、保护和验证通过 | 已完成 |
-| R2 | T24/USAGE/PYTHON_API/README/发布说明、全量验证 | R1 | pytest/ruff 全绿，文档一致 | 待开始 |
+| R2 | T24/USAGE/PYTHON_API/README/发布说明、全量验证 | R1 | pytest/ruff 全绿，文档一致 | 已完成 |
+
+## 验证结果
+
+- `pytest -q`：1114 passed。
+- `ruff check .`、`ruff format --check .`：通过。
+- 覆盖：最小输出形态、prefix/outdir 默认与重定位、来源和快照 line k 点、非 line/缺失
+  报错、快照覆盖保护、丢弃块未知字段、最小输入的本地检查与 `AresInput.validate()`。
 
 ## 恢复入口
 
-从 [T43-PAO_MINIMAL_INPUT](../architecture/T43_PAO_MINIMAL_INPUT.md) 开始，先实现
-`_prepare_pao_config` 的最小输出和 k 点/outdir 规则，再更新测试和文档。任务分支保留
+任务已完成。后续若 ARES2026 改变 `ares-pao` 的输入读取或快照规则，先更新
+[T43-PAO_MINIMAL_INPUT](../architecture/T43_PAO_MINIMAL_INPUT.md) 和本记录。任务分支保留
 T41/T42 的全部提交。

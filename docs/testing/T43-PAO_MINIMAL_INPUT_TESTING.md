@@ -14,8 +14,8 @@
 | GEN-A4 | 快照保护 | 输出路径等于 `<outdir>/<prefix>.input.toml` 时拒绝 | 通过 |
 | GEN-A5 | PAO 内容和重定位 | 任务、参数、默认值、pao_sparse/模型变换和 PAO 路径重定位保持 | 通过 |
 | GEN-A6 | 最小输入检查 | `config check`/`AresInput.validate()` 接受无 calculation、无 species 的 pao_bands line 输入，不产生错误 warning | 通过 |
-| DOC-A1 | 文档 | T24/T41/T42、USAGE、PYTHON_API、README/PYPI_README、发布说明一致 | 待实现 |
-| VER-A1 | 全量验证 | `pytest`、`ruff check .`、`ruff format --check .` | 待实现 |
+| DOC-A1 | 文档 | T24/T41/T42、USAGE、PYTHON_API、README/PYPI_README、发布说明一致 | 通过 |
+| VER-A1 | 全量验证 | `pytest`、`ruff check .`、`ruff format --check .` | 通过（1114 passed） |
 
 ## 基线风险
 

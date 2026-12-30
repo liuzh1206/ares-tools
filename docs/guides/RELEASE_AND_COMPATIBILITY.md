@@ -32,7 +32,8 @@
   缺失时保持原手工选择。
 - `pao properties` 不再复制来源的 `calculation`、`structure`、`[[SPEC]]`、`[system]`、
   `[electrons]` 和 `[output]` 等块；依赖这些字段的下游脚本应读取 `ares-pao` 输入所引用
-  的快照或其运行产物。
+  的快照或其运行产物。生成的最小输入不靠 `calculation = "pao"` 选择阶段，请用
+  `ares-pao` 入口运行。
 
 ## 0.4.2 主要变化
 

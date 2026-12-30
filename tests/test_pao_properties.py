@@ -551,6 +551,7 @@ def test_pao_properties_write_only_control_pao_and_optional_kpoints(tmp_path):
     assert set(document) == {"control", "pao"}
     assert document["control"] == {"prefix": "si", "outdir": "run"}
     assert document["pao"] == {"pao_hk": True}
+    assert config.check_config(output).ok
 
     config.generate_pao_config(
         source_path=source,
@@ -563,6 +564,7 @@ def test_pao_properties_write_only_control_pao_and_optional_kpoints(tmp_path):
     assert set(document) == {"control", "pao", "kpoints"}
     assert document["kpoints"]["mode"] == "line"
     assert document["kpoints"]["npoints"] == 4
+    assert config.check_config(output).ok
 
 
 def test_pao_properties_rebase_source_outdir_and_defaults(tmp_path):

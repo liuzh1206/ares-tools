@@ -1,7 +1,7 @@
 # T43-PAO_MINIMAL_INPUT 开放问题
 
 - 设计：[T43-PAO_MINIMAL_INPUT](../architecture/T43_PAO_MINIMAL_INPUT.md)
-- 状态：R0
+- 状态：已决（任务已完成）
 
 ## 已决定
 

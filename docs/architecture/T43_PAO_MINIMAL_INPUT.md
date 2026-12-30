@@ -1,6 +1,6 @@
 # T43-PAO_MINIMAL_INPUT 设计
 
-- 状态：进行中（R1 已完成）
+- 状态：已完成（R1–R2）
 - 任务：`T43-PAO_MINIMAL_INPUT`
 - 分支：`feat/pao-minimal-input`
 - 基线：`feat/input-driven-menus@ebe9e72`（含 T42；`main@eb753f9` 为 0.4.2）
