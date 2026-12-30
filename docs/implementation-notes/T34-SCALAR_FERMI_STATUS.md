@@ -8,7 +8,7 @@
 - `ares/artifacts.py`：`RunContext` 读取报告 `summary.fermi_energy_ha`，不改变
   `inspect` 的稳定 JSON schema。
 - `plotting/bands.py`：能带图支持显式标量 `fermi_energy_ha` 覆盖；没有覆盖时使用数据
-  标量；bands 文件无标量字段时取 up/down 平均；所有自旋子图使用同一个 `E_F`。
+  标量；bands 文件无标量字段时取 up/down 平均；同一坐标轴内的所有自旋曲线使用同一个 `E_F`。
 - `cli/main.py`：`bands plot` 把报告标量传给 `plot_bands`，因此不依赖 bands 文件缺少的
   标量字段。
 - `plotting/dos.py`：DOS/PDOS 统一使用标量 `target_fermi_energy_ev`（缺失时用

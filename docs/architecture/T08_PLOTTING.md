@@ -44,7 +44,8 @@
 - 调用方使用 `--outdir` 时只影响运行上下文解析；不改变显式图片路径的解析规则。
 - 所有图在保存前应用统一科研风格（`plotting/_common.py` 的 `apply_scientific_style`）：
   白底、四边向内刻度、主/次刻度、衬线字体（DejaVu Serif）、无网格、无图例边框、
-  300 dpi 并以 tight bbox 保存；不修改 matplotlib 全局 rcParams。
+  300 dpi 并以 tight bbox 保存；不修改 matplotlib 全局 rcParams。能带图和声子色散图
+  例外：纵轴只保留数值标签，不画主/次刻度线。
 
 ## 3. 能带图
 
@@ -55,12 +56,14 @@
     `path_coordinate`；带标签的节点作为横轴刻度标签，空标签节点不写文字；
   - `EigenData`：`k_index`（1-based k 点索引）。
 - 纵轴：有 Fermi 能时使用 `eigenvalue_ev - E_F`（eV），标题为 `E - E_F (eV)`；没有
-  Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。
+  Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。纵轴保留数值标签，不画
+  主/次刻度线。
 - 可选能量窗口（T33）：`--energy-window MIN MAX`，默认不设置；只设置纵轴显示范围，不删除
   数据行；有 Fermi 能时窗口按 `E - E_F` 解释，否则按绝对能量解释。
 - 自旋：
   - 标量数据单轴；
-  - 含 spin 1/2 的数据按 spin 分成并排子图，共享纵轴。
+  - 含 spin 1/2 的数据仍画在同一个坐标轴（一张图）中，spin 1 黑色、spin 2 红色，
+    共享纵轴和同一个标量 Fermi 平移。
 - 高对称点：`BandData.nodes` 的 `k_index` 映射到对应 `path_coordinate` 画竖直线；
   标签来自节点 `label`，空标签不写文字；标签直接作为横轴刻度，不再在顶部重复显示。
   `EigenData` 没有节点和路径坐标，不画节点线。
@@ -70,8 +73,9 @@
   - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；
   - ARES 只提供 Ha 的 Fermi 值时，按标准 Hartree-to-eV 常量 `27.211386245988` 转换后
     画线；能带值始终使用文件已有 eV 列。
-- 颜色/图例：能带图不强制图例；不自作主张重排 k 路径或能带；线宽和线型由能带数据
-  决定，公共科研风格统一设置坐标轴、字体和保存质量。
+- 颜色/图例：能带图不强制图例；单自旋通道使用黑色线条，自旋极化时 spin 1 使用黑色、
+  spin 2 使用红色，两条自旋通道画在同一坐标轴内，不按每条能带换色；不自作主张重排
+  k 路径或能带；线宽和线型由能带数据决定，公共科研风格统一设置坐标轴、字体和保存质量。
 - 纵轴标签明确标注单位：`E - E_F (eV)` 或 `Energy (eV)`；`BandData` 横轴只用高对称点
   刻度标签，`EigenData` 保留 `k index`。
 

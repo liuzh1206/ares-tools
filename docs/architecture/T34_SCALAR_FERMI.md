@@ -19,7 +19,7 @@ ARES 的共线自旋文件可以同时保存标量 Fermi 能和 `fermi_up`/`ferm
     `plot_bands` 的标量覆盖参数；不解析 `.log`；
   - 独立调用 `plot_bands` 时，优先使用显式标量覆盖参数；否则用数据中的标量字段；bands
     文件没有标量字段但 up/down 都存在时，取二者算术平均；
-  - 所有自旋子图使用同一个标量 `E_F` 平移，不再按自旋分别平移；
+  - 同一坐标轴内的所有自旋曲线使用同一个标量 `E_F` 平移，不再按自旋分别平移；
   - Fermi 参考线在平移后的 0 处。
 - `EigenData` 优先使用标量 `fermi_energy_ev`，否则使用 `fermi_energy_ha`；不按自旋拆分。
 - DOS/PDOS：
@@ -37,7 +37,7 @@ ARES 的共线自旋文件可以同时保存标量 Fermi 能和 `fermi_up`/`ferm
 
 ## 4. 验收
 
-- 自旋能带图的两个子图使用同一个标量 `E_F` 平移。
+- 自旋能带图的 spin 1/spin 2 曲线在同一坐标轴内使用同一个标量 `E_F` 平移。
 - 自旋 DOS/PDOS 图只出现一条标量 Fermi 线。
 - CLI 优先使用 JSON 报告标量；独立 API 优先使用显式标量，其次数据标量，最后使用
   up/down 平均值。

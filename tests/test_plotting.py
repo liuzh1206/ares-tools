@@ -10,9 +10,17 @@ import pytest
 from ares_tools.core.errors import EXIT_INPUT, FileIOError, InputError, UsageError
 from ares_tools.plotting import bands as bands_plotting
 from ares_tools.plotting import dos as dos_plotting
+from ares_tools.plotting import epc as epc_plotting
 from ares_tools.plotting import optics as optics_plotting
 from ares_tools.plotting import pao as pao_plotting
-from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_eps, plot_pao_table
+from ares_tools.plotting import (
+    plot_bands,
+    plot_dos,
+    plot_optics,
+    plot_pao_eps,
+    plot_pao_table,
+    plot_phonon_spectrum,
+)
 from ares_tools.plotting._common import (
     HARTREE_TO_EV,
     apply_scientific_style,
@@ -22,6 +30,7 @@ from ares_tools.plotting._common import (
 )
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.dos import read_projected, read_total
+from ares_tools.results.epc import read_phonon_spectrum
 from ares_tools.results.optics import read as read_optics
 from ares_tools.results.pao import read_pao_eps
 from ares_tools.results.pao import read_table as read_pao_table
@@ -32,6 +41,7 @@ PAO_EPS_FIXTURE = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.eps
 PAO_SIGMA_FIXTURE = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.sigma.dat"
 BANDS_SI = FIXTURES / "bands_si_gamma" / "ares.bands.dat"
 BANDS_O2 = FIXTURES / "bands_o2_spin" / "ares.bands.dat"
+PHONON_SPECTRUM = FIXTURES.parent / "epc" / "phonon_spectrum.dat"
 SCF_EIGEN = FIXTURES / "scf_si_gamma" / "ares.eigen.dat"
 SI_DOS = FIXTURES / "pdos_si_gamma" / "ares.dos.dat"
 SPIN_DOS = FIXTURES / "pdos_o2_spin" / "ares.dos.dat"
@@ -49,6 +59,7 @@ def _capture_figure(monkeypatch, module):
 
     def finalize_figure(pyplot, figure, **kwargs):
         captured["figure"] = figure
+        captured["kwargs"] = kwargs
         pyplot.close(figure)
         return Path(kwargs["output"])
 
@@ -175,6 +186,33 @@ def test_plot_bands_spin_schema_2(tmp_path):
     _assert_png(output)
 
 
+def test_plot_bands_uses_black_lines_and_no_y_tick_marks(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(read_bands(BANDS_SI), tmp_path / "bands.png")
+
+    axis = captured["figure"].axes[0]
+    band_colors = {
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+    }
+    assert band_colors == {"black"}
+    assert captured["kwargs"]["y_tick_marks"] is False
+
+
+def test_plot_bands_spin_channels_share_one_axis(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, bands_plotting)
+
+    plot_bands(read_bands(BANDS_O2), tmp_path / "bands_spin.png")
+
+    figure = captured["figure"]
+    assert len(figure.axes) == 1
+    axis = figure.axes[0]
+    band_colors = {
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+    }
+    assert band_colors == {"black", "red"}
+
+
 def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
     data = read_bands(BANDS_O2)
     captured = _capture_figure(monkeypatch, bands_plotting)
@@ -183,13 +221,19 @@ def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
 
     assert data.fermi_energy_ha is None
     scalar_fermi = (data.fermi_up_ha + data.fermi_down_ha) / 2
-    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+    axis = captured["figure"].axes[0]
+    for spin, color in ((1, "black"), (2, "red")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
         )
         expected = [row.eigenvalue_ev - scalar_fermi * HARTREE_TO_EV for row in band_one]
-        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+        line = next(
+            line
+            for line in axis.lines
+            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+        )
+        assert list(line.get_ydata()) == pytest.approx(expected)
 
 
 def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
@@ -198,13 +242,19 @@ def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
 
     plot_bands(data, tmp_path / "bands_spin.png")
 
-    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+    axis = captured["figure"].axes[0]
+    for spin, color in ((1, "black"), (2, "red")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
         )
         expected = [row.eigenvalue_ev - data.fermi_energy_ha * HARTREE_TO_EV for row in band_one]
-        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+        line = next(
+            line
+            for line in axis.lines
+            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+        )
+        assert list(line.get_ydata()) == pytest.approx(expected)
 
 
 def test_plot_bands_uses_fermi_override(tmp_path, monkeypatch):
@@ -213,13 +263,19 @@ def test_plot_bands_uses_fermi_override(tmp_path, monkeypatch):
 
     plot_bands(data, tmp_path / "bands_spin.png", fermi_energy_ha=-0.1)
 
-    for axis, spin in zip(captured["figure"].axes, (1, 2), strict=True):
+    axis = captured["figure"].axes[0]
+    for spin, color in ((1, "black"), (2, "red")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
         )
         expected = [row.eigenvalue_ev - (-0.1 * HARTREE_TO_EV) for row in band_one]
-        assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
+        line = next(
+            line
+            for line in axis.lines
+            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+        )
+        assert list(line.get_ydata()) == pytest.approx(expected)
 
 
 def test_plot_eigen_uses_index_axis(tmp_path):
@@ -240,6 +296,19 @@ def test_plot_bands_formats(tmp_path, suffix, magic):
 
     assert output.suffix == suffix
     assert magic in output.read_bytes()[:2048]
+
+
+def test_plot_phonon_spectrum_uses_one_color_and_no_y_tick_marks(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, epc_plotting)
+
+    plot_phonon_spectrum(read_phonon_spectrum(PHONON_SPECTRUM), tmp_path / "phonon.png")
+
+    axis = captured["figure"].axes[0]
+    band_colors = {
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+    }
+    assert band_colors == {"black"}
+    assert captured["kwargs"]["y_tick_marks"] is False
 
 
 def test_plot_dos_scalar(tmp_path):
@@ -448,6 +517,24 @@ def test_scientific_style_applies_publication_defaults():
     assert isinstance(axis.yaxis.get_minor_locator(), AutoMinorLocator)
     assert isinstance(axis.xaxis.get_minor_locator(), AutoMinorLocator)
     assert axis.get_legend().get_frame_on() is False
+    pyplot.close(figure)
+
+
+def test_scientific_style_can_hide_y_tick_marks():
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.set_ylabel("Energy (eV)")
+
+    apply_scientific_style(figure, y_tick_marks=False)
+
+    params = axis.yaxis.get_tick_params(which="major")
+    minor_params = axis.yaxis.get_tick_params(which="minor")
+    assert params["left"] is False
+    assert params["right"] is False
+    assert params["length"] == 0
+    assert params["labelleft"] is True
+    assert minor_params["left"] is False
+    assert minor_params["length"] == 0
     pyplot.close(figure)
 
 

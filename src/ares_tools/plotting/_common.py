@@ -158,7 +158,7 @@ def apply_y_scale(axis: Any, yscale: str, linthresh: float | None = None) -> Non
         )
 
 
-def apply_scientific_style(figure: Any) -> None:
+def apply_scientific_style(figure: Any, *, y_tick_marks: bool = True) -> None:
     """Apply the package's publication-style defaults to one figure."""
 
     from matplotlib.text import Text
@@ -188,6 +188,8 @@ def apply_scientific_style(figure: Any) -> None:
         )
         if axis.get_yscale() == "linear":
             axis.yaxis.set_minor_locator(AutoMinorLocator())
+        if not y_tick_marks:
+            axis.tick_params(axis="y", which="both", left=False, right=False, length=0)
         if axis.get_xlabel():
             axis.tick_params(
                 axis="x",
@@ -239,11 +241,12 @@ def finalize_figure(
     image_format: str,
     show: bool,
     force: bool,
+    y_tick_marks: bool = True,
 ) -> Path:
     """Save a figure atomically, optionally show it, and close it."""
 
     try:
-        apply_scientific_style(figure)
+        apply_scientific_style(figure, y_tick_marks=y_tick_marks)
         buffer = io.BytesIO()
         figure.savefig(buffer, format=image_format, dpi=300, bbox_inches="tight")
         write_bytes(output, buffer.getvalue(), force=force)

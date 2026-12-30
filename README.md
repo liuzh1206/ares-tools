@@ -47,7 +47,9 @@ python -m pip install ares-tools
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
-  也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
+  也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。能带图
+  单自旋用黑色线条，自旋极化时 spin 1 黑色/spin 2 红色并画在同一张图；能带图和
+  声子色散图纵轴只保留数值标签、不画刻度线。
 - `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
 - `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
 - 交互菜单：常用操作都在编号菜单里。

@@ -41,36 +41,25 @@ def plot_bands(
     output_path, image_format = resolve_image_path(output, "bands.png")
     pyplot = import_pyplot(show=show)
     spins = sorted({row.spin for row in data.rows})
-    figure, axes = pyplot.subplots(
-        1,
-        len(spins),
-        sharey=True,
-        squeeze=False,
-        figsize=(5.5 * max(1, len(spins)), 4.8),
-    )
-    axes_row = axes[0]
+    figure, axis = pyplot.subplots(figsize=(5.5, 4.8))
     is_band_path = isinstance(data, BandData)
     x_label = "" if is_band_path else "k index"
     node_positions = _node_positions(data) if isinstance(data, BandData) else {}
     fermi = fermi_energy_ha * HARTREE_TO_EV if fermi_energy_ha is not None else _fermi_ev(data)
     shifted = fermi is not None
 
-    for index, spin in enumerate(spins):
-        axis = axes_row[index]
-        _plot_bands_for_spin(axis, data, spin, is_band_path, fermi)
-        if isinstance(data, BandData):
-            _draw_nodes(axis, data, node_positions)
-            _set_high_symmetry_ticks(axis, data, node_positions)
-            axis.set_xlim(0.0, _max_path_coordinate(data))
-        if energy_min is not None or energy_max is not None:
-            axis.set_ylim(energy_min, energy_max)
-        if fermi is not None:
-            axis.axhline(0.0, color="0.35", linestyle="--", linewidth=0.8)
-        axis.set_xlabel(x_label)
-        if len(spins) > 1:
-            axis.set_title(_spin_title(spin))
-
-    axes_row[0].set_ylabel("E - E_F (eV)" if shifted else "Energy (eV)")
+    for spin in spins:
+        _plot_bands_for_spin(axis, data, spin, is_band_path, fermi, _spin_color(spin))
+    if isinstance(data, BandData):
+        _draw_nodes(axis, data, node_positions)
+        _set_high_symmetry_ticks(axis, data, node_positions)
+        axis.set_xlim(0.0, _max_path_coordinate(data))
+    if energy_min is not None or energy_max is not None:
+        axis.set_ylim(energy_min, energy_max)
+    if fermi is not None:
+        axis.axhline(0.0, color="0.35", linestyle="--", linewidth=0.8)
+    axis.set_xlabel(x_label)
+    axis.set_ylabel("E - E_F (eV)" if shifted else "Energy (eV)")
     figure.tight_layout()
     return finalize_figure(
         pyplot,
@@ -79,6 +68,7 @@ def plot_bands(
         image_format=image_format,
         show=show,
         force=force,
+        y_tick_marks=False,
     )
 
 
@@ -88,6 +78,7 @@ def _plot_bands_for_spin(
     spin: int,
     is_band_path: bool,
     fermi: float | None,
+    color: str,
 ) -> None:
     bands: dict[int, list[BandRow | EigenRow]] = {}
     for row in data.rows:
@@ -103,10 +94,17 @@ def _plot_bands_for_spin(
         axis.plot(
             x_values,
             y_values,
+            color=color,
             linewidth=0.9,
             marker="." if not is_band_path else None,
             markersize=2.5,
         )
+
+
+def _spin_color(spin: int) -> str:
+    """Use black for spin 1 and red for spin 2 in the shared band axis."""
+
+    return "red" if spin == 2 else "black"
 
 
 def _draw_nodes(
@@ -162,11 +160,3 @@ def _fermi_ev(data: BandData | EigenData) -> float | None:
     if data.fermi_up_ha is not None and data.fermi_down_ha is not None:
         return (data.fermi_up_ha + data.fermi_down_ha) / 2 * HARTREE_TO_EV
     return None
-
-
-def _spin_title(spin: int) -> str:
-    if spin == 1:
-        return "Spin up"
-    if spin == 2:
-        return "Spin down"
-    return f"Spin {spin}"

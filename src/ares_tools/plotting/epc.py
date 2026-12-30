@@ -45,6 +45,7 @@ def plot_phonon_spectrum(
         axis.plot(
             data.distance,
             [frequencies[mode] for frequencies in data.frequencies],
+            color="black",
             linewidth=0.9,
         )
     positions, names = _mode_ticks(data.distance, data.labels, data.counts)
@@ -65,6 +66,7 @@ def plot_phonon_spectrum(
         image_format=image_format,
         show=show,
         force=force,
+        y_tick_marks=False,
     )
 
 

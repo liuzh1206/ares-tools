@@ -46,7 +46,7 @@
 - `core.fs` 增加 `write_bytes`，图片保存复用原子替换和默认拒绝覆盖策略。
 - `plotting._common` 实现图片路径/格式解析、matplotlib 惰性导入、Agg/显示边界、保存和
   Fermi 参考线用 Hartree-to-eV 常量。
-- `plotting.bands.plot_bands` 实现 `BandData`/`EigenData` 能带图、节点/Fermi/自旋子图。
+- `plotting.bands.plot_bands` 实现 `BandData`/`EigenData` 能带图、节点/Fermi/自旋同轴两色。
 - `plotting.dos.plot_dos` 实现总 DOS、自旋总 DOS、PDOS 通道、自旋 PDOS、能量窗和 Fermi 线。
 - `bands plot` 和 `dos plot` CLI 实现默认输出名、`-o`、`--force`、`--show`、`--outdir`、
   `--kind`、能量窗和源输入保护。

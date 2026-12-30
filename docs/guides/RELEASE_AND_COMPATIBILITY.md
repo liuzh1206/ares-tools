@@ -20,7 +20,9 @@
   手动设置的目录保持不变。
 - 所有绘图统一科研风格（衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi）；
   `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
-  独立纵轴（`--component all --part both` 共 12 个分组面板）。
+  独立纵轴（`--component all --part both` 共 12 个分组面板）。能带图和声子色散图的
+  纵轴只保留数值标签、不画刻度线；能带图单自旋用黑色线条，自旋极化时 spin 1 黑色、
+  spin 2 红色并画在同一张图，声子色散所有模式使用同一种颜色。
 - PAO `eps`/`sigma` 光学图新增 `--yscale linear|log|symlog`（默认 `linear`）和
   `--linthresh`（`symlog` 默认 `0.1`）；`log` 只在所选面板数据全正时允许；菜单显示
   `Y scale` 和 `Symlog linthresh`；纵轴主刻度为 `10^x` 形式并带小刻度。

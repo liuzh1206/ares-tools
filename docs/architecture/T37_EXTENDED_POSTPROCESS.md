@@ -214,7 +214,8 @@ EPC 命令不使用 prefix、ARES 报告或 outdir prefix 搜索；找不到文�
 phonon thermal、alpha2f、total lambda、mode coupling、electron self-energy、
 MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`；
 `phonon_spectrum_connected` 和 `phonon_dos_projected` 复用对应读者并保留
-投影列。超导 Tc 文件保留一维 Tc 视图，搜索轨迹画 eta(T)，gap 扫描画 Δ0(T)。
+投影列。声子色散图的所有模式使用同一种黑色线条，纵轴只保留数值标签、不画刻度线。
+超导 Tc 文件保留一维 Tc 视图，搜索轨迹画 eta(T)，gap 扫描画 Δ0(T)。
 
 ## 7. 菜单、依赖和实现边界
 

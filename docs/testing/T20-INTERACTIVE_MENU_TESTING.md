@@ -38,6 +38,6 @@
 ## 执行证据
 
 - `tests/test_cli.py`：`91 passed`。
-- 全量测试：`1152 passed`。
+- 全量测试：`1156 passed`。
 - `ruff check .`：`All checks passed!`。
 - `ruff format --check .`：通过。

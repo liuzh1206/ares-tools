@@ -251,7 +251,7 @@ T24-PAO_PROPERTIES, T41-ARES_IO_SYNC, T42-INPUT_DRIVEN_MENUS -> T43-PAO_MINIMAL_
 - 子任务：
   - `PLT-01` 公共行为：无显示环境默认 `Agg`、保存路径、`--show` 显式、PNG/PDF/SVG、无静默
     单位改写；matplotlib 只在绘图入口导入。
-  - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称刻度、`E - E_F`、自旋分图。
+  - `PLT-02` 能带图：路径弧长/索引、`# node` 高对称刻度、`E - E_F`、自旋同轴两色。
   - `PLT-03` DOS/PDOS 图：总 DOS/投影通道、自旋、能量窗和 Fermi 线、通道标签。
   - `PLT-04` 光学图：六分量选择、实部/虚部、eV 横轴（按用户要求暂缓）。
   - `PLT-05` 测试：直接运行 Agg 绘图 smoke test；显式输出路径、无显示环境不弹窗、数据/单位
@@ -683,7 +683,7 @@ T24-PAO_PROPERTIES, T41-ARES_IO_SYNC, T42-INPUT_DRIVEN_MENUS -> T43-PAO_MINIMAL_
 ### `T34-SCALAR_FERMI`
 
 - 状态：已完成（R1）。
-- 范围：能带图使用标量 `E_F` 平移所有自旋子图；DOS/PDOS 使用标量目标/源 Fermi，只画
+- 范围：能带图使用标量 `E_F` 平移同一坐标轴内的所有自旋曲线；DOS/PDOS 使用标量目标/源 Fermi，只画
   一条竖直参考线；bands 文件无标量字段时使用 up/down 平均。
 - 依赖：`T08-PLOTTING`、`T32-PLOT_AXES`。
 - 不做：不改变解析/导出中的自旋 Fermi 字段，不改变能量窗口和自旋布局。
