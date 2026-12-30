@@ -86,6 +86,28 @@ def test_removed_menu_flag_is_usage_error(monkeypatch, capsys):
     assert "unrecognized arguments: --menu" in captured.err
 
 
+def test_removed_pao_output_flag_is_usage_error(monkeypatch, capsys):
+    _set_non_tty(monkeypatch)
+    assert (
+        main(
+            [
+                "pao",
+                "projection",
+                "--from",
+                str(SCF_INPUT),
+                "--pao-output",
+                "pao-out",
+                "-o",
+                "projection.toml",
+            ]
+        )
+        == EXIT_USAGE
+    )
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "unrecognized arguments: --pao-output" in captured.err
+
+
 def test_tty_menu_runs_equivalent_cli(monkeypatch, capsys):
     monkeypatch.setattr(cli_main, "_is_interactive", lambda: True)
     responses = iter(["12", "0"])
