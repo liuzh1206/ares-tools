@@ -216,6 +216,8 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
 - 菜单只列可用 kind，数字多选支持 `1,2`、`1-3`；默认、重置、空集和文件兜底符合 4.1。
 - ARES/PAO 结果表单选定输入后，未手动编辑的目录跟随输入 outdir；手动目录和 EPC 结果
   目录不被输入文件覆盖。
+- PAO `eps`/`sigma` 的菜单选择器显示 `Y scale` 及 `symlog` 时的 `Symlog linthresh`，
+  选择结果传入 `pao plot`。
 - 生成表单从源回填可编辑字段，未显示源设置不丢失；失败保留草稿。
 - 单 kind 回归通过；多 kind CLI 输出命名、目录、`--force`、`--file` 冲突有测试。
 - `pytest`、`ruff check .`、`ruff format --check .` 全绿，文档与实现一致。
