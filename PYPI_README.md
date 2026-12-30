@@ -47,13 +47,11 @@ python -m pip install ares-tools
 - `kpoints generate`：支持 `gamma`、`automatic`、`spacing`、`reduced`、`explicit`、`line`，
   以及 ASE 自动路径。
 - `bands`、`dos` 子命令：提取能带、总 DOS 和 PDOS，导出 CSV/TSV/JSON、宽表或 `.dat`，
-  也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。能带图
-  单自旋用黑色线条，自旋极化时 spin 1 黑色/spin 2 红色并画在同一张图；能带图和
-  声子色散图纵轴只保留数值标签、不画刻度线。
+  也可绘图。`.dat` 宽表可带注释，默认按 prefix 命名；双自旋会拆成两个文件。
 - `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
 - `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
-- 交互菜单：常用操作都在编号菜单里；任意输入提示可用 `:b` 返回上一级、`:q` 退出菜单，
-  顶部固定提示行常驻显示这两个按键。
+- 交互菜单：常用操作都在编号菜单里；菜单顶部固定显示 `Shortcuts: :b back, :q quit`，
+  任意输入提示可用 `:b` 返回上一级、`:q` 退出菜单。
 - Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
 - Python 数据接口：顶层导出 `read_*`、`*_to_dataset`、`render_dataset`、`resolve_data_source`
   和 `plot_*`；结果模块也可以用 `from ares_tools.results import bands, dos, optics, pao, epc`。
@@ -254,12 +252,15 @@ arestools
 0. Exit
 ```
 
-先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。`0` 返回上一层，
-`q` 退出。表单顶部的 `Current settings` 显示已设置的值，默认值带 `(default)`；没填的
-必填项显示红色，填好后变绿。需要留意的值会显示为 warning 黄色。选项可以输入数字，
+先输入编号选择功能。表单里的字段也有编号；输入编号即可设置或修改。编号菜单里用 `0`
+返回上一层、`q` 退出。任何输入提示处也可以用 `:b` 返回上一级、`:q` 退出菜单；菜单顶部
+会一直显示 `Shortcuts: :b back, :q quit`。`:b` 会放弃当前这一项未填完的输入，其他已经
+设置好的值保留。表单顶部的 `Current settings` 显示已设置的值，默认值带 `(default)`；
+没填的必填项显示红色，填好后变绿。需要留意的值会显示为 warning 黄色。选项可以输入数字，
 也可以输入唯一前缀（例如 `a` 代表 `automatic`）。
 
-生成输入时，菜单会先显示对应的 `arestools` 命令，有 warning 也会一起显示。确认后才写文件：
+生成输入时，菜单会先显示对应的 `arestools` 命令和当前设置摘要，有 warning 也会一起显示。
+确认后才写文件：
 有 warning 时默认不继续，输入 `y` 才会继续；没有 warning 时直接回车即可。生成成功后退出
 菜单；如果命令失败，会留在当前表单，已经填好的内容不会丢，改完可以重新提交。
 
@@ -421,17 +422,23 @@ epc = reader.epc("alpha2f")
   （单结果行为不变）；EPC 结果支持 `--config`，PAO/EPC 未给 kind 时可由输入推导。
 - 生成菜单从源输入读取计算状态并回填可编辑设置（NSCF/PAO/EPC），未显示的源设置继续
   保留；菜单显示解析后的计算状态摘要。
-- 菜单按实际终端宽度重绘，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
+- 菜单按实际终端宽度显示，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
   选择器（例如 `eps` 只显示 Component/Part）。
+- 交互菜单的 `line` k 点先选 Path source（`1=auto`、`2=text`、`3=file`），再填路径/PBC，
+  最后问每段点数；Shift 按 k 点模式校验。菜单顶部固定显示
+  `Shortcuts: :b back, :q quit`，任意输入提示可用 `:b` 返回上一级、`:q` 退出菜单；生成
+  命令确认页保留 `Current settings` 摘要。
 - 生成 ARES/PAO 投影输入时补齐基础设置：`[SYS]` 默认字段、`[ELEC]`、`[SYMMET]`
   （非 hybrid 默认 true，hybrid false），按任务写 `FORCES`/`STRESS`、`[ION]`/`[LATT]`、
   `[OUT]`、`[OPT]` 等；固定势输入移除源 `FORCES`/`STRESS`。`pao properties` 保持最小输入，
   不加 `[SYS]`。
 - ARES/PAO 结果表单选定输入配置后，若目录尚未手动修改，会自动跟到输入配置的 outdir；
   手动设置的目录保持不变。
-- 所有绘图统一科研风格：衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi；
-  `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
-  独立纵轴（`--component all --part both` 共 12 个分组面板）。
+- 所有绘图统一科研风格：衬线字体、无网格/图例边框、300 dpi；除能带图和声子色散图的
+  纵轴外，坐标轴使用四边向内的主/次刻度。能带图纵轴只显示数值标签、不画刻度线，单自旋
+  为黑色，自旋极化时 spin 1 黑色、spin 2 红色并画在同一张图；声子色散图所有模式同色，
+  纵轴同样不画刻度线。`optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部
+  各占一个独立面板和独立纵轴（`--component all --part both` 共 12 个分组面板）。
 - PAO `eps`/`sigma` 支持 `--yscale linear|log|symlog` 和 `--linthresh`：默认 `linear`，
   需要过零/负值数据或跨数量级时用 `symlog`，`log` 只用于全正数据；主刻度为 `10^x`
   形式并带小刻度，菜单同步提供相应字段。
