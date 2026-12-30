@@ -1,6 +1,6 @@
 # T41-ARES_IO_SYNC 设计
 
-- 状态：R0
+- 状态：已完成（R1–R3）
 - 任务：`T41-ARES_IO_SYNC`
 - 分支：`feat/ares-io-sync`
 - 基线：`main@eb753f9`（0.4.2）
@@ -110,4 +110,3 @@ ARES2026 把以下相对路径解析为相对输入文件目录：
 6. 新格式 `# node 1 G`/`# node 5`、旧 tab node 和 tab manifest 均可读取。
 7. `.input.toml`、`.pao.log`、`.pao.json` 的产物分类和 outdir 前缀扫描正确。
 8. 用户指南、设计、任务记录与代码一致；全量 pytest、ruff check、ruff format --check 通过。
-

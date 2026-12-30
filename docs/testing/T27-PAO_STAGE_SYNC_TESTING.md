@@ -1,5 +1,8 @@
 # T27-PAO_STAGE_SYNC 测试
 
+> T41（2026-12-30）已按 ARES2026 删除 `pao_mode`/`pao_output`；本文件的模式行是
+> T27 当时的历史证据。
+
 - ARES 基线：`ARES2026@d9745854e`（2026-12-25）
 - 目标：验证 AresTools 的 PAO 阶段规则与当前 ARES 的 standalone 判定一致。
 

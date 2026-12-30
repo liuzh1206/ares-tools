@@ -7,6 +7,16 @@
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
+## 未发布变化
+
+- 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
+  决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
+- 支持 `[parallel]` 新增的 `fft_y_ranks`/`fft_groups`/`fft_split_2d`，以及
+  `control.read_restart`/`read_rho`/`read_wfc` 和 PAO 路径的输入目录解析。
+- 读取 ARES2026 的新 `.dat` 空白列格式（含无 tab 的 `# node` 行和 tab 分隔的 PDOS
+  manifest），并识别 `.input.toml`、`.pao.log`、`.pao.json` 产物。
+- 旧输入中的 `pao_mode`/`pao_output` 在 ares-tools 的输入生成路径中明确报错。
+
 ## 0.4.2 主要变化
 
 - Python 最低支持版本降到 3.10；CI 矩阵覆盖 3.10–3.15。

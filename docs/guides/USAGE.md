@@ -250,15 +250,17 @@ arestools pao properties --from pao_projection.toml \
   --pao-dos-energy -10 2 121 -o pao_properties.toml
 ```
 
-`properties` 必须读取已有投影输入（`calculation = pao` 且 `[pao] pao_mode = run`），并沿用
-这份投影，只生成独立 `ares-pao` 的性质输入；投影之后的性质计算由 `ares-pao` 完成，运行
-方式是 `ares-pao pao_properties.toml`。
+`properties` 读取可组装模型的已有输入（PAO 投影输入，或带 `[PAO]` 组装表的电子输入），
+沿用这份模型，只生成独立 `ares-pao` 的性质输入；投影之后的性质计算由 `ares-pao` 完成，
+运行方式是 `ares-pao pao_properties.toml`。ARES2026 不再使用 `pao_mode`：PAO 阶段由运行
+入口决定，`[PAO]` 出现即表示组装，所有 PAO 产物写到 `outdir`；旧输入的 `pao_mode`/
+`pao_output` 会被 ARES 拒绝。
 
 `projection`/`uv` 会补缺失的常用 ARES PAO 默认参数（基组、阈值、shift、spinor），`uv`
 在启用 ACBN0/eACBN0 时补迭代上限、容差和 mixing 等默认值；`nscf --attach-pao` 只附加
-`pao_mode = "run"`。
+`[PAO]` 表（不补投影默认值）。
 
-- `projection` 不允许 U/V、性质任务，以及由独立 `ares-pao` 处理的后续设置（文件模式、
+- `projection` 不允许 U/V、性质任务，以及由独立 `ares-pao` 处理的后续设置（files 阶段、
   `pao_sparse`、模型变换、`pao_adaptive`、`pao_position_dipoles`）。
 - `uv` 要求 `--pao-acbn0` 或 `--pao-eacbn0`，也不允许性质任务和上述后续设置。
 - `properties` 的 `files` 输入至少需要性质任务、`pao_hrs_full_fft`、非默认模型变换或
@@ -276,6 +278,8 @@ arestools pao properties --from pao_projection.toml \
 - `properties` 菜单的 `Function parameters` 子菜单按 DOS、光学、输运、拓扑、电导、
   Fermi surface/doping 和任务文件分组设置直接参数；选中功能里没设置的参数会按 ARES
   默认值补入，显式参数优先。
+- `--pao-bands` 需要输出输入中的 `[kpoints]` 为 `mode = "line"`；生成时会检查，缺少 line
+  路径则报错。
 - NSCF 附加 PAO 使用 `arestools nscf --attach-pao` 和直接 PAO 参数；`config derive` 已移除。
 
 ### 结构编辑

@@ -1,5 +1,8 @@
 # T24-PAO_PROPERTIES 开放问题
 
+> T41（2026-12-30）已按 ARES2026 删除 `pao_mode`/`pao_output`，`properties` 改为
+> 接受可组装模型的输入且不写模式键；本文件中的模式决定属于历史记录。
+
 - 设计：[T24-PAO_PROPERTIES](../architecture/T24_PAO_PROPERTIES.md)
 - 状态：已完成（R2）
 

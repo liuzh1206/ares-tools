@@ -69,7 +69,7 @@
 | `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `ARES-EPC input generation` 菜单 | 已完成 |
 | `T39-PAO_PLOTS` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | PAO 独立绘图模块和按类型分派的 PAO 结果绘图 | 已完成 |
 | `T40-FRAMEWORK_REFRESH` | 后续 | `T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 菜单表述/文档、EPC 输入规范、`main`/`menu` 拆分、功能审计 | 已完成 |
-| `T41-ARES_IO_SYNC` | 后续 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、`T37-EXTENDED_POSTPROCESS` | 对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式 | R0 已完成 |
+| `T41-ARES_IO_SYNC` | 后续 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、`T37-EXTENDED_POSTPROCESS` | 对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式 | 已完成 |
 
 依赖关系：
 
@@ -532,7 +532,7 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 - 子任务：
   - `PAOP-01` 性质输入契约：PAO optics、transport、DOS/H(k) 等性质计算字段和单位按 ARES
     输入规范；不把 ARES 原生 optics 字段混入 PAO。
-  - `PAOP-02` 性质契约：`properties` 生成 `pao_mode="files"` 的独立 `ares-pao` 输入；
+  - `PAOP-02` 性质契约：`properties` 生成独立 `ares-pao` 输入（T41 后不写模式键）；
     不包含 SCF/NSCF 计算和投影步骤；要求至少一个 PAO 性质任务。
   - `PAOP-03` 入口与隔离：提供 `pao projection`、`pao uv`、`pao properties` 三个直接入口，
     所有 PAO 设置使用直接选项；`properties` 必须读取 projection 输入。
@@ -578,8 +578,8 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 
 - 状态：已完成（R1）。
 - 范围：把 PAO 阶段规则和允许组合同步到 ARES2026 当前实现：`pao_sparse` 可在
-  `pao_mode = files` 使用；`pao_hrs_full_fft` 和模型变换计入 standalone
-  post-processing；projection/U-V 拒绝这些设置。
+  files 阶段使用；`pao_hrs_full_fft` 和模型变换计入 standalone post-processing；
+  projection/U-V 拒绝这些设置。
 - 依赖：`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T26-PYTHON_INPUT_API`。
 - 不做：不增加字段/别名/默认值；不增加 CLI/菜单参数；不复制 ARES 的完整
   `PaoConfig` 校验；不实现 PAO 结果解析或执行。
@@ -771,7 +771,7 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
 
 ### `T41-ARES_IO_SYNC`
 
-- 状态：R0 已完成，R1 进行中。
+- 状态：已完成（R1–R3）。
 - 范围：对齐 ARES2026 的 PAO 入口/阶段规则、删除 `pao_mode`/`pao_output`、FFT 并行输入、
   输入路径解析和新输出文本/产物识别。
 - 依赖：`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、

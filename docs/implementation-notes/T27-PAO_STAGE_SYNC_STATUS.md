@@ -1,5 +1,8 @@
 # T27-PAO_STAGE_SYNC 状态
 
+> T41（2026-12-30）已按 ARES2026 删除 `pao_mode`/`pao_output`，阶段改由入口选择；
+> 本文件中的模式字段属于 T27 历史记录。
+
 - 状态：已完成（R1）
 - ARES 基线：`ARES2026@d9745854e`（2026-12-25）
 - 任务：`T27-PAO_STAGE_SYNC`

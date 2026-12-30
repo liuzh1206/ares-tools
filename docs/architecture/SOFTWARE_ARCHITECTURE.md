@@ -304,7 +304,8 @@ FFT grid 等源态参数，尝试覆盖时直接报错并提示先生成并运�
    默认 `out`，读取既有配置且字段缺失时沿用 ARES 的 `./` 默认，均相对输入 TOML 所在目录）
    等；`--prefix`/`--outdir` 显式覆盖。
 3. 报告路径为 `<outdir>/<prefix>.json`，读取 `schema`、`calculation`、`status`、`summary`、
-   `artifacts`、`input`、`initial_sampling`/`final_sampling` 等公开字段。`inspect` 要求报告
+   `artifacts`、`input`、`initial_sampling`/`final_sampling` 等公开字段；可选的
+   `g_parallel`、`artifact_digests` 当前不参与本包解析。`inspect` 要求报告
    存在且字段完整，否则报错；数据后处理在报告缺失时按 7.2 的定位规则继续，不退回 `.log`
    猜测。
 4. 报告 `status` 使用 ARES 的值：`running`、`completed`、`failed`、`stopped`；收敛性看
@@ -321,6 +322,9 @@ prefix 时明确报错；`--file` 是最后的显式兜底。ARES 主要产物�
 | --- | --- | --- |
 | `report` | `<prefix>.json` | report schema 1 |
 | `log` | `<prefix>.log` | 只作诊断，不作为科学数据源 |
+| `pao_log` | `<prefix>.pao.log` | 只作诊断，不作为科学数据源 |
+| `input_snapshot` | `<prefix>.input.toml` | ARES 输入快照，不作为科学数据源 |
+| `pao_model` | `<prefix>.pao.json` | PAO 模型元数据，不进入当前文本结果模型 |
 | `steps` | `<prefix>.steps` | 不进入本包第一版科学解析 |
 | `eigen` | `<prefix>.eigen.dat` | eigen schema 1 |
 | `bands` | `<prefix>.bands.dat` | bands schema 1/2 |
@@ -347,7 +351,7 @@ prefix 时明确报错；`--file` 是最后的显式兜底。ARES 主要产物�
 | --- | --- | --- |
 | 报告 | `<prefix>.json` | `schema: 1`；含 `calculation`、`status`、`summary`、`artifacts`、`system`、采样报告 |
 | 本征值 | `<prefix>.eigen.dat` | `# ARES eigen schema=1 energy_units=Ha,eV k_coordinate=crystal`；列 `spin k_index kx ky kz k_weight band_index eigenvalue_ha eigenvalue_ev weighted_occupation`；`k_weight`/`weighted_occupation` 可为 `unavailable` |
-| 能带路径 | `<prefix>.bands.dat` | `# ARES bands schema=2 ...`（共线）或 schema 1（标量）；有 `# node` 行；列含 `k_index path_coordinate kx ky kz band_index eigenvalue_ha eigenvalue_ev spin`；schema 1 隐式 spin 1 |
+| 能带路径 | `<prefix>.bands.dat` | `# ARES bands schema=2 ...`（共线）或 schema 1（标量）；有 `# node` 行（ARES2026 用空格分隔，旧 tab 兼容）；列含 `k_index path_coordinate kx ky kz band_index eigenvalue_ha eigenvalue_ev spin`；schema 1 隐式 spin 1 |
 | DOS | `<prefix>.dos.dat` | `# ARES DOS schema=1 energy_units=Ha,eV dos_unit=states/eV`；标量 4 列，自旋 6 列（含上/下 DOS） |
 | PDOS | `<prefix>.pdos.dat` | `# ARES PDOS schema=1 energy_units=Ha,eV dos_unit=states/eV`；`# channel=...` 描述通道；列含能量、总态和 `channel_N`，自旋时追加 up/down |
 | 光学 | `<prefix>.optics.dat` | `# ARES optics schema=1 energy_unit=eV tensor_order=xx,yy,zz,xy,xz,yz`；13 列 `energy_ev` + 六分量 `(eps1, eps2)`；静态零频值在 `# static_epsilon_*` 行 |
@@ -358,6 +362,7 @@ prefix 时明确报错；`--file` 是最后的显式兜底。ARES 主要产物�
 - 对每行做字段数和数值有限性检查，不跳过坏行继续输出。
 - 保留原始浮点精度，不用绘图或格式化截断；保留 ARES 的自旋编号（1/2 等）和 1-based 索引
   语义。
+- ARES2026 的 `.dat` 数值行按空白分隔并按固定宽度对齐；读取器只按空白切分，不依赖 tab。
 - 只接受上述来源；`.log`、`.steps`、`aresbin`、WFC、PAO 不在本包第一版科学数据范围。
 
 ### 8.2 导出

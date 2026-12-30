@@ -1,6 +1,8 @@
 # T23-PAO_PROJECTION 设计
 
 - 状态：已完成（R2）
+- 后续更新：T41（2026-12-30）按 ARES2026 删除 `pao_mode`/`pao_output`，改为入口决定
+  PAO 阶段；当前契约以 [T41-ARES_IO_SYNC](T41_ARES_IO_SYNC.md) 为准。
 - 任务：`T23-PAO_PROJECTION`
 - 依据：[任务拆分](TASKS.md)、[T10-CONFIG_DERIVE](T10_CONFIG_DERIVE.md)、
   ARES `[PAO]` 输入规范
@@ -14,10 +16,10 @@
 在主程序已有的 SCF/NSCF 流程上生成 PAO 输入：
 
 1. `pao projection` / `pao uv`：从匹配 SCF 生成主程序 PAO 模型输入，
-   `CALC = 10`，`[PAO] pao_mode = "run"`；只做投影/模型组装，不做 PAO 性质计算。
-   T27 之后，projection/U-V 还拒绝 standalone post-processing（`pao_mode = files`、
-   `pao_sparse`、模型变换、`pao_adaptive`、`pao_position_dipoles`）。
-2. `nscf --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中附加 `[PAO] pao_mode = "run"`，
+   `CALC = 10`，`[PAO]` 只含组装键；入口选择组装阶段，只做投影/模型组装，不做 PAO
+   性质计算。projection/U-V 拒绝 standalone post-processing（`pao_sparse`、模型变换、
+   `pao_adaptive`、`pao_position_dipoles`）。
+2. `nscf --task nscf --kpoints ... --attach-pao`：在 NSCF 输入中附加 `[PAO]` 空表或组装键，
    NSCF 完成后由主程序组装；任意 `--pao-*` 选项也隐含附加该块。
 3. 直接设置 PAO 投影参数和 ACBN0/EACBN0 U/V 参数，不必手写 TOML。
 
@@ -28,13 +30,11 @@
 
 | 项目 | ARES 大写 | 规范名 | 说明 |
 | --- | --- | --- | --- |
-| 模式 | `PAOMOD` | `pao_mode` | `off`/`run`/`files`；T23 只生成 `run` |
 | 基组 | `PAOBAS` | `pao_basis` | `auto`/`upf`/`generated` |
 | 阈值 | `PAOPTH` | `pao_threshold` | 0–1 |
 | shift | `PAOSHF` | `pao_shift` | `projector`/`overlap`/`none` |
 | spinor | `PAONSP` | `pao_nspinor` | 1/2 |
 | 插值 | `PAOINT` | `pao_interp` | 布尔 |
-| 输出 | `PAOOUT` | `pao_output` | 输出子目录 |
 | ACBN0 | `PAOACB`、`PAOABI`、`PAOABT`、`PAOABM` | `pao_acbn0`、`pao_acbn0_max_iter`、`pao_acbn0_tol`、`pao_acbn0_mixing` | U 迭代 |
 | restart | `PAORST`、`PAORDI` | `pao_acbn0_restart`、`pao_acbn0_restart_dir` | `off`/`save`/`load` |
 | eACBN0 | `PAOEAC`、`PAOEMI`、`PAOETL`、`PAOEMX`、`PAOVCT`、`PAOVIN`、`PAOVPR` | `pao_eacbn0`、`pao_eacbn0_max_iter`、`pao_eacbn0_tol`、`pao_eacbn0_mixing`、`pao_eacbn0_v_cutoff`、`pao_eacbn0_v_init`、`pao_eacbn0_pairs` | U/V 联合迭代 |
@@ -45,7 +45,7 @@
 - 直接参数的 tol/mixing 与 `pao_acbn0_tol`/`pao_eacbn0_tol` 按 ARES 输入单位原样写入，
   不做 eV/Ha 自动换算；范围按 ARES 的 (0,1] 等基本约束校验。
 - 投影和 U/V 输入补齐常用基础参数（仅在字段缺失时，显式值优先），来源为 ARES2026
-  commit `d9745854e` 的 `PaoConfig::default`：
+  commit `feef85f2f` 的 `PaoConfig::default`：
   - projection/uv：`pao_basis = "auto"`、`pao_threshold = 0.95`、
     `pao_shift = "overlap"`、`pao_nspinor = 1`；
   - uv 且 `pao_acbn0 = true`：`pao_acbn0_max_iter = 1`、
@@ -53,7 +53,7 @@
   - uv 且 `pao_eacbn0 = true`：`pao_eacbn0_max_iter = 50`、
     `pao_eacbn0_tol = 0.0003674932217565499`、`pao_eacbn0_mixing = 1.0`、
     `pao_eacbn0_v_cutoff = 0.0`、`pao_eacbn0_v_init = 0.0003674932217565499`。
-  - `nscf --attach-pao` 不补这些投影默认值；它只附上 `pao_mode = "run"`。
+  - `nscf --attach-pao` 不补这些投影默认值；它只附上 `[PAO]` 表。
 - 生成的 PAO 输入使用带字段注释的 TOML 渲染；枚举字段在注释中写明数值码含义。
 
 ## 3. 来源与输出约束
@@ -67,14 +67,13 @@
   `[OUT]` 禁用。
 - 输出不继承源 `[OUT]`，不写入 `SAVEEIG`/`SAVEWFC` 等源输出开关。
 - 直接参数中的 `pao_eacbn0_pairs` 按输出 TOML 目录重写相对路径；`pao_acbn0_restart_dir`
-  按输入/输出路径语义保留为显式路径。`pao_output` 保持 ARES 子目录字符串。
+  按输入/输出路径语义保留为显式路径。
 
 ## 4. CLI 与菜单
 
 - `pao projection`、`pao uv` 和 `nscf --attach-pao` 提供：
   - `--pao-basis`、`--pao-threshold`、`--pao-shift`、`--pao-nspinor`
   - `--pao-interp`
-  - `--pao-output`
   - `--pao-acbn0`、`--pao-acbn0-max-iter`、`--pao-acbn0-tol`、`--pao-acbn0-mixing`
   - `--pao-acbn0-restart`、`--pao-acbn0-restart-dir`
   - `--pao-eacbn0`、`--pao-eacbn0-max-iter`、`--pao-eacbn0-tol`、`--pao-eacbn0-mixing`
@@ -90,7 +89,7 @@
 ## 5. 测试与验收
 
 - 词表：`[PAO]`/`PAO` 名称、布尔和枚举规范化；未知字段告警行为保持。
-- SCF→PAO：`CALC=10`、`PAOTSRC` 来源约束、`PAOMOD=1`、源态参数保留、无 k 点覆盖。
+- SCF→PAO：`CALC=10`、`PAOTSRC` 来源约束、`[PAO]` 存在、源态参数保留、无 k 点覆盖。
 - NSCF→PAO：附加块、k 点要求、不产生 `pao` 计算任务、不继承输出开关。
 - U/V：ACBN0/EACBN0 参数、restart、pair/cutoff、eACBN0 前置约束和范围校验。
 - 拒绝：非 SCF 来源、`disk_io=none`、源显式禁用 WFC/eigen、非法任务组合。

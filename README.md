@@ -409,6 +409,15 @@ epc = reader.epc("alpha2f")
 
 ## 版本变化
 
+### Unreleased
+
+- 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
+  决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
+- 支持 ARES2026 新增的 `[parallel]` FFT 输入、`read_*`/PAO 路径重定位，以及新的
+  `# node`、PDOS manifest 文本和 `input.toml`/`.pao.log`/`.pao.json` 产物识别。
+- ARES/PAO 新格式的 `.dat` 读取按空白列解析；`pao_mode`/`pao_output` 旧来源输入会明确
+  报错。
+
 ### 0.4.2
 
 - Python 最低支持版本降到 3.10；CI 矩阵覆盖 3.10–3.15。

@@ -370,6 +370,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 
 - 源配置 `calculation` 必须为 `scf`；结构、赝势、XC、nspin、cutoff、FFT 网格等源态参数
   不覆盖；
+- `control.read_restart`/`read_rho`/`read_wfc` 的显式路径和 PAO 路径按输入文件目录解析；
+  写出到其它目录时随输入一起重定位，`auto`/`optional` 字面量不变；
 - 目标写 `control.startingpot = "file"`；`[OUT]` 不继承源输出开关，产物由 ARES 任务输出
   策略默认值决定；
 - k 点可直接生成，也可用片段补充。`nscf` 接受全部模式，`bands` 需要 line 或 explicit
@@ -384,7 +386,8 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 
 `nscf --attach-pao` 和 PAO 三阶段入口的字段规则见 T23/T24；PAO 性质输入只生成独立
 `ares-pao` 输入，不再由主程序承担投影后的性质计算。ARES2026 的 standalone 阶段判定由
-T27 同步。
+T27 同步；T41 按 ARES2026 删除 `pao_mode`/`pao_output`，PAO 阶段由入口选择，
+`nscf --attach-pao` 只保留 `[PAO]` 表。
 
 ### 5.5 TOML 片段与 `config apply`
 
@@ -417,6 +420,9 @@ T27 同步。
 
 不做完整的 ARES 科学校验。完整的源态匹配、赝势、截断、网格、特征值等校验由 ARES 自己完成，例如由用户显式执行 ARES 的准备/检查流程。工具不得为了“检查配置”而暗中依赖求解器或复制 ARES 校验逻辑。
 
+当前不解析 ARES2026 的最小/分层 PAO 输入和输入快照合并；工具继续生成完整输入，完整
+输入仍由 ARES2026 接受。
+
 ### 5.7 输入生成覆盖矩阵
 
 ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都有输入文件生成入口：
@@ -433,7 +439,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 | `pdos` | `nscf --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
 | `optics` | `nscf --from SCF --task optics` | 匹配 SCF 配置 + 直接 optics 参数或补充 `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
-| PAO | `pao projection` / `pao uv` / `pao properties`（T23/T24）；`nscf --attach-pao` | T23 SCF 来源；T24 投影输入 | T24 使用直接选项；`properties` 只生成独立 `ares-pao` 性质输入 |
+| PAO | `pao projection` / `pao uv` / `pao properties`（T23/T24）；`nscf --attach-pao` | T23 SCF 来源；T24 可组装模型的输入 | T41 后不写 PAO 模式/输出子目录；`properties` 只生成独立 `ares-pao` 性质输入 |
 
 自包含任务从 `ares.cell` 直接生成；固定势任务基于现有 SCF 输入生成，不改变既有设计。
 因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `nscf` 生成匹配的

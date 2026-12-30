@@ -1,5 +1,9 @@
 # T23-PAO_PROJECTION 状态
 
+> T41（2026-12-30）已按 ARES2026 删除 `pao_mode`/`pao_output`；本文件中的模式字段
+> 属于 T23 历史记录，当前契约以 [T41-ARES_IO_SYNC](../architecture/T41_ARES_IO_SYNC.md)
+> 为准。
+
 - 任务：`T23-PAO_PROJECTION`
 - 分支：`feat/t23-pao-projection`
 - 当前阶段：已完成（R2）

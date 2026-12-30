@@ -93,7 +93,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 - `T39-PAO_PLOTS`：已完成，为 PAO 文本结果提供独立绘图模块和按类型分派；
 - `T40-FRAMEWORK_REFRESH`：已完成，处理菜单表述/文档、EPC 输入规范、
   `main`/`menu` 拆分和功能审计（[审计记录](implementation-notes/T40-FRAMEWORK_REFRESH_AUDIT.md)）；
-- `T41-ARES_IO_SYNC`：进行中，对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和
+- `T41-ARES_IO_SYNC`：已完成，对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和
   新输出格式；设计见 [T41-ARES_IO_SYNC](architecture/T41_ARES_IO_SYNC.md)；
 
 `T05-EXTRACT_BANDS` 已完成，设计见

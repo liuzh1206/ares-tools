@@ -127,6 +127,8 @@ arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 PAO 的 `.pao.bands.dat`、`.pao.bands.eigen.dat` 和 `.pao.dos.dat` 沿用现有 ARES
 bands/eigen/dos 数据模型；复用现有解析器，但仍通过新的 `pao` 命令入口和定位规则读取。
 `.pao.pdos.dat` 使用 `pao-pdos` schema 2，需要单独解析通道元数据和 manifest。
+ARES2026 的 manifest 列头是 tab 分隔的 `# column\t...`；读取器按空白切分，并兼容旧
+空格写法。
 
 ### 5.2 CLI
 

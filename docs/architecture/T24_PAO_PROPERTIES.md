@@ -1,6 +1,9 @@
 # T24-PAO_PROPERTIES 设计
 
 - 状态：已完成（R2）
+- 后续更新：T41（2026-12-30）按 ARES2026 删除 `pao_mode`/`pao_output`，改为入口
+  决定阶段；`properties` 不再写模式键。当前契约以 [T41-ARES_IO_SYNC](T41_ARES_IO_SYNC.md)
+  为准。
 - 任务：`T24-PAO_PROPERTIES`
 - 依据：[任务拆分](TASKS.md)、[T23-PAO_PROJECTION](T23_PAO_PROJECTION.md)、
   ARES2026 `d9745854e`（2026-12-25）的 PAO 输入实现与 `docs/guides/PAO.md`
@@ -33,11 +36,11 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 三者都支持 `--force`。
 
 - `projection` 和 `uv` 的 `--from` 必须是 SCF 输入。
-- `properties` 的 `--from` 必须是 `calculation = pao` 且 `[pao] pao_mode = run` 的
-  projection 输入；输出固定为 `pao_mode = files`，供 `ares-pao` 读取。
+- `properties` 的 `--from` 必须是可组装模型且未请求 `ares-pao` files 工作的输入；
+  `calculation = "pao"` 或带 `[PAO]` 组装表的电子输入均可；输出不写模式键。
 - PAO 设置使用直接选项；不提供 PAO 片段文件入口。
 - `projection` 直接选项：`--pao-basis`、`--pao-threshold`、`--pao-shift`、
-  `--pao-nspinor`、`--pao-interp`、`--pao-output`。
+  `--pao-nspinor`、`--pao-interp`。
 - `uv` 在投影选项之外增加 `--pao-acbn0`、`--pao-acbn0-max-iter`、`--pao-acbn0-tol`、
   `--pao-acbn0-mixing`、`--pao-acbn0-restart`、`--pao-acbn0-restart-dir`、`--pao-eacbn0`、
   `--pao-eacbn0-max-iter`、`--pao-eacbn0-tol`、`--pao-eacbn0-mixing`、
@@ -52,7 +55,7 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
   能窗、`--pao-fermi-surface`、`--pao-doping`、`--pao-wavefunction`、`--pao-pbands`、
   `--pao-atomic-proj` 和 `--pao-scattering`。
 - 选中的性质任务需要基础默认参数时，生成器在字段缺失时补入 ARES 默认值；显式来源值、
-  命令行值和菜单值优先。默认值来源为 ARES2026 commit `d9745854e` 的
+  命令行值和菜单值优先。默认值来源为 ARES2026 commit `feef85f2f` 的
   `crates/ares-io/src/config/pao.rs`（`PaoConfig::default`）：
   - `pao_dos`：`pao_dos_energy = [-10.0, 2.0, 1000.0]`、`pao_dos_delta = 0.01`；
   - `pao_optics` / `pao_emissivity`：`pao_optics_energy = [0.0, 10.0, 501.0]`、
@@ -95,29 +98,29 @@ DOS 处理下面。
 - 不允许 U/V 字段、PAO 性质任务，以及由独立 `ares-pao` 处理的 standalone
   post-processing（文件模式、`pao_sparse`、模型变换、`pao_adaptive`、
   `pao_position_dipoles`）。
-- 最终 `[PAO]` 的 `pao_mode` 为 `run`。
+- 最终 `[PAO]` 不写模式键，由运行入口选择组装阶段。
 
 `uv`：
 
 - 要求最终 `[PAO]` 开启 `pao_acbn0 = true` 或 `pao_eacbn0 = true`。
 - 不允许 PAO 性质任务和 standalone post-processing 字段。
-- 最终 `[PAO]` 的 `pao_mode` 为 `run`。
+- 最终 `[PAO]` 不写模式键，由运行入口选择组装阶段。
 
 `properties`：
 
-- 来源必须是 projection 输入；缺失 PAO 模型特征时拒绝。
+- 来源必须是可组装模型的输入且不含 files 工作；已删除的 `pao_mode`/`pao_output`
+  会明确报错。
 - 最终 `files` 输入至少包含一项工作：PAO 性质任务、`pao_hrs_full_fft`、非默认模型变换
   或非默认 `pao_sparse`。
 - 移除来源中的组装字段、U/V 迭代字段、restart 和 Hubbard-card；保留性质阶段需要的模型、
   sparse 和任务设置。
 - 不生成 SCF/NSCF 任务，`control.calculation` 保持 `pao`。
-- 输出 `pao_mode` 固定为 `files`，供独立 `ares-pao` 使用。
+- 输出不写 `pao_mode`；由运行 `ares-pao` 选择 files 阶段。
 
 ## 4. 路径与写入
 
 - 来源 PAO 中的相对文件路径以来源文件目录为基准，写回时转换为相对输出文件目录的路径。
 - 直接性质参数中的相对路径以当前工作目录为基准，再重定位到输出目录。
-- `pao_output` 是模型输出子目录，不作为输入路径重定位。
 - 输出采用现有配置原子写入、拒绝静默覆盖和 `--force` 语义。
 
 ## 5. 测试与验收
@@ -125,7 +128,7 @@ DOS 处理下面。
 - 词表：ARES2026 全部 PAO 字段别名、布尔路径、整数枚举和未知键行为。
 - `projection`：SCF 来源、禁止 U/V/性质字段和 standalone post-processing、模型字段保留。
 - `uv`：要求 U/V 字段、禁止性质字段和 standalone post-processing、ACBN0/eACBN0 参数写入。
-- `properties`：读取 projection 输入；固定生成 ares-pao `pao_mode = files`；至少一个
+- `properties`：读取可组装模型的输入；生成独立 `ares-pao` 输入且不写模式键；至少一个
   性质任务、模型变换、`pao_hrs_full_fft` 或 `pao_sparse`；直接任务/参数、路径重定位、
   拒绝主 program 选项。
 - 菜单：三个状态化表单、等价 argv、失败保留设置和输出默认值。

@@ -102,7 +102,8 @@ spin k_index kx ky kz k_weight band_index eigenvalue_ha eigenvalue_ev weighted_o
 
 - `fermi_energy_ha`（schema 1）；
 - `fermi_up_ha`/`fermi_down_ha`（schema 2）；
-- `# node\t<k_index>\t<label>`；空标签保存为 `None`；
+- `# node <k_index> <label>`（ARES2026 当前写法，空标签省略为 `# node <k_index>`）；
+  兼容旧 `# node\t<k_index>\t<label>`；空标签保存为 `None`；
 - 其他未知注释行忽略，不参与状态判断。
 
 列顺序固定为：

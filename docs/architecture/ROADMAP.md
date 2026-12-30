@@ -1,6 +1,6 @@
 # 项目路线图（Roadmap）
 
-- 更新日期：2026-12-26
+- 更新日期：2026-12-30
 - 当前发布版本：`0.4.2`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
@@ -38,6 +38,7 @@
 | ARES-EPC 控制输入生成 | `T38-EPC_INPUT` 已完成：`epc input` 和一级菜单 |
 | PAO 独立结果绘图 | `T39-PAO_PLOTS` 已完成 |
 | 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 已完成 |
+| ARES2026 输入输出同步 | `T41-ARES_IO_SYNC` 已完成 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0`、`0.4.1` 和 `0.4.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
@@ -46,7 +47,8 @@
 PAO 阶段规则同步 T27 已完成，T37 的原生光学、PAO 文本结果、EPC 文本/YAML 后处理和
 R4 已完成。T38 已增加 ARES-EPC 控制输入生成和
 一级菜单；T39 已完成 PAO 类型化绘图，T40 已完成菜单/文档、EPC 规范、CLI/menu 拆分和
-功能审计，见[任务拆分](TASKS.md)。
+功能审计，T41 已完成 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式同步，
+见[任务拆分](TASKS.md)。
 
 ## 里程碑
 
@@ -148,8 +150,9 @@ T02-VOCABULARY, T10-CONFIG_DERIVE, T20-INTERACTIVE_MENU ─> T23-PAO_PROJECTION 
 ### M7：ARES2026 PAO 阶段规则同步（T27，已完成）
 
 目标：把 PAO 三阶段的字段归属和允许组合对齐 ARES2026 当前实现。`pao_sparse` 在
-`pao_mode = files` 下可用；`pao_hrs_full_fft` 和模型变换计入 standalone
-post-processing；projection/U-V 拒绝这些设置。
+files 阶段可用；`pao_hrs_full_fft` 和模型变换计入 standalone post-processing；
+projection/U-V 拒绝这些设置。T41 进一步按 ARES2026 删除 `pao_mode`/`pao_output`，
+阶段改由入口选择。
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
