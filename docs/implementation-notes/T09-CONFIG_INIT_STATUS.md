@@ -78,4 +78,4 @@
 - 所有任务默认写 `[SYS]` 基础字段（`ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/`DEGAUSS`）和
   `[SYMMET]`（非 hybrid 为 `SYMM = true`，hybrid 为 false）；SCF/relax/vc-relax 写
   `FORCES`/`STRESS = true`。
-- T09 目标测试：`106 passed`；全量：`1151 passed`。
+- T09 目标测试：`106 passed`；全量：`1152 passed`。

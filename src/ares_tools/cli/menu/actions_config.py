@@ -23,7 +23,6 @@ from .engine import (
     _ask_choice,
     _ask_clearable,
     _ask_list,
-    _ask_optional,
     _ask_text,
     _ask_yes_no,
     _execute_and_exit,
@@ -171,7 +170,7 @@ def _edit_kpoints(
         draft.shift = _ask_text(
             "Shift (SX SY SZ; 0 or 1 per direction, e.g. 0 0 0)",
             allow_empty=True,
-            validator=_float_triplet("Shift"),
+            validator=_int_triplet("Shift", minimum=0, maximum=1),
         )
     elif mode == "reduced":
         draft.generators = _ask_text(
@@ -179,24 +178,23 @@ def _edit_kpoints(
             "  example: 0,0,0.125;0.125,0,0.125;0.125,0.125,0",
             validator=_validate_generators,
         )
-        draft.shift = _ask_optional("Shift (SX SY SZ; 0 or 1 per direction)")
+        draft.shift = _ask_text(
+            "Shift (SX SY SZ; offsets relative to generator rows, e.g. 0.25 0 0)",
+            allow_empty=True,
+            validator=_float_triplet("Shift"),
+        )
     elif mode == "explicit":
         draft.points = _ask_text(
             "Points file (each line: fractional kx ky kz weight)",
             validator=_validate_file,
         )
     elif mode == "line":
-        draft.npoints = _ask_text(
-            "Points per segment (k points between path nodes)",
-            default="20",
-            validator=_positive_int("npoints"),
-        )
         source = _ask_choice(
             "Path source\n"
+            "  auto: ASE default high-symmetry path\n"
             "  text: enter labeled nodes here\n"
-            "  file: read nodes from a file\n"
-            "  auto: ASE default high-symmetry path",
-            ("text", "file", "auto"),
+            "  file: read nodes from a file",
+            ("auto", "text", "file"),
             default="text",
         )
         if source == "text":
@@ -222,6 +220,11 @@ def _edit_kpoints(
                 default="1 1 1",
                 validator=_int_triplet("PBC", minimum=0, maximum=1),
             )
+        draft.npoints = _ask_text(
+            "Points per segment (k points between path nodes)",
+            default="20",
+            validator=_positive_int("npoints"),
+        )
 
 
 def _edit_config_kpoints(ctx: MenuContext) -> None:

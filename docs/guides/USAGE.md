@@ -466,7 +466,8 @@ periodic boundary conditions，
 - 2D 片层（c 轴为真空）：`--pbc 1 1 0`
 - 1D 链：`--pbc 1 0 0`
 
-菜单路径是 `SCF/relax input generation` → `K-points` → mode `line` → Path source `auto`，随后会
+菜单路径是 `SCF/relax input generation` → `K-points` → mode `line`：先问 Path source
+（`1=auto`、`2=text`、`3=file`），再按来源填写路径/PBC，最后问每段点数。选 `auto` 后
 询问 PBC 并显示 `a, b periodic; c isolated` 这样的摘要。自动路径有多段时只采用第一段并打印
 warning；其他段用 `--path` 手动提供，工具不会拼接断点。
 

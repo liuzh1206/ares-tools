@@ -26,4 +26,4 @@
 - `tests/test_pao_properties.py`：`57 passed`。
 - `tests/test_config_derive.py`：`56 passed`。
 - `tests/test_vocabulary.py`：`48 passed`。
-- 全量测试：`1151 passed`。
+- 全量测试：`1152 passed`。

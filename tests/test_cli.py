@@ -279,9 +279,9 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
             "1 2 3 5-6",
             "3",
             "line",
-            "20",
             "text",
             "G:0,0,0;X:0.5,0,0",
+            "20",
             "7",
             "y",
         ]
@@ -451,7 +451,7 @@ def test_menu_pao_property_failure_keeps_form_settings(monkeypatch, capsys, tmp_
 
 
 def _nscf_line_kpoints() -> list[str]:
-    return ["3", "6", "20", "1", "G:0,0,0;X:0.5,0,0"]
+    return ["3", "6", "2", "G:0,0,0;X:0.5,0,0", "20"]
 
 
 def test_menu_nscf_default(monkeypatch, capsys, tmp_path):
@@ -1771,13 +1771,15 @@ def test_structure_operation_default_output_names():
 
 
 def test_menu_kpoint_auto_path_explains_pbc(monkeypatch, capsys):
-    responses = iter(["1", "3", "line", "", "3", "", "0", "0"])
+    responses = iter(["1", "3", "line", "1", "", "", "0", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
     captured = capsys.readouterr()
     assert "Path source" in captured.out
+    assert captured.out.index("Path source") < captured.out.index("Points per segment")
+    assert "1=auto 2=text 3=file" in captured.out
     assert "text: enter labeled nodes here" in captured.out
     assert "file: read nodes from a file" in captured.out
     assert "auto: ASE default high-symmetry path" in captured.out
@@ -1788,6 +1790,26 @@ def test_menu_kpoint_auto_path_explains_pbc(monkeypatch, capsys):
     assert "1D chain: 1 0 0" in captured.out
     assert "Enter PX PY PZ [1 1 1]:" in captured.out
     assert "pbc=1 1 1 (a, b, c periodic)" in captured.out
+
+
+def test_menu_kpoint_shift_validation(monkeypatch):
+    from ares_tools.cli.menu.actions_config import _edit_kpoints
+
+    spacing = menu.KPointDraft()
+    responses = iter(["spacing", "0.2", "0.5 0 0", "0 1 0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    _edit_kpoints(spacing)
+
+    assert (spacing.spacing, spacing.shift) == ("0.2", "0 1 0")
+
+    reduced = menu.KPointDraft()
+    responses = iter(["reduced", "1,0,0;0,1,0;0,0,1", "0.25 0 0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    _edit_kpoints(reduced)
+
+    assert reduced.shift == "0.25 0.0 0.0"
 
 
 def test_menu_advanced_dftu_form_does_not_crash(monkeypatch, capsys):
