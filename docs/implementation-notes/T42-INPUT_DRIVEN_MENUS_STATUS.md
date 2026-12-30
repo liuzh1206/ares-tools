@@ -5,8 +5,8 @@
 - ARES 基线：`ARES2026@feef85f2f`
 - ARES-EPC 基线：`7907333`
 - 来源设计：[T42-INPUT_DRIVEN_MENUS](../architecture/T42_INPUT_DRIVEN_MENUS.md)
-- 当前阶段：R1 已完成，进入 R2
-- 首个未完成阶段：R2（多 kind CLI 与输入推导）
+- 当前阶段：R2 已完成，进入 R3
+- 首个未完成阶段：R3（结果菜单数字多选与可用性过滤）
 
 ## 范围
 
@@ -54,13 +54,13 @@
 | --- | --- | --- | --- | --- |
 | R0 | 设计、状态、测试矩阵、开放问题、任务表和索引 | T41 | 范围、约定和验收明确；仅文档 | 已完成 |
 | R1 | `AresInputState`、PAO 快照有效视图、结果可用性模块和测试 | R0 | 状态/可用性表覆盖原生、PAO、EPC、快照和错误边界 | 已完成 |
-| R2 | 多 kind CLI、PAO/EPC 输入推导、EPC `--config`、命名与目录规则、测试 | R1 | 单 kind 回归、多 kind 输出和错误路径通过 | 待开始 |
+| R2 | 多 kind CLI、PAO/EPC 输入推导、EPC `--config`、命名与目录规则、测试 | R1 | 单 kind 回归、多 kind 输出和错误路径通过 | 已完成 |
 | R3 | 结果菜单数字多选、可用性过滤、状态摘要、菜单测试 | R2 | 菜单只列可用 kind、多选范围和草稿行为通过 | 待开始 |
 | R4 | 生成菜单源状态回填、PAO/EPC 表单状态和测试 | R3 | NSCF/PAO/EPC 回填和未显示设置保留通过 | 待开始 |
 | R5 | USAGE/设计/README/发布说明、全量验证、验收表收尾 | R4 | pytest/ruff 全绿，文档一致 | 待开始 |
 
 ## 恢复入口
 
-R1 已实现 `ares/input_state.py` 和 `ares/postprocess.py`，下一步实现 R2 的多 kind CLI。
-不修改 T43 的最小 PAO 生成。任务分支从
+R1 实现 `ares/input_state.py` 和 `ares/postprocess.py`；R2 已实现多 kind CLI、PAO/EPC
+输入推导和 EPC `--config`。下一步实现 R3 的结果菜单。任务分支从
 `feat/ares-io-sync@28fafdf` 保持 T41 的全部提交。

@@ -18,6 +18,7 @@ from ares_tools.ares.kpoints import (
 )
 from ares_tools.ares.structures import read_structure
 from ares_tools.core.errors import (
+    FileIOError,
     InputError,
     UsageError,
 )
@@ -43,6 +44,61 @@ def _has_direct_kpoint_options(args: argparse.Namespace) -> bool:
 def _print_notes(notes: Sequence[str]) -> None:
     for note in notes:
         print(f"arestools: note: {note}", file=sys.stderr)
+
+
+def _unique_kind_list(
+    values: Sequence[str] | None,
+    default: Sequence[str],
+) -> tuple[str, ...]:
+    """Return selected result kinds in order without duplicates."""
+
+    if not values:
+        return tuple(default)
+    return tuple(dict.fromkeys(values))
+
+
+def _multi_kind_output_directory(
+    output: str | Path | None,
+    *,
+    action: str,
+) -> Path:
+    """Resolve the per-kind output directory for a multiple-result command."""
+
+    if output == "-":
+        raise UsageError(
+            f"multiple kinds cannot write {action} to stdout",
+            hint="pass -o DIR or omit -o to write files in the current directory",
+        )
+    if output is None:
+        return Path.cwd()
+    path = Path(output)
+    if path.exists() and not path.is_dir():
+        raise UsageError(
+            f"multiple kinds need a directory for -o: {path}",
+            hint="pass a directory, or omit -o to write files in the current directory",
+        )
+    if not path.exists() and path.suffix:
+        raise UsageError(
+            f"multiple kinds need a directory for -o: {path}",
+            hint="pass a directory without a file suffix, or omit -o",
+        )
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        detail = error.strerror or str(error)
+        raise FileIOError(
+            f"cannot create output directory {path}: {detail}",
+            hint="check the output path and permissions",
+        ) from error
+    return path.resolve()
+
+
+def _args_with_output(args: argparse.Namespace, output: Path) -> argparse.Namespace:
+    """Copy an argument namespace with one explicit output path."""
+
+    copied = argparse.Namespace(**vars(args))
+    copied.output = str(output)
+    return copied
 
 
 def _build_kpoints_from_args(

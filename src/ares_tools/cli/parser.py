@@ -101,6 +101,13 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="explicit eigen/bands file (last-resort override)",
     )
     extract_parser.add_argument(
+        "--kind",
+        choices=("bands", "eigen"),
+        action="append",
+        default=None,
+        help="result kind (repeatable; default: bands if present, otherwise eigen)",
+    )
+    extract_parser.add_argument(
         "--spin",
         choices=("all", "up", "down"),
         default="all",
@@ -168,6 +175,13 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="explicit eigen/bands file (last-resort override)",
     )
     bands_plot_parser.add_argument(
+        "--kind",
+        choices=("bands", "eigen"),
+        action="append",
+        default=None,
+        help="result kind (repeatable; default: bands if present, otherwise eigen)",
+    )
+    bands_plot_parser.add_argument(
         "-o",
         "--output",
         default=None,
@@ -222,8 +236,9 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     dos_extract_parser.add_argument(
         "--kind",
         choices=("total", "pdos"),
-        default="total",
-        help="DOS kind to extract (default: total)",
+        action="append",
+        default=None,
+        help="DOS kind (repeatable; default: total)",
     )
     dos_extract_parser.add_argument(
         "--spin",
@@ -278,8 +293,9 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     dos_plot_parser.add_argument(
         "--kind",
         choices=("total", "pdos"),
-        default="total",
-        help="DOS kind to plot (default: total)",
+        action="append",
+        default=None,
+        help="DOS kind (repeatable; default: total)",
     )
     dos_plot_parser.add_argument(
         "--energy-window",
@@ -421,6 +437,12 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="EPC result directory (default: current directory)",
     )
     epc_extract_parser.add_argument(
+        "--config",
+        default=None,
+        metavar="FILE",
+        help="ARES-EPC control input used to derive available result kinds",
+    )
+    epc_extract_parser.add_argument(
         "--file",
         default=None,
         metavar="FILE",
@@ -429,8 +451,11 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     epc_extract_parser.add_argument(
         "--kind",
         choices=tuple(EPC_KIND_ARTIFACTS),
+        action="append",
         default=None,
-        help="EPC result kind (required without --file)",
+        help=(
+            "EPC result kind (repeatable; required without --file unless --config enables results)"
+        ),
     )
     epc_extract_parser.add_argument(
         "--format",
@@ -464,6 +489,12 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="EPC result directory (default: current directory)",
     )
     epc_plot_parser.add_argument(
+        "--config",
+        default=None,
+        metavar="FILE",
+        help="ARES-EPC control input used to derive available result kinds",
+    )
+    epc_plot_parser.add_argument(
         "--file",
         default=None,
         metavar="FILE",
@@ -472,8 +503,11 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     epc_plot_parser.add_argument(
         "--kind",
         choices=EPC_PLOT_KINDS,
+        action="append",
         default=None,
-        help="EPC result kind (required without --file)",
+        help=(
+            "EPC result kind (repeatable; required without --file unless --config enables results)"
+        ),
     )
     epc_plot_parser.add_argument(
         "-o",
@@ -1006,8 +1040,12 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     pao_extract_parser.add_argument(
         "--kind",
         choices=tuple(PAO_KIND_ARTIFACTS),
+        action="append",
         default=None,
-        help="PAO result kind (required for directory lookup)",
+        help=(
+            "PAO result kind (repeatable; required for directory lookup unless "
+            "the input configuration enables results)"
+        ),
     )
     pao_extract_parser.add_argument(
         "--format",
@@ -1044,10 +1082,11 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
     pao_plot_parser.add_argument(
         "--kind",
         choices=PAO_ALL_PLOT_KINDS,
+        action="append",
         default=None,
         help=(
-            "PAO result kind (cond/linresp are derived from the input configuration; "
-            "file-detected kinds may omit --kind)"
+            "PAO result kind (repeatable; cond/linresp are derived from the input "
+            "configuration; file-detected or configured kinds may omit --kind)"
         ),
     )
     pao_plot_parser.add_argument(

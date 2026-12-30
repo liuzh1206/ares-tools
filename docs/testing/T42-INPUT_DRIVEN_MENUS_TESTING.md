@@ -14,11 +14,11 @@
 | STATE-A4 | 最小 PAO/Snapshot | 最小 PAO 输入从 `<outdir>/<prefix>.input.toml` 读取有效 output/kpoints；快照缺失/无效的错误边界 | 通过（`test_input_state`） |
 | STATE-A5 | EPC 结果可用性 | calcType、calcRun、phonon/elph 功能、superconductor 方法和 Tc 搜索；preprocess 不列属性结果 | 通过（`test_result_availability`） |
 | STATE-A6 | 输入缺失/不可解析 | 缺省配置保持旧行为；存在但无效的输入显示错误；表单设置保留 | 进行中（菜单部分待 R3） |
-| CLI-A1 | 单 kind 回归 | bands/DOS/optics/PAO/EPC 原有默认输出和文件名不变 | 待实现 |
-| CLI-A2 | 多 kind 提取 | `--kind` 重复、去重保序；多个 kind 写入目录/default 文件；`--force`、spin `.dat` 拆分 | 待实现 |
-| CLI-A3 | 多 kind 绘图 | 每 kind 默认图片名、输出目录、`--show` 语义 | 待实现 |
-| CLI-A4 | 输入推导 | PAO 有配置无 kind 时按可用 PAO kind；EPC 用 `--config` 推导；无输入仍保持用法错误 | 待实现 |
-| CLI-A5 | 错误路径 | `--file` 与多 kind 冲突、非目录 `-o`、多 kind 写 stdout 冲突、空可用 kind | 待实现 |
+| CLI-A1 | 单 kind 回归 | bands/DOS/optics/PAO/EPC 原有默认输出和文件名不变 | 通过（既有 CLI 测试） |
+| CLI-A2 | 多 kind 提取 | `--kind` 重复、去重保序；多个 kind 写入目录/default 文件；`--force`、spin `.dat` 拆分 | 通过（`test_result_selection_cli`） |
+| CLI-A3 | 多 kind 绘图 | 每 kind 默认图片名、输出目录、`--show` 语义 | 通过（`test_result_selection_cli`） |
+| CLI-A4 | 输入推导 | PAO 有配置无 kind 时按可用 PAO kind；EPC 用 `--config` 推导；无输入仍保持用法错误 | 通过（`test_result_selection_cli`） |
+| CLI-A5 | 错误路径 | `--file` 与多 kind 冲突、非目录 `-o`、多 kind 写 stdout 冲突、空可用 kind | 通过（`test_result_selection_cli`） |
 | MENU-A1 | 数字多选 | `1,2`、`1-3`、空格/逗号、名称/唯一前缀；越界、倒序和重复输入 | 待实现 |
 | MENU-A2 | 结果菜单可用性过滤 | 只显示输入启用的受支持 kind；无可用时阻止提交；`--file` 兜底 | 待实现 |
 | MENU-A3 | 默认和重置 | 有效输入默认全选；无输入旧默认；配置/目录变化重置；未变化保留用户选择 | 待实现 |

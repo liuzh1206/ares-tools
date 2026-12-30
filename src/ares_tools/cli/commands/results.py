@@ -10,6 +10,9 @@ from ares_tools.ares.artifacts import (
     resolve_data_source,
     resolve_result_root,
 )
+from ares_tools.ares.epc import EpcInput
+from ares_tools.ares.input_state import effective_input_document, load_input_state
+from ares_tools.ares.postprocess import available_epc_kinds, available_pao_kinds
 from ares_tools.core.errors import (
     ArtifactError,
     FileIOError,
@@ -68,7 +71,22 @@ from ares_tools.results.pao import (
 from ares_tools.results.pao import detect_plot_kind as detect_pao_plot_kind
 from ares_tools.results.pao import read_dataset as read_pao_dataset
 
-from .common import _extract_output_targets
+from .common import (
+    _args_with_output,
+    _extract_output_targets,
+    _multi_kind_output_directory,
+    _unique_kind_list,
+)
+
+_BAND_SLUGS = {"bands": "band", "eigen": "eigen"}
+
+
+def _band_slug(kind: str | None) -> str:
+    return _BAND_SLUGS.get(kind or "bands", "band")
+
+
+def _kind_slug(kind: str) -> str:
+    return kind.replace("-", "_")
 
 
 def _handle_bands_extract(args: argparse.Namespace) -> int:
@@ -78,174 +96,229 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
         raise UsageError("--energy-unit requires --energy-window")
     if args.relative_to_fermi and not args.wide:
         raise UsageError("--relative-to-fermi requires --wide")
+    requested = _unique_kind_list(args.kind, ())
+    if args.file is not None and len(requested) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
+        )
+    multiple = len(requested) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="extract") if multiple else None
+    kinds: tuple[str | None, ...] = tuple(requested) if requested else (None,)
+    for kind in kinds:
+        resolution = ("bands", "eigen") if kind is None else (kind,)
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=resolution,
+        )
+        data_path = source.artifact
 
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=("bands", "eigen"),
-    )
-    data_path = source.artifact
+        data = read_bands(data_path)
+        source_spins = sorted({row.spin for row in data.rows})
+        spin = {"all": None, "up": 1, "down": 2}[args.spin]
+        band_min: int | None = None
+        band_max: int | None = None
+        if args.band_range is not None:
+            band_min, band_max = args.band_range
+        energy_min: float | None = None
+        energy_max: float | None = None
+        energy_unit: str | None = None
+        if args.energy_window is not None:
+            energy_min, energy_max = args.energy_window
+            energy_unit = args.energy_unit
 
-    data = read_bands(data_path)
-    source_spins = sorted({row.spin for row in data.rows})
-    spin = {"all": None, "up": 1, "down": 2}[args.spin]
-    band_min: int | None = None
-    band_max: int | None = None
-    if args.band_range is not None:
-        band_min, band_max = args.band_range
-    energy_min: float | None = None
-    energy_max: float | None = None
-    energy_unit: str | None = None
-    if args.energy_window is not None:
-        energy_min, energy_max = args.energy_window
-        energy_unit = args.energy_unit
-
-    data = filter_bands(
-        data,
-        spin=spin,
-        band_min=band_min,
-        band_max=band_max,
-        energy_min=energy_min,
-        energy_max=energy_max,
-        energy_unit=energy_unit,
-    )
-    fermi_ev = (
-        source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
-    )
-    selected_spins = sorted({row.spin for row in data.rows})
-    targets = _extract_output_targets(
-        args,
-        source.prefix,
-        "band",
-        selected_spins if len(source_spins) > 1 else [],
-    )
-    for target_spin, _label, output_path in targets:
-        if output_path is not None and output_path == data_path:
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
-        target_data = filter_bands(data, spin=target_spin) if target_spin is not None else data
-        if args.wide:
-            text = render_dataset(
-                to_wide_bands(
-                    target_data,
-                    relative_to_fermi=args.relative_to_fermi,
-                    fermi_energy_ev=fermi_ev,
-                ),
-                args.format,
-                include_metadata=args.format in {"json", "dat"},
+        data = filter_bands(
+            data,
+            spin=spin,
+            band_min=band_min,
+            band_max=band_max,
+            energy_min=energy_min,
+            energy_max=energy_max,
+            energy_unit=energy_unit,
+        )
+        fermi_ev = (
+            source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
+        )
+        selected_spins = sorted({row.spin for row in data.rows})
+        slug = _band_slug(kind)
+        prefix = source.prefix or "ares"
+        if multiple:
+            assert output_dir is not None
+            output_args = _args_with_output(
+                args,
+                output_dir / f"{prefix}.arestools.{slug}.{args.format}",
             )
         else:
-            text = render_dataset(
-                to_dataset(target_data),
-                args.format,
-                include_metadata=True,
-            )
-        if output_path is None:
-            sys.stdout.write(text)
-        else:
-            write_text(output_path, text, force=args.force)
+            output_args = args
+        targets = _extract_output_targets(
+            output_args,
+            prefix,
+            slug,
+            selected_spins if len(source_spins) > 1 else [],
+        )
+        for target_spin, _label, output_path in targets:
+            if output_path is not None and output_path == data_path:
+                raise FileIOError(
+                    "refusing to overwrite the selected input artifact",
+                    hint="choose a different --output path",
+                )
+            target_data = filter_bands(data, spin=target_spin) if target_spin is not None else data
+            if args.wide:
+                text = render_dataset(
+                    to_wide_bands(
+                        target_data,
+                        relative_to_fermi=args.relative_to_fermi,
+                        fermi_energy_ev=fermi_ev,
+                    ),
+                    args.format,
+                    include_metadata=args.format in {"json", "dat"},
+                )
+            else:
+                text = render_dataset(
+                    to_dataset(target_data),
+                    args.format,
+                    include_metadata=True,
+                )
+            if output_path is None:
+                sys.stdout.write(text)
+            else:
+                write_text(output_path, text, force=args.force)
     return 0
 
 
 def _handle_dos_extract(args: argparse.Namespace) -> int:
     if args.relative_to_fermi and not args.wide:
         raise UsageError("--relative-to-fermi requires --wide")
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=("dos",) if args.kind == "total" else ("pdos",),
-    )
-    data_path = source.artifact
+    kinds = _unique_kind_list(args.kind, ("total",))
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to use total",
+        )
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="extract") if multiple else None
+    for kind in kinds:
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=("dos",) if kind == "total" else ("pdos",),
+        )
+        data_path = source.artifact
 
-    data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
-    fermi_ev = (
-        source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
-    )
-    if args.format == "dat":
-        to_dataset_dos(data, spin=args.spin)
-    if data.nspin == 2 and (
-        args.kind == "total" or all(channel.s_z is not None for channel in data.channels)
-    ):
-        if args.spin == "all":
-            target_spins = [1, 2]
-        else:
-            target_spins = [1 if args.spin == "up" else 2]
-    else:
-        target_spins = []
-    targets = _extract_output_targets(
-        args,
-        source.prefix,
-        "dos" if args.kind == "total" else "pdos",
-        target_spins,
-    )
-    for target_spin, _label, output_path in targets:
-        if output_path is not None and output_path == data_path:
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        data = read_dos_total(data_path) if kind == "total" else read_dos_projected(data_path)
+        fermi_ev = (
+            source.fermi_energy_ha * HARTREE_TO_EV if source.fermi_energy_ha is not None else None
+        )
         if args.format == "dat":
-            spin_arg = "all" if target_spin is None else ("up" if target_spin == 1 else "down")
+            to_dataset_dos(data, spin=args.spin)
+        if data.nspin == 2 and (
+            kind == "total" or all(channel.s_z is not None for channel in data.channels)
+        ):
+            if args.spin == "all":
+                target_spins = [1, 2]
+            else:
+                target_spins = [1 if args.spin == "up" else 2]
         else:
-            spin_arg = args.spin
-        if args.wide:
-            text = render_dataset(
-                to_wide_dos(
-                    data,
-                    spin=spin_arg,
-                    relative_to_fermi=args.relative_to_fermi,
-                    fermi_energy_ev=fermi_ev,
-                ),
-                args.format,
-                include_metadata=args.format in {"json", "dat"},
+            target_spins = []
+        slug = "dos" if kind == "total" else "pdos"
+        prefix = source.prefix or "ares"
+        if multiple:
+            assert output_dir is not None
+            output_args = _args_with_output(
+                args,
+                output_dir / f"{prefix}.arestools.{slug}.{args.format}",
             )
         else:
-            text = render_dataset(
-                to_dataset_dos(data, spin=spin_arg),
-                args.format,
-                include_metadata=True,
-            )
-        if output_path is None:
-            sys.stdout.write(text)
-        else:
-            write_text(output_path, text, force=args.force)
+            output_args = args
+        targets = _extract_output_targets(
+            output_args,
+            prefix,
+            slug,
+            target_spins,
+        )
+        for target_spin, _label, output_path in targets:
+            if output_path is not None and output_path == data_path:
+                raise FileIOError(
+                    "refusing to overwrite the selected input artifact",
+                    hint="choose a different --output path",
+                )
+            if args.format == "dat":
+                spin_arg = "all" if target_spin is None else ("up" if target_spin == 1 else "down")
+            else:
+                spin_arg = args.spin
+            if args.wide:
+                text = render_dataset(
+                    to_wide_dos(
+                        data,
+                        spin=spin_arg,
+                        relative_to_fermi=args.relative_to_fermi,
+                        fermi_energy_ev=fermi_ev,
+                    ),
+                    args.format,
+                    include_metadata=args.format in {"json", "dat"},
+                )
+            else:
+                text = render_dataset(
+                    to_dataset_dos(data, spin=spin_arg),
+                    args.format,
+                    include_metadata=True,
+                )
+            if output_path is None:
+                sys.stdout.write(text)
+            else:
+                write_text(output_path, text, force=args.force)
     return 0
 
 
 def _handle_bands_plot(args: argparse.Namespace) -> int:
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=("bands", "eigen"),
-    )
-    data_path = source.artifact
-    output_path, _ = resolve_image_path(args.output, "bands.png")
-    if output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
+    requested = _unique_kind_list(args.kind, ())
+    if args.file is not None and len(requested) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
         )
-    data = read_bands(data_path)
-    plot_bands(
-        data,
-        output_path,
-        show=args.show,
-        force=args.force,
-        energy_min=args.energy_window[0] if args.energy_window else None,
-        energy_max=args.energy_window[1] if args.energy_window else None,
-        fermi_energy_ha=source.fermi_energy_ha,
-    )
+    multiple = len(requested) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="plot") if multiple else None
+    kinds: tuple[str | None, ...] = tuple(requested) if requested else (None,)
+    for kind in kinds:
+        resolution = ("bands", "eigen") if kind is None else (kind,)
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=resolution,
+        )
+        data_path = source.artifact
+        if multiple:
+            assert output_dir is not None
+            default_name = "bands.png" if kind == "bands" else "eigen.png"
+            output_path, _ = resolve_image_path(output_dir / default_name, default_name)
+        else:
+            output_path, _ = resolve_image_path(args.output, "bands.png")
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        data = read_bands(data_path)
+        plot_bands(
+            data,
+            output_path,
+            show=args.show,
+            force=args.force,
+            energy_min=args.energy_window[0] if args.energy_window else None,
+            energy_max=args.energy_window[1] if args.energy_window else None,
+            fermi_energy_ha=source.fermi_energy_ha,
+        )
     return 0
 
 
@@ -254,37 +327,51 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
         raise UsageError("--energy-window requires --energy-unit ha|ev")
     if args.energy_unit is not None and args.energy_window is None:
         raise UsageError("--energy-unit requires --energy-window")
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=("dos",) if args.kind == "total" else ("pdos",),
-    )
-    data_path = source.artifact
-    output_path, _ = resolve_image_path(args.output, "dos.png")
-    if output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
+    kinds = _unique_kind_list(args.kind, ("total",))
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to use total",
         )
-    data = read_dos_total(data_path) if args.kind == "total" else read_dos_projected(data_path)
-    energy_min: float | None = None
-    energy_max: float | None = None
-    energy_unit: str | None = None
-    if args.energy_window is not None:
-        energy_min, energy_max = args.energy_window
-        energy_unit = args.energy_unit
-    plot_dos(
-        data,
-        output_path,
-        show=args.show,
-        force=args.force,
-        energy_min=energy_min,
-        energy_max=energy_max,
-        energy_unit=energy_unit,
-    )
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="plot") if multiple else None
+    for kind in kinds:
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=("dos",) if kind == "total" else ("pdos",),
+        )
+        data_path = source.artifact
+        if multiple:
+            assert output_dir is not None
+            default_name = "dos.png" if kind == "total" else "pdos.png"
+            output_path, _ = resolve_image_path(output_dir / default_name, default_name)
+        else:
+            output_path, _ = resolve_image_path(args.output, "dos.png")
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        data = read_dos_total(data_path) if kind == "total" else read_dos_projected(data_path)
+        energy_min: float | None = None
+        energy_max: float | None = None
+        energy_unit: str | None = None
+        if args.energy_window is not None:
+            energy_min, energy_max = args.energy_window
+            energy_unit = args.energy_unit
+        plot_dos(
+            data,
+            output_path,
+            show=args.show,
+            force=args.force,
+            energy_min=energy_min,
+            energy_max=energy_max,
+            energy_unit=energy_unit,
+        )
     return 0
 
 
@@ -340,69 +427,41 @@ def _handle_optics_plot(args: argparse.Namespace) -> int:
     return 0
 
 
-def _handle_pao_extract(args: argparse.Namespace) -> int:
-    if args.file is None and args.kind is None:
-        raise UsageError("--kind is required when --dir is used without --file")
-    kinds = (
-        (PAO_KIND_ARTIFACTS[args.kind],)
-        if args.kind is not None
-        else tuple(PAO_KIND_ARTIFACTS.values())
-    )
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=kinds,
-    )
-    data_path = source.artifact
-    output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-    if output_path is not None and output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
-    text = render_dataset(read_pao_dataset(data_path), args.format)
-    if output_path is None:
-        sys.stdout.write(text)
-    else:
-        write_text(output_path, text, force=args.force)
-    return 0
+def _configured_input_state(args: argparse.Namespace):
+    directory = Path(args.dir).resolve()
+    path = Path(args.config).resolve() if args.config is not None else directory / "ares.toml"
+    if not path.is_file():
+        if args.config is not None:
+            load_input_state(path)
+        return None
+    return load_input_state(path)
 
 
-def _handle_pao_plot(args: argparse.Namespace) -> int:
-    if args.file is None and args.kind is None:
+def _pao_kinds(args: argparse.Namespace, allowed: tuple[str, ...]) -> tuple[str, ...]:
+    selected = _unique_kind_list(args.kind, ())
+    if selected:
+        return selected
+    if args.file is not None:
+        return ()
+    state = _configured_input_state(args)
+    if state is None:
         raise UsageError("--kind is required when --dir is used without --file")
-    if args.file is None and args.kind in PAO_PARAMETERIZED_PLOT_KINDS:
-        return _plot_parameterized_pao(args, args.kind)
-    kinds = (
-        (PAO_KIND_ARTIFACTS[args.kind],)
-        if args.kind is not None and args.kind in PAO_KIND_ARTIFACTS
-        else tuple(PAO_KIND_ARTIFACTS.values())
-    )
-    source = resolve_data_source(
-        args.dir,
-        config=args.config,
-        prefix=args.prefix,
-        outdir=args.outdir,
-        file=args.file,
-        kinds=kinds,
-    )
-    data_path = source.artifact
-    kind = args.kind if args.kind is not None else detect_pao_plot_kind(data_path)
-    if kind not in PAO_ALL_PLOT_KINDS:
-        raise InputError(
-            f"cannot plot PAO result kind {kind!r}",
-            hint="supported plot kinds: " + ", ".join(PAO_ALL_PLOT_KINDS),
+    enabled = available_pao_kinds(effective_input_document(state))
+    kinds = tuple(kind for kind in allowed if kind in enabled)
+    if not kinds:
+        raise UsageError(
+            "the input configuration enables no supported PAO results for this command",
+            hint="pass --kind to select a result explicitly, or use another input",
         )
-    default_name = f"pao_{kind.replace('-', '_')}.png"
-    output_path, _ = resolve_image_path(args.output, default_name)
-    if output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+    return kinds
+
+
+def _plot_pao_result(
+    args: argparse.Namespace,
+    kind: str,
+    data_path: Path,
+    output_path: Path,
+) -> None:
     if kind in {"bands", "bands-eigen"}:
         plot_pao_bands(
             read_bands(data_path),
@@ -439,10 +498,145 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
             temperature=args.temperature,
             mu=args.mu,
         )
+
+
+def _handle_pao_extract(args: argparse.Namespace) -> int:
+    kinds = _pao_kinds(args, tuple(PAO_KIND_ARTIFACTS))
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
+        )
+    if not kinds:
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=tuple(PAO_KIND_ARTIFACTS.values()),
+        )
+        data_path = source.artifact
+        output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+        if output_path is not None and output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        text = render_dataset(read_pao_dataset(data_path), args.format)
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
+        return 0
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="extract") if multiple else None
+    for kind in kinds:
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=(PAO_KIND_ARTIFACTS[kind],),
+        )
+        data_path = source.artifact
+        if multiple:
+            assert output_dir is not None
+            prefix = source.prefix or "ares"
+            output_path = output_dir / f"{prefix}.arestools.pao_{_kind_slug(kind)}.{args.format}"
+        else:
+            output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+        if output_path is not None and output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        text = render_dataset(read_pao_dataset(data_path), args.format)
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
     return 0
 
 
-def _plot_parameterized_pao(args: argparse.Namespace, kind: str) -> int:
+def _handle_pao_plot(args: argparse.Namespace) -> int:
+    kinds = _pao_kinds(args, PAO_ALL_PLOT_KINDS)
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
+        )
+    if not kinds:
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=tuple(PAO_KIND_ARTIFACTS.values()),
+        )
+        data_path = source.artifact
+        kind = detect_pao_plot_kind(data_path)
+        if kind not in PAO_ALL_PLOT_KINDS:
+            raise InputError(
+                f"cannot plot PAO result kind {kind!r}",
+                hint="supported plot kinds: " + ", ".join(PAO_ALL_PLOT_KINDS),
+            )
+        default_name = f"pao_{kind.replace('-', '_')}.png"
+        output_path, _ = resolve_image_path(args.output, default_name)
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        _plot_pao_result(args, kind, data_path, output_path)
+        return 0
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="plot") if multiple else None
+    for kind in kinds:
+        default_name = f"pao_{kind.replace('-', '_')}.png"
+        if kind in PAO_PARAMETERIZED_PLOT_KINDS:
+            if args.file is not None:
+                raise UsageError(
+                    f"PAO kind {kind!r} requires an input configuration, not --file",
+                    hint="omit --file and pass --dir/--config, or choose a regular table kind",
+                )
+            if multiple:
+                assert output_dir is not None
+                output = output_dir / default_name
+            else:
+                output = args.output
+            _plot_parameterized_pao(args, kind, output)
+            continue
+        source = resolve_data_source(
+            args.dir,
+            config=args.config,
+            prefix=args.prefix,
+            outdir=args.outdir,
+            file=args.file,
+            kinds=(PAO_KIND_ARTIFACTS[kind],),
+        )
+        data_path = source.artifact
+        if multiple:
+            assert output_dir is not None
+            output_path, _ = resolve_image_path(output_dir / default_name, default_name)
+        else:
+            output_path, _ = resolve_image_path(args.output, default_name)
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        _plot_pao_result(args, kind, data_path, output_path)
+    return 0
+
+
+def _plot_parameterized_pao(
+    args: argparse.Namespace,
+    kind: str,
+    output: str | Path | None = None,
+) -> int:
     root = resolve_result_root(
         args.dir,
         config=args.config,
@@ -476,7 +670,7 @@ def _plot_parameterized_pao(args: argparse.Namespace, kind: str) -> int:
             + ", ".join(str(path) for path in missing),
             hint="rerun ares-pao or pass --file for an existing table",
         )
-    output_path, _ = resolve_image_path(args.output, f"pao_{kind}.png")
+    output_path, _ = resolve_image_path(output, f"pao_{kind}.png")
     if any(output_path == path.resolve() for _label, path in targets):
         raise FileIOError(
             "refusing to overwrite the selected input artifact",
@@ -493,57 +687,30 @@ def _plot_parameterized_pao(args: argparse.Namespace, kind: str) -> int:
     return 0
 
 
-def _epc_kinds(args: argparse.Namespace) -> tuple[str, ...]:
-    if args.file is None and args.kind is None:
+def _epc_kinds(args: argparse.Namespace, allowed: tuple[str, ...]) -> tuple[str, ...]:
+    selected = _unique_kind_list(args.kind, ())
+    if selected:
+        return selected
+    if args.file is not None:
+        return ()
+    if args.config is None:
         raise UsageError("--kind is required when --dir is used without --file")
-    if args.kind is None:
-        return tuple(EPC_KIND_ARTIFACTS.values())
-    return (EPC_KIND_ARTIFACTS[args.kind],)
-
-
-def _handle_epc_extract(args: argparse.Namespace) -> int:
-    source = resolve_data_source(
-        args.dir,
-        file=args.file,
-        kinds=_epc_kinds(args),
-        fixed_files=EPC_FIXED_FILES,
-    )
-    data_path = source.artifact
-    output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-    if output_path is not None and output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
+    enabled = available_epc_kinds(EpcInput.load(args.config))
+    kinds = tuple(kind for kind in allowed if kind in enabled)
+    if not kinds:
+        raise UsageError(
+            "the EPC input enables no supported results for this command",
+            hint="pass --kind to select a result explicitly, or use another input",
         )
-    text = render_dataset(read_epc_dataset(data_path), args.format)
-    if output_path is None:
-        sys.stdout.write(text)
-    else:
-        write_text(output_path, text, force=args.force)
-    return 0
+    return kinds
 
 
-def _handle_epc_plot(args: argparse.Namespace) -> int:
-    source = resolve_data_source(
-        args.dir,
-        file=args.file,
-        kinds=_epc_kinds(args),
-        fixed_files=EPC_FIXED_FILES,
-    )
-    data_path = source.artifact
-    kind = args.kind if args.kind is not None else detect_epc_kind(data_path)
-    if kind not in EPC_PLOT_KINDS:
-        raise InputError(
-            f"cannot plot EPC result kind {kind!r}",
-            hint="supported plot kinds: " + ", ".join(EPC_PLOT_KINDS),
-        )
-    default_name = f"epc_{kind.replace('-', '_')}.png"
-    output_path, _ = resolve_image_path(args.output, default_name)
-    if output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+def _plot_epc_result(
+    args: argparse.Namespace,
+    kind: str,
+    data_path: Path,
+    output_path: Path,
+) -> None:
     if kind in {"phonon-spectrum", "phonon-spectrum-connected"}:
         plot_phonon_spectrum(
             read_phonon_spectrum(data_path),
@@ -580,4 +747,113 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             show=args.show,
             force=args.force,
         )
+
+
+def _handle_epc_extract(args: argparse.Namespace) -> int:
+    kinds = _epc_kinds(args, tuple(EPC_KIND_ARTIFACTS))
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
+        )
+    if not kinds:
+        source = resolve_data_source(
+            args.dir,
+            file=args.file,
+            kinds=tuple(EPC_KIND_ARTIFACTS.values()),
+            fixed_files=EPC_FIXED_FILES,
+        )
+        data_path = source.artifact
+        output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+        if output_path is not None and output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        text = render_dataset(read_epc_dataset(data_path), args.format)
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
+        return 0
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="extract") if multiple else None
+    for kind in kinds:
+        source = resolve_data_source(
+            args.dir,
+            file=args.file,
+            kinds=(EPC_KIND_ARTIFACTS[kind],),
+            fixed_files=EPC_FIXED_FILES,
+        )
+        data_path = source.artifact
+        if multiple:
+            assert output_dir is not None
+            output_path = output_dir / f"epc_{_kind_slug(kind)}.{args.format}"
+        else:
+            output_path = None if args.output in (None, "-") else Path(args.output).resolve()
+        if output_path is not None and output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        text = render_dataset(read_epc_dataset(data_path), args.format)
+        if output_path is None:
+            sys.stdout.write(text)
+        else:
+            write_text(output_path, text, force=args.force)
+    return 0
+
+
+def _handle_epc_plot(args: argparse.Namespace) -> int:
+    kinds = _epc_kinds(args, EPC_PLOT_KINDS)
+    if args.file is not None and len(kinds) > 1:
+        raise UsageError(
+            "--file supports one result kind",
+            hint="pass one --kind, or omit --kind to let the file be detected",
+        )
+    if not kinds:
+        source = resolve_data_source(
+            args.dir,
+            file=args.file,
+            kinds=tuple(EPC_KIND_ARTIFACTS.values()),
+            fixed_files=EPC_FIXED_FILES,
+        )
+        data_path = source.artifact
+        kind = detect_epc_kind(data_path)
+        if kind not in EPC_PLOT_KINDS:
+            raise InputError(
+                f"cannot plot EPC result kind {kind!r}",
+                hint="supported plot kinds: " + ", ".join(EPC_PLOT_KINDS),
+            )
+        default_name = f"epc_{_kind_slug(kind)}.png"
+        output_path, _ = resolve_image_path(args.output, default_name)
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        _plot_epc_result(args, kind, data_path, output_path)
+        return 0
+    multiple = len(kinds) > 1
+    output_dir = _multi_kind_output_directory(args.output, action="plot") if multiple else None
+    for kind in kinds:
+        source = resolve_data_source(
+            args.dir,
+            file=args.file,
+            kinds=(EPC_KIND_ARTIFACTS[kind],),
+            fixed_files=EPC_FIXED_FILES,
+        )
+        data_path = source.artifact
+        default_name = f"epc_{_kind_slug(kind)}.png"
+        if multiple:
+            assert output_dir is not None
+            output_path, _ = resolve_image_path(output_dir / default_name, default_name)
+        else:
+            output_path, _ = resolve_image_path(args.output, default_name)
+        if output_path == data_path.resolve():
+            raise FileIOError(
+                "refusing to overwrite the selected input artifact",
+                hint="choose a different --output path",
+            )
+        _plot_epc_result(args, kind, data_path, output_path)
     return 0

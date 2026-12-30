@@ -1,6 +1,6 @@
 # T42-INPUT_DRIVEN_MENUS 设计
 
-- 状态：进行中（R1 已完成）
+- 状态：进行中（R2 已完成）
 - 任务：`T42-INPUT_DRIVEN_MENUS`
 - 分支：`feat/input-driven-menus`
 - 基线：`feat/ares-io-sync@28fafdf`（含 T41；`main@eb753f9` 为 0.4.2）
