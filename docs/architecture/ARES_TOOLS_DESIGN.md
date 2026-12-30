@@ -390,7 +390,9 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
 `nscf --attach-pao` 和 PAO 三阶段入口的字段规则见 T23/T24；PAO 性质输入只生成独立
 `ares-pao` 输入，不再由主程序承担投影后的性质计算。ARES2026 的 standalone 阶段判定由
 T27 同步；T41 按 ARES2026 删除 `pao_mode`/`pao_output`，PAO 阶段由入口选择，
-`nscf --attach-pao` 只保留 `[PAO]` 表。
+`nscf --attach-pao` 只保留 `[PAO]` 表。T43 让 `pao properties` 只写 `[control]`
+prefix/outdir、`[pao]` 和 `pao_bands` 需要的 line `[kpoints]`，其余上下文由 `ares-pao`
+读取 `<outdir>/<prefix>.input.toml` 快照。
 
 ### 5.5 TOML 片段与 `config apply`
 
@@ -442,7 +444,7 @@ ARES 当前可用的计算任务中，除 Wannier 和 PAO 外的全部任务都�
 | `pdos` | `nscf --from SCF --task pdos` | 匹配 SCF 配置，默认复用源网格 | 必须先有 SCF 源态 |
 | `optics` | `nscf --from SCF --task optics` | 匹配 SCF 配置 + 直接 optics 参数或补充 `[OPT]` 片段 | 必须先有 SCF 源态；不能写出非法 `SAVEEIG` |
 | Wannier | 暂不生成 | — | 第一版明确不支持 |
-| PAO | `pao projection` / `pao uv` / `pao properties`（T23/T24）；`nscf --attach-pao` | T23 SCF 来源；T24 可组装模型的输入 | T41 后不写 PAO 模式/输出子目录；`properties` 只生成独立 `ares-pao` 性质输入 |
+| PAO | `pao projection` / `pao uv` / `pao properties`（T23/T24）；`nscf --attach-pao` | T23 SCF 来源；T24 可组装模型的输入 | T41 后不写 PAO 模式/输出子目录；T43 后 `properties` 只写 control(prefix/outdir)、pao 和必要的 line kpoints |
 
 自包含任务从 `ares.cell` 直接生成；固定势任务基于现有 SCF 输入生成，不改变既有设计。
 因此完整覆盖路径是：先由 `config init` 生成自包含任务并运行源 SCF，再用 `nscf` 生成匹配的

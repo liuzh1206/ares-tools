@@ -1161,7 +1161,21 @@ def _prepare_pao_config(
     document = load(source_file)
     source_pao = pao_rules.check_pao_model_source(document)
     source_input_paths = _document_input_paths(document, source_dir)
-    _rebase_derived_source_paths(document, source_dir, output_dir)
+    control = document.get("control")
+    if control is None:
+        control = {}
+    if not isinstance(control, Mapping):
+        raise InputError(f"configuration file {source_file}: field 'control' must be a table")
+    prefix = _pao_control_text(control, "prefix", "ares", source_file)
+    outdir_text = _pao_control_text(control, "outdir", "./", source_file)
+    source_outdir = _resolve_path_value(outdir_text, source_dir)
+    snapshot_path = source_outdir / f"{prefix}.input.toml"
+    if output == snapshot_path:
+        raise FileIOError(
+            "refusing to overwrite the source run snapshot",
+            hint="choose a different --output path",
+        )
+    source_input_paths.append(snapshot_path)
     _rebase_pao_path_values(source_pao, source_dir, output_dir)
     notices: list[str] = []
     removed = sorted(set(source_pao) & (pao_rules.PAO_ASSEMBLY_KEYS | pao_rules.PAO_RUN_ONLY_KEYS))
@@ -1175,19 +1189,22 @@ def _prepare_pao_config(
         source_pao,
         overrides=normalized_overrides,
     )
-    document["pao"] = merged
+    target: dict[str, Any] = {
+        "control": {
+            "prefix": prefix,
+            "outdir": _relative_path(source_outdir, output_dir),
+        },
+        "pao": merged,
+    }
     if merged.get("pao_bands") is True:
-        kpoints = document.get("kpoints")
-        mode = kpoints.get("mode") if isinstance(kpoints, Mapping) else None
-        if mode != "line":
-            raise InputError(
-                "pao_bands requires a line [kpoints] path",
-                hint="use a source input with a line k path; ARES2026 only writes PAO bands "
-                "along mode = line",
-            )
-    for path in vocabulary.unknown_fields(document):
+        target["kpoints"] = _pao_band_kpoints(
+            document,
+            prefix=prefix,
+            outdir_path=source_outdir,
+        )
+    for path in vocabulary.unknown_fields(target):
         notices.append(f"unknown field {path!r} preserved")
-    target_input_paths = _document_input_paths(document, output_dir)
+    target_input_paths = _document_input_paths(target, output_dir)
     _guard_derived_output(
         output,
         source_file,
@@ -1195,7 +1212,51 @@ def _prepare_pao_config(
         target_input_paths,
         [],
     )
-    return output, vocabulary.emit_document(document), notices
+    return output, vocabulary.emit_document(target), notices
+
+
+def _pao_control_text(
+    control: Mapping[str, Any],
+    key: str,
+    default: str,
+    source_file: Path,
+) -> str:
+    value = control.get(key, default)
+    if not isinstance(value, str) or not value:
+        raise InputError(
+            f"configuration file {source_file}: field control.{key} must be a non-empty string"
+        )
+    return value
+
+
+def _pao_band_kpoints(
+    document: Mapping[str, Any],
+    *,
+    prefix: str,
+    outdir_path: Path,
+) -> dict[str, Any]:
+    kpoints = document.get("kpoints")
+    if kpoints is None and pao_rules.is_minimal_pao_input(document):
+        snapshot = outdir_path / f"{prefix}.input.toml"
+        if snapshot.is_file():
+            snapshot_kpoints = load(snapshot).get("kpoints")
+            if snapshot_kpoints is not None:
+                kpoints = snapshot_kpoints
+        if kpoints is None:
+            raise InputError(
+                "pao_bands requires a line [kpoints] path",
+                hint=(
+                    f"no [kpoints] in the source input or in its snapshot {snapshot}; "
+                    "provide a line k path"
+                ),
+            )
+    if not isinstance(kpoints, Mapping) or kpoints.get("mode") != "line":
+        raise InputError(
+            "pao_bands requires a line [kpoints] path",
+            hint="use a source input with a line k path; ARES2026 only writes PAO bands "
+            "along mode = line",
+        )
+    return copy.deepcopy(dict(kpoints))
 
 
 def build_pao_config(
@@ -1559,7 +1620,8 @@ def _check_normalized_document(
         )
 
     _check_top_level_tables(document, errors)
-    _check_species(document, errors)
+    if not pao_rules.is_minimal_pao_input(document):
+        _check_species(document, errors)
     _check_control(document, errors)
     _check_system(document, errors)
     _check_numeric_sections(document, errors)
@@ -2597,7 +2659,9 @@ def _check_task_consistency(
 ) -> None:
     control = document.get("control")
     calculation = "scf"
+    calculation_present = False
     if isinstance(control, Mapping):
+        calculation_present = "calculation" in control
         value = control.get("calculation", "scf")
         if isinstance(value, str):
             calculation = value
@@ -2625,7 +2689,9 @@ def _check_task_consistency(
     if isinstance(kpoints, Mapping) and kpoints.get("mode") == "line":
         pao = document.get("pao")
         pao_band_path = (
-            calculation == "pao" and isinstance(pao, Mapping) and pao.get("pao_bands") is True
+            (calculation == "pao" or not calculation_present)
+            and isinstance(pao, Mapping)
+            and pao.get("pao_bands") is True
         )
         if calculation not in ("bands", "nscf") and not pao_band_path:
             warnings.append(

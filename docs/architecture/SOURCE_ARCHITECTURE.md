@@ -47,7 +47,7 @@ src/ares_tools/
 │   ├── structures.py        # ares.cell 结构读取/写回
 │   ├── structure_edit.py    # 超胞、固定原子、真空层、z 居中
 │   ├── config.py            # 配置读取、init、derive、apply、check
-│   ├── pao.py               # PAO 三阶段字段与性质模型规则
+│   ├── pao.py               # PAO 三阶段字段、性质模型与最小输入判定
 │   ├── input.py             # 可写的 AresInput 对象、模板构造和参数树编辑
 │   ├── epc.py               # ARES-EPC 控制输入的 89 键清单和生成
 │   ├── kpoints.py           # k 点片段和 line 路径
@@ -138,7 +138,7 @@ src/ares_tools/
 | `ares/structures.py` | ares.cell 结构读取/写回和结构模型（含运动标志） | 超胞、固定原子、真空层等几何编辑 |
 | `ares/structure_edit.py` | 超胞、固定原子方向组合、真空层、二维材料 z 居中 | 写回格式、配置生成、运行 ARES |
 | `ares/config.py` | 配置读取、生成、派生、应用和安全检查 | 完整 ARES 科学输入校验、运行 ARES |
-| `ares/pao.py` | PAO 三阶段字段分类、来源模型检查、常用默认值和性质输入合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
+| `ares/pao.py` | PAO 三阶段字段分类、来源模型检查、最小 PAO 输入判定、常用默认值和性质输入合并 | SCF/NSCF 投影、运行 ARES、解析 PAO 结果 |
 | `ares/input.py` | 可写的 ARES 输入对象、参数路径、自动建块、模板包装和写出前本地检查 | 新 ARES 名称/枚举、CLI 解析、运行 ARES、完整科学校验 |
 | `ares/epc.py` | ARES-EPC 控制输入的键清单、值和生成约束 | 运行 ARES-EPC、读取 EPC 结果或 HDF5、复制逐键科学校验 |
 | `ares/input_comments.py` | ARES PAO/ARES-EPC 生成输入的字段注释表 | 生成配置、派生输入或运行外部程序 |

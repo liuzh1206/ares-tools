@@ -27,6 +27,7 @@ __all__ = [
     "PAO_PATH_KEYS",
     "PAO_UV_KEYS",
     "check_pao_model_source",
+    "is_minimal_pao_input",
     "apply_pao_model_defaults",
     "merge_pao_properties",
     "pao_has_property_tasks",
@@ -413,6 +414,25 @@ def validate_pao_model_intent(pao: Mapping[str, Any], intent: str) -> None:
             "PAO U/V solve input requires pao_acbn0 = true or pao_eacbn0 = true",
             hint="use --pao-acbn0; add --pao-eacbn0 for U/V",
         )
+
+
+def is_minimal_pao_input(document: Mapping[str, Any]) -> bool:
+    """Return whether an input is a minimal ares-pao layer over a run snapshot.
+
+    ARES2026 layers a PAO entry on ``<outdir>/<prefix>.input.toml`` when the
+    entry names ``prefix`` and ``outdir`` and carries neither a structure nor a
+    species block.
+    """
+
+    control = document.get("control")
+    if not isinstance(control, Mapping):
+        return False
+    return (
+        "prefix" in control
+        and "outdir" in control
+        and "structure" not in control
+        and "species" not in document
+    )
 
 
 def check_pao_model_source(document: Mapping[str, Any]) -> dict[str, Any]:

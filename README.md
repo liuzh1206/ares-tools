@@ -114,7 +114,9 @@ arestools pao properties --from pao_projection.toml \
 ```
 
 `projection`/`uv` 会补常用投影和 ACBN0/eACBN0 默认参数；`properties` 读取已有投影输入，
-按所选性质任务补 ARES 默认参数。`properties` 只生成独立 `ares-pao` 输入，不执行计算。
+按所选性质任务补 ARES 默认参数。`properties` 只生成独立 `ares-pao` 输入，不执行计算；
+该输入只含 `[control]` 的 `prefix`/`outdir` 和 `[pao]`，仅在需要能带路径时写 line
+`[kpoints]`，其余上下文由 `ares-pao` 从 `<outdir>/<prefix>.input.toml` 快照继承。
 
 #### epc
 
@@ -416,6 +418,9 @@ epc = reader.epc("alpha2f")
   （单结果行为不变）；EPC 结果支持 `--config`，PAO/EPC 未给 kind 时可由输入推导。
 - 生成菜单从源输入读取计算状态并回填可编辑设置（NSCF/PAO/EPC），未显示的源设置继续
   保留；菜单显示解析后的计算状态摘要。
+- `pao properties` 输出收敛为最小 `ares-pao` 输入：`[control]` 只含 `prefix`/`outdir`，
+  加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；outdir 随输出位置重定位，并拒绝覆盖
+  来源输入或 `<outdir>/<prefix>.input.toml` 快照。
 - 对齐 ARES2026 当前 PAO 输入契约：删除 `pao_mode`/`pao_output`，PAO 阶段由运行入口
   决定；`pao properties` 接受可组装模型的输入且不写模式键，`pao_bands` 要求 line k 路径。
 - 支持 ARES2026 新增的 `[parallel]` FFT 输入、`read_*`/PAO 路径重定位，以及新的

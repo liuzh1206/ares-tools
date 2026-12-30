@@ -98,7 +98,7 @@
 | `ares/input.py` | 可写的 ARES 输入对象、模板包装和参数路径编辑 | `AresInput`、`set`/`get`/`append`/`remove`、自动建块、写出前本地检查 |
 | `ares/epc.py` | ARES-EPC 控制输入模型、键清单、生成和可写对象 | `EpcInput`（`load`/`from_ares`/`from_superconductor`/`set`/`write`）、`build_epc_input`、`EPC_INPUT_KEYS`、默认方法和默认文件名 |
 | `ares/kpoints.py` | 生成 `[kpoints]` 片段和路径 | `generate_fragment`、`parse_manual_path`、`auto_path` |
-| `ares/pao.py` | PAO 三阶段字段分类、模型来源检查、常用默认值和性质输入合并 | `merge_pao_properties`、`apply_pao_model_defaults`、`check_pao_model_source`、`validate_pao_model_intent` |
+| `ares/pao.py` | PAO 三阶段字段分类、模型来源检查、最小 PAO 输入判定、常用默认值和性质输入合并 | `merge_pao_properties`、`apply_pao_model_defaults`、`check_pao_model_source`、`is_minimal_pao_input`、`validate_pao_model_intent` |
 | `ares/input_state.py` | 读取 ARES 输入的计算状态；按 ARES2026 规则读取最小 PAO 输入的快照有效视图 | `AresInputState`、`load_input_state`、`effective_input_document`、`merge_snapshot` |
 | `ares/postprocess.py` | 把输入状态映射到受支持的原生、PAO、ARES-EPC 结果 kind | `available_*_kinds` |
 | `ares/structures.py` | 读写 ares.cell 结构 | `read_structure`、`parse_structure`、`render_structure`、`write_structure`；保留物种分组和运动标志 |

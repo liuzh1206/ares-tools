@@ -426,6 +426,42 @@ def test_line_kpoints_warns_outside_bands_and_nscf(tmp_path):
     assert "unsupported_kpoints" in _codes(report.warnings)
 
 
+def test_minimal_pao_input_accepts_line_bands_path(tmp_path):
+    report = _check(
+        tmp_path,
+        {
+            "control": {"prefix": "si", "outdir": "out"},
+            "pao": {"pao_bands": True},
+            "kpoints": {
+                "mode": "line",
+                "npoints": 4,
+                "path": [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]],
+            },
+        },
+    )
+
+    assert report.ok
+    assert report.errors == ()
+    assert report.warnings == ()
+
+
+def test_explicit_calculation_with_pao_bands_still_warns_for_line_kpoints(tmp_path):
+    report = _check(
+        tmp_path,
+        {
+            "control": {"calculation": "scf", "prefix": "si", "outdir": "out"},
+            "pao": {"pao_bands": True},
+            "kpoints": {
+                "mode": "line",
+                "npoints": 4,
+                "path": [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]],
+            },
+        },
+    )
+
+    assert "unsupported_kpoints" in _codes(report.warnings)
+
+
 def test_optics_save_eigen_is_rejected(tmp_path):
     document = _document()
     document["control"]["calculation"] = 11  # type: ignore[index]

@@ -9,9 +9,13 @@ import pytest
 from ares_tools.ares import config
 from ares_tools.ares.pao import merge_pao_properties, validate_pao_model_intent
 from ares_tools.cli import main
-from ares_tools.core.errors import EXIT_INPUT, InputError
+from ares_tools.core.errors import EXIT_INPUT, FileIOError, InputError
 
 SCF_INPUT = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+
+_LINE_KPOINTS = (
+    '[kpoints]\nmode = "line"\nnpoints = 4\npath = [["G", 0.0, 0.0, 0.0], ["X", 0.5, 0.0, 0.0]]\n'
+)
 
 
 def _projection(tmp_path: Path) -> Path:
@@ -297,7 +301,8 @@ def test_pao_properties_reads_projection_input(tmp_path):
     assert "PAOACB" not in raw
     document = config.load(output)
     pao = document["pao"]
-    assert document["control"]["calculation"] == "pao"
+    assert set(document) == {"control", "pao"}
+    assert document["control"] == {"prefix": "ares", "outdir": "."}
     assert pao["pao_hk"] is True
     assert pao["pao_dos"] is True
     assert pao["pao_dos_grid"] == [2, 2, 3]
@@ -419,7 +424,7 @@ def test_pao_properties_accepts_nscf_assembly_source(tmp_path):
     )
 
     document = config.load(output)
-    assert document["control"]["calculation"] == "nscf"
+    assert document["control"] == {"prefix": "ares", "outdir": "."}
     assert document["pao"] == {"pao_hk": True}
 
 
@@ -435,7 +440,7 @@ def test_pao_properties_accepts_pao_without_pao_table(tmp_path):
     )
 
     document = config.load(output)
-    assert document["control"]["calculation"] == "pao"
+    assert document["control"] == {"prefix": "ares", "outdir": "."}
     assert document["pao"] == {"pao_hk": True}
 
 
@@ -522,7 +527,172 @@ def test_pao_properties_rebase_direct_paths(tmp_path, monkeypatch):
         output_path=output,
     )
 
-    assert config.load(output)["pao"]["pao_pbands"] == "../kpath.dat"
+    document = config.load(output)
+    assert document["control"] == {"prefix": "ares", "outdir": ".."}
+    assert document["pao"]["pao_pbands"] == "../kpath.dat"
+
+
+def test_pao_properties_write_only_control_pao_and_optional_kpoints(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n'
+        '[pao]\npao_basis = "upf"\n' + _LINE_KPOINTS,
+        encoding="utf-8",
+    )
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_hk": True},
+    )
+
+    document = config.load(output)
+    assert set(document) == {"control", "pao"}
+    assert document["control"] == {"prefix": "si", "outdir": "run"}
+    assert document["pao"] == {"pao_hk": True}
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+        force=True,
+    )
+
+    document = config.load(output)
+    assert set(document) == {"control", "pao", "kpoints"}
+    assert document["kpoints"]["mode"] == "line"
+    assert document["kpoints"]["npoints"] == 4
+
+
+def test_pao_properties_rebase_source_outdir_and_defaults(tmp_path):
+    source_dir = tmp_path / "work"
+    source_dir.mkdir()
+    source = source_dir / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    output_dir = tmp_path / "elsewhere"
+    output_dir.mkdir()
+    output = output_dir / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_hk": True},
+    )
+
+    document = config.load(output)
+    assert document["control"]["prefix"] == "si"
+    assert (output_dir / document["control"]["outdir"]).resolve() == (source_dir / "run").resolve()
+
+    default_source = source_dir / "default.toml"
+    default_source.write_text(
+        '[control]\ncalculation = "pao"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    config.generate_pao_config(
+        source_path=default_source,
+        output_path=output,
+        overrides={"pao_hk": True},
+        force=True,
+    )
+
+    document = config.load(output)
+    assert document["control"] == {"prefix": "ares", "outdir": "../work"}
+
+
+def test_pao_properties_bands_read_live_snapshot_kpoints(tmp_path):
+    source_dir = tmp_path / "work"
+    outdir = source_dir / "run"
+    outdir.mkdir(parents=True)
+    (outdir / "si.input.toml").write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n' + _LINE_KPOINTS,
+        encoding="utf-8",
+    )
+    source = source_dir / "model.toml"
+    source.write_text(
+        '[control]\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    output = source_dir / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+    )
+
+    document = config.load(output)
+    assert document["kpoints"]["mode"] == "line"
+    assert document["kpoints"]["npoints"] == 4
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        None,
+        '[control]\nprefix = "si"\noutdir = "run"\n[kpoints]\nmode = "gamma"\n',
+    ],
+)
+def test_pao_properties_bands_reject_non_line_or_missing_snapshot(tmp_path, snapshot):
+    source_dir = tmp_path / "work"
+    outdir = source_dir / "run"
+    outdir.mkdir(parents=True)
+    if snapshot is not None:
+        (outdir / "si.input.toml").write_text(snapshot, encoding="utf-8")
+    source = source_dir / "model.toml"
+    source.write_text(
+        '[control]\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="pao_bands requires a line"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=source_dir / "pao_properties.toml",
+            overrides={"pao_bands": True},
+        )
+
+
+def test_pao_properties_refuse_snapshot_output_path(tmp_path):
+    source_dir = tmp_path / "work"
+    outdir = source_dir / "run"
+    outdir.mkdir(parents=True)
+    source = source_dir / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(FileIOError, match="source run snapshot"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=outdir / "si.input.toml",
+            overrides={"pao_hk": True},
+        )
+
+    assert list(outdir.iterdir()) == []
+
+
+def test_pao_properties_only_notice_unknown_fields_in_written_blocks(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n'
+        "[system]\nfuture_option = 1\n"
+        '[pao]\npao_basis = "upf"\npao_future = 2\n',
+        encoding="utf-8",
+    )
+
+    _document, notices = config.build_pao_config(
+        source_path=source,
+        output_path=tmp_path / "pao_properties.toml",
+        overrides={"pao_hk": True},
+    )
+
+    assert not any("system.future_option" in notice for notice in notices)
+    assert "unknown field 'pao.pao_future' preserved" in notices
 
 
 def test_pao_properties_do_not_accept_program_target(tmp_path, capsys):

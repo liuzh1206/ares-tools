@@ -40,7 +40,7 @@
 | 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 已完成 |
 | ARES2026 输入输出同步 | `T41-ARES_IO_SYNC` 已完成 |
 | 输入驱动的菜单与结果选择 | `T42-INPUT_DRIVEN_MENUS` 已完成 |
-| 最小 `ares-pao` 性质输入 | `T43-PAO_MINIMAL_INPUT` R0 已完成，R1 待开始 |
+| 最小 `ares-pao` 性质输入 | `T43-PAO_MINIMAL_INPUT` R1 已完成，R2 待开始 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0`、`0.4.1` 和 `0.4.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
@@ -179,7 +179,7 @@ line `[kpoints]`；其余上下文由 `ares-pao` 从 `<outdir>/<prefix>.input.to
 
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
-| `T43-PAO_MINIMAL_INPUT`（R0 已完成） | 最小输出、outdir 重定位、k 点判定、快照覆盖保护和检查规则 | 最小形态；outdir 正确重定位；line k 点来源明确；快照不被覆盖 |
+| `T43-PAO_MINIMAL_INPUT`（R1 已完成） | 最小输出、outdir 重定位、k 点判定、快照覆盖保护和检查规则 | 最小形态；outdir 正确重定位；line k 点来源明确；快照不被覆盖 |
 
 ## 发布节奏
 

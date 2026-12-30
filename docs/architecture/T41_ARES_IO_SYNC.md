@@ -45,9 +45,11 @@ ares-tools 继续只提供 `pao projection`、`pao uv`、`pao properties` 和
   对 files 工作、U/V 字段的拒绝规则。
 - `properties` 的 `--from` 接受可作为模型来源的输入：`calculation = "pao"` 或带有
   `[PAO]` 组装表且任务为 ARES 支持的电子计算；来源不得已经包含 files 工作，也不得含
-  已删除键。生成的 `[PAO]` 不再写模式。
-- `properties` 若选中 `pao_bands`，要求输出输入中存在 `mode = "line"` 的 `[kpoints]`；
-  否则报错，因为 ARES2026 只沿 line 路径生成 PAO 能带。
+  已删除键。生成的 `[PAO]` 不再写模式；T43 进一步把输出收敛为 `[control]`
+  prefix/outdir 加 `[pao]`，需要能带路径时才写 line `[kpoints]`。
+- `properties` 若选中 `pao_bands`，要求来源输入或（最小 PAO 来源的）
+  `<outdir>/<prefix>.input.toml` 快照中存在 `mode = "line"` 的 `[kpoints]`；否则报错，
+  因为 ARES2026 只沿 line 路径生成 PAO 能带。
 
 ### 2.3 FFT 并行字段
 

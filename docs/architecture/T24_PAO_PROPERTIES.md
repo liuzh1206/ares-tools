@@ -9,6 +9,8 @@
   ARES2026 `d9745854e`（2026-12-25）的 PAO 输入实现与 `docs/guides/PAO.md`
 - 后续同步：[T27-PAO_STAGE_SYNC](T27_PAO_STAGE_SYNC.md) 更新了 2026-12-25 的 standalone
   阶段规则。
+- 后续更新：T43（`T43-PAO_MINIMAL_INPUT`）把 `properties` 输出收敛为 `ares-pao` 的最小
+  输入形态；当前契约以 [T43-PAO_MINIMAL_INPUT](T43_PAO_MINIMAL_INPUT.md) 为准。
 - 范围：PAO 投影、U/V 迭代求解、PAO 性质计算三阶段的输入生成，以及独立 `ares-pao`
   性质输入
 - 非目标：运行 ARES 或 `ares-pao`、解析/绘图 PAO 结果、在 T24 中执行 SCF/NSCF 投影或
@@ -37,7 +39,8 @@ arestools pao properties --from PROJECTION.toml [直接性质任务/参数] [-o 
 
 - `projection` 和 `uv` 的 `--from` 必须是 SCF 输入。
 - `properties` 的 `--from` 必须是可组装模型且未请求 `ares-pao` files 工作的输入；
-  `calculation = "pao"` 或带 `[PAO]` 组装表的电子输入均可；输出不写模式键。
+  `calculation = "pao"` 或带 `[PAO]` 组装表的电子输入均可；输出不写模式键，并只保留
+  `[control]` 的 prefix/outdir、`[pao]` 以及 `pao_bands` 需要的 line `[kpoints]`。
 - PAO 设置使用直接选项；不提供 PAO 片段文件入口。
 - `projection` 直接选项：`--pao-basis`、`--pao-threshold`、`--pao-shift`、
   `--pao-nspinor`、`--pao-interp`。
@@ -114,12 +117,17 @@ DOS 处理下面。
   或非默认 `pao_sparse`。
 - 移除来源中的组装字段、U/V 迭代字段、restart 和 Hubbard-card；保留性质阶段需要的模型、
   sparse 和任务设置。
-- 不生成 SCF/NSCF 任务，`control.calculation` 保持 `pao`。
+- 不生成 SCF/NSCF 任务，也不写 `calculation`、`structure`、`[[SPEC]]`、`[system]`、
+  `[electrons]`、`[output]` 等上下文块；这些由 `ares-pao` 从
+  `<outdir>/<prefix>.input.toml` 快照继承。
 - 输出不写 `pao_mode`；由运行 `ares-pao` 选择 files 阶段。
 
 ## 4. 路径与写入
 
 - 来源 PAO 中的相对文件路径以来源文件目录为基准，写回时转换为相对输出文件目录的路径。
+- 来源 `control.prefix` 保持；来源 `control.outdir` 以来源文件目录解析后，改写为相对输出
+  文件目录的同一实际路径。来源缺省时使用 ARES 默认 prefix `ares` 和 outdir `./`。
+- 输出不能覆盖来源输入、来源引用的输入或来源 `<outdir>/<prefix>.input.toml` 快照。
 - 直接性质参数中的相对路径以当前工作目录为基准，再重定位到输出目录。
 - 输出采用现有配置原子写入、拒绝静默覆盖和 `--force` 语义。
 
@@ -130,6 +138,6 @@ DOS 处理下面。
 - `uv`：要求 U/V 字段、禁止性质字段和 standalone post-processing、ACBN0/eACBN0 参数写入。
 - `properties`：读取可组装模型的输入；生成独立 `ares-pao` 输入且不写模式键；至少一个
   性质任务、模型变换、`pao_hrs_full_fft` 或 `pao_sparse`；直接任务/参数、路径重定位、
-  拒绝主 program 选项。
+  拒绝主 program 选项；最小输出形态、outdir 重定位、line k 点和快照覆盖保护。
 - 菜单：三个状态化表单、等价 argv、失败保留设置和输出默认值。
 - 全量 pytest、ruff check、ruff format --check。

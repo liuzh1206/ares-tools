@@ -1,6 +1,6 @@
 # T43-PAO_MINIMAL_INPUT 设计
 
-- 状态：R0
+- 状态：进行中（R1 已完成）
 - 任务：`T43-PAO_MINIMAL_INPUT`
 - 分支：`feat/pao-minimal-input`
 - 基线：`feat/input-driven-menus@ebe9e72`（含 T42；`main@eb753f9` 为 0.4.2）
@@ -67,6 +67,11 @@ mode = "line"
    没有 `[kpoints]`：从有效快照读取 `[kpoints]`；若为 line，则复制到输出；否则报错。
 3. 其他情况（完整来源输入没有 `[kpoints]`，或快照也无 line 路径）：报错，不猜测路径。
 
+最小输入的判定与快照读取沿用 T42 规则。为避免 `ares/config.py` 反向依赖
+`ares/input_state.py`，共享的判定放在 `ares/pao.py` 的 `is_minimal_pao_input`，生成器直接
+读取 `<outdir>/<prefix>.input.toml` 的 `[kpoints]`；该读取与
+`effective_input_document` 对无自身 k 点层的合并结果一致。
+
 `pao_bands = false` 时不写 `[kpoints]`，即使来源输入有 k 点块。输出输入依赖同一快照中的
 k 点（若有）。
 
@@ -86,12 +91,16 @@ k 点（若有）。
 - `config check`/`AresInput.validate()` 对“没有 `calculation`、有 `pao_bands`、line
   `[kpoints]`”的最小 PAO 输入不再给出“只有 bands/nscf/pao 才能用 line”的错误 warning；
   其他状态保持原规则。
+- 最小 PAO 输入通常不含 `[[SPEC]]` 和 `control.structure`；本地检查对满足
+  `is_minimal_pao_input`（control 有 `prefix`/`outdir`、无 `structure`、无 `species`）的
+  输入不报缺 species，由快照提供上下文。其他输入继续要求 species。
 
 ## 3. 影响范围
 
 - `src/ares_tools/ares/config.py`：`_prepare_pao_config` 构建最小文档、outdir 重定位、
   k 点来源判定和快照保护。
 - `src/ares_tools/ares/config.py`：`_check_task_consistency` 识别最小 PAO 输入。
+- `src/ares_tools/ares/pao.py`：共享最小 PAO 输入判定；`ares/input_state.py` 使用同一判定。
 - `tests/test_pao_properties.py`、`tests/test_python_input.py`、菜单测试更新为最小形态。
 - 设计/指南：T24、T41、T42、USAGE、PYTHON_API、README、发布说明。
 
@@ -103,4 +112,6 @@ k 点（若有）。
 - 快照路径受到覆盖保护；PAO 任务、参数、路径重定位和提示保持。
 - `AresInput.from_pao_properties().validate().ok` 保持，最小 PAO 输入不触发错误的 line
   warning。
+- 最小 PAO 输入在本地检查中不因缺少 `[[SPEC]]` 报错；显式指定 `calculation` 的输入仍按
+  原任务规则检查 line k 点。
 - `pytest`、`ruff check .`、`ruff format --check .` 全绿，文档与实现一致。

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from ares_tools.ares.config import load as load_config
+from ares_tools.ares.pao import is_minimal_pao_input
 from ares_tools.core.errors import InputError
 
 __all__ = [
@@ -135,12 +136,7 @@ def load_input_state(path: str | Path) -> AresInputState:
         lspinorb=lspinorb,
         output=output,
         pao=pao,
-        minimal_pao=(
-            _PREFIX in control
-            and _OUTDIR in control
-            and "structure" not in control
-            and "species" not in document
-        ),
+        minimal_pao=is_minimal_pao_input(document),
         snapshot_path=outdir_path / f"{prefix}.input.toml",
     )
 

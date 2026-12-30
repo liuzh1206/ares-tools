@@ -53,6 +53,15 @@
 - 理由：`ares-pao` 输入通常不写 calculation；错误 warning 会误导用户。
 - 影响：`_check_task_consistency` 和验证测试。
 
+### OQ-08 最小输入的 species 要求
+
+- 决定：`config check`/`AresInput.validate()` 对满足最小 PAO 输入判定（control 有
+  `prefix`/`outdir`、无 `structure`、无 `species`）的文档不报缺 species；快照提供结构、
+  赝势和电子态。其他输入继续要求 species。
+- 理由：用户要求 `ares-pao` 输入只提供 prefix/outdir、`[pao]` 和必要的 k 点；最小输入
+  无法也无需重复 species，`from_pao_properties().validate().ok` 必须保持。
+- 影响：`_check_normalized_document`、共享判定和测试。
+
 ## 非阻塞
 
 本任务没有阻塞当前实现的未决问题。
