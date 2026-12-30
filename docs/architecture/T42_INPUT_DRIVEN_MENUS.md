@@ -1,6 +1,6 @@
 # T42-INPUT_DRIVEN_MENUS 设计
 
-- 状态：R0
+- 状态：进行中（R1 已完成）
 - 任务：`T42-INPUT_DRIVEN_MENUS`
 - 分支：`feat/input-driven-menus`
 - 基线：`feat/ares-io-sync@28fafdf`（含 T41；`main@eb753f9` 为 0.4.2）
@@ -90,7 +90,9 @@
 - `eigen`：`save_eigen`（缺省 true，`md`/`optics` 不连接）；
 - `bands`：`save_bands`（缺省仅 `bands`，连接 `bands`/`nscf`）；
 - `total` DOS：`save_dos`（缺省 `dos`/`pdos`，连接 `dos`/`pdos`/`nscf`）；
-- `pdos`：`save_proj`（缺省 `bands`/`dos`/`pdos`，连接 `bands`/`dos`/`pdos`）；
+- `pdos`：仅 `dos`/`pdos` 任务；`save_proj` 缺省 true、连接 `dos`/`pdos`。
+  `bands` 任务的 `save_proj` 写 `.bands.proj.dat`（投影能带），不是 `.pdos.dat`，
+  当前不作为结果 kind 提供；`nscf` 不连接 `save_proj`；
 - `optics`：`save_optics`（缺省且仅连接 `optics`）。
 
 显式 `true` 但未连接的任务不视为可用结果；`false` 一律关闭。菜单族为 `bands`

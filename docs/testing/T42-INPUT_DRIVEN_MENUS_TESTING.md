@@ -8,12 +8,12 @@
 
 | ID | 场景 | 检查/证据 | 状态 |
 | --- | --- | --- | --- |
-| STATE-A1 | ARES 输入状态 | calculation、prefix/outdir、kpoints、nbnd、nspin、lspinorb、output、pao 被解析；缺省和显式值正确；无效输入报错 | 待实现 |
-| STATE-A2 | 原生结果可用性 | SCF/bands/nscf/dos/pdos/optics 与 save 开关、disk_io 的映射；`true` 未连接和显式 `false` 不列出 | 待实现 |
-| STATE-A3 | PAO 结果可用性 | 各 PAO 功能开关、bands/DOS save 开关、line kpoints、topology 模式、emissivity/optics 依赖、参数化 cond/linresp | 待实现 |
-| STATE-A4 | 最小 PAO/Snapshot | 最小 PAO 输入从 `<outdir>/<prefix>.input.toml` 读取有效 output/kpoints；快照缺失/无效的错误边界 | 待实现 |
-| STATE-A5 | EPC 结果可用性 | calcType、calcRun、phonon/elph 功能、superconductor 方法和 Tc 搜索；preprocess 不列属性结果 | 待实现 |
-| STATE-A6 | 输入缺失/不可解析 | 缺省配置保持旧行为；存在但无效的输入显示错误；表单设置保留 | 待实现 |
+| STATE-A1 | ARES 输入状态 | calculation、prefix/outdir、kpoints、nbnd、nspin、lspinorb、output、pao 被解析；缺省和显式值正确；无效输入报错 | 通过（`test_input_state`） |
+| STATE-A2 | 原生结果可用性 | SCF/bands/nscf/dos/pdos/optics 与 save 开关、disk_io 的映射；`true` 未连接和显式 `false` 不列出 | 通过（`test_result_availability`） |
+| STATE-A3 | PAO 结果可用性 | 各 PAO 功能开关、bands/DOS save 开关、line kpoints、topology 模式、emissivity/optics 依赖、参数化 cond/linresp | 通过（`test_result_availability`） |
+| STATE-A4 | 最小 PAO/Snapshot | 最小 PAO 输入从 `<outdir>/<prefix>.input.toml` 读取有效 output/kpoints；快照缺失/无效的错误边界 | 通过（`test_input_state`） |
+| STATE-A5 | EPC 结果可用性 | calcType、calcRun、phonon/elph 功能、superconductor 方法和 Tc 搜索；preprocess 不列属性结果 | 通过（`test_result_availability`） |
+| STATE-A6 | 输入缺失/不可解析 | 缺省配置保持旧行为；存在但无效的输入显示错误；表单设置保留 | 进行中（菜单部分待 R3） |
 | CLI-A1 | 单 kind 回归 | bands/DOS/optics/PAO/EPC 原有默认输出和文件名不变 | 待实现 |
 | CLI-A2 | 多 kind 提取 | `--kind` 重复、去重保序；多个 kind 写入目录/default 文件；`--force`、spin `.dat` 拆分 | 待实现 |
 | CLI-A3 | 多 kind 绘图 | 每 kind 默认图片名、输出目录、`--show` 语义 | 待实现 |
