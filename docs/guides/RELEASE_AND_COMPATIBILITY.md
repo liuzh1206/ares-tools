@@ -18,6 +18,9 @@
 - 所有绘图统一科研风格（衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi）；
   `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
   独立纵轴（`--component all --part both` 共 12 个分组面板）。
+- PAO `eps`/`sigma` 光学图新增 `--yscale linear|log|symlog`（默认 `linear`）和
+  `--linthresh`（`symlog` 默认 `0.1`）；`log` 只在所选面板数据全正时允许；菜单显示
+  `Y scale` 和 `Symlog linthresh`；纵轴主刻度为 `10^x` 形式并带小刻度。
 - `pao properties` 只生成最小 `ares-pao` 输入：`[control]` 默认含
   `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，仅在 `pao_bands` 时写 line
   `[kpoints]`；可用 `--kpoints` 提供 line k 点或片段。来源 outdir 重定位，输出拒绝覆盖
@@ -44,6 +47,8 @@
 - `optics`/`pao eps`/`pao sigma` 的 `--part both` 现在把每个分量的实部和虚部分别画到
   独立面板（仍是单个图片文件）；`--part real|imag` 只画对应部分。单分量仍只有该分量
   的面板；图片统一使用科研风格。
+- PAO `eps`/`sigma` 的默认 y 轴仍是 `linear`；非默认比例需要通过 `--yscale` 或菜单
+  `Y scale` 显式选择，旧调用不受影响。
 
 ## 0.4.2 主要变化
 

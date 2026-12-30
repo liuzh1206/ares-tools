@@ -657,6 +657,9 @@ prefix；只有目录匹配到多个 prefix 且尚未指定 prefix 时，把 Pre
   行为，存在但无效的输入显示错误并保留草稿；
 - 结果菜单用编号列出可用 kind；数字选择支持 `1,2`、`1-3`、空格/逗号，也接受 kind 名或
   唯一前缀；有效输入默认全选可用 kind。
+- PAO `eps`/`sigma` 光学图可显式指定 y 轴比例 `linear`/`log`/`symlog`（默认 `linear`，
+  `symlog` 默认 `linthresh=0.1`）；`log` 要求所选面板数据全为正，`symlog` 用于过零或
+  负值数据；非默认比例的主刻度按 `10^x` 标注并带小刻度；菜单提供同名选择器。
 - 结果菜单选定 ARES/PAO 输入配置后，若 `Directory` 尚未手动编辑，自动跟到输入解析出的
   outdir；手动编辑过 `Directory` 时保留用户值。EPC 输入不改变 EPC 结果目录。
 

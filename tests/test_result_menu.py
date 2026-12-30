@@ -357,7 +357,7 @@ def test_menu_pao_extract_uses_numeric_kind_selection(monkeypatch, capsys, tmp_p
 
 def test_menu_pao_plot_supports_numeric_range(monkeypatch, capsys, tmp_path):
     run = _pao_optics_input(tmp_path)
-    responses = iter(["8", "2", "1", str(run), "6", "1-3", "12"])
+    responses = iter(["8", "2", "1", str(run), "6", "1-3", "13"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []
 
@@ -385,6 +385,45 @@ def test_menu_pao_plot_supports_numeric_range(monkeypatch, capsys, tmp_path):
     ]
 
 
+def test_menu_pao_plot_carries_y_scale_and_linthresh(monkeypatch, capsys, tmp_path):
+    run = _pao_optics_input(tmp_path)
+    responses = iter(["8", "2", "1", str(run), "9", "3", "10", "0.05", "14"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Y scale (linear/log/symlog)" in output
+    assert "Symlog linthresh (optional; default 0.1)" in output
+    assert calls == [
+        (
+            "pao",
+            "plot",
+            "--dir",
+            str(run),
+            "--prefix",
+            "workflow",
+            "--kind",
+            "eps",
+            "--kind",
+            "sigma",
+            "--kind",
+            "derived",
+            "--kind",
+            "jdos",
+            "--component",
+            "all",
+            "--part",
+            "both",
+            "--yscale",
+            "symlog",
+            "--linthresh",
+            "0.05",
+        )
+    ]
+
+
 def test_menu_pao_plot_eps_hides_unrelated_selector_fields(monkeypatch, capsys, tmp_path):
     run = _pao_optics_input(tmp_path)
     responses = iter(["8", "2", "1", str(run), "q"])
@@ -405,12 +444,15 @@ def test_menu_pao_plot_eps_hides_unrelated_selector_fields(monkeypatch, capsys, 
 
 def test_pao_plot_selector_fields_follow_selected_kinds():
     cases = [
-        (("eps",), ("component", "part")),
-        (("sigma",), ("component", "part")),
+        (("eps",), ("component", "part", "yscale", "linthresh")),
+        (("sigma",), ("component", "part", "yscale", "linthresh")),
         (("cond",), ("component", "spin")),
         (("linresp",), ("label",)),
         (("sigma-dc",), ("column", "temperature", "mu")),
-        (("eps", "sigma-dc"), ("component", "part", "column", "temperature", "mu")),
+        (
+            ("eps", "sigma-dc"),
+            ("component", "part", "yscale", "linthresh", "column", "temperature", "mu"),
+        ),
         (("dos",), ()),
     ]
     for kinds, expected in cases:
@@ -420,6 +462,8 @@ def test_pao_plot_selector_fields_follow_selected_kinds():
     assert OtherResultsDraft("pao", "plot", source_file="result.dat").plot_selector_fields() == (
         "component",
         "part",
+        "yscale",
+        "linthresh",
         "column",
         "temperature",
         "mu",
@@ -660,3 +704,29 @@ def test_result_kinds_reset_when_input_changes(tmp_path):
     _sync_result_kinds(draft, "pao", "extract")
     assert draft.input_derived is False
     assert draft.kinds == ("bands",)
+
+
+def test_pao_plot_y_scale_resets_when_no_optical_kind_remains(tmp_path):
+    optics = tmp_path / "optics.toml"
+    optics.write_text(
+        '[control]\nprefix = "a"\noutdir = "."\n[pao]\npao_optics = true\n',
+        encoding="utf-8",
+    )
+    dos = tmp_path / "dos.toml"
+    dos.write_text(
+        '[control]\nprefix = "a"\noutdir = "."\n[pao]\npao_dos = true\n',
+        encoding="utf-8",
+    )
+    draft = OtherResultsDraft("pao", "plot", directory=str(tmp_path), config=str(optics))
+
+    _sync_result_kinds(draft, "pao", "plot")
+    draft.yscale = "symlog"
+    draft.linthresh = "0.05"
+    _sync_result_kinds(draft, "pao", "plot")
+    assert draft.yscale == "symlog"
+    assert draft.linthresh == "0.05"
+
+    draft.config = str(dos)
+    _sync_result_kinds(draft, "pao", "plot")
+    assert draft.yscale == "linear"
+    assert draft.linthresh is None

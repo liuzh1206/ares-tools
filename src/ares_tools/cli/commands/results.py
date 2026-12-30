@@ -484,6 +484,8 @@ def _plot_pao_result(
             force=args.force,
             component=args.component,
             part=args.part,
+            yscale=args.yscale,
+            linthresh=args.linthresh,
         )
     else:
         plot_pao_table(
@@ -494,10 +496,26 @@ def _plot_pao_result(
             force=args.force,
             component=args.component,
             part=args.part,
+            yscale=args.yscale if kind == "sigma" else "linear",
+            linthresh=args.linthresh if kind == "sigma" else None,
             column=args.column,
             temperature=args.temperature,
             mu=args.mu,
         )
+
+
+def _validate_pao_y_scale(args: argparse.Namespace, kinds: tuple[str, ...]) -> None:
+    if args.linthresh is not None and args.yscale != "symlog":
+        raise UsageError(
+            "--linthresh requires --yscale symlog",
+            hint="pass --yscale symlog or remove --linthresh",
+        )
+    if args.yscale != "linear" or args.linthresh is not None:
+        if not any(kind in {"eps", "sigma"} for kind in kinds):
+            raise UsageError(
+                "--yscale/--linthresh apply only to PAO eps/sigma optical plots",
+                hint="select --kind eps or --kind sigma, or keep --yscale linear",
+            )
 
 
 def _handle_pao_extract(args: argparse.Namespace) -> int:
@@ -562,6 +580,8 @@ def _handle_pao_extract(args: argparse.Namespace) -> int:
 
 def _handle_pao_plot(args: argparse.Namespace) -> int:
     kinds = _pao_kinds(args, PAO_ALL_PLOT_KINDS)
+    if kinds:
+        _validate_pao_y_scale(args, kinds)
     if args.file is not None and len(kinds) > 1:
         raise UsageError(
             "--file supports one result kind",
@@ -583,6 +603,7 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
                 f"cannot plot PAO result kind {kind!r}",
                 hint="supported plot kinds: " + ", ".join(PAO_ALL_PLOT_KINDS),
             )
+        _validate_pao_y_scale(args, (kind,))
         default_name = f"pao_{kind.replace('-', '_')}.png"
         output_path, _ = resolve_image_path(args.output, default_name)
         if output_path == data_path.resolve():

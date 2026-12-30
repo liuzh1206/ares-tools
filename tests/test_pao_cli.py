@@ -16,6 +16,8 @@ PAO_FIXTURES = FIXTURES / "pao"
 BANDS = FIXTURES / "ares_runs" / "bands_si_gamma" / "ares.bands.dat"
 EIGEN = FIXTURES / "ares_runs" / "bands_si_gamma" / "ares.eigen.dat"
 EPS = PAO_FIXTURES / "workflow.pao.eps.dat"
+SIGMA = PAO_FIXTURES / "workflow.pao.sigma.dat"
+JDOS = PAO_FIXTURES / "workflow.pao.jdos.dat"
 DOS = PAO_FIXTURES / "workflow.pao.dos.dat"
 PDOS = PAO_FIXTURES / "workflow.pao.pdos.dat"
 TRANSPORT = PAO_FIXTURES / "workflow.pao.transport.dat"
@@ -168,6 +170,98 @@ def test_pao_plot_dos_and_eps(tmp_path, capsys):
     capsys.readouterr()
     _assert_png(dos_output)
     _assert_png(eps_output)
+
+
+def test_pao_plot_optical_y_scale(tmp_path, capsys):
+    for name, options in (
+        ("symlog", ("--yscale", "symlog", "--linthresh", "0.05")),
+        ("log", ("--yscale", "log")),
+    ):
+        output = tmp_path / f"pao_eps_{name}.png"
+        assert (
+            main(
+                [
+                    "pao",
+                    "plot",
+                    "--file",
+                    str(EPS),
+                    "--kind",
+                    "eps",
+                    "--component",
+                    "xx",
+                    *options,
+                    "-o",
+                    str(output),
+                ]
+            )
+            == 0
+        )
+        _assert_png(output)
+
+    output = tmp_path / "pao_sigma_symlog.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(SIGMA),
+                "--kind",
+                "sigma",
+                "--component",
+                "xx",
+                "--yscale",
+                "symlog",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    _assert_png(output)
+    assert capsys.readouterr().err == ""
+
+
+def test_pao_plot_y_scale_rejects_non_optical_kind(tmp_path):
+    output = tmp_path / "pao_jdos.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(JDOS),
+                "--kind",
+                "jdos",
+                "--yscale",
+                "symlog",
+                "-o",
+                str(output),
+            ]
+        )
+        == EXIT_USAGE
+    )
+
+
+def test_pao_plot_linthresh_requires_symlog(tmp_path):
+    output = tmp_path / "pao_eps.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(EPS),
+                "--kind",
+                "eps",
+                "--linthresh",
+                "0.1",
+                "-o",
+                str(output),
+            ]
+        )
+        == EXIT_USAGE
+    )
 
 
 def test_pao_plot_unsupported_kind(tmp_path):

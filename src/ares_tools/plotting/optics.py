@@ -8,6 +8,7 @@ from typing import Any
 
 from ares_tools.core.errors import InputError
 from ares_tools.plotting._common import (
+    apply_y_scale,
     finalize_figure,
     import_pyplot,
     resolve_image_path,
@@ -28,6 +29,8 @@ def _plot_component_panels(
     parts: Sequence[str],
     *,
     part_labels: Mapping[str, str],
+    yscale: str = "linear",
+    linthresh: float | None = None,
     draw: Callable[[Any, str, str], None],
 ) -> Any:
     """Draw one independent panel per tensor component and Re/Im part."""
@@ -52,6 +55,7 @@ def _plot_component_panels(
         title = component if len(parts) == 1 else f"{component} ({_PART_TITLES[part]})"
         axis.set_title(title)
         axis.set_ylabel(part_labels[part])
+        apply_y_scale(axis, yscale, linthresh)
     for axis in grid[count:]:
         axis.set_visible(False)
     for axis in axes[-1, :]:

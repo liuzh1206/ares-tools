@@ -6,6 +6,12 @@
   `docs/architecture/P2_T29e_Pao_PAOfLOW_Full_Path_Alignment.md` 的表头清单；
   当前 `results/pao.py`、`plotting/optics.py`、`tests/fixtures/pao/`
 - 相关设计：[T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md) R2/R4
+- 后续 y 轴比例更新：PAO `eps`/`sigma` 图新增显式 `--yscale linear|log|symlog`（默认
+  `linear`）和 `--linthresh`（`symlog` 默认 `0.1`）；`log` 要求所选面板数据全为正，
+  `symlog` 用于过零或负值数据。`log`/`symlog` 的主刻度以 `10^x` 形式标注（`symlog`
+  另含 `0` 和负数 `-10^x`），并增加小刻度；默认可视主刻度不足或数据落在默认线性区时，
+  自动补充适合当前范围的主/次刻度，主刻度仍保持 `10^x` 形式。纵轴标签不追加比例名。
+  菜单在 `eps`/`sigma` 时显示 `Y scale` 和（`symlog` 时的）`Symlog linthresh`。
 - 范围：为 `ares-pao` 文本结果提供独立的 PAO 绘图模块，按结果类型分派并补齐当前
   `pao plot` 缺失的类型
 - 非目标：解析新的 PAO 模型或二进制结果；运行 `ares-pao`；增加依赖；改变
@@ -48,10 +54,18 @@ ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成�
 一个 kind。`eps`/`sigma` 保留 `--component`/`--part`；`--component all --part both`
 按 `(分量, 实/虚部)` 生成 12 个独立面板，每个面板有独立纵轴；`--part real|imag` 只画
 对应部分；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
+`eps`/`sigma` 另接受 `--yscale linear|log|symlog`（默认 `linear`）与 `--linthresh VALUE`
+（`symlog` 的线性区半宽，默认 `0.1`）。`log` 只在所选面板数据全部大于 0 时允许，否则
+报错并提示改用 `symlog` 或 `linear`；`symlog` 用于 ε₁/σ₁ 过零或变负、以及跨数量级的
+数据。非 `eps`/`sigma` 的 kind 不支持非默认 y 轴比例；多 kind 执行时只对
+`eps`/`sigma` 面板应用。`--linthresh` 只能和 `--yscale symlog` 一起使用。
+`pao plot` 的 `eps`/`sigma` 菜单选择器在其 `Component`/`Part` 之后增加 `Y scale`，
+选择 `symlog` 后再显示 `Symlog linthresh`。
 普通 kind 的 `--dir` 定位仍走 `resolve_data_source`；`cond`/`linresp` 的位置由
 `resolve_result_root` 从输入配置的 prefix/outdir 解析，再用参数集合构造文件名。菜单的
 PAO result plot 使用同一 kind 注册表，并按所选 kind 只显示相关选择器：`eps`/`sigma`
-显示 `Component`/`Part`，`cond` 显示 `Component`/`Spin`，`linresp` 显示 `Label`，
+显示 `Component`/`Part`/`Y scale`/`Symlog linthresh`（后者仅在 `symlog` 时显示），
+`cond` 显示 `Component`/`Spin`，`linresp` 显示 `Label`，
 `sigma-dc`/`hall`/`nernst`/`mobility` 显示 `Column`/`Temperature`/`Mu`；读取输入配置后只
 列出输入启用的受支持 kind，用编号和 `1,2`/`1-3` 这类范围多选（T42）。多 kind 时显示
 所选 kind 相关字段的并集；`--file` 模式在 kind 未确定前保留全部选择器。多 kind 时每
@@ -61,6 +75,9 @@ kind 生成一张默认名图片，`-o` 为输出目录。
 
 - 现有 `bands`/`bands-eigen`/`dos` 行为回归；`eps`/`sigma` 验证按分量和实/虚部独立分面板
   及独立纵轴。
+- `eps`/`sigma` 的 `linear`/`log`/`symlog` 选项验证比例、默认值和刻度；`log` 对
+  非正数据、`--linthresh` 与非 `symlog` 组合、非光学 kind 使用非默认比例都要报错。
+  验证 `log`/`symlog` 的主刻度为 `10^x`、小刻度存在，以及窄范围/线性区的刻度回退。
 - 每个新增家族至少一个 ARES 表头夹具和一张冒烟图；已有真实输出的家族复用真实夹具，
   其余使用按 ARES2026 写出器表头生成的紧凑 schema 夹具，并在测试文档注明来源。
 - 多轴表的默认图型、切片参数和列不存在错误都要覆盖。

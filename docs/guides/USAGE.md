@@ -86,6 +86,14 @@ ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启�
 独立面板和独立纵轴，不再把所有方向或实虚部叠在同一坐标轴上；`--component all --part both`
 共 12 个分组面板，`--component xx` 只画所选分量，`--part real`/`imag` 只画对应部分。
 
+PAO `eps`/`sigma` 图的 y 轴可以选择 `--yscale linear|log|symlog`（默认 `linear`）。
+`log` 只在所选面板数据全部大于 0 时允许；ε₁/σ₁ 会过零或变负、或需要跨数量级观察时用
+`symlog`，其线性区半宽由 `--linthresh` 控制（默认 `0.1`）。`log`/`symlog` 的纵轴主刻度
+以 `10^x` 形式显示（`symlog` 另有 `0` 和负数 `-10^x`），并带小刻度；默认刻度不足或数据
+落在 symlog 线性区时会自动补足可见的主/次刻度，主刻度仍为 `10^x`；纵轴标签不追加比例名。
+菜单的 PAO result plot 对 `eps`/`sigma` 显示 `Y scale`，选择 `symlog` 后显示
+`Symlog linthresh`。
+
 `--kind` 可以重复选择多个结果；多 kind 时 `-o` 是输出目录（省略时写当前目录），每个
 kind 一个文件，图片按 kind 使用默认名。单 kind 仍按上面的 stdout/默认文件规则；`--file`
 只搭配一个 kind。PAO/EPC 在未给 `--kind` 且存在有效输入时从输入配置推导可用结果；

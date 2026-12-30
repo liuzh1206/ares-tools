@@ -141,6 +141,9 @@ arestools pao extract --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 
 arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
                       [--file FILE] [--kind KIND ...] [-o|--output IMAGE]
+                      [--component all|xx|yy|zz|xy|xz|yz]
+                      [--part real|imag|both]
+                      [--yscale linear|log|symlog] [--linthresh VALUE]
                       [--force] [--show]
 ```
 
@@ -149,6 +152,9 @@ arestools pao plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 `<prefix>.pao.<suffix>` 规范文件名；带参数的 kind 使用明确后缀，不接受模糊猜测。
 `--kind` 可重复，多个结果按 T42 的每 kind 文件规则写出。多个 prefix 同时匹配时沿用
 T36 的报错和 `--prefix` 消歧规则。
+`eps`/`sigma` 的 `--yscale` 默认 `linear`；`log` 只在所选面板数据全为正时允许，`symlog`
+用于过零或负值数据，默认 `linthresh=0.1`。该比例只作用于 `eps`/`sigma` 面板，其他
+kind 仍按 `linear` 绘制；菜单在对应选择器中提供同名设置。
 
 `pao plot` 现在覆盖 23 个已注册 PAO 结果类型（`pdos-manifest` 只提取）。
 `bands`/`bands-eigen` 使用现有能带绘图规则，`dos` 使用总 DOS 规则，`eps` 使用 PAO

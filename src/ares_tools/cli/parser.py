@@ -1110,6 +1110,19 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="real/imag part for eps/sigma results (default: both)",
     )
     pao_plot_parser.add_argument(
+        "--yscale",
+        choices=("linear", "log", "symlog"),
+        default="linear",
+        help="y-axis scale for eps/sigma optical plots (default: linear)",
+    )
+    pao_plot_parser.add_argument(
+        "--linthresh",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="linear half-width for the symlog y scale (default: 0.1)",
+    )
+    pao_plot_parser.add_argument(
         "--column",
         default=None,
         metavar="COLUMN",

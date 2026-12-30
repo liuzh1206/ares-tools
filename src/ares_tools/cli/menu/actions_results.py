@@ -38,7 +38,7 @@ from .state import (
     _format_kind_selection,
     _parse_kind_selection,
 )
-from .validators import _finite_float, _nonnegative_float
+from .validators import _finite_float, _nonnegative_float, _positive_float
 
 
 def _sync_prefix(
@@ -194,6 +194,15 @@ def _sync_result_kinds(
         draft.kinds = tuple(available) if derived else tuple(defaults)
     else:
         draft.kinds = tuple(kind for kind in draft.kinds if kind in available)
+    if (
+        isinstance(draft, OtherResultsDraft)
+        and draft.family == "pao"
+        and draft.action == "plot"
+        and draft.kinds
+        and not any(kind in {"eps", "sigma"} for kind in draft.kinds)
+    ):
+        draft.yscale = "linear"
+        draft.linthresh = None
 
 
 def _ask_result_kinds(
@@ -813,6 +822,22 @@ def _action_other_results(
             default=draft.part,
         )
 
+    def edit_yscale(_: MenuContext) -> None:
+        draft.yscale = _ask_choice(
+            "Y scale (linear/log/symlog)",
+            ("linear", "log", "symlog"),
+            default=draft.yscale,
+        )
+        if draft.yscale != "symlog":
+            draft.linthresh = None
+
+    def edit_linthresh(_: MenuContext) -> None:
+        draft.linthresh = _ask_clearable(
+            "Symlog linthresh (optional; default 0.1)",
+            draft.linthresh,
+            _positive_float("Symlog linthresh"),
+        )
+
     def edit_column(_: MenuContext) -> None:
         draft.column = _ask_clearable("Column (optional)", draft.column)
 
@@ -860,6 +885,8 @@ def _action_other_results(
     selector_fields = {
         "component": _FormField("Component (all/xx/yy/zz/xy/xz/yz)", edit_component),
         "part": _FormField("Part (real/imag/both)", edit_part),
+        "yscale": _FormField("Y scale (linear/log/symlog)", edit_yscale),
+        "linthresh": _FormField("Symlog linthresh (optional; default 0.1)", edit_linthresh),
         "column": _FormField("Column (optional)", edit_column),
         "temperature": _FormField("Temperature in K (optional)", edit_temperature),
         "mu": _FormField("Mu in table unit (optional)", edit_mu),
@@ -911,7 +938,11 @@ def _action_other_results(
         if draft.action == "extract":
             items.append(_FormField("Format (csv/tsv/dat/json)", edit_format))
         elif sync_prefix:
-            items.extend(selector_fields[name] for name in draft.plot_selector_fields())
+            items.extend(
+                selector_fields[name]
+                for name in draft.plot_selector_fields()
+                if name != "linthresh" or draft.yscale == "symlog"
+            )
         if draft.action == "extract":
             items.append(_FormField("Output file (blank for stdout)", edit_output))
         else:

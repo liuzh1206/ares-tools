@@ -16,6 +16,7 @@ from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_eps,
 from ares_tools.plotting._common import (
     HARTREE_TO_EV,
     apply_scientific_style,
+    apply_y_scale,
     import_pyplot,
     resolve_image_path,
 )
@@ -564,3 +565,118 @@ def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch)
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
     assert axes[0].get_ylim() != axes[1].get_ylim()
     assert [axis.get_ylabel() for axis in axes[:2]] == ["Re σ", "Im σ"]
+
+
+def test_plot_pao_eps_uses_requested_y_scale(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, pao_plotting)
+
+    plot_pao_eps(
+        read_pao_eps(PAO_EPS_FIXTURE),
+        tmp_path / "pao_eps.png",
+        component="xx",
+        yscale="symlog",
+        linthresh=0.05,
+    )
+
+    axes = captured["figure"].axes
+    assert [axis.get_yscale() for axis in axes] == ["symlog", "symlog"]
+    assert [axis.get_ylabel() for axis in axes] == ["Re ε", "Im ε"]
+
+
+def test_plot_pao_sigma_uses_requested_log_scale(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, pao_plotting)
+
+    plot_pao_table(
+        "sigma",
+        read_pao_table(PAO_SIGMA_FIXTURE).to_dataset(),
+        tmp_path / "pao_sigma.png",
+        component="xx",
+        yscale="log",
+    )
+
+    axes = captured["figure"].axes
+    assert [axis.get_yscale() for axis in axes] == ["log", "log"]
+    assert [axis.get_ylabel() for axis in axes] == ["Re σ", "Im σ"]
+
+
+def test_apply_y_scale_validates_options_and_data():
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.plot([0.0, 1.0], [1.0, 2.0])
+
+    with pytest.raises(InputError, match="unsupported y-axis scale"):
+        apply_y_scale(axis, "cube")
+    with pytest.raises(InputError, match="linthresh is only valid"):
+        apply_y_scale(axis, "linear", 0.1)
+    with pytest.raises(InputError, match="positive finite"):
+        apply_y_scale(axis, "symlog", 0.0)
+
+    axis.plot([0.0, 1.0], [-1.0, 0.0])
+    with pytest.raises(InputError, match="positive data"):
+        apply_y_scale(axis, "log")
+    pyplot.close(figure)
+
+
+def test_scientific_style_keeps_nonlinear_minor_locators():
+    from matplotlib.ticker import AutoMinorLocator
+
+    pyplot = import_pyplot(show=False)
+    figure, axes = pyplot.subplots(2)
+    axes[0].plot([0.0, 1.0], [1.0, 10.0])
+    axes[0].set_yscale("log")
+    axes[1].plot([0.0, 1.0], [-1.0, 1.0])
+    axes[1].set_yscale("symlog", linthresh=0.1)
+
+    apply_scientific_style(figure)
+
+    assert axes[0].get_yscale() == "log"
+    assert axes[1].get_yscale() == "symlog"
+    assert not isinstance(axes[0].yaxis.get_minor_locator(), AutoMinorLocator)
+    assert not isinstance(axes[1].yaxis.get_minor_locator(), AutoMinorLocator)
+    pyplot.close(figure)
+
+
+def test_apply_y_scale_keeps_visible_ticks_on_narrow_ranges():
+    from matplotlib.ticker import MaxNLocator
+
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.plot([0.0, 1.0], [1.83, 1.91])
+    apply_y_scale(axis, "symlog", 0.1)
+
+    assert isinstance(axis.yaxis.get_major_locator(), MaxNLocator)
+    figure.canvas.draw()
+    labels = [label.get_text() for label in axis.get_yticklabels() if label.get_text()]
+    assert len(labels) >= 3
+    assert all("10^{" in label for label in labels)
+    assert len(axis.get_yticks(minor=True)) > 0
+    pyplot.close(figure)
+
+
+def test_apply_y_scale_keeps_symlog_ticks_on_wide_ranges():
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.plot([0.0, 1.0], [-100.0, 10.0])
+    apply_y_scale(axis, "symlog", 0.1)
+
+    assert axis.yaxis.get_major_locator().__class__.__name__ == "SymmetricalLogLocator"
+    figure.canvas.draw()
+    labels = [label.get_text() for label in axis.get_yticklabels() if label.get_text()]
+    assert any("10" in label for label in labels)
+    assert any("-" in label or "\u2212" in label for label in labels)
+    assert len(axis.get_yticks(minor=True)) > 0
+    pyplot.close(figure)
+
+
+def test_apply_y_scale_log_adds_minor_ticks_and_power_labels():
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.plot([0.0, 1.0], [1.0, 1000.0])
+    apply_y_scale(axis, "log")
+
+    figure.canvas.draw()
+    labels = [label.get_text() for label in axis.get_yticklabels() if label.get_text()]
+    assert labels
+    assert all("10^{" in label for label in labels)
+    assert len(axis.get_yticks(minor=True)) > 0
+    pyplot.close(figure)

@@ -425,6 +425,9 @@ epc = reader.epc("alpha2f")
 - 所有绘图统一科研风格：衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi；
   `optics plot` 和 PAO `eps`/`sigma` 默认每个张量分量、每个实/虚部各占一个独立面板和
   独立纵轴（`--component all --part both` 共 12 个分组面板）。
+- PAO `eps`/`sigma` 支持 `--yscale linear|log|symlog` 和 `--linthresh`：默认 `linear`，
+  需要过零/负值数据或跨数量级时用 `symlog`，`log` 只用于全正数据；主刻度为 `10^x`
+  形式并带小刻度，菜单同步提供相应字段。
 - `pao properties` 输出收敛为最小 `ares-pao` 输入：`[control]` 默认含
   `calculation = "pao"`/`prefix`/`outdir`，加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；
   可用 `--kpoints` 直接提供能带 k 点。outdir 随输出位置重定位，并拒绝覆盖来源输入、

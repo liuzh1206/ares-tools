@@ -164,6 +164,7 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
   自动读取值在手动编辑前保持默认色。
 - 顶部 `Prefix override`/`Outdir override` 是显式覆盖字段（未设置时为 `-`）；输入解析出
   的 prefix/outdir 在 `Input` 摘要行显示。PAO plot 只显示所选 kind 相关的选择器。
+  其中 `eps`/`sigma` 还显示 `Y scale`，选择 `symlog` 后再显示 `Symlog linthresh`。
 
 ### 4.2 输入生成表单
 

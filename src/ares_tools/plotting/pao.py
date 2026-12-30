@@ -77,6 +77,8 @@ def plot_pao_eps(
     force: bool = False,
     component: str = "all",
     part: str = "both",
+    yscale: str = "linear",
+    linthresh: float | None = None,
 ) -> Path:
     """Plot one or all components of a PAO dielectric table."""
 
@@ -116,6 +118,8 @@ def plot_pao_eps(
         selected_components,
         selected_parts,
         part_labels=part_labels,
+        yscale=yscale,
+        linthresh=linthresh,
         draw=draw,
     )
     return finalize_figure(
@@ -137,6 +141,8 @@ def plot_pao_table(
     force: bool = False,
     component: str = "all",
     part: str = "both",
+    yscale: str = "linear",
+    linthresh: float | None = None,
     column: str | None = None,
     temperature: float | None = None,
     mu: float | None = None,
@@ -145,6 +151,11 @@ def plot_pao_table(
 
     if not data.rows:
         raise InputError("cannot plot empty PAO result data")
+    if kind != "sigma" and (yscale != "linear" or linthresh is not None):
+        raise InputError(
+            f"y-axis scale is not supported for PAO {kind} plots",
+            hint="use it with eps or sigma plots",
+        )
     if kind == "pdos":
         return _plot_pdos(data, output, show=show, force=force)
     if kind == "sigma":
@@ -155,6 +166,8 @@ def plot_pao_table(
             force=force,
             component=component,
             part=part,
+            yscale=yscale,
+            linthresh=linthresh,
         )
     if kind == "derived":
         return _plot_derived(data, output, show=show, force=force)
@@ -387,6 +400,8 @@ def _plot_sigma(
     force: bool,
     component: str,
     part: str,
+    yscale: str = "linear",
+    linthresh: float | None = None,
 ) -> Path:
     if component != "all" and component not in _TENSOR_COMPONENTS:
         raise InputError(
@@ -420,6 +435,8 @@ def _plot_sigma(
         selected_components,
         selected_parts,
         part_labels=part_labels,
+        yscale=yscale,
+        linthresh=linthresh,
         draw=draw,
     )
     return finalize_figure(

@@ -22,6 +22,8 @@ _IMAGE_FORMATS = {
     ".svg": "svg",
 }
 _SCIENTIFIC_FONT = "DejaVu Serif"
+_Y_SCALES = ("linear", "log", "symlog")
+_DEFAULT_SYMLOG_LINTHRESH = 0.1
 
 
 def resolve_image_path(
@@ -68,6 +70,94 @@ def import_pyplot(*, show: bool) -> Any:
     return plt
 
 
+def _is_decade_tick(value: float) -> bool:
+    magnitude = abs(value)
+    if magnitude == 0:
+        return True
+    exponent = math.log10(magnitude)
+    return abs(exponent - round(exponent)) < 1e-9
+
+
+def _power_of_ten_label(value: float, _position: float | None = None) -> str:
+    if value == 0:
+        return r"$\mathdefault{0}$"
+    sign = "-" if value < 0 else ""
+    exponent = math.log10(abs(value))
+    if abs(exponent) < 1e-12:
+        exponent = 0.0
+    text = f"{exponent:.3f}".rstrip("0").rstrip(".")
+    return rf"$\mathdefault{{{sign}10^{{{text}}}}}$"
+
+
+def apply_y_scale(axis: Any, yscale: str, linthresh: float | None = None) -> None:
+    """Apply a linear, log, or symlog y scale to one axes."""
+
+    if yscale not in _Y_SCALES:
+        raise InputError(
+            f"unsupported y-axis scale: {yscale!r}",
+            hint="choose linear, log, or symlog",
+        )
+    if linthresh is not None and yscale != "symlog":
+        raise InputError(
+            "linthresh is only valid for the symlog y scale",
+            hint="use --yscale symlog, or remove --linthresh",
+        )
+    if yscale == "linear":
+        return
+    values = [float(value) for line in axis.lines for value in line.get_ydata()]
+    finite = [value for value in values if math.isfinite(value)]
+    threshold: float | None = None
+    if yscale == "log":
+        if any(value <= 0 for value in finite) or len(finite) != len(values):
+            title = axis.get_title()
+            where = f" for {title}" if title else ""
+            raise InputError(
+                f"log y scale requires positive data{where}",
+                hint="use --yscale symlog or linear for data that reaches zero or is negative",
+            )
+        axis.set_yscale("log")
+    else:
+        threshold = _DEFAULT_SYMLOG_LINTHRESH if linthresh is None else linthresh
+        if not math.isfinite(threshold) or threshold <= 0:
+            raise InputError("symlog linthresh must be a positive finite number")
+        axis.set_yscale("symlog", linthresh=threshold)
+    if not finite:
+        return
+    view_low, view_high = axis.get_ylim()
+    locator = axis.yaxis.get_major_locator()
+    ticks = [float(tick) for tick in locator.tick_values(view_low, view_high)]
+    visible_ticks = [tick for tick in ticks if view_low <= tick <= view_high]
+    inside_linear = (
+        yscale == "symlog"
+        and threshold is not None
+        and max(abs(view_low), abs(view_high)) <= threshold
+    )
+    if (
+        len(visible_ticks) < 2
+        or inside_linear
+        or any(not _is_decade_tick(tick) for tick in visible_ticks)
+    ):
+        from matplotlib.ticker import FuncFormatter, MaxNLocator
+
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        axis.yaxis.set_major_formatter(FuncFormatter(_power_of_ten_label))
+        axis.yaxis.set_minor_locator(MaxNLocator(nbins=25))
+        return
+    from matplotlib.ticker import LogLocator, SymmetricalLogLocator
+
+    if yscale == "log":
+        axis.yaxis.set_minor_locator(LogLocator(base=10, subs=tuple(range(2, 10)), numticks=100))
+    else:
+        assert threshold is not None
+        axis.yaxis.set_minor_locator(
+            SymmetricalLogLocator(
+                base=10,
+                linthresh=threshold,
+                subs=tuple(range(2, 10)),
+            )
+        )
+
+
 def apply_scientific_style(figure: Any) -> None:
     """Apply the package's publication-style defaults to one figure."""
 
@@ -96,7 +186,8 @@ def apply_scientific_style(figure: Any) -> None:
             length=2.0,
             width=0.6,
         )
-        axis.yaxis.set_minor_locator(AutoMinorLocator())
+        if axis.get_yscale() == "linear":
+            axis.yaxis.set_minor_locator(AutoMinorLocator())
         if axis.get_xlabel():
             axis.tick_params(
                 axis="x",
@@ -106,7 +197,8 @@ def apply_scientific_style(figure: Any) -> None:
                 length=2.0,
                 width=0.6,
             )
-            axis.xaxis.set_minor_locator(AutoMinorLocator())
+            if axis.get_xscale() == "linear":
+                axis.xaxis.set_minor_locator(AutoMinorLocator())
         else:
             axis.xaxis.set_minor_locator(NullLocator())
         for spine in axis.spines.values():

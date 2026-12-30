@@ -1121,8 +1121,8 @@ class DosPlotDraft:
 
 
 _PAO_PLOT_KIND_SELECTORS = {
-    "eps": ("component", "part"),
-    "sigma": ("component", "part"),
+    "eps": ("component", "part", "yscale", "linthresh"),
+    "sigma": ("component", "part", "yscale", "linthresh"),
     "cond": ("component", "spin"),
     "linresp": ("label",),
     "sigma-dc": ("column", "temperature", "mu"),
@@ -1133,6 +1133,8 @@ _PAO_PLOT_KIND_SELECTORS = {
 _PAO_PLOT_SELECTOR_ORDER = (
     "component",
     "part",
+    "yscale",
+    "linthresh",
     "column",
     "temperature",
     "mu",
@@ -1173,6 +1175,8 @@ class OtherResultsDraft:
     output_format: str = "csv"
     component: str = "all"
     part: str = "both"
+    yscale: str = "linear"
+    linthresh: str | None = None
     column: str | None = None
     temperature: str | None = None
     mu: str | None = None
@@ -1204,6 +1208,10 @@ class OtherResultsDraft:
         elif self.family in {"optics", "pao"}:
             argv += ["--component", self.component, "--part", self.part]
             if self.family == "pao":
+                if self.yscale != "linear":
+                    argv += ["--yscale", self.yscale]
+                    if self.yscale == "symlog" and self.linthresh:
+                        argv += ["--linthresh", self.linthresh]
                 if self.column:
                     argv += ["--column", self.column]
                 if self.temperature:
@@ -1319,6 +1327,20 @@ class OtherResultsDraft:
                     _summary_line(
                         f"  Part      = {self.part}",
                         keys=("Part (real/imag/both)",),
+                    )
+                )
+            if "yscale" in selectors:
+                lines.append(
+                    _summary_line(
+                        f"  Y scale   = {self.yscale}",
+                        keys=("Y scale (linear/log/symlog)",),
+                    )
+                )
+            if "linthresh" in selectors and self.yscale == "symlog":
+                lines.append(
+                    _summary_line(
+                        f"  Linthresh = {self.linthresh or '-'}",
+                        keys=("Symlog linthresh (optional)",),
                     )
                 )
             if "column" in selectors:
