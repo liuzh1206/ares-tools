@@ -858,19 +858,19 @@ def test_menu_bands_extract_form(monkeypatch, capsys):
             "out",
             "5",
             "",
-            "6",
-            "up",
             "7",
-            "dat",
+            "up",
             "8",
-            "y",
+            "dat",
             "9",
             "y",
             "10",
-            "",
+            "y",
             "11",
-            "n",
+            "",
             "12",
+            "n",
+            "13",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
@@ -917,13 +917,13 @@ def test_menu_bands_plot_locator_form(monkeypatch, capsys):
             "out",
             "5",
             "data.dat",
-            "6",
-            "b.png",
             "7",
-            "n",
+            "b.png",
             "8",
             "n",
             "9",
+            "n",
+            "10",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
@@ -957,7 +957,7 @@ def test_menu_dos_plot_locator_form(monkeypatch, capsys):
     responses = iter(
         [
             "7",
-            "3",
+            "2",
             "1",
             "run",
             "2",
@@ -968,13 +968,13 @@ def test_menu_dos_plot_locator_form(monkeypatch, capsys):
             "out",
             "5",
             "dos.dat",
-            "6",
-            "d.png",
             "7",
-            "n",
+            "d.png",
             "8",
             "n",
             "9",
+            "n",
+            "10",
         ]
     )
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))

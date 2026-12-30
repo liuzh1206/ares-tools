@@ -28,6 +28,7 @@ __all__ = [
     "build_epc_input",
     "default_epc_method",
     "default_epc_output",
+    "epc_input_summary",
 ]
 
 # Mirrors ARES-EPC 7907333 src/inputKeys.h; keep this list in sync when bumping
@@ -508,6 +509,27 @@ def default_epc_output(calc_type: str) -> str:
             hint="choose phonon, elph, or superconductor",
         )
     return _DEFAULT_OUTPUTS[calc_type]
+
+
+def epc_input_summary(input_file: EpcInput) -> str:
+    """Return a short description of an ARES-EPC control input."""
+
+    values = input_file.values
+    calc_type = _raw_scalar(values.get("calcType", "phonon"))
+    calc_method = _raw_scalar(values.get("calcMethod", "nondiagonal"))
+    calc_run = _raw_scalar(values.get("calcRun", "preprocess"))
+    parts = [
+        f"calcType={calc_type}",
+        f"calcMethod={calc_method}",
+    ]
+    if calc_type != "superconductor":
+        parts.append(f"calcRun={calc_run}")
+    features = [key for key in EPC_FEATURE_DEFAULTS if _feature_enabled(values.get(key))]
+    if calc_type == "superconductor" and _feature_enabled(values.get("scEliashbergTcSearch")):
+        features.append("scEliashbergTcSearch")
+    if features:
+        parts.append("features=" + ",".join(features))
+    return ", ".join(parts)
 
 
 def _epc_profile_defaults(

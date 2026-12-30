@@ -14,10 +14,8 @@ from .actions_pao import _action_pao_projection, _action_pao_properties, _action
 from .actions_results import (
     _action_bands_extract,
     _action_bands_plot,
-    _action_dos_extract_pdos,
-    _action_dos_extract_total,
-    _action_dos_plot_pdos,
-    _action_dos_plot_total,
+    _action_dos_extract,
+    _action_dos_plot,
     _action_epc_extract,
     _action_epc_plot,
     _action_inspect,
@@ -41,10 +39,8 @@ BANDS_MENU = MenuNode(
 DOS_MENU = MenuNode(
     "DOS/PDOS extraction / plotting",
     (
-        MenuItem("Extract total DOS", action=_action_dos_extract_total),
-        MenuItem("Extract PDOS", action=_action_dos_extract_pdos),
-        MenuItem("Plot total DOS", action=_action_dos_plot_total),
-        MenuItem("Plot PDOS", action=_action_dos_plot_pdos),
+        MenuItem("Extract DOS/PDOS", action=_action_dos_extract),
+        MenuItem("Plot DOS/PDOS", action=_action_dos_plot),
     ),
 )
 

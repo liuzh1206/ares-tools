@@ -66,6 +66,27 @@ class AresInputState:
 
         return isinstance(self.kpoints, Mapping) and self.kpoints.get("mode") == "line"
 
+    def summary(self) -> str:
+        """Return a short calculation-state description for menus."""
+
+        calculation = self.calculation if self.calculation_present else "(unset)"
+        parts = [
+            f"calculation={calculation}",
+            f"prefix={self.prefix}",
+            f"outdir={self.outdir}",
+        ]
+        if isinstance(self.kpoints, Mapping):
+            mode = self.kpoints.get("mode")
+            parts.append(f"kpoints={mode if isinstance(mode, str) else 'set'}")
+        parts.append(f"nspin={self.nspin}")
+        if self.nbnd is not None:
+            parts.append(f"nbnd={self.nbnd}")
+        if self.lspinorb:
+            parts.append("lspinorb=true")
+        if self.minimal_pao:
+            parts.append("snapshot-layered")
+        return ", ".join(parts)
+
 
 def load_input_state(path: str | Path) -> AresInputState:
     """Load one ARES input and return its normalized calculation state."""

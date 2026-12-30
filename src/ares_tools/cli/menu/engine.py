@@ -148,27 +148,25 @@ class MenuContext:
     inspect: InspectDraft = field(default_factory=InspectDraft)
     bands_extract: BandsExtractDraft = field(default_factory=BandsExtractDraft)
     bands_plot: BandsPlotDraft = field(default_factory=BandsPlotDraft)
-    dos_extract_total: DosExtractDraft = field(default_factory=DosExtractDraft)
-    dos_extract_pdos: DosExtractDraft = field(default_factory=DosExtractDraft)
-    dos_plot_total: DosPlotDraft = field(default_factory=DosPlotDraft)
-    dos_plot_pdos: DosPlotDraft = field(default_factory=DosPlotDraft)
+    dos_extract: DosExtractDraft = field(default_factory=DosExtractDraft)
+    dos_plot: DosPlotDraft = field(default_factory=DosPlotDraft)
     other_optics_extract: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("optics", "extract")
+        default_factory=lambda: OtherResultsDraft("optics", "extract", kinds=("optics",))
     )
     other_optics_plot: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("optics", "plot")
+        default_factory=lambda: OtherResultsDraft("optics", "plot", kinds=("optics",))
     )
     other_pao_extract: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("pao", "extract", kind="bands")
+        default_factory=lambda: OtherResultsDraft("pao", "extract", kinds=("bands",))
     )
     other_pao_plot: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("pao", "plot", kind="bands")
+        default_factory=lambda: OtherResultsDraft("pao", "plot", kinds=("bands",))
     )
     other_epc_extract: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("epc", "extract", kind="phonon-spectrum")
+        default_factory=lambda: OtherResultsDraft("epc", "extract", kinds=("phonon-spectrum",))
     )
     other_epc_plot: OtherResultsDraft = field(
-        default_factory=lambda: OtherResultsDraft("epc", "plot", kind="phonon-spectrum")
+        default_factory=lambda: OtherResultsDraft("epc", "plot", kinds=("phonon-spectrum",))
     )
     epc_input: EpcInputDraft = field(default_factory=EpcInputDraft)
     nscf: NscfDraft = field(default_factory=NscfDraft)

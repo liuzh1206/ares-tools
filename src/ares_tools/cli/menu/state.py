@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ares_tools.ares.config import (
@@ -349,20 +350,34 @@ _PAO_PROPERTY_NAME_BY_FIELD = {
 }
 
 
-def _parse_pao_task_numbers(value: str) -> tuple[int, ...]:
+_NUMBER_RANGE = re.compile(r"^(\d+)(?:-(\d+))?$")
+
+
+def _parse_number_selection(
+    value: str,
+    count: int,
+    *,
+    label: str,
+) -> tuple[int, ...]:
     numbers: set[int] = set()
     for raw in value.replace(",", " ").split():
-        match = re.fullmatch(r"(\d+)(?:-(\d+))?", raw)
+        match = _NUMBER_RANGE.fullmatch(raw)
         if match is None:
-            raise ValueError(f"invalid task number or range {raw!r}")
+            raise ValueError(f"invalid {label} or range {raw!r}")
         start = int(match.group(1))
         end = int(match.group(2) or start)
-        if start < 1 or end > len(PAO_PROPERTY_FLAGS) or start > end:
-            raise ValueError(
-                f"task numbers must be in 1..{len(PAO_PROPERTY_FLAGS)} and ranges must ascend"
-            )
+        if start < 1 or end > count or start > end:
+            raise ValueError(f"{label}s must be in 1..{count} and ranges must ascend")
         numbers.update(range(start, end + 1))
     return tuple(sorted(numbers))
+
+
+def _parse_pao_task_numbers(value: str) -> tuple[int, ...]:
+    return _parse_number_selection(
+        value,
+        len(PAO_PROPERTY_FLAGS),
+        label="task number",
+    )
 
 
 def _validate_pao_task_numbers(value: str) -> str:
@@ -370,6 +385,75 @@ def _validate_pao_task_numbers(value: str) -> str:
     if not numbers:
         raise ValueError("choose at least one ares-pao property task")
     return " ".join(str(number) for number in numbers)
+
+
+def _compress_numbers(numbers: Sequence[int]) -> str:
+    ordered = sorted(set(numbers))
+    if not ordered:
+        return ""
+    parts: list[str] = []
+    start = previous = ordered[0]
+    for number in ordered[1:]:
+        if number == previous + 1:
+            previous = number
+            continue
+        parts.append(_number_range(start, previous))
+        start = previous = number
+    parts.append(_number_range(start, previous))
+    return ",".join(parts)
+
+
+def _number_range(start: int, end: int) -> str:
+    return str(start) if start == end else f"{start}-{end}"
+
+
+def _format_kind_selection(kinds: Sequence[str], available: Sequence[str]) -> str:
+    numbers = [available.index(kind) + 1 for kind in kinds if kind in available]
+    return _compress_numbers(numbers)
+
+
+def _parse_kind_selection(value: str, available: Sequence[str]) -> tuple[str, ...]:
+    chosen: set[str] = set()
+    for raw in value.replace(",", " ").split():
+        match = _NUMBER_RANGE.fullmatch(raw)
+        if match is not None:
+            start = int(match.group(1))
+            end = int(match.group(2) or start)
+            if start < 1 or end > len(available) or start > end:
+                raise ValueError(
+                    f"result kind numbers must be in 1..{len(available)} and ranges must ascend"
+                )
+            chosen.update(available[start - 1 : end])
+            continue
+        lowered = raw.lower()
+        exact = [kind for kind in available if kind.lower() == lowered]
+        if len(exact) == 1:
+            chosen.add(exact[0])
+            continue
+        prefix = [kind for kind in available if kind.lower().startswith(lowered)]
+        if len(prefix) == 1:
+            chosen.add(prefix[0])
+            continue
+        if len(prefix) > 1:
+            raise ValueError(f"ambiguous result kind {raw!r}: {', '.join(prefix)}")
+        raise ValueError(
+            f"invalid result kind {raw!r}; use a number/range or one of: " + ", ".join(available)
+        )
+    return tuple(kind for kind in available if kind in chosen)
+
+
+def _input_state_lines(
+    summary: str | None,
+    note: str | None,
+    *,
+    keys: Sequence[str],
+) -> list[str]:
+    lines: list[str] = []
+    if summary:
+        lines.append(_summary_line(f"  Input     = {summary}", keys=keys))
+    if note:
+        lines.append(_summary_line(f"  Input note = {note}", required=True, keys=keys))
+    return lines
 
 
 @dataclass
@@ -643,6 +727,11 @@ class BandsExtractDraft:
     prefix: str | None = None
     outdir: str | None = None
     source_file: str | None = None
+    kinds: tuple[str, ...] = ()
+    available: tuple[str, ...] = ()
+    input_derived: bool = False
+    input_summary: str | None = None
+    input_note: str | None = None
     spin: str = "all"
     output_format: str = "csv"
     wide: bool = False
@@ -661,6 +750,8 @@ class BandsExtractDraft:
             argv += ["--outdir", self.outdir]
         if self.source_file:
             argv += ["--file", self.source_file]
+        for kind in self.kinds:
+            argv += ["--kind", kind]
         argv += ["--spin", self.spin, "--format", self.output_format]
         if self.wide:
             argv.append("--wide")
@@ -668,12 +759,18 @@ class BandsExtractDraft:
             argv.append("--relative-to-fermi")
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
+        if self.force:
+            argv.append("--force")
         return argv
 
     def header_lines(self) -> list[str]:
-        return [
+        default_output = (
+            "default files in current directory"
+            if len(self.kinds) > 1
+            else _default_dat_output(self.output_format)
+        )
+        kinds = ", ".join(self.kinds) if self.kinds else "auto"
+        lines = [
             "Bands extraction",
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
@@ -684,7 +781,13 @@ class BandsExtractDraft:
                 keys=("Prefix override",),
             ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            *_input_state_lines(
+                self.input_summary,
+                self.input_note,
+                keys=("Config file",),
+            ),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
+            _summary_line(f"  Kinds     = {kinds}", keys=("Result kinds",)),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
             _summary_line(
@@ -696,7 +799,7 @@ class BandsExtractDraft:
                 keys=("Relative to Fermi",),
             ),
             _summary_line(
-                f"  Output    = {self.output or _default_dat_output(self.output_format)}",
+                f"  Output    = {self.output or default_output}",
                 keys=("Output file",),
             ),
             _summary_line(
@@ -704,6 +807,7 @@ class BandsExtractDraft:
                 keys=("Overwrite output",),
             ),
         ]
+        return lines
 
 
 @dataclass
@@ -715,6 +819,11 @@ class BandsPlotDraft:
     prefix: str | None = None
     outdir: str | None = None
     source_file: str | None = None
+    kinds: tuple[str, ...] = ()
+    available: tuple[str, ...] = ()
+    input_derived: bool = False
+    input_summary: str | None = None
+    input_note: str | None = None
     output: str | None = None
     force: bool = False
     show: bool = False
@@ -730,16 +839,22 @@ class BandsPlotDraft:
             argv += ["--outdir", self.outdir]
         if self.source_file:
             argv += ["--file", self.source_file]
+        for kind in self.kinds:
+            argv += ["--kind", kind]
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
+        if self.force:
+            argv.append("--force")
         if self.show:
             argv.append("--show")
         return argv
 
     def header_lines(self) -> list[str]:
-        return [
+        default_output = (
+            "default names in current directory" if len(self.kinds) > 1 else "bands.png (default)"
+        )
+        kinds = ", ".join(self.kinds) if self.kinds else "auto"
+        lines = [
             "Bands plot",
             "Current settings:",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
@@ -750,9 +865,15 @@ class BandsPlotDraft:
                 keys=("Prefix override",),
             ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            *_input_state_lines(
+                self.input_summary,
+                self.input_note,
+                keys=("Config file",),
+            ),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("Eigen/bands file",)),
+            _summary_line(f"  Kinds     = {kinds}", keys=("Result kinds",)),
             _summary_line(
-                f"  Output    = {self.output or 'bands.png (default)'}",
+                f"  Output    = {self.output or default_output}",
                 keys=("Output image",),
             ),
             _summary_line(
@@ -764,6 +885,7 @@ class BandsPlotDraft:
                 keys=("Show figure",),
             ),
         ]
+        return lines
 
 
 @dataclass
@@ -775,6 +897,11 @@ class DosExtractDraft:
     prefix: str | None = None
     outdir: str | None = None
     source_file: str | None = None
+    kinds: tuple[str, ...] = ("total",)
+    available: tuple[str, ...] = ()
+    input_derived: bool = False
+    input_summary: str | None = None
+    input_note: str | None = None
     spin: str = "all"
     output_format: str = "csv"
     wide: bool = False
@@ -783,8 +910,10 @@ class DosExtractDraft:
     force: bool = False
     prefix_ambiguous: bool = False
 
-    def argv(self, kind: str) -> list[str]:
-        argv = ["dos", "extract", "--dir", self.directory, "--kind", kind]
+    def argv(self) -> list[str]:
+        argv = ["dos", "extract", "--dir", self.directory]
+        for kind in self.kinds:
+            argv += ["--kind", kind]
         if self.config:
             argv += ["--config", self.config]
         if self.prefix:
@@ -800,15 +929,20 @@ class DosExtractDraft:
             argv.append("--relative-to-fermi")
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
+        if self.force:
+            argv.append("--force")
         return argv
 
-    def header_lines(self, kind: str) -> list[str]:
-        return [
+    def header_lines(self) -> list[str]:
+        default_output = (
+            "default files in current directory"
+            if len(self.kinds) > 1
+            else _default_dat_output(self.output_format)
+        )
+        kinds = ", ".join(self.kinds) or "-"
+        lines = [
             "DOS extraction",
             "Current settings:",
-            f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
@@ -817,7 +951,17 @@ class DosExtractDraft:
                 keys=("Prefix override",),
             ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            *_input_state_lines(
+                self.input_summary,
+                self.input_note,
+                keys=("Config file",),
+            ),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
+            _summary_line(
+                f"  Kinds     = {kinds}",
+                required=not self.kinds,
+                keys=("Result kinds",),
+            ),
             _summary_line(f"  Spin      = {self.spin}", keys=("Spin",)),
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
             _summary_line(
@@ -829,7 +973,7 @@ class DosExtractDraft:
                 keys=("Relative to Fermi",),
             ),
             _summary_line(
-                f"  Output    = {self.output or _default_dat_output(self.output_format)}",
+                f"  Output    = {self.output or default_output}",
                 keys=("Output file",),
             ),
             _summary_line(
@@ -837,6 +981,7 @@ class DosExtractDraft:
                 keys=("Overwrite output",),
             ),
         ]
+        return lines
 
 
 @dataclass
@@ -848,13 +993,20 @@ class DosPlotDraft:
     prefix: str | None = None
     outdir: str | None = None
     source_file: str | None = None
+    kinds: tuple[str, ...] = ("total",)
+    available: tuple[str, ...] = ()
+    input_derived: bool = False
+    input_summary: str | None = None
+    input_note: str | None = None
     output: str | None = None
     force: bool = False
     show: bool = False
     prefix_ambiguous: bool = False
 
-    def argv(self, kind: str) -> list[str]:
-        argv = ["dos", "plot", "--dir", self.directory, "--kind", kind]
+    def argv(self) -> list[str]:
+        argv = ["dos", "plot", "--dir", self.directory]
+        for kind in self.kinds:
+            argv += ["--kind", kind]
         if self.config:
             argv += ["--config", self.config]
         if self.prefix:
@@ -865,17 +1017,20 @@ class DosPlotDraft:
             argv += ["--file", self.source_file]
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
+        if self.force:
+            argv.append("--force")
         if self.show:
             argv.append("--show")
         return argv
 
-    def header_lines(self, kind: str) -> list[str]:
-        return [
+    def header_lines(self) -> list[str]:
+        default_output = (
+            "default names in current directory" if len(self.kinds) > 1 else "dos.png (default)"
+        )
+        kinds = ", ".join(self.kinds) or "-"
+        lines = [
             "DOS plot",
             "Current settings:",
-            f"  Kind      = {kind}",
             _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
@@ -884,9 +1039,19 @@ class DosPlotDraft:
                 keys=("Prefix override",),
             ),
             _summary_line(f"  Outdir    = {self.outdir or '-'}", keys=("Outdir override",)),
+            *_input_state_lines(
+                self.input_summary,
+                self.input_note,
+                keys=("Config file",),
+            ),
             _summary_line(f"  File      = {self.source_file or '-'}", keys=("DOS/PDOS file",)),
             _summary_line(
-                f"  Output    = {self.output or 'dos.png (default)'}",
+                f"  Kinds     = {kinds}",
+                required=not self.kinds,
+                keys=("Result kinds",),
+            ),
+            _summary_line(
+                f"  Output    = {self.output or default_output}",
                 keys=("Output image",),
             ),
             _summary_line(
@@ -898,6 +1063,7 @@ class DosPlotDraft:
                 keys=("Show figure",),
             ),
         ]
+        return lines
 
 
 @dataclass
@@ -911,7 +1077,11 @@ class OtherResultsDraft:
     prefix: str | None = None
     outdir: str | None = None
     source_file: str | None = None
-    kind: str | None = None
+    kinds: tuple[str, ...] = ()
+    available: tuple[str, ...] = ()
+    input_derived: bool = False
+    input_summary: str | None = None
+    input_note: str | None = None
     output_format: str = "csv"
     component: str = "all"
     part: str = "both"
@@ -934,10 +1104,13 @@ class OtherResultsDraft:
                 argv += ["--prefix", self.prefix]
             if self.outdir:
                 argv += ["--outdir", self.outdir]
+        elif self.family == "epc" and self.config:
+            argv += ["--config", self.config]
         if self.source_file:
             argv += ["--file", self.source_file]
-        if self.family in {"pao", "epc"} and self.kind:
-            argv += ["--kind", self.kind]
+        if self.family in {"pao", "epc"}:
+            for kind in self.kinds:
+                argv += ["--kind", kind]
         if self.action == "extract":
             argv += ["--format", self.output_format]
         elif self.family in {"optics", "pao"}:
@@ -955,8 +1128,8 @@ class OtherResultsDraft:
                     argv += ["--label", self.label]
         if self.output:
             argv += ["-o", self.output]
-            if self.force:
-                argv.append("--force")
+        if self.force:
+            argv.append("--force")
         if self.action == "plot" and self.show:
             argv.append("--show")
         return argv
@@ -986,6 +1159,25 @@ class OtherResultsDraft:
                     ),
                 ]
             )
+            config_keys = ("Config file (optional; default ares.toml)",)
+        elif self.family == "epc":
+            lines.append(
+                _summary_line(
+                    f"  Input     = {self.config or '-'}",
+                    keys=("EPC input file (optional)",),
+                )
+            )
+            config_keys = ("EPC input file (optional)",)
+        else:
+            config_keys = ()
+        if config_keys:
+            lines.extend(
+                _input_state_lines(
+                    self.input_summary,
+                    self.input_note,
+                    keys=config_keys,
+                )
+            )
         lines.append(
             _summary_line(
                 f"  File      = {self.source_file or '-'}",
@@ -993,10 +1185,12 @@ class OtherResultsDraft:
             )
         )
         if self.family in {"pao", "epc"}:
+            kinds = ", ".join(self.kinds) or ("from file" if self.source_file else "-")
             lines.append(
                 _summary_line(
-                    f"  Kind      = {self.kind or '-'}",
-                    keys=("Result kind",),
+                    f"  Kinds     = {kinds}",
+                    required=not self.kinds and not self.source_file,
+                    keys=("Result kinds",),
                 )
             )
         if self.action == "extract":
@@ -1006,7 +1200,9 @@ class OtherResultsDraft:
                     keys=("Format (csv/tsv/dat/json)",),
                 )
             )
-            default_output = "stdout"
+            default_output = (
+                "default files in current directory" if len(self.kinds) > 1 else "stdout"
+            )
         else:
             if self.family in {"optics", "pao"}:
                 lines.extend(
@@ -1046,11 +1242,13 @@ class OtherResultsDraft:
                             ),
                         ]
                     )
-            default_output = (
-                "optics.png"
-                if self.family == "optics"
-                else f"{self.family}_{(self.kind or 'result').replace('-', '_')}.png"
-            )
+            if self.family == "optics":
+                default_output = "optics.png"
+            elif len(self.kinds) > 1:
+                default_output = "default names in current directory"
+            else:
+                kind = self.kinds[0] if self.kinds else "result"
+                default_output = f"{self.family}_{kind.replace('-', '_')}.png"
         lines.append(
             _summary_line(
                 f"  Output    = {self.output or default_output}",
