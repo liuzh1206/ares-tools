@@ -2,12 +2,12 @@
 
 ## 版本状态
 
-- 当前包版本：`0.5.0`。
+- 当前包版本：`0.5.1`。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
-## 未发布变化
+## 0.5.1 主要变化
 
 - ARES-EPC 输入键表和生成默认值同步到 ARES-EPC v1.0.0（`10eba0bd`）：当前注册键为
   88 个，改用 `phononTemperatureRangeK`、`phononDosRangeTHz`、`elphBandRange`、

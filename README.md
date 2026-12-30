@@ -415,7 +415,7 @@ epc = reader.epc("alpha2f")
 
 ## 版本变化
 
-### Unreleased
+### 0.5.1
 
 - ARES-EPC 输入生成与 `EpcInput` 同步到 ARES-EPC v1.0.0 的 88 个注册键：改用新键名
   （如 `phononTemperatureRangeK`、`phononDosRangeTHz`、`elphBandRange`、

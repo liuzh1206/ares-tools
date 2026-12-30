@@ -507,7 +507,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
   EPC 输入后修改；本工具不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
-- 当前发布版本是 `0.5.0`。
+- 当前发布版本是 `0.5.1`。
 - 支持 Python 3.10 及以上，CI 在 Ubuntu 上验证 3.10–3.15。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。
