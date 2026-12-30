@@ -258,11 +258,6 @@ class _Screen:
     def clear_header(self) -> None:
         self._header = None
 
-    def take_header(self) -> Callable[[], Sequence[str]] | None:
-        header = self._header
-        self._header = None
-        return header
-
     def has_header(self) -> bool:
         return self._header is not None
 
@@ -821,13 +816,7 @@ def _execute(
         sys.stderr.flush()
         ctx.screen.set_command_lines(command_rows + note_output_lines + warning_output_lines)
     if preflight_warnings or confirm:
-        header = ctx.screen.take_header()
-        try:
-            proceed = _ask_yes_no("Run this command?", default=not preflight_warnings)
-        finally:
-            if header is not None:
-                ctx.screen.set_header(header)
-        if not proceed:
+        if not _ask_yes_no("Run this command?", default=not preflight_warnings):
             ctx.screen.clear_form()
             ctx.screen.clear_command()
             return None

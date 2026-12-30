@@ -632,7 +632,7 @@ def test_menu_nscf_preflight_warnings_force_continue(monkeypatch, capsys, tmp_pa
     output = captured.out
     preview_at = output.index(">>> arestools nscf")
     confirm_at = output.index("Run this command?", preview_at)
-    assert "Current settings:" not in output[preview_at:confirm_at]
+    assert "Current settings:" in output[preview_at:confirm_at]
     assert calls == [
         (
             "nscf",
