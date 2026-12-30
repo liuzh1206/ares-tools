@@ -25,7 +25,16 @@ from .actions_results import (
     _action_pao_plot,
 )
 from .actions_structure import _action_structure
-from .engine import _ACTIVE_SCREEN, MenuContext, MenuItem, MenuNode, _MenuQuit, _run_node
+from .engine import (
+    _ACTIVE_SCREEN,
+    _MENU_PROMPT_HINT,
+    MenuContext,
+    MenuItem,
+    MenuNode,
+    _MenuBack,
+    _MenuQuit,
+    _run_node,
+)
 
 BANDS_MENU = MenuNode(
     "Bands extraction / plotting",
@@ -123,9 +132,13 @@ def run(
     """Run the menu until exit; every action calls the same CLI entry point."""
     ctx = MenuContext(execute=execute, preflight=preflight)
     token = _ACTIVE_SCREEN.set(ctx.screen)
+    print(_MENU_PROMPT_HINT)
     try:
         _run_node(TOP_MENU, ctx, root=True)
     except _MenuQuit:
+        ctx.screen.clear()
+        return EXIT_OK
+    except _MenuBack:
         ctx.screen.clear()
         return EXIT_OK
     finally:

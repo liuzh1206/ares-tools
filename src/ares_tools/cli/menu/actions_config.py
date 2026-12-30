@@ -27,6 +27,7 @@ from .engine import (
     _ask_yes_no,
     _execute_and_exit,
     _FormField,
+    _MenuBack,
     _MenuQuit,
     _run_form,
     _run_node,
@@ -435,7 +436,11 @@ def _action_config_init(ctx: MenuContext) -> None:
                 ]
             )
             screen.draw(lines, "Select: ")
-            choice = screen.read()
+            try:
+                choice = screen.read()
+            except _MenuBack:
+                screen.clear_notice()
+                return
             screen.clear()
             if choice in {"q", "quit"}:
                 screen.clear_notice()
@@ -444,35 +449,40 @@ def _action_config_init(ctx: MenuContext) -> None:
                 screen.clear_notice()
                 return
             screen.clear_notice()
-            if choice == "1":
-                _edit_config_task(ctx)
-                touched.add("task")
-            elif choice == "2":
-                _edit_config_structure(ctx)
-                touched.add("structure")
-            elif choice == "3":
-                _edit_config_kpoints(ctx)
-                touched.add("kpoints")
-            elif choice == "4":
-                _run_node(_ADVANCED_INIT_MENU, ctx)
-                touched.add("advanced")
-            elif choice == "5":
-                draft.output = _ask_text("Output config", default=draft.resolved_output())
-                touched.add("output")
-            elif choice == "6":
-                draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
-                touched.add("overwrite")
-            elif choice == "7":
-                screen.clear_command()
-                if draft.kpoints.mode is None:
-                    screen.error(
-                        "K-points are not set.",
-                        hint="choose option 3 (K-points).",
-                    )
-                    continue
-                _execute_and_exit(ctx, draft.to_argv(), confirm=True)
-            else:
-                screen.error(f"Invalid selection: {choice!r}")
+            snapshot = ctx.snapshot_drafts()
+            try:
+                if choice == "1":
+                    _edit_config_task(ctx)
+                    touched.add("task")
+                elif choice == "2":
+                    _edit_config_structure(ctx)
+                    touched.add("structure")
+                elif choice == "3":
+                    _edit_config_kpoints(ctx)
+                    touched.add("kpoints")
+                elif choice == "4":
+                    _run_node(_ADVANCED_INIT_MENU, ctx)
+                    touched.add("advanced")
+                elif choice == "5":
+                    draft.output = _ask_text("Output config", default=draft.resolved_output())
+                    touched.add("output")
+                elif choice == "6":
+                    draft.force = _ask_yes_no("Overwrite existing output?", default=draft.force)
+                    touched.add("overwrite")
+                elif choice == "7":
+                    screen.clear_command()
+                    if draft.kpoints.mode is None:
+                        screen.error(
+                            "K-points are not set.",
+                            hint="choose option 3 (K-points).",
+                        )
+                        continue
+                    _execute_and_exit(ctx, draft.to_argv(), confirm=True)
+                else:
+                    screen.error(f"Invalid selection: {choice!r}")
+            except _MenuBack:
+                ctx.restore_drafts(snapshot)
+                screen.clear_notice()
     finally:
         _ACTIVE_TOUCHED.reset(token)
         screen.clear_notice()

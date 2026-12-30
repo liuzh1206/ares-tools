@@ -52,7 +52,8 @@ python -m pip install ares-tools
   声子色散图纵轴只保留数值标签、不画刻度线。
 - `optics` 子命令：提取原生 ARES `.optics.dat`，导出 CSV/TSV/JSON/`.dat`，或画六个介电分量。
 - `pao`、`epc` 的提取命令也支持 `--format dat`（Origin 友好的空格分隔宽表）。
-- 交互菜单：常用操作都在编号菜单里。
+- 交互菜单：常用操作都在编号菜单里；任意输入提示可用 `:b` 返回上一级、`:q` 退出菜单，
+  顶部固定提示行常驻显示这两个按键。
 - Python 脚本：`AresInput` 和 `EpcInput` 可读取/生成模板、修改参数并写出。
 - Python 数据接口：顶层导出 `read_*`、`*_to_dataset`、`render_dataset`、`resolve_data_source`
   和 `plot_*`；结果模块也可以用 `from ares_tools.results import bands, dos, optics, pao, epc`。

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import io
 import os
 import re
@@ -12,7 +13,7 @@ import unicodedata
 from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 
 from .formatting import (
     _ACTIVE_TOUCHED,
@@ -148,6 +149,10 @@ class _MenuQuit(Exception):
     """Leave the menu completely."""
 
 
+class _MenuBack(Exception):
+    """Leave the current prompt/menu level without exiting the menu."""
+
+
 @dataclass
 class MenuContext:
     """Per-session menu state; it does not persist to disk."""
@@ -188,6 +193,21 @@ class MenuContext:
     pao_uv: PaoModelDraft = field(default_factory=lambda: PaoModelDraft(pao=PaoDraft(acbn0=True)))
     pao_properties: PaoPropertyDraft = field(default_factory=PaoPropertyDraft)
     screen: _Screen = field(default_factory=lambda: _Screen())
+
+    def snapshot_drafts(self) -> dict[str, object]:
+        """Copy all draft state so an interrupted edit can be rolled back."""
+
+        return {
+            item.name: copy.deepcopy(getattr(self, item.name))
+            for item in fields(self)
+            if item.name not in _RUNTIME_CONTEXT_FIELDS
+        }
+
+    def restore_drafts(self, snapshot: dict[str, object]) -> None:
+        for name, saved in snapshot.items():
+            current = getattr(self, name)
+            for item in fields(current):
+                setattr(current, item.name, getattr(saved, item.name))
 
 
 @dataclass(frozen=True)
@@ -330,6 +350,19 @@ class _Screen:
 
 
 _ACTIVE_SCREEN: ContextVar[_Screen | None] = ContextVar("_ACTIVE_SCREEN", default=None)
+_RUNTIME_CONTEXT_FIELDS = frozenset({"execute", "preflight", "field_touched", "screen"})
+_MENU_PROMPT_HINT = "At any prompt: :b back, :q quit"
+_MENU_BACK_TOKENS = frozenset({":b", ":back"})
+_MENU_QUIT_TOKENS = frozenset({":q", ":quit"})
+
+
+def _menu_command(value: str) -> str:
+    lowered = value.lower()
+    if lowered in _MENU_BACK_TOKENS:
+        raise _MenuBack
+    if lowered in _MENU_QUIT_TOKENS:
+        raise _MenuQuit
+    return value
 
 
 def _prompt_read(prompt: str) -> str:
@@ -355,10 +388,11 @@ def _accept_prompt() -> None:
 
 def _read(prompt: str = "") -> str:
     try:
-        return input(prompt).strip()
+        value = input(prompt).strip()
     except (EOFError, KeyboardInterrupt) as error:
         print()
         raise _MenuQuit from error
+    return _menu_command(value)
 
 
 def _ask_text(
@@ -816,7 +850,13 @@ def _execute(
         sys.stderr.flush()
         ctx.screen.set_command_lines(command_rows + note_output_lines + warning_output_lines)
     if preflight_warnings or confirm:
-        if not _ask_yes_no("Run this command?", default=not preflight_warnings):
+        try:
+            proceed = _ask_yes_no("Run this command?", default=not preflight_warnings)
+        except _MenuBack:
+            ctx.screen.clear_form()
+            ctx.screen.clear_command()
+            return None
+        if not proceed:
             ctx.screen.clear_form()
             ctx.screen.clear_command()
             return None
@@ -886,7 +926,11 @@ def _run_form(
                 ]
             )
             screen.draw(lines, "Select: ")
-            choice = screen.read()
+            try:
+                choice = screen.read()
+            except _MenuBack:
+                screen.clear_notice()
+                return
             screen.clear()
             if choice in {"q", "quit"}:
                 screen.clear_notice()
@@ -901,12 +945,22 @@ def _run_form(
             if 1 <= index <= len(current):
                 screen.clear_notice()
                 selected_field = current[index - 1]
-                selected_field.edit(ctx)
+                snapshot = ctx.snapshot_drafts()
+                try:
+                    selected_field.edit(ctx)
+                except _MenuBack:
+                    ctx.restore_drafts(snapshot)
+                    screen.clear_notice()
+                    continue
                 touched.add(selected_field.label)
             elif index == len(current) + 1:
                 screen.clear_notice()
                 screen.clear_command()
-                execute()
+                try:
+                    execute()
+                except _MenuBack:
+                    screen.clear_notice()
+                    continue
             else:
                 screen.error(f"Invalid selection: {choice!r}")
     finally:
@@ -931,7 +985,14 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
             [(index, item.label) for index, item in enumerate(node.items, start=1)]
         )
         ctx.screen.draw(_node_lines(node, root), "Select: ")
-        choice = ctx.screen.read()
+        try:
+            choice = ctx.screen.read()
+        except _MenuBack:
+            ctx.screen.clear()
+            ctx.screen.clear_notice()
+            if root:
+                raise _MenuQuit from None
+            return
         ctx.screen.clear()
         if choice in {"q", "quit"}:
             ctx.screen.clear_notice()
@@ -951,13 +1012,22 @@ def _run_node(node: MenuNode, ctx: MenuContext, *, root: bool = False) -> None:
         ctx.screen.clear_notice()
         item = node.items[index - 1]
         if item.node is not None:
-            _run_node(item.node, ctx)
+            try:
+                _run_node(item.node, ctx)
+            except _MenuBack:
+                ctx.screen.clear_notice()
+                continue
         elif item.action is not None:
             header_set = not ctx.screen.has_header()
             if header_set:
                 ctx.screen.set_header(lambda title=node.title, label=item.label: [title, label])
+            snapshot = ctx.snapshot_drafts()
             try:
-                item.action(ctx)
+                try:
+                    item.action(ctx)
+                except _MenuBack:
+                    ctx.restore_drafts(snapshot)
+                    ctx.screen.clear_notice()
             finally:
                 if header_set:
                     ctx.screen.clear_header()

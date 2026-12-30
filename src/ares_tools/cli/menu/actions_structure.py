@@ -15,6 +15,7 @@ from .engine import (
     _ask_yes_no,
     _execute_and_exit,
     _FormField,
+    _MenuBack,
     _MenuQuit,
     _run_form,
 )
@@ -99,7 +100,11 @@ def _action_structure(ctx: MenuContext) -> None:
                 ]
             )
             screen.draw(_structure_menu_lines(draft), "Select: ")
-            choice = screen.read()
+            try:
+                choice = screen.read()
+            except _MenuBack:
+                screen.clear_notice()
+                return
             screen.clear()
             if choice in {"q", "quit"}:
                 screen.clear_notice()
@@ -108,18 +113,23 @@ def _action_structure(ctx: MenuContext) -> None:
                 screen.clear_notice()
                 return
             screen.clear_notice()
-            if choice == "1":
-                _edit_structure_file(ctx)
-            elif choice == "2":
-                _action_structure_supercell(ctx)
-            elif choice == "3":
-                _action_structure_fix(ctx)
-            elif choice == "4":
-                _action_structure_vacuum(ctx)
-            elif choice == "5":
-                _action_structure_align_z(ctx)
-            else:
-                screen.error(f"Invalid selection: {choice!r}")
+            snapshot = ctx.snapshot_drafts()
+            try:
+                if choice == "1":
+                    _edit_structure_file(ctx)
+                elif choice == "2":
+                    _action_structure_supercell(ctx)
+                elif choice == "3":
+                    _action_structure_fix(ctx)
+                elif choice == "4":
+                    _action_structure_vacuum(ctx)
+                elif choice == "5":
+                    _action_structure_align_z(ctx)
+                else:
+                    screen.error(f"Invalid selection: {choice!r}")
+            except _MenuBack:
+                ctx.restore_drafts(snapshot)
+                screen.clear_notice()
     finally:
         screen.clear_parent_options()
         screen.clear_notice()

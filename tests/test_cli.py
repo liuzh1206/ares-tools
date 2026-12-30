@@ -1846,6 +1846,108 @@ def test_menu_eof(monkeypatch):
     assert menu.run(lambda argv: 0) == 0
 
 
+def test_menu_fixed_help_hint_is_printed_once(monkeypatch, capsys):
+    responses = iter(["1", "3", "2", "2 2 2", "", "5", "scf.toml", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    hint = "At any prompt: :b back, :q quit"
+    assert output.count(hint) == 1
+    assert output.index(hint) < output.index("arestools menu")
+
+
+def test_menu_back_at_field_prompt_returns_to_form(monkeypatch, capsys):
+    responses = iter(["2", "1", "2", ":b", "0", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert calls == []
+    prompt_at = output.index("Source SCF input (required):")
+    assert "Source SCF  = not set (required)" in output[prompt_at:]
+
+
+def test_menu_back_discards_partial_kpoint_edit(monkeypatch, capsys):
+    responses = iter(["1", "3", "line", ":b", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    path_prompt_at = output.index("Path source")
+    assert "3. K-points (required)" in output[path_prompt_at:]
+
+
+def test_menu_back_from_advanced_submenu(monkeypatch, capsys):
+    responses = iter(["1", "4", "1", "2", ":b", "0", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    back_at = output.index("LSPINORB (spin-orbit coupling)?")
+    assert "SCF/relax input generation > Advanced" in output[back_at:]
+    assert "Advanced  = -" in output[back_at:]
+
+
+def test_menu_back_at_form_select_returns_to_parent(monkeypatch, capsys):
+    responses = iter(["2", "1", ":b", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert calls == []
+    assert output.rindex("NSCF / PAO input generation") > output.rindex("Fixed-potential input")
+
+
+def test_menu_back_cancels_command_confirmation(monkeypatch, capsys):
+    responses = iter(
+        ["2", "1", "2", str(SCF_INPUT), *_nscf_line_kpoints(), "8", ":b", "0", "0", "0"]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert calls == []
+    assert "Run this command? [Y/n]" in output
+
+
+def test_menu_back_from_structure_file_prompt(monkeypatch, capsys):
+    responses = iter(["4", "1", ":b", "0", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    back_at = output.index("Structure file (ares.cell) [ares.cell]:")
+    assert "1. Structure file (ares.cell)" in output[back_at:]
+
+
+def test_menu_q_at_field_prompt_quits(monkeypatch, capsys):
+    responses = iter(["1", "3", ":q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+    output = capsys.readouterr().out
+    assert "K-point mode" in output
+
+
+def test_menu_back_at_root_exits(monkeypatch):
+    responses = iter([":b"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: 0) == 0
+
+
 def test_unknown_argument_returns_usage_error(capsys):
     assert main(["--does-not-exist"]) == EXIT_USAGE
     captured = capsys.readouterr()

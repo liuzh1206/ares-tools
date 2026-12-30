@@ -31,6 +31,10 @@
 - `NSCF / PAO input generation` 菜单直接提供 projection、U/V solve、properties 三个状态化表单：
   前两者直接编辑 PAO 参数，properties 按编号多选 ares-pao 性质任务，支持 `1 2 3` 和 `2 4-6`；不使用 PAO 片段。
 - 所有编号菜单和表单摘要区域在 TTY 下用 ANSI 清除固定区域并重绘；非 TTY 退化为普通重打印。
+- 任意输入提示支持 `:b` 返回上一级、`:q` 退出菜单；返回会恢复当前字段编辑前的草稿，
+  已确认的其他设置保留。命令确认中的 `:b` 等同取消；顶层菜单的 `:b` 退出。
+- 菜单启动时在动态刷新区上方打印一次固定快捷键提示行 `At any prompt: :b back, :q quit`，
+  后续表单和提示重绘不清除也不重复打印。
 - 菜单动作只调用 `main(argv)`；业务命令成功后退出菜单，失败/取消留在当前表单并保留草稿。
 - 输入生成命令（SCF/relax、NSCF、PAO）执行前确认；确认时显示最终命令和 `--dry-run` 预检
   warning，有 warning 默认 `[y/N]`，无 warning 默认 `[Y/n]`；warning 不阻止生成。取消后
@@ -64,4 +68,4 @@
 - 菜单从 Source SCF 自动填入可改的 K-points/NBND；自动读到的值保持默认色，手动设置后
   才变绿，未显示的源态参数仍由生成器保留为大写。
 - bands 从 SCF 生成时，K-points 字段和摘要保持 warning 色直到用户手动设置。
-- 测试：`tests/test_cli.py` 为 `86 passed`；全量：`869 passed`；ruff 检查通过。
+- 测试：`tests/test_cli.py` 为 `100 passed`；全量：`1165 passed`；ruff 检查通过。
