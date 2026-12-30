@@ -10,12 +10,25 @@ import pytest
 from ares_tools.core.errors import EXIT_INPUT, FileIOError, InputError, UsageError
 from ares_tools.plotting import bands as bands_plotting
 from ares_tools.plotting import dos as dos_plotting
-from ares_tools.plotting import plot_bands, plot_dos
-from ares_tools.plotting._common import HARTREE_TO_EV, resolve_image_path
+from ares_tools.plotting import optics as optics_plotting
+from ares_tools.plotting import pao as pao_plotting
+from ares_tools.plotting import plot_bands, plot_dos, plot_optics, plot_pao_eps, plot_pao_table
+from ares_tools.plotting._common import (
+    HARTREE_TO_EV,
+    apply_scientific_style,
+    import_pyplot,
+    resolve_image_path,
+)
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.dos import read_projected, read_total
+from ares_tools.results.optics import read as read_optics
+from ares_tools.results.pao import read_pao_eps
+from ares_tools.results.pao import read_table as read_pao_table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ares_runs"
+OPTICS_FIXTURE = Path(__file__).parent / "fixtures" / "optics" / "si2.optics.dat"
+PAO_EPS_FIXTURE = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.eps.dat"
+PAO_SIGMA_FIXTURE = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.sigma.dat"
 BANDS_SI = FIXTURES / "bands_si_gamma" / "ares.bands.dat"
 BANDS_O2 = FIXTURES / "bands_o2_spin" / "ares.bands.dat"
 SCF_EIGEN = FIXTURES / "scf_si_gamma" / "ares.eigen.dat"
@@ -406,3 +419,89 @@ def test_plot_headless_show_does_not_raise(tmp_path, monkeypatch):
     output = plot_bands(read_bands(BANDS_SI), tmp_path / "show.png", show=True)
 
     _assert_png(output)
+
+
+def test_scientific_style_applies_publication_defaults():
+    from matplotlib.ticker import AutoMinorLocator
+
+    pyplot = import_pyplot(show=False)
+    figure, axis = pyplot.subplots()
+    axis.plot([0.0, 1.0], [0.0, 1.0], label="x")
+    axis.legend()
+    axis.set_xlabel("Energy (eV)")
+    axis.set_ylabel("DOS")
+    axis.set_title("Test")
+
+    apply_scientific_style(figure)
+
+    assert figure.get_facecolor()[:3] == (1.0, 1.0, 1.0)
+    assert all(spine.get_linewidth() == 0.8 for spine in axis.spines.values())
+    assert axis.xaxis.get_tick_params()["direction"] == "in"
+    assert axis.xaxis.get_tick_params()["top"] is True
+    assert axis.yaxis.get_tick_params()["direction"] == "in"
+    assert axis.yaxis.get_tick_params()["right"] is True
+    assert "DejaVu Serif" in axis.xaxis.label.get_fontfamily()
+    assert axis.xaxis.label.get_fontsize() == 10
+    assert "DejaVu Serif" in axis.get_xticklabels()[0].get_fontfamily()
+    assert axis.get_xticklabels()[0].get_fontsize() == 9
+    assert isinstance(axis.yaxis.get_minor_locator(), AutoMinorLocator)
+    assert isinstance(axis.xaxis.get_minor_locator(), AutoMinorLocator)
+    assert axis.get_legend().get_frame_on() is False
+    pyplot.close(figure)
+
+
+def test_plot_optics_uses_independent_component_panels(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, optics_plotting)
+
+    plot_optics(read_optics(OPTICS_FIXTURE), tmp_path / "optics.png")
+
+    axes = captured["figure"].axes
+    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
+    assert all(len(axis.lines) == 2 for axis in axes)
+    assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
+    assert axes[0].get_ylim() != axes[3].get_ylim()
+    assert [line.get_label() for line in axes[0].lines] == ["Re ε", "Im ε"]
+
+
+def test_plot_optics_single_component_real_part(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, optics_plotting)
+
+    plot_optics(
+        read_optics(OPTICS_FIXTURE),
+        tmp_path / "optics.png",
+        component="xx",
+        part="real",
+    )
+
+    axes = captured["figure"].axes
+    assert len(axes) == 1
+    assert axes[0].get_title() == "xx"
+    assert len(axes[0].lines) == 1
+    assert axes[0].lines[0].get_label() == "Re ε"
+    assert axes[0].get_ylabel() == "Re ε"
+
+
+def test_plot_pao_eps_uses_independent_component_panels(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, pao_plotting)
+
+    plot_pao_eps(read_pao_eps(PAO_EPS_FIXTURE), tmp_path / "pao_eps.png")
+
+    axes = captured["figure"].axes
+    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
+    assert all(len(axis.lines) == 2 for axis in axes)
+    assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
+
+
+def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch):
+    captured = _capture_figure(monkeypatch, pao_plotting)
+
+    plot_pao_table(
+        "sigma",
+        read_pao_table(PAO_SIGMA_FIXTURE).to_dataset(),
+        tmp_path / "pao_sigma.png",
+    )
+
+    axes = captured["figure"].axes
+    assert [axis.get_title() for axis in axes] == ["xx", "yy", "zz", "xy", "xz", "yz"]
+    assert all(len(axis.lines) == 2 for axis in axes)
+    assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)

@@ -106,7 +106,8 @@ Keep these boundaries:
   lowercase names, table scopes and enum codes maintained from the ARES input specification.
   Reading accepts uppercase or canonical lowercase names, ARES enum words or numeric codes, and
   `true`/`false` or `1`/`0` booleans; generated TOML always writes uppercase names, numeric enum
-  codes and `true`/`false`.
+  codes and `true`/`false`. ARES2026 plain-string enums with no numeric code (`pao_jdos_smeartype`,
+  `pao_linear_response_kind`) keep their documented word.
   Business modules never hardcode names or codes.
 - `ares/kpoints.py` emits `[kpoints]` TOML fragments, not a complete `ares.toml`.
 - `results/bands.py`, `results/dos.py` and `results/optics.py` read, filter and export data

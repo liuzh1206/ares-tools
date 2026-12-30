@@ -42,6 +42,9 @@
 - 输出解析为当前选中的输入产物本身时拒绝写入（即使有 `--force`），退出码 5。
 - 绘图函数只读数据模型；不写回 `.dat`、不改变单位、不做平滑/缩放/物理修正。
 - 调用方使用 `--outdir` 时只影响运行上下文解析；不改变显式图片路径的解析规则。
+- 所有图在保存前应用统一科研风格（`plotting/_common.py` 的 `apply_scientific_style`）：
+  白底、四边向内刻度、主/次刻度、衬线字体（DejaVu Serif）、无网格、无图例边框、
+  300 dpi 并以 tight bbox 保存；不修改 matplotlib 全局 rcParams。
 
 ## 3. 能带图
 
@@ -67,7 +70,8 @@
   - `EigenData`：标量优先 `fermi_energy_ev`，否则 `fermi_energy_ha`；
   - ARES 只提供 Ha 的 Fermi 值时，按标准 Hartree-to-eV 常量 `27.211386245988` 转换后
     画线；能带值始终使用文件已有 eV 列。
-- 颜色/图例：能带图不强制图例；保持 matplotlib 默认线型，不自作主张重排 k 路径或能带。
+- 颜色/图例：能带图不强制图例；不自作主张重排 k 路径或能带；线宽和线型由能带数据
+  决定，公共科研风格统一设置坐标轴、字体和保存质量。
 - 纵轴标签明确标注单位：`E - E_F (eV)` 或 `Energy (eV)`；`BandData` 横轴只用高对称点
   刻度标签，`EigenData` 保留 `k index`。
 
@@ -127,6 +131,8 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 
 - `HARTREE_TO_EV = 27.211386245988`；
 - 图片路径解析/格式选择、惰性 matplotlib 导入、后端选择、保存、显示和关闭。
+- `apply_scientific_style(figure)`：统一科研风格；`finalize_figure` 保存前调用，使用
+  300 dpi 和 `bbox_inches="tight"`。
 
 `plotting.bands`：
 
@@ -158,6 +164,7 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
   DOS（标量、自旋）、PDOS（标量、自旋、通道标签）、能量窗、PNG/PDF/SVG。
 - 验证输出文件是预期图片格式、默认不显示、数据模型未被修改、单位轴标签正确、已有的
   输出在无 `--force` 时不覆盖。
+- 验证公共科研风格：向内刻度、四边刻度、主/次刻度、字体和字号、无图例边框、无网格。
 - CLI 验证默认输出名、`-o`、`--force`、源文件保护、`--outdir`、`--kind`、自旋图、
   非 TTY 不等待和退出码。
 
@@ -183,3 +190,4 @@ arestools dos plot --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
   单轴显示。
 - 绘图函数只消费数据模型，matplotlib 按需导入；ASE 和 matplotlib 都是基础依赖，缺失按基础
   安装损坏处理。
+- 统一科研风格由公共层在保存前应用，不改写 matplotlib 全局 rcParams；所有图使用 300 dpi。

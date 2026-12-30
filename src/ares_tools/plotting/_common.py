@@ -1,4 +1,4 @@
-"""绘图公共设置、后端选择、保存和 --show 行为。"""
+"""绘图公共设置、科研风格、后端选择、保存和 --show 行为。"""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ _IMAGE_FORMATS = {
     ".pdf": "pdf",
     ".svg": "svg",
 }
+_SCIENTIFIC_FONT = "DejaVu Serif"
 
 
 def resolve_image_path(
@@ -67,6 +68,69 @@ def import_pyplot(*, show: bool) -> Any:
     return plt
 
 
+def apply_scientific_style(figure: Any) -> None:
+    """Apply the package's publication-style defaults to one figure."""
+
+    from matplotlib.text import Text
+    from matplotlib.ticker import AutoMinorLocator, NullLocator
+
+    figure.set_facecolor("white")
+    for axis in figure.axes:
+        axis.grid(False, which="both")
+        axis.tick_params(
+            axis="both",
+            which="major",
+            direction="in",
+            top=True,
+            right=True,
+            length=4.0,
+            width=0.8,
+            labelsize=9,
+            pad=3,
+        )
+        axis.tick_params(
+            axis="y",
+            which="minor",
+            direction="in",
+            right=True,
+            length=2.0,
+            width=0.6,
+        )
+        axis.yaxis.set_minor_locator(AutoMinorLocator())
+        if axis.get_xlabel():
+            axis.tick_params(
+                axis="x",
+                which="minor",
+                direction="in",
+                top=True,
+                length=2.0,
+                width=0.6,
+            )
+            axis.xaxis.set_minor_locator(AutoMinorLocator())
+        else:
+            axis.xaxis.set_minor_locator(NullLocator())
+        for spine in axis.spines.values():
+            spine.set_linewidth(0.8)
+            spine.set_color("black")
+        axis.xaxis.label.set_fontfamily(_SCIENTIFIC_FONT)
+        axis.xaxis.label.set_fontsize(10)
+        axis.yaxis.label.set_fontfamily(_SCIENTIFIC_FONT)
+        axis.yaxis.label.set_fontsize(10)
+        axis.title.set_fontfamily(_SCIENTIFIC_FONT)
+        axis.title.set_fontsize(10)
+        for label in [*axis.get_xticklabels(), *axis.get_yticklabels()]:
+            label.set_fontfamily(_SCIENTIFIC_FONT)
+            label.set_fontsize(9)
+        legend = axis.get_legend()
+        if legend is not None:
+            legend.set_frame_on(False)
+            for text in legend.get_texts():
+                text.set_fontfamily(_SCIENTIFIC_FONT)
+            legend.get_title().set_fontfamily(_SCIENTIFIC_FONT)
+    for text in figure.findobj(Text):
+        text.set_fontfamily(_SCIENTIFIC_FONT)
+
+
 def display_available() -> bool:
     """Return whether a graphical display is likely available."""
 
@@ -87,8 +151,9 @@ def finalize_figure(
     """Save a figure atomically, optionally show it, and close it."""
 
     try:
+        apply_scientific_style(figure)
         buffer = io.BytesIO()
-        figure.savefig(buffer, format=image_format)
+        figure.savefig(buffer, format=image_format, dpi=300, bbox_inches="tight")
         write_bytes(output, buffer.getvalue(), force=force)
         if show and display_available():
             pyplot.show()

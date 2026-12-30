@@ -18,6 +18,11 @@ from ares_tools.core.schemas import Dataset
 from ares_tools.plotting._common import finalize_figure, import_pyplot, resolve_image_path
 from ares_tools.plotting.bands import plot_bands
 from ares_tools.plotting.dos import plot_dos
+from ares_tools.plotting.optics import (
+    _IMAG_COLOR,
+    _REAL_COLOR,
+    _plot_component_panels,
+)
 from ares_tools.results.optics import OPTICS_COMPONENTS
 from ares_tools.results.pao import PaoEpsData
 
@@ -92,28 +97,38 @@ def plot_pao_eps(
     selected_components = OPTICS_COMPONENTS if component == "all" else (component,)
     output_path, image_format = resolve_image_path(output, "pao_eps.png")
     pyplot = import_pyplot(show=show)
-    figure, axes = pyplot.subplots(
-        len(selected_parts),
-        1,
-        sharex=True,
-        squeeze=False,
-        figsize=(6.4, 4.2 * len(selected_parts)),
-    )
-    axis_rows = axes[:, 0]
     energies = [row.energy_ev for row in data.rows]
 
-    for axis, current_part in zip(axis_rows, selected_parts, strict=True):
-        for component_name in selected_components:
-            index = OPTICS_COMPONENTS.index(component_name)
-            values = [
-                (row.eps1 if current_part == "real" else row.eps2)[index] for row in data.rows
-            ]
-            axis.plot(energies, values, linewidth=1.0, label=component_name)
-        axis.set_ylabel("Re ε" if current_part == "real" else "Im ε")
-        if len(selected_components) > 1:
-            axis.legend(fontsize=8, title="component")
-    axis_rows[-1].set_xlabel("Energy (eV)")
-    figure.tight_layout()
+    both = len(selected_parts) > 1
+
+    def draw(axis: Any, component_name: str) -> None:
+        index = OPTICS_COMPONENTS.index(component_name)
+        if "real" in selected_parts:
+            axis.plot(
+                energies,
+                [row.eps1[index] for row in data.rows],
+                color=_REAL_COLOR,
+                linewidth=1.2,
+                label="Re ε",
+            )
+        if "imag" in selected_parts:
+            axis.plot(
+                energies,
+                [row.eps2[index] for row in data.rows],
+                color=_IMAG_COLOR,
+                linewidth=1.2,
+                label="Im ε",
+            )
+        if both:
+            axis.legend(fontsize=8)
+
+    ylabel = "ε" if both else ("Re ε" if selected_parts[0] == "real" else "Im ε")
+    figure = _plot_component_panels(
+        pyplot,
+        selected_components,
+        ylabel=ylabel,
+        draw=draw,
+    )
     return finalize_figure(
         pyplot,
         figure,
@@ -398,25 +413,37 @@ def _plot_sigma(
     selected_components = _TENSOR_COMPONENTS if component == "all" else (component,)
     output_path, image_format = resolve_image_path(output, "pao_sigma.png")
     pyplot = import_pyplot(show=show)
-    figure, axes = pyplot.subplots(
-        len(selected_parts),
-        1,
-        sharex=True,
-        squeeze=False,
-        figsize=(6.4, 4.2 * len(selected_parts)),
-    )
-    axis_rows = axes[:, 0]
     energies = _values(data, "energy_ev")
-    for axis, current_part in zip(axis_rows, selected_parts, strict=True):
-        prefix = "sigma1" if current_part == "real" else "sigma2"
-        for component_name in selected_components:
-            values = _values(data, f"{prefix}_{component_name}")
-            axis.plot(energies, values, linewidth=1.0, label=component_name)
-        axis.set_ylabel("Re σ" if current_part == "real" else "Im σ")
-        if len(selected_components) > 1:
-            axis.legend(fontsize=8, title="component")
-    axis_rows[-1].set_xlabel("Energy (eV)")
-    figure.tight_layout()
+
+    both = len(selected_parts) > 1
+
+    def draw(axis: Any, component_name: str) -> None:
+        if "real" in selected_parts:
+            axis.plot(
+                energies,
+                _values(data, f"sigma1_{component_name}"),
+                color=_REAL_COLOR,
+                linewidth=1.2,
+                label="Re σ",
+            )
+        if "imag" in selected_parts:
+            axis.plot(
+                energies,
+                _values(data, f"sigma2_{component_name}"),
+                color=_IMAG_COLOR,
+                linewidth=1.2,
+                label="Im σ",
+            )
+        if both:
+            axis.legend(fontsize=8)
+
+    ylabel = "σ" if both else ("Re σ" if selected_parts[0] == "real" else "Im σ")
+    figure = _plot_component_panels(
+        pyplot,
+        selected_components,
+        ylabel=ylabel,
+        draw=draw,
+    )
     return finalize_figure(
         pyplot,
         figure,

@@ -572,6 +572,32 @@ def test_pao_properties_write_only_control_pao_and_optional_kpoints(tmp_path):
     assert config.check_config(output).ok
 
 
+def test_pao_properties_output_uses_uppercase_keys_and_numeric_enums(tmp_path):
+    source = tmp_path / "model.toml"
+    source.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "run"\n[pao]\npao_basis = "upf"\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_bands": True},
+        kpoints_fragment=_LINE_FRAGMENT,
+    )
+
+    text = output.read_text(encoding="utf-8")
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "[")) or "=" not in stripped:
+            continue
+        key = stripped.split("=", 1)[0].strip()
+        assert key == key.upper(), key
+    assert "CALC = 10" in text
+    assert "KMODE = 4" in text
+
+
 def test_pao_properties_rebase_source_outdir_and_defaults(tmp_path):
     source_dir = tmp_path / "work"
     source_dir.mkdir()

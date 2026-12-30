@@ -33,7 +33,7 @@ ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成�
 | --- | --- | --- |
 | 带/DOS | `bands`、`bands-eigen`、`dos` | 沿用现有能带、总 DOS 规则 |
 | 投影/分波 | `pdos`、`pbands`、`bocc` | PDOS 通道曲线；投影带按路径/能量和权重；带-轨道占据图 |
-| 光谱 | `eps`、`sigma`、`derived`、`jdos`、`emissivity`、`emist` | 分量/实虚部、分组光谱、JDOS、方向发射率、温度发射率 |
+| 光谱 | `eps`、`sigma`、`derived`、`jdos`、`emissivity`、`emist` | `eps`/`sigma` 分量分面板、实虚部；其余分组光谱、JDOS、方向发射率、温度发射率 |
 | 输运 | `transport`、`sigma-dc`、`hall`、`nernst`、`mobility` | 单点分量图；`(T, mu)` 网格热图或选定切片 |
 | 拓扑/响应 | `berry`、`chern`、`wilson`、`weyl`、`hall-ac`、`polarization` | k 图/热图、WCC 曲线、点阵散点、能量/方向图 |
 | 参数化 | `cond_*`、`linresp.*` | 能量曲线；从输入配置推导文件集合，可用 `--component`/`--spin`/`--label` 过滤 |
@@ -45,8 +45,9 @@ ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成�
 ## 3. CLI/菜单
 
 `pao plot` 的 `--kind` 接受全部可绘图 kind，可重复；`--file` 由文件头识别种类且只搭配
-一个 kind。`eps` 保留
-`--component`/`--part`；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
+一个 kind。`eps`/`sigma` 保留 `--component`/`--part`；多分量时每个分量使用独立面板和
+独立纵轴，`--part both` 在同一分量面板中画实部/虚部；`sigma` 等复杂表按需要增加选择器，
+但不改变现有选项语义。
 普通 kind 的 `--dir` 定位仍走 `resolve_data_source`；`cond`/`linresp` 的位置由
 `resolve_result_root` 从输入配置的 prefix/outdir 解析，再用参数集合构造文件名。菜单的
 PAO result plot 使用同一 kind 注册表，并按所选 kind 只显示相关选择器：`eps`/`sigma`
@@ -58,7 +59,7 @@ kind 生成一张默认名图片，`-o` 为输出目录。
 
 ## 4. 测试
 
-- 现有 `bands`/`bands-eigen`/`dos`/`eps` 行为回归。
+- 现有 `bands`/`bands-eigen`/`dos` 行为回归；`eps`/`sigma` 验证按分量分面板和独立纵轴。
 - 每个新增家族至少一个 ARES 表头夹具和一张冒烟图；已有真实输出的家族复用真实夹具，
   其余使用按 ARES2026 写出器表头生成的紧凑 schema 夹具，并在测试文档注明来源。
 - 多轴表的默认图型、切片参数和列不存在错误都要覆盖。

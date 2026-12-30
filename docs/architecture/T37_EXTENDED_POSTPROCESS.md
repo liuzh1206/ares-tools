@@ -102,8 +102,10 @@ arestools optics plot    --dir RUN [--config FILE] [--prefix P] [--outdir DIR]
 ```
 
 提取结果的默认格式是 CSV，默认写 stdout；`-o` 写文件。绘图默认输出 `optics.png`，
-支持 PNG/PDF/SVG。`--component all` 画所选分量的全部曲线；`--part both` 分实部和虚部
-两个面板。图中横轴是 eV；静态零频值保留在 metadata 和提取表里，不额外绘制物理修正。
+支持 PNG/PDF/SVG。`--component all` 中每个分量使用独立面板和独立纵轴；`--component`
+指定一个分量时只画一个面板。`--part both` 在同一分量的面板中画实部和虚部，`real`/`imag`
+只画其中一部分。图中横轴是 eV；静态零频值保留在 metadata 和提取表里，不额外绘制物理修正。
+绘图使用公共科研风格。
 
 ## 5. PAO 文本结果
 
@@ -150,7 +152,8 @@ T36 的报错和 `--prefix` 消歧规则。
 
 `pao plot` 现在覆盖 23 个已注册 PAO 结果类型（`pdos-manifest` 只提取）。
 `bands`/`bands-eigen` 使用现有能带绘图规则，`dos` 使用总 DOS 规则，`eps` 使用 PAO
-自己的分量/实虚部规则；PDOS、投影带/占据、光谱、输运、拓扑和响应类型分别由
+自己的分量/实虚部规则；`eps`/`sigma` 的多个张量分量按分量分面板、各自独立纵轴；
+PDOS、投影带/占据、光谱、输运、拓扑和响应类型分别由
 `plotting/pao.py` 按类型绘制。`bands`/`dos`/`eps` 由 T39 迁入 PAO 绘图入口，
 `plotting/optics.py` 不再接收 `PaoEpsData`。`cond_*`/`linresp.*` 通过文件头识别且要求
 `--file`，不在目录查找里猜参数化文件名。
@@ -231,7 +234,7 @@ MAD/McMillan Tc、Eliashberg Tc/search/gap。表格类型使用 `plot_epc_table`
 ## 8. 验收与测试
 
 - R1：真实 `.optics.dat` fixture、13 列和表头校验、静态值/单位保留、CSV/TSV/JSON/`.dat`
-  输出、`--component`/`--part` 绘图、T36 定位和 `--file` 兜底。
+  输出、按分量分面板的 `--component`/`--part` 绘图、T36 定位和 `--file` 兜底。
 - R2：PAO 代表结果表（bands、DOS、PDOS、eps、一项输运/拓扑表）解析和导出；
   PDOS 通道元数据；schema 负例；PAO 文件自动识别和 kind/prefix 定位；bands/DOS/eps
   绘图；T39 补齐其余 PAO 类型。
