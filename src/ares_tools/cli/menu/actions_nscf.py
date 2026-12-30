@@ -8,12 +8,12 @@ from pathlib import Path
 from ares_tools.ares.config import (
     NSCF_TASKS,
 )
-from ares_tools.ares.config import load as load_config
+from ares_tools.ares.input_state import load_input_state
 from ares_tools.ares.kpoints import KPOINT_MODES
 from ares_tools.core.errors import AresToolsError
 
 from .actions_config import _edit_kpoints
-from .actions_pao import _ask_pao_args
+from .actions_pao import _ask_pao_args, _pao_draft_from_source
 from .engine import (
     MenuContext,
     _ask_choice,
@@ -24,7 +24,7 @@ from .engine import (
     _FormField,
     _run_form,
 )
-from .state import KPointDraft, NscfDraft, OpticsDraft
+from .state import KPointDraft, NscfDraft, OpticsDraft, PaoDraft
 from .validators import _int_at_least, _int_in_range, _positive_float, _validate_file
 
 
@@ -96,6 +96,26 @@ def _source_path_text(path: object) -> str | None:
     return ";".join(nodes)
 
 
+def _optics_number_text(value: object) -> str:
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, float):
+        return repr(value)
+    return str(value)
+
+
+def _optics_draft_from_source(document: Mapping[str, object]) -> OpticsDraft:
+    draft = OpticsDraft()
+    optics = document.get("optics")
+    if not isinstance(optics, Mapping):
+        return draft
+    for attribute in ("omega_max", "npoints", "broadening"):
+        value = optics.get(attribute)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            setattr(draft, attribute, _optics_number_text(value))
+    return draft
+
+
 def _source_kpoint_draft(document: Mapping[str, object], task: str) -> KPointDraft | None:
     kpoints = document.get("kpoints")
     if not isinstance(kpoints, Mapping):
@@ -163,28 +183,37 @@ def _sync_nscf_source(draft: NscfDraft, ctx: MenuContext) -> None:
     draft.kpoints_warning = (
         draft.task == "bands" and draft.source is not None and "K-points" not in touched
     )
-    document: Mapping[str, object] | None = None
+    state = None
     if draft.source:
         try:
-            loaded = load_config(Path(draft.source).resolve())
-        except AresToolsError:
-            loaded = None
-        if isinstance(loaded, Mapping):
-            document = loaded
-    if document is None:
+            state = load_input_state(Path(draft.source).resolve())
+        except AresToolsError as error:
+            draft.source_summary = None
+            draft.source_error = error.message
+        else:
+            draft.source_summary = state.summary()
+            draft.source_error = None
+    else:
+        draft.source_summary = None
+        draft.source_error = None
+    if state is None:
         if "K-points" not in touched:
             draft.kpoints = KPointDraft()
         if "NBND (optional)" not in touched:
             draft.nbnd = None
+        if "PAO settings (projection / ACBN0)" not in touched:
+            draft.pao = PaoDraft()
+        if "Optics settings" not in touched:
+            draft.optics = OpticsDraft()
         return
     if "K-points" not in touched:
-        draft.kpoints = _source_kpoint_draft(document, draft.task) or KPointDraft()
+        draft.kpoints = _source_kpoint_draft(state.document, draft.task) or KPointDraft()
     if "NBND (optional)" not in touched:
-        system = document.get("system")
-        nbnd = system.get("nbnd") if isinstance(system, Mapping) else None
-        draft.nbnd = (
-            str(nbnd) if isinstance(nbnd, int) and not isinstance(nbnd, bool) and nbnd > 0 else None
-        )
+        draft.nbnd = str(state.nbnd) if state.nbnd is not None else None
+    if "PAO settings (projection / ACBN0)" not in touched:
+        draft.pao = _pao_draft_from_source(state.pao, state.path)
+    if "Optics settings" not in touched:
+        draft.optics = _optics_draft_from_source(state.document)
 
 
 def _action_nscf(ctx: MenuContext) -> None:

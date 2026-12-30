@@ -461,6 +461,9 @@ class PaoPropertyDraft:
     """Persistent source/property/output settings for the ares-pao form."""
 
     source: str | None = None
+    source_summary: str | None = None
+    source_error: str | None = None
+    source_pao_summary: str | None = None
     tasks: set[str] = field(default_factory=set)
     parameters: dict[str, str] = field(default_factory=dict)
     output: str = "pao_properties.toml"
@@ -495,6 +498,21 @@ class PaoPropertyDraft:
                 required=not self.source,
                 keys=("Source PAO projection input",),
             ),
+            *_input_state_lines(
+                self.source_summary,
+                self.source_error,
+                keys=("Source PAO projection input",),
+            ),
+            *(
+                [
+                    _summary_line(
+                        f"  PAO model  = {self.source_pao_summary}",
+                        keys=("Source PAO projection input",),
+                    )
+                ]
+                if self.source_pao_summary
+                else []
+            ),
             _summary_line(
                 f"  Tasks     = {', '.join(enabled) or '(none)'}",
                 required=not self.tasks,
@@ -517,6 +535,8 @@ class PaoModelDraft:
     """Persistent source/PAO/output settings for projection and U/V stages."""
 
     source: str | None = None
+    source_summary: str | None = None
+    source_error: str | None = None
     pao: PaoDraft = field(default_factory=PaoDraft)
     output: str = ""
     nbnd: str | None = None
@@ -549,6 +569,11 @@ class PaoModelDraft:
             _summary_line(
                 f"  Source SCF = {self.source or 'not set (required)'}",
                 required=not self.source,
+                keys=("Source SCF input",),
+            ),
+            *_input_state_lines(
+                self.source_summary,
+                self.source_error,
                 keys=("Source SCF input",),
             ),
             _summary_line(
@@ -601,6 +626,8 @@ class NscfDraft:
 
     task: str = "nscf"
     source: str | None = None
+    source_summary: str | None = None
+    source_error: str | None = None
     kpoints: KPointDraft = field(default_factory=KPointDraft)
     output: str | None = None
     nbnd: str | None = None
@@ -644,6 +671,11 @@ class NscfDraft:
             _summary_line(
                 f"  Source SCF  = {self.source or 'not set (required)'}",
                 required=not self.source,
+                keys=("Source SCF input",),
+            ),
+            *_input_state_lines(
+                self.source_summary,
+                self.source_error,
                 keys=("Source SCF input",),
             ),
             _summary_line(
@@ -1287,6 +1319,8 @@ class EpcInputDraft:
     """Persistent settings for the ARES-EPC input-generation form."""
 
     source: str | None = None
+    source_summary: str | None = None
+    source_error: str | None = None
     calc_type: str = "phonon"
     calc_method: str = "nondiagonal"
     calc_run: str = "preprocess"
@@ -1331,6 +1365,13 @@ class EpcInputDraft:
                 _summary_line(
                     f"  Source    = {self.source or '-'}",
                     required=not self.source,
+                    keys=("Source ARES TOML (structFile)",),
+                )
+            )
+            lines.extend(
+                _input_state_lines(
+                    self.source_summary,
+                    self.source_error,
                     keys=("Source ARES TOML (structFile)",),
                 )
             )

@@ -8,6 +8,8 @@ from ares_tools.ares.epc import (
     EPC_METHODS,
     default_epc_method,
 )
+from ares_tools.ares.input_state import load_input_state
+from ares_tools.core.errors import AresToolsError
 
 from .engine import (
     MenuContext,
@@ -18,13 +20,32 @@ from .engine import (
     _FormField,
     _run_form,
 )
+from .state import EpcInputDraft
+
+
+def _sync_epc_source(draft: EpcInputDraft, ctx: MenuContext) -> None:
+    ctx.field_touched.setdefault("ARES-EPC input generation", set())
+    if not draft.source:
+        draft.source_summary = None
+        draft.source_error = None
+        return
+    try:
+        state = load_input_state(draft.source)
+    except AresToolsError as error:
+        draft.source_summary = None
+        draft.source_error = error.message
+        return
+    draft.source_summary = state.summary()
+    draft.source_error = None
 
 
 def _action_epc_input(ctx: MenuContext) -> None:
     draft = ctx.epc_input
+    _sync_epc_source(draft, ctx)
 
     def edit_source(_: MenuContext) -> None:
         draft.source = _ask_clearable("Source ARES TOML (structFile)", draft.source)
+        _sync_epc_source(draft, ctx)
 
     def edit_calc_type(_: MenuContext) -> None:
         draft.calc_type = _ask_choice(

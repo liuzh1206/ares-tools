@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import copy
+from collections.abc import Mapping
+from pathlib import Path
+
 from ares_tools.ares.config import (
     PAO_ACBN0_RESTART_OPTIONS,
     PAO_BASIS_OPTIONS,
     PAO_SHIFT_OPTIONS,
 )
-from ares_tools.ares.pao import PAO_PROPERTY_FLAGS
+from ares_tools.ares.input_state import load_input_state
+from ares_tools.ares.pao import PAO_PROPERTY_FLAGS, check_pao_model_source
+from ares_tools.core.errors import AresToolsError
 
 from .engine import (
     MenuContext,
@@ -24,10 +30,146 @@ from .pao_parameters import _PAO_PARAMETER_MENU
 from .state import (
     _PAO_PROPERTY_NAME_BY_FIELD,
     PaoDraft,
+    PaoModelDraft,
+    PaoPropertyDraft,
     _parse_pao_task_numbers,
     _validate_pao_task_numbers,
 )
 from .validators import _int_in_range, _positive_float, _unit_interval, _validate_file
+
+
+def _pao_number_text(value: object) -> str:
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    return str(value)
+
+
+def _source_relative_path(value: object, source_path: Path) -> str | None:
+    if not isinstance(value, str) or not value:
+        return None
+    path = Path(value)
+    if not path.is_absolute():
+        path = source_path.resolve().parent / path
+    return str(path.resolve())
+
+
+def _pao_draft_from_source(
+    pao: Mapping[str, object] | None,
+    source_path: Path,
+    *,
+    baseline: PaoDraft | None = None,
+) -> PaoDraft:
+    draft = copy.copy(baseline) if baseline is not None else PaoDraft()
+    if not isinstance(pao, Mapping):
+        return draft
+    basis = pao.get("pao_basis")
+    if basis in PAO_BASIS_OPTIONS:
+        draft.basis = str(basis)
+    threshold = pao.get("pao_threshold")
+    if isinstance(threshold, (int, float)) and not isinstance(threshold, bool):
+        draft.threshold = _pao_number_text(threshold)
+    shift = pao.get("pao_shift")
+    if shift in PAO_SHIFT_OPTIONS:
+        draft.shift = str(shift)
+    nspinor = pao.get("pao_nspinor")
+    if isinstance(nspinor, int) and not isinstance(nspinor, bool) and nspinor in (1, 2):
+        draft.nspinor = str(nspinor)
+    for attribute, key in (
+        ("interp", "pao_interp"),
+        ("acbn0", "pao_acbn0"),
+        ("eacbn0", "pao_eacbn0"),
+        ("hubbard_card", "pao_hubbard_card"),
+    ):
+        value = pao.get(key)
+        if isinstance(value, bool):
+            setattr(draft, attribute, value)
+    for attribute, key in (
+        ("acbn0_max_iter", "pao_acbn0_max_iter"),
+        ("eacbn0_max_iter", "pao_eacbn0_max_iter"),
+        ("eacbn0_v_cutoff", "pao_eacbn0_v_cutoff"),
+    ):
+        value = pao.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            setattr(draft, attribute, _pao_number_text(value))
+    restart = pao.get("pao_acbn0_restart")
+    if restart in PAO_ACBN0_RESTART_OPTIONS:
+        draft.acbn0_restart = str(restart)
+    for attribute, key in (
+        ("acbn0_restart_dir", "pao_acbn0_restart_dir"),
+        ("eacbn0_pairs", "pao_eacbn0_pairs"),
+    ):
+        path = _source_relative_path(pao.get(key), source_path)
+        if path is not None:
+            setattr(draft, attribute, path)
+    return draft
+
+
+def _sync_pao_model_source(
+    draft: PaoModelDraft,
+    ctx: MenuContext,
+    intent: str,
+) -> None:
+    run_label = (
+        "Create PAO projection input" if intent == "projection" else "Create PAO U/V solve input"
+    )
+    touched = ctx.field_touched.setdefault(run_label, set())
+    pao_label = "PAO projection settings" if intent == "projection" else "PAO U/V settings"
+    baseline = PaoDraft(acbn0=True) if intent == "uv" else PaoDraft()
+    if not draft.source:
+        draft.source_summary = None
+        draft.source_error = None
+        if pao_label not in touched:
+            draft.pao = baseline
+        if "NBND (optional)" not in touched:
+            draft.nbnd = None
+        return
+    try:
+        state = load_input_state(draft.source)
+    except AresToolsError as error:
+        draft.source_summary = None
+        draft.source_error = error.message
+        return
+    draft.source_summary = state.summary()
+    draft.source_error = None
+    if pao_label not in touched:
+        draft.pao = _pao_draft_from_source(state.pao, state.path, baseline=baseline)
+    if "NBND (optional)" not in touched:
+        draft.nbnd = str(state.nbnd) if state.nbnd is not None else None
+
+
+def _sync_pao_property_source(
+    draft: PaoPropertyDraft,
+    ctx: MenuContext,
+) -> None:
+    run_label = "Create PAO properties input"
+    ctx.field_touched.setdefault(run_label, set())
+    if not draft.source:
+        draft.source_summary = None
+        draft.source_error = None
+        draft.source_pao_summary = None
+        return
+    try:
+        state = load_input_state(draft.source)
+    except AresToolsError as error:
+        draft.source_summary = None
+        draft.source_error = error.message
+        draft.source_pao_summary = None
+        return
+    draft.source_summary = state.summary()
+    draft.source_pao_summary = (
+        _pao_draft_from_source(state.pao, state.path).summary() if state.pao else None
+    )
+    try:
+        check_pao_model_source(state.document)
+    except AresToolsError as error:
+        note = error.message
+        if error.hint:
+            note += f" ({error.hint})"
+        draft.source_error = note
+    else:
+        draft.source_error = None
 
 
 def _ask_pao_projection_args(draft: PaoDraft) -> None:
@@ -108,6 +250,10 @@ def _ask_pao_args(draft: PaoDraft) -> list[str]:
 
 def _action_pao_model(ctx: MenuContext, intent: str) -> None:
     draft = ctx.pao_projection if intent == "projection" else ctx.pao_uv
+    run_label = (
+        "Create PAO projection input" if intent == "projection" else "Create PAO U/V solve input"
+    )
+    _sync_pao_model_source(draft, ctx, intent)
 
     def edit_source(_: MenuContext) -> None:
         draft.source = _ask_text(
@@ -115,6 +261,7 @@ def _action_pao_model(ctx: MenuContext, intent: str) -> None:
             default=draft.source,
             validator=_validate_file,
         )
+        _sync_pao_model_source(draft, ctx, intent)
 
     def edit_pao(_: MenuContext) -> None:
         if intent == "projection":
@@ -161,11 +308,7 @@ def _action_pao_model(ctx: MenuContext, intent: str) -> None:
             _FormField("Overwrite output", edit_force),
         ),
         execute=execute,
-        run_label=(
-            "Create PAO projection input"
-            if intent == "projection"
-            else "Create PAO U/V solve input"
-        ),
+        run_label=run_label,
     )
 
 
@@ -179,6 +322,7 @@ def _action_pao_uv(ctx: MenuContext) -> None:
 
 def _action_pao_properties(ctx: MenuContext) -> None:
     draft = ctx.pao_properties
+    _sync_pao_property_source(draft, ctx)
 
     def edit_source(_: MenuContext) -> None:
         draft.source = _ask_text(
@@ -186,6 +330,7 @@ def _action_pao_properties(ctx: MenuContext) -> None:
             default=draft.source,
             validator=_validate_file,
         )
+        _sync_pao_property_source(draft, ctx)
 
     def edit_tasks(_: MenuContext) -> None:
         task_lines = [

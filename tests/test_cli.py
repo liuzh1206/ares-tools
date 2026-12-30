@@ -251,6 +251,8 @@ def test_menu_pao_model_forms(intent, choice, default_output, extra, monkeypatch
             str(source),
             "-o",
             default_output,
+            "--nbnd",
+            "8",
             "--pao-basis",
             "auto",
             "--pao-threshold",
@@ -534,13 +536,15 @@ def test_menu_nscf_optics_direct(monkeypatch, capsys):
     ]
 
 
-def _warn_source(tmp_path: Path) -> Path:
+def _warn_source(tmp_path: Path, *, with_nbnd: bool = True) -> Path:
     source = tmp_path / "scf-with-out.toml"
+    text = (
+        Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
+    ).read_text(encoding="utf-8")
+    if not with_nbnd:
+        text = "\n".join(line for line in text.splitlines() if not line.strip().startswith("nbnd"))
     source.write_text(
-        (Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml").read_text(
-            encoding="utf-8"
-        )
-        + "\n[output]\nsave_eigen = true\n",
+        text + "\n[output]\nsave_eigen = true\n",
         encoding="utf-8",
     )
     return source
@@ -651,7 +655,7 @@ def test_menu_note_does_not_flip_confirmation(monkeypatch, capsys):
 
 
 def test_menu_pao_model_preflight_warnings(monkeypatch, capsys, tmp_path):
-    source = _warn_source(tmp_path)
+    source = _warn_source(tmp_path, with_nbnd=False)
     responses = iter(["2", "2", "1", str(source), "6", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
     calls = []

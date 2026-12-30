@@ -1,6 +1,6 @@
 # T42-INPUT_DRIVEN_MENUS 设计
 
-- 状态：进行中（R3 已完成）
+- 状态：进行中（R4 已完成）
 - 任务：`T42-INPUT_DRIVEN_MENUS`
 - 分支：`feat/input-driven-menus`
 - 基线：`feat/ares-io-sync@28fafdf`（含 T41；`main@eb753f9` 为 0.4.2）
@@ -62,8 +62,8 @@
 2. `[control]`、`[pao]`、`[output]` 总会读取；`[kpoints]` 仅在 `pao_bands` 需要能带路径
    时读取；
 3. `[pao]` 与（需要时的）`[kpoints]` 替换快照同名表；其他表按键覆盖快照；
-4. 快照缺失或无效时按 ARES 的错误边界处理；菜单在解析失败时给出可见错误，不使用猜测
-   状态。
+4. 快照存在时按上述规则合并；快照缺失时使用输入自身状态，执行时由 ARES/CLI 报告快照
+   错误。快照存在但无效时，菜单显示解析错误，不使用半解析状态。
 
 有效状态用于 PAO 结果可用性（尤其 `[output]` 缺省时从快照读取 save 开关）和
 `pao_bands` 的 line 路径判定。普通完整输入仍直接按自身文档解析。
@@ -156,16 +156,17 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
 - 多 kind 时 `--file` 只允许一个 kind；选择多个 kind 时输出按 CLI 多结果规则处理。
 - 结果菜单保留现有 `Prefix` 自动识别和草稿；配置/目录变化重置为新的可用 kind，未变化时
   保留用户选择。
-- 菜单顶部显示已解析的输入状态摘要（计算类型、prefix/outdir、kpoints、PAO/EPC 功能等），
+- 菜单顶部显示已解析的输入状态摘要（计算类型、prefix/outdir、kpoints、nspin/nbnd 等；
+  EPC 另显示 calcType/calcRun/功能），PAO/EPC 可用 kind 由 `Result kinds` 字段列出；
   自动读取值在手动编辑前保持默认色。
 
 ### 4.2 输入生成表单
 
-- `NSCF`：继续从源回填 kpoints/NBND；源含 `[pao]` 时回填 PAO 设置，源含 `[optics]` 且
-  目标为 optics 时回填光学设置；未手动编辑的字段才回填。
+- `NSCF`：继续从源回填 kpoints/NBND；源含 `[pao]` 时回填 PAO 设置，源含 `[optics]` 时
+  回填光学设置；未手动编辑的字段才回填。
 - `PAO projection`/`UV`：从源 `[pao]` 回填可编辑的基组、阈值、shift、nspinor、interp、
   ACBN0/eACBN0 和 NBND 设置；未显示设置继续由生成器保留/合并。
-- `PAO properties`：显示源计算状态、kpoints 和 PAO 模型信息；property 任务与参数仍需用户
+- `PAO properties`：显示源计算状态、kpoints 和 PAO 模型设置；property 任务与参数仍需用户
   选择/设置，不从源推断。
 - `ARES-EPC input`：显示源 ARES 输入状态摘要；`structFile` 和网格仍由用户设置。
 - 失败时保留表单设置并返回同一表单。
@@ -176,9 +177,10 @@ PAO 文件任务由 `[pao]` 和对应输出开关判定：
 - 单 kind 保持既有行为：提取默认 stdout（`.dat`/bands/DOS 的既有默认文件规则不变），
   绘图保持既有默认文件名。
 - 多 kind：`-o` 表示输出目录，省略时写当前目录；每 kind 一个文件。图片按 kind 使用稳定
-  默认名；提取按结果族使用
-  `<prefix>.arestools.<kind>.<format>`、`<prefix>.arestools.pao_<kind>.<format>` 或
-  `epc_<kind>.<format>`。`.dat` 的自旋拆分沿用旧规则。
+  默认名；提取按结果族使用：bands 为 `<prefix>.arestools.band|eigen.<format>`，DOS 为
+  `<prefix>.arestools.dos|pdos.<format>`，PAO 为
+  `<prefix>.arestools.pao_<kind>.<format>`，EPC 为 `epc_<kind>.<format>`。`.dat` 的
+  自旋拆分沿用旧规则。
 - `--file` 与多 kind 冲突时报用法错误。
 - PAO extract/plot 未给 `--kind` 且无 `--file` 时，如果有效输入存在，按可用 kind 执行；
   否则保持旧的 `--kind` 必填错误。

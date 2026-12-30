@@ -363,6 +363,21 @@ def test_menu_pao_blocks_input_with_no_supported_results(monkeypatch, capsys, tm
     assert calls == []
 
 
+def test_menu_pao_reports_invalid_input(monkeypatch, capsys, tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "ares.toml").write_text("[control\n", encoding="utf-8")
+    responses = iter(["8", "1", "1", str(run), "9", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+    calls = []
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "invalid TOML" in output
+    assert calls == []
+
+
 def test_menu_epc_extract_uses_input_and_numeric_kinds(monkeypatch, capsys, tmp_path):
     control = tmp_path / "phonon.in"
     control.write_text(
