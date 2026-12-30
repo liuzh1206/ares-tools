@@ -104,7 +104,7 @@ def plot_optics(
                 linewidth=1.2,
                 label="Im ε",
             )
-        if both:
+        if both and component_name == selected_components[0]:
             axis.legend(fontsize=8)
 
     ylabel = "ε" if both else ("Re ε" if selected_parts[0] == "real" else "Im ε")

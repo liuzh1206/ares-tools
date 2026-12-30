@@ -119,7 +119,7 @@ def plot_pao_eps(
                 linewidth=1.2,
                 label="Im ε",
             )
-        if both:
+        if both and component_name == selected_components[0]:
             axis.legend(fontsize=8)
 
     ylabel = "ε" if both else ("Re ε" if selected_parts[0] == "real" else "Im ε")
@@ -434,7 +434,7 @@ def _plot_sigma(
                 linewidth=1.2,
                 label="Im σ",
             )
-        if both:
+        if both and component_name == selected_components[0]:
             axis.legend(fontsize=8)
 
     ylabel = "σ" if both else ("Re σ" if selected_parts[0] == "real" else "Im σ")
