@@ -1,7 +1,7 @@
 # 项目路线图（Roadmap）
 
 - 更新日期：2026-12-30
-- 当前发布版本：`0.4.2`（PyPI）
+- 当前发布版本：`0.5.0`（PyPI）
 - 依据：[设计方案](ARES_TOOLS_DESIGN.md)第 11 节、
   [软件架构](SOFTWARE_ARCHITECTURE.md)、
   [设计待确认项](../open-questions/DESIGN_OPEN_QUESTIONS.md)
@@ -41,8 +41,8 @@
 | ARES2026 输入输出同步 | `T41-ARES_IO_SYNC` 已完成 |
 | 输入驱动的菜单与结果选择 | `T42-INPUT_DRIVEN_MENUS` 已完成 |
 | 最小 `ares-pao` 性质输入 | `T43-PAO_MINIMAL_INPUT` 已完成 |
-| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0`、`0.4.1` 和 `0.4.2` 已发布 |
-| 设计待确认项 | OQ-01～OQ-08 已决 |
+| PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0`、`0.4.1`、`0.4.2` 和 `0.5.0` 已发布 |
+| 设计待确认项 | OQ-01～OQ-09 已决 |
 
 当前无进行中任务；M3、T16、T17 和 T20 已完成；`T18-RELEASE_AUTOMATION`、
 `T19-FINAL_ACCEPTANCE` 尚未开始。后续输入扩展 T21–T25 已完成，Python 输入 API T26 已完成，
