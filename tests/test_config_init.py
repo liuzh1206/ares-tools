@@ -73,18 +73,30 @@ def _build(tmp_path: Path, **overrides):
 def test_build_task_codes(tmp_path, task, code):
     document = _build(tmp_path, task=task)
 
-    assert document["CTRL"] == {
+    expected_control = {
         "CALC": code,
         "STRUCT": "si.cell",
         "PPDIR": "pot",
         "PREFIX": "Si2O2",
         "OUTDIR": "out",
     }
+    if task in {"scf", "relax", "vc-relax"}:
+        expected_control["FORCES"] = True
+        expected_control["STRESS"] = True
+    assert document["CTRL"] == expected_control
     assert document["SPEC"] == [
         {"LABEL": "Si", "PSEUDO": "Si.UPF"},
         {"LABEL": "O", "PSEUDO": "O.UPF"},
     ]
-    assert "SYS" not in document
+    assert document["SYS"] == {
+        "ECUT": 0.0,
+        "ERHO": 0.0,
+        "NBND": 0,
+        "OCC": 0,
+        "SMEAR": 0,
+        "DEGAUSS": 0.0,
+    }
+    assert document["SYMMET"] == {"SYMM": True}
     assert document["ELEC"] == {"CONV": 1.0e-6, "MAXSCF": 100, "BETA": 0.7}
     assert document["KPTS"] == {"KMODE": 0}
     if task in ("relax", "vc-relax"):
@@ -352,8 +364,8 @@ def test_hybrid_adds_disabled_symmetry(tmp_path, input_dft, xc_backend):
     assert document["SYMMET"] == {"SYMM": False}
 
 
-def test_semilocal_xc_does_not_add_symmetry(tmp_path):
-    assert "SYMMET" not in _build(tmp_path, input_dft="pbe")
+def test_semilocal_xc_keeps_enabled_symmetry(tmp_path):
+    assert _build(tmp_path, input_dft="pbe")["SYMMET"] == {"SYMM": True}
 
 
 @pytest.mark.parametrize(
@@ -379,8 +391,8 @@ def test_vdw_mapping(tmp_path, recipe, code):
 
 
 def test_vdw_defaults_to_none_and_rejects_d2(tmp_path):
-    assert "SYS" not in _build(tmp_path)
-    assert "SYS" not in _build(tmp_path, vdw_correction=None)
+    assert "VDWCORR" not in _build(tmp_path)["SYS"]
+    assert "VDWCORR" not in _build(tmp_path, vdw_correction=None)["SYS"]
 
     with pytest.raises(InputError, match="unsupported vdW correction"):
         _build(tmp_path, vdw_correction="d2")

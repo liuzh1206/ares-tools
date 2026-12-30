@@ -55,3 +55,10 @@
 - `tests/test_config_derive.py`：`51 passed`（内部推导语义）。
 - `tests/test_vocabulary.py`：`47 passed`。
 - 全量：`869 passed`。
+
+## 后续基础设置更新（2026-12-30）
+
+- 固定势目标写 `[SYS]`/`[ELEC]`/`[SYMMET]` 基础、任务 `[OUT]` 和 `optics` 的 `[OPT]` 默认；
+  移除源 `FORCES`/`STRESS`；带 PAO 的 `nscf` 保留组装所需的 `SAVEWFC`/`SAVEEIG`。
+- 测试：`tests/test_nscf_input.py` `15 passed`；`tests/test_config_derive.py` `56 passed`；
+  全量 `1151 passed`。

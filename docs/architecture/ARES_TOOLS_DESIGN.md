@@ -349,21 +349,22 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   也不自动选择其他赝势；如需 `input_dft`、`xc_backend`、`nspin` 等，显式传入或使用 ARES
   默认行为；
 - 可选显式设置：`NSPIN=1/2/4`、SOC、初始磁化/角度、XC/hybrid、D3/D3M vdW、DFT+U/V
-  和 Hubbard `VPAIRS`；hybrid 自动写 `[SYMMET] SYMM = false`；完整字段映射、条件校验和
-  CLI 语法见 T09 设计；
+  和 Hubbard `VPAIRS`；hybrid 自动写 `[SYMMET] SYMM = false`，其他任务写 `SYMM = true`；
+  完整字段映射、条件校验和 CLI 语法见 T09 设计；
 - 默认输出当前目录 `<task>.toml`，已有文件需 `--force`；`STRUCT`/`PPDIR` 写相对输出 TOML
   的路径；
 - 可显式给出 `--ecut`/`--erho`（Ha）和 `--fft-grid N1 N2 N3`；未给出的场值由 ARES 默认值
   和结构/赝势决定，不做“科学最优”猜测；
-- 生成的文件包含 `[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ELEC]`、`[KPTS]`、`[OUT]`，需要时
-  包含 `[ADV]`/`[SYMMET]`；`relax`/`vc-relax` 增加 `[ION]`，`vc-relax` 增加 `[LATT]`。
-  写任务基础收敛/优化/输出参数（见 T09），其余字段由 ARES 默认值决定；块名/键名一律使用
-  大写名称，枚举写数字，`[KPTS]` 来自显式 `--kpoints` 模式或片段；生成字段带集中维护的英文
-  行尾注释；
+- 生成的文件包含 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[SYMMET]`、`[ELEC]`、`[KPTS]`、`[OUT]`，
+  需要时包含 `[ADV]`；`relax`/`vc-relax` 增加 `[ION]`，`vc-relax` 增加 `[LATT]`。`[SYS]`
+  写 ARES 基础默认字段（`ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/`DEGAUSS`），`SCF`/`relax`/
+  `vc-relax` 写 `FORCES`/`STRESS = true`；写任务基础收敛/优化/输出参数（见 T09），其余字段
+  由 ARES 默认值决定；块名/键名一律使用大写名称，枚举写数字，`[KPTS]` 来自显式 `--kpoints`
+  模式或片段；生成字段带集中维护的英文行尾注释；
 - 生成文件必须显式写入 `PREFIX` 和 `OUTDIR`，不依赖 ARES 的缺省值；固定势派生配置继续沿用
   源 SCF 配置中的值；
-- `relax`/`vc-relax` 写基础 `IONS`/`CELL` 参数；其余优化器、力/应力开关和收敛阈值由 ARES
-  的任务默认值决定；`md` 必须给出当前 ARES 不支持的可见警告；
+- `relax`/`vc-relax` 写基础 `IONS`/`CELL` 参数；力/应力开关显式写 `FORCES`/`STRESS = true`；
+  其余优化器参数和收敛阈值由 ARES 的任务默认值决定；`md` 必须给出当前 ARES 不支持的可见警告；
 - 不对生成的泛函、截止能和收敛参数做“科学最优”承诺。
 
 ### 5.4 基于现有配置生成：`nscf`（内部 derive）
@@ -378,15 +379,16 @@ ARES 输入按表作用域逐层使用块名/键名；大写写法是 ARES 官�
   不覆盖；
 - `control.read_restart`/`read_rho`/`read_wfc` 的显式路径和 PAO 路径按输入文件目录解析；
   写出到其它目录时随输入一起重定位，`auto`/`optional` 字面量不变；
-- 目标写 `control.startingpot = "file"`；`[OUT]` 不继承源输出开关，产物由 ARES 任务输出
-  策略默认值决定；
+- 目标写 `control.startingpot = "file"`；`[OUT]` 不继承源输出开关，但写自己的任务输出基础；
+  `[SYS]`/`[ELEC]`/`[SYMMET]` 缺失字段补齐（symmetry 默认 true，hybrid 默认 false），`optics`
+  补 `[OPT]` 默认，固定势目标移除源 `FORCES`/`STRESS`；PAO 目标不写 `[OUT]`；
 - k 点可直接生成，也可用片段补充。`nscf` 接受全部模式，`bands` 需要 line 或 explicit
   k 点；`dos`/`pdos`/`optics` 默认复用源 SCF 网格，也可用直接 mode 或片段覆盖；
 - `--kpoints` 接受 mode 或片段文件；直接 k 点参数只在 mode 下有效，片段与直接参数不能
   混用。直接 k 点源文件（points/path/auto structure）参与输出覆盖保护；
 - `--dry-run` 只预检、不写文件，供菜单确认页显示 warning；
 - `--nbnd` 可选，不自动增大；PAO 附加或 PAO 投影/U/V 目标也可用 `--nbnd` 显式设置；
-- `optics` 不能写出 `SAVEEIG = true`；
+- `optics` 的输出基础不写 `SAVEEIG`；
 - 写出时使用 5.1 节的大写名称和数字枚举；源中未知字段原样保留并警告；
 - 生成的配置仍需通过 ARES 自身准备流程检查。
 

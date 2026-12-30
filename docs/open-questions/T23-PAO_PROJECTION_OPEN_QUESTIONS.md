@@ -29,7 +29,8 @@
 ### T23-OQ-04：来源输出检查
 
 - 决定：`pao` 目标的源 SCF 明确 `save_wfc=false`/`save_eigen=false` 时拒绝；
-  `nscf` 附加路径不继承源 `[OUT]`，由 ARES 自动保存 NSCF WFC/eigen。
+  `nscf` 附加路径不继承源 `[OUT]`，目标 `[OUT]` 基础显式保留 ARES 组装所需的
+  `SAVEWFC`/`SAVEEIG`；PAO 目标本身不写 `[OUT]`。
 - 影响：PAO 模型和 NSCF 附加路径分别保留自己的输出约束。
 
 ### T23-OQ-05：PAO 目标的 NBND

@@ -24,7 +24,7 @@
 | A-02 | ARES TOML 的读写规则由单一词表模块 `ares/vocabulary.py` 承担；词表按 ARES 输入规范独立维护，不散落在各模块。 |
 | A-03 | ARES TOML 解析接受大写官方写法和规范小写写法，枚举值接受 ARES 枚举词或永久数字编号；生成一律使用大写块名/键名和数字枚举。布尔解析接受 `true`/`false` 或 `1`/`0`，生成使用 `true`/`false`；同一表内不能同时出现同一字段的大小写两种写法。 |
 | A-04 | 内部领域对象使用规范名、内部枚举和明确的单位后缀；ARES 数字编号只出现在词表/序列化边界，不进入领域 API。 |
-| A-05 | 内部 `derive_config`/`build_derived_config` 为 `nscf` 和 PAO 保留源配置复制语义；公开的 `nscf` 只接受匹配的 SCF 来源，保持结构、赝势映射、XC、nspin、cutoff 和 FFT grid 等源态参数，k 点/optics 可直接生成或用补充片段。派生配置不继承源 `[output]`，由 ARES 的任务输出策略默认值决定产物，并移除与目标任务不兼容的显式输出开关。 |
+| A-05 | 内部 `derive_config`/`build_derived_config` 为 `nscf` 和 PAO 保留源配置复制语义；公开的 `nscf` 只接受匹配的 SCF 来源，保持结构、赝势映射、XC、nspin、cutoff 和 FFT grid 等源态参数，k 点/optics 可直接生成或用补充片段。派生配置不继承源 `[output]`，而是按目标任务写自己的 `[OUT]` 基础；补齐缺失的 `[SYS]`/`[ELEC]`/`[SYMMET]` 和任务默认，移除固定势源 `FORCES`/`STRESS`，PAO 目标不写 `[OUT]`。 |
 | A-06 | 运行输入配置默认是 `<dir>/ares.toml`，可用 `--config FILE` 指定；报告固定为 `<outdir>/<prefix>.json`（schema 1）。`inspect` 以报告 `artifacts` 为产物依据；所有现有和后续 `extract`/`plot` 数据后处理优先按输入配置的 outdir/prefix 定位，报告缺失时允许按规范文件名查找；只给 outdir 搜索且存在多个不同 prefix 时报错，`--file` 是最后的显式兜底；新增命令必须复用同一 resolver。`ares-pao` 结果使用 prefix 和规范文件后缀；ARES-EPC 结果使用同一 resolver 的固定文件名模式。菜单自动填入可识别的 prefix，多 prefix 且未指定时把 Prefix 字段显示为错误色。 |
 | A-07 | 数据导出有独立的数据契约（schema、kind、单位、列、行），与 ARES 输入名称/编号体系分离；ARES 的数字自旋、1-based 索引等原始约定在列元数据中保留。 |
 | A-08 | 第一版不提供 `--with-ares` 校验入口，不运行 ARES、DFT 或作业系统；完整配置校验由用户显式运行 ARES。 |
@@ -207,9 +207,9 @@ KSHIFT = [0, 0, 0]
   （`XCBACK = 0`/`1`）。
 - 布尔值写 `true`/`false`；路径、物种标签、前缀写 TOML 字符串；数组写 ARES 要求的 TOML 数组。
 - 不写出小写规范名或其他输入写法；不写 `LIBXC` 和 `XCBACK` 两套重复键。
-- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、可选 `[SYS]`、`[ADV]`/`[SYMMET]`、`[ELEC]`、
-  可选 `[ION]`/`[LATT]`、`[KPTS]`、`[OUT]` 等设计需要的顺序，
-  其余已存在节保持原顺序，保证 diff 稳定。
+- 输出节顺序固定为 `[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`/`[SYMMET]`、`[ELEC]`、
+  可选 `[ION]`/`[LATT]`、`[KPTS]`、`[OUT]` 等设计需要的顺序；`[SYS]`、`[SYMMET]` 和
+  `[ELEC]` 是生成输入的基础节，其余已存在节保持原顺序，保证 diff 稳定。
 
 `config apply` 面对用户已有文件时：
 
@@ -239,12 +239,15 @@ KSHIFT = [0, 0, 0]
   默认 `PREFIX` 由 cell 物种标签和原子数按顺序拼成（如 `Si2O2`），默认 `OUTDIR = "out"`；
   两者可分别用 `--prefix`/`--outdir` 覆盖，并始终显式写出。
 - `[[SPEC]]`：每个结构物种一项；默认 `LABEL`/`<LABEL>.upf`，或使用显式 `--species` 映射。
-- `[SYS]`：只写显式给出的 `DFT`、`XCBACK`、`NSPIN`、`ECUT`、`ERHO`、`NR1`/`NR2`/`NR3` 等，
-  其余由 ARES 默认；没有任何字段时省略该节。
+- `[SYS]`：默认写 ARES 基础字段 `ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/`DEGAUSS`，并写显式给出的
+  `DFT`/`XCBACK`/`NSPIN`/`NR1`/`NR2`/`NR3` 等；显式值覆盖默认。
+- `[SYMMET]`：默认写 `SYMM = true`，显式 hybrid 写 `SYMM = false`。
+- `[CTRL]`：`scf`/`relax`/`vc-relax` 显式写 `FORCES = true`、`STRESS = true`；固定势任务不写。
 - `[ELEC]`：写基础 `CONV`、`MAXSCF`、`BETA`。
 - `[ION]`/`[LATT]`：`relax`/`vc-relax` 写基础优化器、步数和收敛阈值；`vc-relax` 写晶胞参数。
 - `[KPTS]`：来自必填的 `--kpoints` 模式或片段；不提供默认 Gamma。
-- `[OUT]`：写任务相关的 `SAVEWFC`/`SAVERHO`/`SAVEEIG` 及 relax 的 `TRAJ` 基础控制。
+- `[OUT]`：按任务写基础控制（`SAVEWFC`/`SAVERHO`/`SAVEEIG`/`TRAJ`，固定势任务的
+  `SAVEBANDS`/`SAVEDOS`/`SAVEOPTICS` 等）；`optics` 不写 `SAVEEIG`，PAO 目标不写 `[OUT]`。
 - 生成字段带集中维护的英文行尾注释；`config init` 和 `nscf` 派生输出使用注释渲染；
   注释只在字段存在时写出，`#` 尽量按固定列对齐。包含子数组的列表逐项换行，内层数组保持
   单行。

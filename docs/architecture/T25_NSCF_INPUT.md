@@ -51,7 +51,11 @@ k 点片段是补充入口：菜单和 CLI 都能直接生成 k 点，不要求�
 ## 2. 输入规则
 
 - `--from` 必须是 SCF 输入；所有固定势任务不覆盖结构、赝势、XC、nspin、cutoff、FFT
-  网格。目标写 `control.startingpot = file`，不继承源 `[OUT]`。
+  网格。目标写 `control.startingpot = file`，不继承源 `[OUT]`；目标按任务写自己的
+  `[OUT]` 基础（`nscf` 保留本征值、`bands` 写 `SAVEBANDS`、`dos`/`pdos` 写 `SAVEDOS`、
+  `optics` 写 `SAVEOPTICS` 且不写 `SAVEEIG`）。`[SYS]`/`[ELEC]`/`[SYMMET]` 缺失的基础
+  字段会补齐（symmetry 默认 true，hybrid 默认 false），源 `[CTRL]` 中的 `FORCES`/`STRESS`
+  会从固定势目标移除。
 - `--task nscf` 需要设置 k 点，但允许全部模式；`--task bands` 必须有 line 或 explicit
   k 点。可以直接用 `--kpoints MODE` 加对应参数生成，也可以用 `--kpoints KPTS.toml`
   片段（片段是补充入口）。
@@ -60,8 +64,8 @@ k 点片段是补充入口：菜单和 CLI 都能直接生成 k 点，不要求�
 - `--nbnd` 可选，写入目标 `[SYS] NBND`。`--attach-pao` 时它是 PAO 目标 NBND 的显式值。
 - `--attach-pao` 和直接 PAO 选项只用于 `nscf`；任何 PAO 选项也隐含附加。
 - `optics` 生成 `CALC = 11` 的独立固定势任务输入；`[OPT]` 的 `omega_max`、`npoints`、
-  `broadening` 以 Hartree 写入，不能写 `SAVEEIG`。它不是在 SCF/NSCF 上增加开关，也不是
-  PAO 的 `pao_optics`。
+  `broadening` 以 Hartree 写入（源/CLI 未给时补 ARES 默认值），不能写 `SAVEEIG`。它不是
+  在 SCF/NSCF 上增加开关，也不是 PAO 的 `pao_optics`。
 - 来源检查、k 点限制、源态约束、PAO 附加和 optics 约束复用现有配置派生内部逻辑。
 
 ## 3. 菜单 NSCF 表单

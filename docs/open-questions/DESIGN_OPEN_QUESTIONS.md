@@ -1,7 +1,7 @@
 # 设计阶段待确认项
 
 - 来源：[项目设计](../architecture/ARES_TOOLS_DESIGN.md)（原第 12 节及第 1 节）
-- 状态：已关闭（OQ-01～OQ-08 均已决定）
+- 状态：已关闭（OQ-01～OQ-09 均已决定）
 - 说明：已决项的结论写入设计和[软件架构](../architecture/SOFTWARE_ARCHITECTURE.md)；剩余
   未决项在对应实现阶段前必须冻结。
 
@@ -15,6 +15,7 @@
 | OQ-06 | 包名、导入名和命令的 PyPI/内部占用与发布流程 | decided | — | 打包与发布 |
 | OQ-07 | 支持的 Python 版本与 CI 环境矩阵 | decided | — | 打包、CI |
 | OQ-08 | 数据后处理如何定位所需产物 | decided | — | `artifacts`、`cli`、`bands`、`dos` |
+| OQ-09 | 生成输入是否必须显式写基础 `[SYS]`/`[SYMMET]` 和任务设置 | decided | — | `config`、`cli`、PAO/EPC 输入生成 |
 
 ## OQ-01 ARES 报告与产物 schema（decided，2026-12-24）
 
@@ -50,17 +51,19 @@
 - 依据：架构 A-09、6.3 节；`toml` 只用于解析和验证，不作为保留注释的序列化器。
 - 影响：`config apply` 的解析、文本边界、备份和测试范围。
 
-## OQ-03 派生配置的输出开关默认值（decided，2026-12-24）
+## OQ-03 派生配置的输出开关默认值（decided，2026-12-24；2026-12-30 更新）
 
 - 问题：`save_eigen`、`save_bands`、`save_dos` 在 `nscf`/`bands`/`dos`/`pdos`/`optics`
   派生配置中的默认值未定义。
 - 决定：
-  - 派生配置不继承源配置的 `[OUT]`；只依赖 ARES 的任务输出策略默认值（`bands` 默认写
-    `.bands.dat`/投影，`dos`/`pdos` 默认写 DOS/投影，`optics` 默认写 `.optics.dat` 且
-    `save_eigen` 为 false，`nscf` 默认只写本征值等）。需要其他输出时由用户显式配置。
+  - 派生配置不继承源配置的 `[OUT]`；目标显式写本任务的输出基础（`nscf` 写
+    `SAVEEIG = true`，`bands` 写 `SAVEBANDS = true`/`SAVEEIG = true`，`dos`/`pdos` 写
+    `SAVEDOS = true`/`SAVEEIG = true`，`optics` 写 `SAVEOPTICS = true`）。`save_proj`
+    仍留给 ARES 的能力检查自动处理，避免显式 true 破坏原本可自动关闭的投影请求。
   - 不写 `SAVEEIG = true` 到 `optics` 派生配置；源中的冲突输出开关不会被继承。
   - 不自动增大 `nbnd`；未显式给出时沿用源值或 ARES 默认，并打印“空带请检查”警告。
-- 依据：ARES 当前任务输出策略的默认行为；架构 A-05、6.2 节。
+- 依据：ARES 当前任务输出策略的默认行为；架构 A-05、6.2 节；用户 2026-12-30 要求输入
+  带上对应计算类型的基础设置。
 - 影响：`config derive` 的变换规则、派生配置的产物期望和测试。
 
 ## OQ-04 显式 ARES 校验入口（decided，2026-12-24）
@@ -134,3 +137,21 @@
   多 prefix 歧义时报错，指定文件只作为最后手段。
 - 影响：`inspect` 保持报告中心；`bands`/`dos`/`pband` 的 extract/plot 及后续范围共享同一
   定位规则，相关错误信息需列出候选 prefix。
+
+## OQ-09 生成输入的基础设置（decided，2026-12-30）
+
+- 问题：`config init`、`nscf`/PAO 派生输入和菜单生成输入，是否必须始终显式写出 ARES 的
+  基础设置，而不是依赖 ARES 默认值。
+- 决定：
+  - 所有生成 ARES/PAO 投影输入的入口写基础 `[SYS]`（`ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/
+    `DEGAUSS`）、`[ELEC]` 和 `[SYMMET]`；`SYMM` 缺省为 true，显式 hybrid 为 false。
+  - 按计算类型写任务基础：`scf`/`relax`/`vc-relax` 写 `FORCES`/`STRESS = true`；
+    `relax`/`vc-relax` 写 `[ION]`，`vc-relax` 写 `[LATT]`；固定势任务写
+    `startingpot = file` 和本任务 `[OUT]` 基础，并移除源 `[FORCES]`/`[STRESS]`；`optics`
+    写 `[OPT]` 基础；PAO 投影输入写 `[PAO]` 基础。
+  - `ares-pao` 的 `pao properties` 保持最小输入，不写 `[SYS]`/`[SYMMET]`；ARES-EPC 输入
+    使用自身原生格式和 profile/feature/method 默认值，没有 ARES `[SYS]` 概念。
+  - 源显式值和 CLI/API 显式值优先；只补缺失字段，未知字段继续保留。
+- 依据：用户 2026-12-30 决定；ARES2026 输入参考的 `[SYS]`/`[OUT]`/任务默认值。
+- 影响：`ares/config.py` 的初始化与派生生成、PAO 投影/U/V 输入、所有输入生成测试和
+  T09/T10/T23/T25 文档。

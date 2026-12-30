@@ -28,7 +28,7 @@ def _init(tmp_path: Path, **overrides: object) -> AresInput:
 
 def test_python_input_creates_missing_blocks(tmp_path):
     cfg = _init(tmp_path)
-    assert "system" not in cfg.to_dict()
+    assert cfg.get("SYS.ECUT") == 0.0
 
     cfg.set("SYS.ECUT", 60.0)
     cfg.set("SYS.DIPOLE.AXIS", "z")
@@ -235,7 +235,7 @@ def test_python_input_copy_is_independent(tmp_path):
     cfg = _init(tmp_path)
     clone = cfg.copy()
     clone.set("SYS.ECUT", 70.0)
-    assert cfg.get("SYS.ECUT", "missing") == "missing"
+    assert cfg.get("SYS.ECUT") == 0.0
     assert clone.get("SYS.ECUT") == 70.0
 
 

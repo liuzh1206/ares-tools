@@ -63,9 +63,10 @@
 - `--task nscf --attach-pao` 仍使用 NSCF 的 k 点输入；源必须是 SCF。
 - 源 `control.disk_io = "none"` 时拒绝 PAO/附加 PAO 的 NSCF。
 - `--task pao` 的源 `[OUT]` 若显式 `save_wfc=false` 或 `save_eigen=false`，拒绝并提示
-  先保留 SCF 波函数和本征值。NSCF 附加路径由 ARES 自动保存本次 WFC/本征值，不继承源
-  `[OUT]` 禁用。
-- 输出不继承源 `[OUT]`，不写入 `SAVEEIG`/`SAVEWFC` 等源输出开关。
+  先保留 SCF 波函数和本征值。NSCF 附加路径不继承源 `[OUT]`，但目标 `[OUT]` 基础确保
+  `SAVEWFC`/`SAVEEIG` 不被禁用，供 ARES 组装使用。
+- PAO 目标（`calculation = "pao"`）不写 `[OUT]`；NSCF 附加路径的目标 `[OUT]` 基础不是
+  源输出开关。
 - 直接参数中的 `pao_eacbn0_pairs` 按输出 TOML 目录重写相对路径；`pao_acbn0_restart_dir`
   按输入/输出路径语义保留为显式路径。
 

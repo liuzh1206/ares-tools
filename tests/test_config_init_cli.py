@@ -68,7 +68,17 @@ def test_init_writes_task_named_default(tmp_path, monkeypatch, capsys):
     assert path.is_file()
     parsed = toml.loads(path.read_text(encoding="utf-8"))
     assert parsed["CTRL"]["PREFIX"] == "Si2O2"
-    assert "SYS" not in parsed
+    assert parsed["CTRL"]["FORCES"] is True
+    assert parsed["CTRL"]["STRESS"] is True
+    assert parsed["SYS"] == {
+        "ECUT": 0.0,
+        "ERHO": 0.0,
+        "NBND": 0,
+        "OCC": 0,
+        "SMEAR": 0,
+        "DEGAUSS": 0.0,
+    }
+    assert parsed["SYMMET"] == {"SYMM": True}
     assert parsed["ELEC"] == {"CONV": 1.0e-6, "MAXSCF": 100, "BETA": 0.7}
     assert parsed["OUT"] == {
         "SAVEWFC": True,

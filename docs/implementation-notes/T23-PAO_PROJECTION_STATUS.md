@@ -52,3 +52,11 @@
   性质输入；主程序不再承担投影之后的性质计算。
 
 任务已关闭。
+
+## 后续基础设置更新（2026-12-30）
+
+- PAO 投影/U/V 输入（`calculation = pao`）保留源的 `[SYS]`/`[ELEC]`/`[SYMMET]` 并补齐
+  缺失基础，但不写 `[OUT]`；`nscf --attach-pao` 的目标 `[OUT]` 基础显式保留
+  `SAVEWFC`/`SAVEEIG`。`pao properties` 仍是最小 `ares-pao` 输入，不加 `[SYS]`。
+- 测试：`tests/test_pao_input.py` `12 passed`、`tests/test_pao_properties.py` `57 passed`；
+  全量 `1151 passed`。

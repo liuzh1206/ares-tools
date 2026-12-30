@@ -46,3 +46,10 @@
 ## 下一步
 
 任务已关闭；下一任务为 `T11-CONFIG_CHECK`。
+
+## 后续基础设置更新（2026-12-30）
+
+- 派生目标补齐 `[SYS]`/`[ELEC]`/`[SYMMET]` 缺失字段和任务默认，写目标 `[OUT]` 基础；
+  固定势目标移除源 `FORCES`/`STRESS`，`optics` 补 `[OPT]` 默认；PAO 目标不写 `[OUT]`，
+  带 PAO 的 SCF/NSCF/relax/vc-relax 保留组装所需的 WFC/eigen（及 RHO）。
+- T10 目标测试：`56 passed`；全量：`1151 passed`。

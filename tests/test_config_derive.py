@@ -26,6 +26,72 @@ CALC_CODES = {
     "pao": 10,
 }
 FIXED_TASKS = {"nscf", "bands", "dos", "pdos", "optics", "pao"}
+EXPECTED_OUTPUTS = {
+    "scf": {"SAVEWFC": True, "SAVERHO": True, "SAVEEIG": True},
+    "relax": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "TRAJ": True,
+    },
+    "vc-relax": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "TRAJ": True,
+    },
+    "md": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": False,
+        "TRAJ": False,
+    },
+    "nscf": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "SAVEBANDS": False,
+        "SAVEDOS": False,
+        "SAVEOPTICS": False,
+        "TRAJ": False,
+    },
+    "bands": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "SAVEBANDS": True,
+        "SAVEDOS": False,
+        "SAVEOPTICS": False,
+        "TRAJ": False,
+    },
+    "dos": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "SAVEBANDS": False,
+        "SAVEDOS": True,
+        "SAVEOPTICS": False,
+        "TRAJ": False,
+    },
+    "pdos": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEEIG": True,
+        "SAVEBANDS": False,
+        "SAVEDOS": True,
+        "SAVEOPTICS": False,
+        "TRAJ": False,
+    },
+    "optics": {
+        "SAVEWFC": False,
+        "SAVERHO": False,
+        "SAVEBANDS": False,
+        "SAVEDOS": False,
+        "SAVEOPTICS": True,
+        "TRAJ": False,
+    },
+    "pao": None,
+}
 
 
 def _copy_scf(tmp_path: Path, name: str = "source.toml", *, calculation: int | None = None):
@@ -149,12 +215,38 @@ def test_derive_all_target_tasks_from_scf(tmp_path, task):
     document, notices = _build(tmp_path, task=task)
 
     assert document["CTRL"]["CALC"] == CALC_CODES[task]
-    assert "OUT" not in document
+    expected_output = EXPECTED_OUTPUTS[task]
+    if expected_output is None:
+        assert "OUT" not in document
+    else:
+        assert document["OUT"] == expected_output
     if task in FIXED_TASKS:
         assert document["CTRL"]["POTSRC"] == 2
         assert any("empty-band" in notice for notice in notices)
+        assert "FORCES" not in document["CTRL"]
+        assert "STRESS" not in document["CTRL"]
     else:
         assert "POTSRC" not in document["CTRL"]
+
+    if task in {"scf", "relax", "vc-relax"}:
+        assert document["CTRL"]["FORCES"] is True
+        assert document["CTRL"]["STRESS"] is True
+    if task in {"relax", "vc-relax"}:
+        assert document["ION"]["IONDYN"] == 1
+    else:
+        assert "ION" not in document
+    if task == "vc-relax":
+        assert document["LATT"]["CELLDYN"] == 4
+    else:
+        assert "LATT" not in document
+    if task == "optics":
+        assert document["OPT"] == {
+            "OMEGAMAX": 1.102479665270,
+            "NEDOS": 600,
+            "CSHIFT": 0.004997907816,
+        }
+    else:
+        assert "OPT" not in document
 
     if task == "md":
         assert any("md" in notice for notice in notices)
@@ -168,6 +260,69 @@ def test_self_contained_target_accepts_non_scf_source(tmp_path):
     document, _notices = _build(tmp_path, source=source, task="scf")
 
     assert document["CTRL"]["CALC"] == 0
+
+
+def test_derived_input_fills_missing_basic_settings(tmp_path):
+    source = tmp_path / "minimal.toml"
+    source.write_text(
+        "[CTRL]\n"
+        "CALC = 0\n"
+        'STRUCT = "si.cell"\n'
+        'PPDIR = "."\n'
+        "[[SPEC]]\n"
+        'LABEL = "Si"\n'
+        'PSEUDO = "Si.upf"\n'
+        "[KPTS]\n"
+        "KMODE = 0\n",
+        encoding="utf-8",
+    )
+
+    document, _notices = _build(tmp_path, source=source, task="optics")
+
+    assert document["SYS"] == {
+        "ECUT": 0.0,
+        "ERHO": 0.0,
+        "NBND": 0,
+        "OCC": 0,
+        "SMEAR": 0,
+        "DEGAUSS": 0.0,
+    }
+    assert document["ELEC"] == {
+        "MAXSCF": 100,
+        "CONV": 1.0e-6,
+        "BETA": 0.7,
+    }
+    assert document["SYMMET"] == {"SYMM": True}
+    assert document["OUT"] == EXPECTED_OUTPUTS["optics"]
+    assert document["OPT"] == {
+        "OMEGAMAX": config.OPTICS_OMEGA_MAX_DEFAULT,
+        "NEDOS": config.OPTICS_NPOINTS_DEFAULT,
+        "CSHIFT": config.OPTICS_BROADENING_DEFAULT,
+    }
+    assert "FORCES" not in document["CTRL"]
+    assert "STRESS" not in document["CTRL"]
+
+
+def test_derived_hybrid_input_defaults_symmetry_off(tmp_path):
+    source = tmp_path / "hybrid.toml"
+    source.write_text(
+        "[CTRL]\n"
+        "CALC = 0\n"
+        'STRUCT = "si.cell"\n'
+        'PPDIR = "."\n'
+        "[[SPEC]]\n"
+        'LABEL = "Si"\n'
+        'PSEUDO = "Si.upf"\n'
+        "[SYS]\n"
+        'DFT = "pbe0"\n'
+        "[KPTS]\n"
+        "KMODE = 0\n",
+        encoding="utf-8",
+    )
+
+    document, _notices = _build(tmp_path, source=source, task="optics")
+
+    assert document["SYMMET"] == {"SYMM": False}
 
 
 @pytest.mark.parametrize("task", ["nscf", "bands", "dos", "pdos", "optics"])
@@ -187,7 +342,7 @@ def test_source_output_is_not_inherited_and_warns(tmp_path):
 
     document, notices = _build(tmp_path, source=source, task="optics")
 
-    assert "OUT" not in document
+    assert document["OUT"] == EXPECTED_OUTPUTS["optics"]
     assert any("not inherited" in notice for notice in notices)
     assert "SAVEEIG" not in toml.dumps(document)
 
@@ -505,7 +660,7 @@ def test_optics_fragment_replaces_source_optics(tmp_path):
     )
 
     assert document["OPT"] == {"OMEGAMAX": 10.0, "NEDOS": 100, "CSHIFT": 0.1}
-    assert "OUT" not in document
+    assert document["OUT"] == EXPECTED_OUTPUTS["optics"]
 
 
 def test_optics_file_is_rejected_for_other_tasks(tmp_path):
@@ -525,7 +680,7 @@ def test_nbnd_is_not_increased_automatically(tmp_path):
     assert not any("empty-band" in notice for notice in explicit_notices)
 
 
-def test_written_output_has_no_out_section_and_roundtrips(tmp_path):
+def test_written_output_has_task_out_section_and_roundtrips(tmp_path):
     output = tmp_path / "bands.toml"
     path, _notices = config.derive_config(
         source_path=SCF_INPUT,
@@ -535,7 +690,11 @@ def test_written_output_has_no_out_section_and_roundtrips(tmp_path):
     )
 
     text = path.read_text(encoding="utf-8")
-    assert "[OUT]" not in text
+    assert "[OUT]" in text
+    assert "SAVEBANDS = true" in text
+    assert "SAVEEIG = true" in text
+    assert "FORCES" not in text
+    assert "STRESS" not in text
     parsed = config.load(path)
     assert parsed["control"]["calculation"] == "bands"
     assert parsed["control"]["startingpot"] == "file"
@@ -687,7 +846,11 @@ def test_optics_direct_parameters_merge_and_validation(tmp_path):
     fragment = _optics_fragment(tmp_path)
 
     document, _notices = _build(tmp_path, source=source, task="optics", optics_omega_max=1.5)
-    assert document["OPT"] == {"OMEGAMAX": 1.5, "NEDOS": 50}
+    assert document["OPT"] == {
+        "OMEGAMAX": 1.5,
+        "NEDOS": 50,
+        "CSHIFT": config.OPTICS_BROADENING_DEFAULT,
+    }
 
     document, _notices = _build(
         tmp_path,

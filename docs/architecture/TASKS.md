@@ -278,9 +278,11 @@ T24-PAO_PROPERTIES, T41-ARES_IO_SYNC, T42-INPUT_DRIVEN_MENUS -> T43-PAO_MINIMAL_
     完整且不自动选择其他赝势；磁化/自旋角与 `NSPIN` 条件匹配；Hubbard 物种/原子/U/J 输入
     校验；`STRUCT`/`PPDIR` 路径相对输出 TOML。
   - `CFI-03` 任务配置：写入任务对应的 `CALC`（scf=0、relax=5、vc-relax=6、md=7）；
-    最小 `[CTRL]`、`[[SPEC]]`、有字段时的 `[SYS]`、可选 `[ADV.DFTU]`、可选 `[SYMMET]`、
-    `[KPTS]`（来自必填 `--kpoints` 片段）、基础 `[ELEC]`/`[ION]`/`[LATT]`/`[OUT]`，全部使用
-    大写名称和数字枚举；显式 cutoff/FFT/XC/vdW/自旋/U/V 写入对应字段；
+    最小 `[CTRL]`、`[[SPEC]]`、基础 `[SYS]`（ECUT/ERHO/NBND/OCC/SMEAR/DEGAUSS）、可选
+    `[ADV.DFTU]`、`[SYMMET]`（默认 true，hybrid false）、`[KPTS]`（来自必填 `--kpoints`
+    片段）、基础 `[ELEC]`/`[ION]`/`[LATT]`/任务 `[OUT]`，全部使用大写名称和数字枚举；
+    SCF/relax/vc-relax 显式写 `FORCES`/`STRESS = true`；显式 cutoff/FFT/XC/vdW/自旋/U/V
+    写入对应字段；
     relax/vc-relax 使用 ARES 默认优化器，不猜收敛阈值；md 给出当前 ARES 不支持的可见警告；
     默认 `PREFIX` 由 cell 物种标签与原子数按顺序拼接（如 `Si2O2`），默认 `OUTDIR = "out"`，
     两者显式写入且可覆盖；wannier/pao 与固定势任务不在本任务生成。
@@ -315,7 +317,9 @@ T24-PAO_PROPERTIES, T41-ARES_IO_SYNC, T42-INPUT_DRIVEN_MENUS -> T43-PAO_MINIMAL_
     增大 `NBND`；自包含目标不强制 `POTSRC`。
   - `CFD-05` k 点/光学片段：`--kpoints` 规范化；`bands`/`nscf` 缺片段直接报错；
     `dos`/`pdos`/`optics` 默认复用源网格；`[OPT]` 覆盖。
-  - `CFD-06` 输出策略：不继承源 `[OUT]`；绝不写 `SAVEEIG=true` 到 optics；原子写入、不覆盖源。
+  - `CFD-06` 输出策略：不继承源 `[OUT]`，写任务 `[OUT]` 基础；optics 不写 `SAVEEIG`；
+    补齐 `[SYS]`/`[ELEC]`/`[SYMMET]` 和任务默认，移除固定势源 `FORCES`/`STRESS`；
+    PAO 目标不写 `[OUT]`；原子写入、不覆盖源。
   - `CFD-07` 测试：任意源/任意非 Wannier/PAO 目标、源计算类型变化、显式参数覆盖、固定势
     SCF 源约束、缺少 k 点、源 `[OUT]` 不继承、大小写名称/数字枚举输入、错误退出码。
 - 验收：派生文件一律使用大写名称/数字枚举；自包含目标可显式覆盖源参数并重新校验；
@@ -512,8 +516,8 @@ T24-PAO_PROPERTIES, T41-ARES_IO_SYNC, T42-INPUT_DRIVEN_MENUS -> T43-PAO_MINIMAL_
   - `PAO-02` SCF 后投影：从匹配 SCF 配置生成 PAO 投影/模型输入，保留源态参数和波函数/
     本征值所需输出约束，设置主程序侧的 PAO 任务入口。
   - `PAO-03` NSCF 后投影：支持把 `[PAO]` 投影块加入匹配 NSCF 输入或在 NSCF 完成后生成
-    对应 PAO 输入；源 `disk_io="none"` 拒绝；NSCF 附加路径不继承源 `[OUT]` 禁用，由 ARES
-    自动保存本次 WFC/本征值。
+    对应 PAO 输入；源 `disk_io="none"` 拒绝；NSCF 附加路径不继承源 `[OUT]` 禁用，目标 `[OUT]`
+    基础显式保留 ARES 组装需要的 `SAVEWFC`/`SAVEEIG`。
   - `PAO-04` U/V 迭代：支持 ACBN0/EACBN0 的迭代参数、restart、配对文件/搜索截断，
     区分投影组装与迭代求参的输入；不生成 `ares-pao` 性质入口。
   - `PAO-05` CLI/菜单/测试：SCF/NSCF 两种来源、U/V 参数组合、固定势源约束、非法输出

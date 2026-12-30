@@ -420,6 +420,10 @@ epc = reader.epc("alpha2f")
   保留；菜单显示解析后的计算状态摘要。
 - 菜单按实际终端宽度重绘，避免状态栏或报错区重复；PAO plot 只显示所选 kind 的相关
   选择器（例如 `eps` 只显示 Component/Part）。
+- 生成 ARES/PAO 投影输入时补齐基础设置：`[SYS]` 默认字段、`[ELEC]`、`[SYMMET]`
+  （非 hybrid 默认 true，hybrid false），按任务写 `FORCES`/`STRESS`、`[ION]`/`[LATT]`、
+  `[OUT]`、`[OPT]` 等；固定势输入移除源 `FORCES`/`STRESS`。`pao properties` 保持最小输入，
+  不加 `[SYS]`。
 - ARES/PAO 结果表单选定输入配置后，若目录尚未手动修改，会自动跟到输入配置的 outdir；
   手动设置的目录保持不变。
 - 所有绘图统一科研风格：衬线字体、四边向内刻度、主/次刻度、无网格/图例边框、300 dpi；

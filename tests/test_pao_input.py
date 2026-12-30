@@ -179,12 +179,16 @@ def test_nscf_attach_pao(tmp_path):
 
     assert document["CTRL"]["CALC"] == 1
     assert document["PAO"] == {"PAOINT": True}
+    assert document["OUT"]["SAVEWFC"] is True
+    assert document["OUT"]["SAVEEIG"] is True
 
     empty, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints, attach_pao=True)
     assert empty["PAO"] == {}
+    assert empty["OUT"]["SAVEWFC"] is True
 
     without, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints)
     assert "PAO" not in without
+    assert without["OUT"]["SAVEWFC"] is False
 
     implied, _notices = _build(
         tmp_path,

@@ -55,7 +55,11 @@ def test_nscf_generates_from_scf(tmp_path):
     source = config.load(SCF_INPUT)
     assert parsed["system"]["ecutwfc"] == source["system"]["ecutwfc"]
     text = output.read_text(encoding="utf-8")
-    assert "[OUT]" not in text
+    assert "[OUT]" in text
+    assert "SAVEEIG = true" in text
+    assert "SAVEBANDS = false" in text
+    assert "FORCES" not in text
+    assert "STRESS" not in text
     assert "[CTRL]" in text
     assert "[SYS]" in text
     assert "[KPTS]" in text
@@ -169,7 +173,11 @@ def test_nscf_optics_output_has_comments(tmp_path):
     assert "# number of frequency grid points" in lines["NEDOS"]
     assert "# interband broadening (Ha)" in lines["CSHIFT"]
     assert "# task code:" in lines["CALC"]
-    assert "# compute stress tensor" in lines["STRESS"]
+    assert "# save final wavefunction" in lines["SAVEWFC"]
+    assert "# write the bands file" in lines["SAVEBANDS"]
+    assert "# write the total DOS file" in lines["SAVEDOS"]
+    assert "# write the optics file" in lines["SAVEOPTICS"]
+    assert "SAVEEIG" not in lines
     assert "# starting potential source" in lines["POTSRC"]
     assert "# number of bands" in lines["NBND"]
     assert "# occupations:" in lines["OCC"]
@@ -363,7 +371,8 @@ def test_nscf_optics_fragment_and_no_saveeig(tmp_path, capsys):
     text = output.read_text(encoding="utf-8")
     assert "not inherited" in captured.err
     assert "SAVEEIG" not in text
-    assert "[OUT]" not in text
+    assert "[OUT]" in text
+    assert "SAVEOPTICS = true" in text
     assert "OMEGAMAX" in text
 
 

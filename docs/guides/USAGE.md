@@ -406,8 +406,12 @@ arestools nscf --from scf.toml --task optics \
 不写目标文件。`--attach-pao` 与直接 PAO 选项仅用于 `--task nscf`。
 `config derive` 已移除。
 
-生成的模板会带上任务需要的基础 SCF/relax 参数和 `[OUT]` 设置；打开自旋、vdW、DFT+U/V
-等选项时，对应设置也会一起写入。`vc-relax` 可用
+生成的模板会带上基础 `[SYS]`（`ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/`DEGAUSS`）、`[SYMMET]`
+（默认 true，hybrid false）、`[ELEC]` 和任务需要的 `[OUT]`/`[ION]`/`[LATT]` 设置；
+SCF/relax/vc-relax 写 `FORCES`/`STRESS = true`。固定势派生输入按任务写 `[OUT]` 基础，
+补齐 `[SYS]`/`[ELEC]`/`[SYMMET]` 缺失字段，移除源 `FORCES`/`STRESS`；`optics` 补 `[OPT]`
+默认。`pao properties` 仍只写 `[control]`/`[pao]`/必要 `[KPTS]`，不写 `[SYS]`。打开自旋、
+vdW、DFT+U/V 等选项时，对应设置也会一起写入。`vc-relax` 可用
 `--cell-dofree all|x|y|z|xy|xz|yz|xyz|shape|volume|2dxy` 设置晶格自由度。
 
 ### 检查与合并配置

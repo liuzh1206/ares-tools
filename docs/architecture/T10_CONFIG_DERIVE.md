@@ -12,6 +12,8 @@
 > 2026-12-25（T25-NSCF_INPUT）：`config derive` CLI 和菜单入口已删除。本文档记录的
 > `build_derived_config`/`derive_config` 规则继续作为 `nscf` 和 PAO 输入生成的内部实现；
 > 公开的固定势入口改为 `nscf --task nscf|bands|dos|pdos|optics`。
+>
+> 后续基础设置更新：派生目标补齐 `[SYS]` 基础默认、`[ELEC]` 默认、`[SYMMET]` 默认（源显式值优先；缺失时非 hybrid 为 true）、目标任务 `[OUT]` 基础、`optics` 的 `[OPT]` 默认和 `relax`/`vc-relax` 的 `[ION]`/`[LATT]` 默认；固定势任务移除源 `[CTRL]` 的 `FORCES`/`STRESS`。PAO 目标不写 `[OUT]`；带 PAO 的电子任务确保不显式禁用 ARES 组装需要的 WFC/eigen（SCF/relax/vc-relax 还包括 RHO）。
 
 ## 1. 任务分类
 
@@ -66,20 +68,28 @@ arestools config derive [--from SOURCE_TOML]
 2. 默认逐项复制源配置；未知字段不丢弃。写出前对未知字段列表给出可见警告。
 3. 设置目标 `CALC`；固定势目标写 `POTSRC = 2`（file），自包含目标不强制修改
    `POTSRC`。
-4. 丢弃源 `[OUT]`，目标不写 `[OUT]`；若源有非空 `[OUT]`，发出“未继承”警告。这样既避免
-   把 SCF 输出开关带入固定势任务，也避免 optics 写出非法 `SAVEEIG = true`。
-5. `--nbnd` 只在显式给出时覆盖 `NBND`；未给出时沿用源值或 ARES 默认。固定势目标未显式
+4. 丢弃源 `[OUT]`，不继承源输出开关；目标按任务写对应的 `[OUT]` 基础（例如 `nscf`
+   写 `SAVEEIG = true`、`bands` 写 `SAVEBANDS = true`、`dos`/`pdos` 写 `SAVEDOS = true`、
+   `optics` 写 `SAVEOPTICS = true` 且不写 `SAVEEIG`）。若源有非空 `[OUT]`，发出
+   “未继承”警告。带 PAO 的 SCF/NSCF/relax/vc-relax 显式保留 ARES 组装所需的
+   `SAVEWFC`/`SAVEEIG`（SCF/relax/vc-relax 还包括 `SAVERHO`）；PAO 目标本身不写 `[OUT]`。
+5. 补齐基本输入设置：`[SYS]` 的 `ECUT`/`ERHO`/`NBND`/`OCC`/`SMEAR`/`DEGAUSS`、`[ELEC]`
+   的 `CONV`/`MAXSCF`/`BETA`、`[SYMMET]` 的 `use_symmetry`；源已显式给出的值优先，缺失时
+   才补。非 hybrid 缺省 `SYMM = true`，hybrid 缺省 `false`。同时补齐任务默认：`relax`/
+   `vc-relax` 的 `[ION]`/`[LATT]`、`optics` 的 `[OPT]` 默认（ARES 默认的 `omega_max`/
+   `npoints`/`broadening`）；固定势目标移除源 `[CTRL]` 的 `FORCES`/`STRESS`（ARES 不接受）。
+6. `--nbnd` 只在显式给出时覆盖 `NBND`；未给出时沿用源值或 ARES 默认。固定势目标未显式
    给出 `--nbnd` 时警告“检查空带数”，不自动增大。
-6. 目标中的文件路径以输出 TOML 所在目录为基准重写：
+7. 目标中的文件路径以输出 TOML 所在目录为基准重写：
    - `STRUCT`、`PPDIR`、`VPAIRS`；源相对路径按源 TOML 所在目录解析；
    - 显式 `--structure`/`--pseudo-dir` 路径按当前目录解析；
    - `PREFIX`、`OUTDIR` 是字符串值，按源值复制（不解释为输入文件路径）。
-7. 固定势目标的源 `CALC` 不是 `scf` 时报错，提示重新生成并运行 SCF；缺少 `CALC` 按 ARES
+8. 固定势目标的源 `CALC` 不是 `scf` 时报错，提示重新生成并运行 SCF；缺少 `CALC` 按 ARES
    默认 `scf` 处理。自包含目标允许任意 `CALC`，例如 `relax` 源改派为 `scf` 目标。
 
 源中的 `[OPT]` 默认复制；目标 `optics` 用 `--optics-file` 片段整体替换，其他目标保留源
-`[OPT]`（如果源存在）。本命令不自动增删 `[SYMMET]`；hybrid 兼容性由源配置或 ARES 准备流程
-负责。
+`[OPT]`（如果源存在）；目标 `optics` 缺少 `[OPT]` 字段时补 ARES 默认值。源显式 `[SYMMET]`
+原样保留；缺失时按非 hybrid 补 `SYMM = true`、hybrid 补 `false`。
 
 ## 4. 自包含目标的显式覆盖
 
@@ -115,7 +125,7 @@ SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光
   `KMODE = 3`（explicit）。`dos`/`pdos`/`optics` 默认复用源 k 点，提供片段时替换；
   自包含目标同理。
 - `--optics-file` 片段经规范化后替换 `[OPT]`；不使用片段中的任何输出开关（片段只能含
-  `OPT` 节）。目标文件一律不继承源 `[OUT]`，因此不会写出 `SAVEEIG = true`。
+  `OPT` 节）。目标不继承源 `[OUT]`；`optics` 写本任务输出基础，但不写 `SAVEEIG`。
 - 直接参数 `--optics-omega-max`/`--optics-npoints`/`--optics-broadening` 使用 Hartree；
   只覆盖对应字段并保留源 `[OPT]` 的其他字段，三个参数可任意组合；与 `--optics-file`
   互斥。旧 `omega_max_ev`/`broadening_ev` 字段明确拒绝。
@@ -124,7 +134,8 @@ SCF；任务级的 `--kpoints`、`--nbnd`、optics 的 `--optics-file`/直接光
 
 - 目标文件使用大写名称、数字枚举和 `true`/`false`；已知节和源未知字段都保留。
 - PAO 目标要求源 SCF 未显式禁用 WFC/eigen；PAO 目标或 NSCF 附加路径拒绝源
-  `disk_io="none"`；NSCF 附加不继承源 `[OUT]`，由 ARES 自动保存本次 WFC/eigen。
+  `disk_io="none"`；NSCF 附加不继承源 `[OUT]`，但目标输出基础确保 ARES 组装所需的
+  `SAVEWFC`/`SAVEEIG` 不被禁用；PAO 目标本身不写 `[OUT]`。
 - 默认 `<task>.toml`；已有输出需 `--force`；原子写入；失败不留下半成品。
 - 拒绝将输出写到源配置、目标结构、`VPAIRS`、k 点片段或 optics 片段文件上。
 - 源配置不被修改；派生文件的所有输入路径从源目录按输出目录重写。

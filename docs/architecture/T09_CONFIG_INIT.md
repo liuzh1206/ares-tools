@@ -13,7 +13,9 @@
   默认输出 `<task>.toml`（SCF 即 `scf.toml`）、覆盖需 `--force`、路径相对输出 TOML。后续模板补强增加
   SCF/优化基础参数和 `[OUT]` 默认控制，默认不写 vdW 字段；`--species` 省略时使用
   `<LABEL>.upf`，`--pseudo-dir` 默认 `.`；k 点必须通过 `--kpoints` 显式指定，不默认 Gamma；
-  `--kpoints` 可直接给模式或片段文件；生成字段带集中维护的英文行尾注释。
+  `--kpoints` 可直接给模式或片段文件；生成字段带集中维护的英文行尾注释。后续基础设置更新
+  让所有输入显式写 `[SYS]` 基础默认字段和 `[SYMMET]`（非 hybrid 默认 true），SCF/relax/
+  vc-relax 另写 `FORCES`/`STRESS = true`。
 
 ## 1. 固定部分
 
@@ -35,9 +37,13 @@
 - 默认输出文件为当前目录 `<task>.toml`（SCF 即 `scf.toml`）；`-o/--output` 可覆盖。已有文件默认拒绝覆盖，显式
   `--force` 才替换；原子写入；输出路径解析为源结构文件或 `VPAIRS` 输入文件时拒绝；
   `-o -` 不支持。
-- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`（有字段时）、`[ADV]`（如需要）、
-  `[SYMMET]`（hybrid 时需要）、`[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`
-  （vc-relax）、`[KPTS]`、`[OUT]`。
+- 默认最小节顺序：`[CTRL]`、`[[SPEC]]`、`[SYS]`、`[ADV]`（如需要）、`[SYMMET]`、
+  `[ELEC]`、`[ION]`（relax/vc-relax）、`[LATT]`（vc-relax）、`[KPTS]`、`[OUT]`。
+- `[SYS]` 默认写 ARES 基础默认字段：`ECUT = 0.0`、`ERHO = 0.0`、`NBND = 0`、`OCC = 0`、
+  `SMEAR = 0`、`DEGAUSS = 0.0`；显式 `--ecut`/`--erho`/FFT/XC/自旋等覆盖。`[SYMMET]`
+  默认写 `SYMM = true`，显式 hybrid 写 `SYMM = false`。
+- `scf`/`relax`/`vc-relax` 显式写 `FORCES = true`、`STRESS = true`（ARES 的对应任务默认）；
+  `md` 当前 ARES 不支持，不写力和应力。
 - 默认 `CALC`：scf=0、relax=5、vc-relax=6、md=7。
 - `--kpoints FILE|MODE` 必填；可直接给 `gamma`/`automatic`/`spacing`/`reduced`/`explicit`/
   `line` 模式和对应采样参数，也可读取一个 `[KPTS]` 片段；不提供 Gamma 或其他默认 k 点。
@@ -132,8 +138,8 @@ arestools config init --task scf|relax|vc-relax|md
 - 数字输入必须与 backend 所属编号空间一致；不一致时词表报错，不猜测。
 - `scan`/`r2scan` 显式要求 `--xc-backend libxc`（若未要求，仍由 ARES 检查）。
 - hybrid 通过 `--input-dft pbe0|hse06|b3lyp`（或对应数字）选择；不另设功能名。
-- 显式选择 hybrid 时写 `[SYMMET] SYMM = false`；所需 k 点由 `--kpoints` 显式指定，
-  不再假定 Gamma；该字段不改变其他任务的 symmetry 默认。
+- 显式选择 hybrid 时写 `[SYMMET] SYMM = false`；非 hybrid 任务写 `SYMM = true`。所需 k 点
+  由 `--kpoints` 显式指定，不再假定 Gamma。
 - 不生成 `[ADV.EXX]` 的 `q_grid`、`alpha`、`screening_bohr_inv`、收敛/ACE 参数；
   这些由 ARES 默认值决定，需要高级控制时后续显式扩展或手工配置。
 
@@ -195,6 +201,8 @@ STRUCT = "ares.cell"
 PPDIR = "pot"
 PREFIX = "Si2O2"
 OUTDIR = "out"
+FORCES = true
+STRESS = true
 
 [[SPEC]]
 LABEL = "Si"
@@ -207,6 +215,12 @@ PSEUDO = "O.UPF"
 MAG = 0.4
 
 [SYS]
+ECUT = 0.0
+ERHO = 0.0
+NBND = 0
+OCC = 0
+SMEAR = 0
+DEGAUSS = 0.0
 NSPIN = 2
 DFT = 2
 VDWCORR = 4
@@ -246,6 +260,8 @@ SAVEEIG = true
 4. hybrid：只提供 `--input-dft`/`--xc-backend`；不暴露 `[ADV.EXX]` 高级参数。
 5. 输出：默认 `<task>.toml` + `--force`；`STRUCT`/`PPDIR` 相对输出 TOML。
 6. 模板补强：SCF/优化基础参数和 `[OUT]` 默认控制显式写入；默认不写 vdW 字段。
+7. 基础设置：所有任务显式写 `[SYS]` 默认字段和 `[SYMMET]`（非 hybrid 为 true）；
+   SCF/relax/vc-relax 写 `FORCES`/`STRESS = true`。
 
 ## 9. R 阶段
 

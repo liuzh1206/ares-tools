@@ -126,6 +126,178 @@ INIT_DFTU_PROJECTORS = tuple(
     word for _code, word in vocabulary.ENUM_TABLES["advanced.dftu.projector"][:2]
 )
 INIT_VDW_RECIPES = vocabulary.VDW_D3_RECIPE_NAMES
+_BASIC_SYSTEM_DEFAULTS: Mapping[str, Any] = MappingProxyType(
+    {
+        "ecutwfc": 0.0,
+        "ecutrho": 0.0,
+        "nbnd": 0,
+        "occupations": "fixed",
+        "smearing": "gaussian",
+        "degauss": 0.0,
+    }
+)
+_BASIC_ELECTRON_DEFAULTS: Mapping[str, Any] = MappingProxyType(
+    {
+        "conv_thr": 1.0e-6,
+        "electron_maxstep": 100,
+        "mixing_beta": 0.7,
+    }
+)
+_IONS_DEFAULTS: Mapping[str, Any] = MappingProxyType(
+    {
+        "ion_dynamics": "bfgs",
+        "nstep": 50,
+        "etot_conv_thr": 1.0e-4,
+        "force_conv_thr": 1.0e-3,
+    }
+)
+_CELL_DEFAULTS: Mapping[str, Any] = MappingProxyType(
+    {
+        "cell_dynamics": "bfgs",
+        "press": 0.0,
+        "cell_conv_thr": 0.5,
+        "cell_dofree": "all",
+    }
+)
+_TASK_OUTPUT_DEFAULTS: Mapping[str, Mapping[str, Any]] = MappingProxyType(
+    {
+        "scf": MappingProxyType({"save_wfc": True, "save_rho": True, "save_eigen": True}),
+        "relax": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "write_traj": True,
+            }
+        ),
+        "vc-relax": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "write_traj": True,
+            }
+        ),
+        "md": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": False,
+                "write_traj": False,
+            }
+        ),
+        "nscf": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "save_bands": False,
+                "save_dos": False,
+                "save_optics": False,
+                "write_traj": False,
+            }
+        ),
+        "bands": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "save_bands": True,
+                "save_dos": False,
+                "save_optics": False,
+                "write_traj": False,
+            }
+        ),
+        "dos": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "save_bands": False,
+                "save_dos": True,
+                "save_optics": False,
+                "write_traj": False,
+            }
+        ),
+        "pdos": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_eigen": True,
+                "save_bands": False,
+                "save_dos": True,
+                "save_optics": False,
+                "write_traj": False,
+            }
+        ),
+        "optics": MappingProxyType(
+            {
+                "save_wfc": False,
+                "save_rho": False,
+                "save_bands": False,
+                "save_dos": False,
+                "save_optics": True,
+                "write_traj": False,
+            }
+        ),
+    }
+)
+
+
+def _uses_hybrid_xc(system: Mapping[str, Any]) -> bool:
+    return system.get("input_dft") in vocabulary.INPUT_DFT_HYBRID
+
+
+def _apply_ares_task_defaults(document: dict[str, Any], task: str) -> None:
+    """Write the basic ARES settings and task defaults for one generated input."""
+
+    system = _ensure_table(document, "system")
+    for key, value in _BASIC_SYSTEM_DEFAULTS.items():
+        system.setdefault(key, value)
+    electrons = _ensure_table(document, "electrons")
+    for key, value in _BASIC_ELECTRON_DEFAULTS.items():
+        electrons.setdefault(key, value)
+    symmetry = _ensure_table(document, "symmetry")
+    if "use_symmetry" not in symmetry:
+        symmetry["use_symmetry"] = not _uses_hybrid_xc(system)
+    control = _ensure_table(document, "control")
+    if task in {"scf", "relax", "vc-relax"}:
+        control.setdefault("compute_forces", True)
+        control.setdefault("compute_stress", True)
+    elif task in DERIVE_FIXED_POTENTIAL:
+        control.pop("compute_forces", None)
+        control.pop("compute_stress", None)
+    if task in {"relax", "vc-relax"}:
+        ions = _ensure_table(document, "ions")
+        for key, value in _IONS_DEFAULTS.items():
+            ions.setdefault(key, value)
+    if task == "vc-relax":
+        cell = _ensure_table(document, "cell")
+        for key, value in _CELL_DEFAULTS.items():
+            cell.setdefault(key, value)
+    if task == "optics":
+        optics = _ensure_table(document, "optics")
+        optics.setdefault("omega_max", OPTICS_OMEGA_MAX_DEFAULT)
+        optics.setdefault("npoints", OPTICS_NPOINTS_DEFAULT)
+        optics.setdefault("broadening", OPTICS_BROADENING_DEFAULT)
+    output_defaults = _TASK_OUTPUT_DEFAULTS.get(task)
+    if output_defaults is not None:
+        output = _ensure_table(document, "output")
+        for key, value in output_defaults.items():
+            output.setdefault(key, value)
+    pao = document.get("pao")
+    if (
+        isinstance(pao, Mapping)
+        and pao.get("pao_sparse", "off") not in ("load", 2)
+        and task in {"scf", "nscf", "relax", "vc-relax"}
+    ):
+        output = _ensure_table(document, "output")
+        output["save_wfc"] = True
+        output["save_eigen"] = True
+        if task in {"scf", "relax", "vc-relax"}:
+            output["save_rho"] = True
+
+
 _DERIVE_SOURCE_NAMES = ("scf.toml", "ares.toml")
 _KEY_LINE = re.compile(r"^([A-Z][A-Z0-9_]*) = ")
 _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
@@ -150,8 +322,8 @@ _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "SYS.DFT": "functional name or numeric code",
         "SYS.XCBACK": "XC backend: 0=builtin, 1=libxc",
         "SYS.VDWCORR": "vdW recipe code (2-9: D3/D3M)",
-        "SYS.ECUT": "wavefunction cutoff (Ha)",
-        "SYS.ERHO": "density cutoff (Ha)",
+        "SYS.ECUT": "wavefunction cutoff (Ha); 0 uses the UPF recommendation",
+        "SYS.ERHO": "density cutoff (Ha); 0 derives from ECUT/UPF",
         "SYS.NBND": "number of bands",
         "SYS.OCC": "occupations: 0=fixed, 1=smearing, 2=tetrahedra, 3=from-input",
         "SYS.SMEAR": (
@@ -192,6 +364,10 @@ _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "OUT.SAVEWFC": "save final wavefunction",
         "OUT.SAVERHO": "save final density",
         "OUT.SAVEEIG": "save eigenvalues",
+        "OUT.SAVEBANDS": "write the bands file",
+        "OUT.SAVEDOS": "write the total DOS file",
+        "OUT.SAVEPROJ": "write projected bands/DOS data",
+        "OUT.SAVEOPTICS": "write the optics file",
         "OUT.TRAJ": "write ionic trajectory",
         "ADV.DFTU.DFTUON": "enable DFT+U",
         "ADV.DFTU.FORM": "DFT+U formulation: 0=dudarev, 1=liechtenstein",
@@ -566,7 +742,7 @@ def build_init_config(
 
     xc = _xc_system(input_dft, xc_backend)
     uses_hybrid = xc.get("input_dft") in vocabulary.INPUT_DFT_HYBRID
-    system: dict[str, Any] = {}
+    system: dict[str, Any] = dict(_BASIC_SYSTEM_DEFAULTS)
     if nspin is not None:
         system["nspin"] = nspin
     if lspinorb:
@@ -610,47 +786,15 @@ def build_init_config(
         v_pairs=v_pairs,
         config_dir=config_dir,
     )
-    electrons: dict[str, Any] = {
-        "conv_thr": 1.0e-6,
-        "electron_maxstep": 100,
-        "mixing_beta": 0.7,
-    }
     ions: dict[str, Any] | None = None
     cell: dict[str, Any] | None = None
-    output: dict[str, Any]
+    output = dict(_TASK_OUTPUT_DEFAULTS[task])
     if task in ("relax", "vc-relax"):
-        ions = {
-            "ion_dynamics": "bfgs",
-            "nstep": 50,
-            "etot_conv_thr": 1.0e-4,
-            "force_conv_thr": 1.0e-3,
-        }
-        output = {
-            "save_wfc": False,
-            "save_rho": False,
-            "save_eigen": True,
-            "write_traj": True,
-        }
-    elif task == "md":
-        output = {
-            "save_wfc": False,
-            "save_rho": False,
-            "save_eigen": False,
-            "write_traj": False,
-        }
-    else:
-        output = {
-            "save_wfc": True,
-            "save_rho": True,
-            "save_eigen": True,
-        }
+        ions = dict(_IONS_DEFAULTS)
     if task == "vc-relax":
-        cell = {
-            "cell_dynamics": "bfgs",
-            "press": 0.0,
-            "cell_conv_thr": 0.5,
-            "cell_dofree": cell_dofree or "all",
-        }
+        cell = dict(_CELL_DEFAULTS)
+        cell["cell_dofree"] = cell_dofree or "all"
+    electrons = dict(_BASIC_ELECTRON_DEFAULTS)
 
     document: dict[str, Any] = {
         "control": {
@@ -661,13 +805,11 @@ def build_init_config(
             "outdir": outdir,
         },
         "species": species_entries,
+        "system": system,
     }
-    if system:
-        document["system"] = system
     if advanced is not None:
         document["advanced"] = advanced
-    if uses_hybrid:
-        document["symmetry"] = {"use_symmetry": False}
+    document["symmetry"] = {"use_symmetry": not uses_hybrid}
     document["electrons"] = electrons
     if ions is not None:
         document["ions"] = ions
@@ -675,6 +817,7 @@ def build_init_config(
         document["cell"] = cell
     document["kpoints"] = kpoints
     document["output"] = output
+    _apply_ares_task_defaults(document, task)
     return vocabulary.emit_document(document)
 
 
@@ -1027,6 +1170,7 @@ def build_derived_config(
                 hint="enable --pao-interp",
             )
         document["pao"] = merged_pao
+    _apply_ares_task_defaults(document, task)
     if task == "md":
         notices.append("current ARES rejects the md task; the generated template is not runnable")
     if task in DERIVE_FIXED_POTENTIAL and nbnd is None:
