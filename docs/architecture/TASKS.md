@@ -69,6 +69,7 @@
 | `T38-EPC_INPUT` | 后续 | `T09-CONFIG_INIT`、`T25-NSCF_INPUT`、`T20-INTERACTIVE_MENU` | ARES-EPC 控制输入生成（`phonon`/`elph`/`superconductor`）和一级 `ARES-EPC input generation` 菜单 | 已完成 |
 | `T39-PAO_PLOTS` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | PAO 独立绘图模块和按类型分派的 PAO 结果绘图 | 已完成 |
 | `T40-FRAMEWORK_REFRESH` | 后续 | `T20-INTERACTIVE_MENU`、`T25-NSCF_INPUT`、`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 菜单表述/文档、EPC 输入规范、`main`/`menu` 拆分、功能审计 | 已完成 |
+| `T41-ARES_IO_SYNC` | 后续 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、`T37-EXTENDED_POSTPROCESS` | 对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式 | R0 已完成 |
 
 依赖关系：
 
@@ -767,6 +768,22 @@ T20-INTERACTIVE_MENU, T25-NSCF_INPUT, T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT ->
   `src/ares_tools/cli/menu/`、`tests/test_cli.py`、相关文档。
 - 后续文档：`T40-FRAMEWORK_REFRESH_STATUS.md`、`T40-FRAMEWORK_REFRESH_TESTING.md`、
   `T40-FRAMEWORK_REFRESH_OPEN_QUESTIONS.md`。
+
+### `T41-ARES_IO_SYNC`
+
+- 状态：R0 已完成，R1 进行中。
+- 范围：对齐 ARES2026 的 PAO 入口/阶段规则、删除 `pao_mode`/`pao_output`、FFT 并行输入、
+  输入路径解析和新输出文本/产物识别。
+- 依赖：`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、
+  `T37-EXTENDED_POSTPROCESS`。
+- 不做：最小/分层 PAO 输入、FFT 拓扑校验、其他电子任务的 `--attach-pao`、运行 ARES、
+  新的 PAO 数据模型解析。
+- 主要文件：`src/ares_tools/ares/vocabulary.py`、`src/ares_tools/ares/pao.py`、
+  `src/ares_tools/ares/config.py`、`src/ares_tools/ares/artifacts.py`、
+  `src/ares_tools/results/bands.py`、`src/ares_tools/results/pao.py`、测试。
+- 设计：[T41-ARES_IO_SYNC](T41_ARES_IO_SYNC.md)。
+- 后续文档：`T41-ARES_IO_SYNC_STATUS.md`、`T41-ARES_IO_SYNC_TESTING.md`、
+  `T41-ARES_IO_SYNC_OPEN_QUESTIONS.md`。
 
 ## 当前下一步
 
