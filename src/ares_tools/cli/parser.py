@@ -969,7 +969,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         dest="source",
         required=True,
         metavar="PROJECTION",
-        help="existing PAO projection input with calculation = pao and pao_mode = run",
+        help="existing input with a PAO assembly model",
     )
     pao_properties_parser.add_argument(
         "-o",

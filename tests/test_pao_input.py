@@ -45,7 +45,7 @@ def test_pao_target_from_scf_defaults(tmp_path):
 
     assert document["CTRL"]["CALC"] == 10
     assert document["CTRL"]["POTSRC"] == 2
-    assert document["PAO"] == {"PAOMOD": 1}
+    assert document["PAO"] == {}
     assert "OUT" not in document
 
 
@@ -91,7 +91,6 @@ def test_pao_target_options_and_u_v(tmp_path):
     document, _notices = _build(tmp_path, pao_options=options)
 
     assert document["PAO"] == {
-        "PAOMOD": 1,
         "PAOBAS": 1,
         "PAOPTH": 0.5,
         "PAOSHF": 0,
@@ -179,7 +178,10 @@ def test_nscf_attach_pao(tmp_path):
     )
 
     assert document["CTRL"]["CALC"] == 1
-    assert document["PAO"] == {"PAOINT": True, "PAOMOD": 1}
+    assert document["PAO"] == {"PAOINT": True}
+
+    empty, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints, attach_pao=True)
+    assert empty["PAO"] == {}
 
     without, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints)
     assert "PAO" not in without
@@ -190,7 +192,7 @@ def test_nscf_attach_pao(tmp_path):
         kpoints_path=kpoints,
         pao_options={"pao_interp": True},
     )
-    assert implied["PAO"]["PAOMOD"] == 1
+    assert implied["PAO"] == {"PAOINT": True}
 
 
 def test_pao_rejects_wrong_tasks_and_kpoints_override(tmp_path):
@@ -210,6 +212,16 @@ def test_pao_rejects_non_scf_source(tmp_path):
     )
     with pytest.raises(InputError, match="requires an SCF source"):
         _build(tmp_path, source=source)
+
+
+def test_source_with_removed_pao_keys_is_rejected(tmp_path):
+    source = _source(
+        tmp_path,
+        text=SCF_INPUT.read_text(encoding="utf-8") + "\n[PAO]\nPAOMOD = 1\n",
+    )
+
+    with pytest.raises(InputError, match="removed ARES2026 key"):
+        _build(tmp_path, source=source, task="scf")
 
 
 def test_pao_rejects_disk_io_none_and_disabled_source_outputs(tmp_path):
@@ -254,7 +266,6 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     parsed = config.load(output)
     assert parsed["control"]["calculation"] == "pao"
     assert parsed["pao"] == {
-        "pao_mode": "run",
         "pao_basis": "auto",
         "pao_threshold": pytest.approx(0.95),
         "pao_shift": "overlap",
@@ -290,7 +301,7 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     )
     nscf = config.load(nscf_output)
     assert nscf["control"]["calculation"] == "nscf"
-    assert nscf["pao"] == {"pao_mode": "run"}
+    assert nscf["pao"] == {}
 
     assert (
         main(

@@ -105,7 +105,6 @@ _PAO_OPTION_KEYS = frozenset(
         "pao_threshold",
         "pao_shift",
         "pao_nspinor",
-        "pao_output",
         "pao_acbn0_max_iter",
         "pao_acbn0_tol",
         "pao_acbn0_mixing",
@@ -771,6 +770,7 @@ def build_derived_config(
         )
 
     source = load(source_file)
+    pao_rules.reject_removed_pao_keys(source.get("pao"))
     source_dir = source_file.parent
     output_dir = output.parent
     source_input_paths = _document_input_paths(source, source_dir)
@@ -1017,7 +1017,6 @@ def build_derived_config(
             output.parent,
         )
         merged_pao.update(normalized_pao)
-        merged_pao["pao_mode"] = "run"
         pao_rules.apply_pao_model_defaults(merged_pao, intent=pao_intent)
         _validate_pao_dependencies(merged_pao)
         if pao_intent is not None:
@@ -1177,6 +1176,15 @@ def _prepare_pao_config(
         overrides=normalized_overrides,
     )
     document["pao"] = merged
+    if merged.get("pao_bands") is True:
+        kpoints = document.get("kpoints")
+        mode = kpoints.get("mode") if isinstance(kpoints, Mapping) else None
+        if mode != "line":
+            raise InputError(
+                "pao_bands requires a line [kpoints] path",
+                hint="use a source input with a line k path; ARES2026 only writes PAO bands "
+                "along mode = line",
+            )
     for path in vocabulary.unknown_fields(document):
         notices.append(f"unknown field {path!r} preserved")
     target_input_paths = _document_input_paths(document, output_dir)
@@ -2983,7 +2991,7 @@ def _normalize_pao_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
                 expected = "finite non-negative" if key.endswith("cutoff") else "finite"
                 raise InputError(f"{key} must be a {expected} number")
             result[key] = number
-        elif key in {"pao_output", "pao_eacbn0_pairs", "pao_acbn0_restart_dir"}:
+        elif key in {"pao_eacbn0_pairs", "pao_acbn0_restart_dir"}:
             if not isinstance(value, (str, Path)) or not str(value):
                 raise InputError(f"{key} must be a non-empty path or string")
             result[key] = str(value)
@@ -3162,6 +3170,10 @@ def _document_input_paths(document: Mapping[str, Any], base: Path) -> list[Path]
         value = control.get("structure")
         if isinstance(value, str) and value:
             paths.append(_resolve_path_value(value, base))
+        for key in ("read_restart", "read_rho", "read_wfc"):
+            value = control.get(key)
+            if isinstance(value, str) and value not in {"auto", "optional"}:
+                paths.append(_resolve_path_value(value, base))
     advanced = document.get("advanced")
     if isinstance(advanced, Mapping):
         dftu = advanced.get("dftu")
@@ -3192,6 +3204,13 @@ def _rebase_derived_source_paths(
                     _resolve_path_value(value, source_dir),
                     output_dir,
                 )
+        for key in ("read_restart", "read_rho", "read_wfc"):
+            value = control.get(key)
+            if isinstance(value, str) and value not in {"auto", "optional"}:
+                control[key] = _relative_path(
+                    _resolve_path_value(value, source_dir),
+                    output_dir,
+                )
     advanced = document.get("advanced")
     if isinstance(advanced, Mapping):
         dftu = advanced.get("dftu")
@@ -3202,6 +3221,9 @@ def _rebase_derived_source_paths(
                     _resolve_path_value(value, source_dir),
                     output_dir,
                 )
+    pao = document.get("pao")
+    if isinstance(pao, Mapping):
+        _rebase_pao_path_values(pao, source_dir, output_dir)
 
 
 def _rebase_pao_path_values(

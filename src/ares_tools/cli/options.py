@@ -94,7 +94,6 @@ def _add_pao_projection_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--pao-shift", choices=PAO_SHIFT_OPTIONS, default=None)
     parser.add_argument("--pao-nspinor", type=int, default=None)
     parser.add_argument("--pao-interp", action="store_true")
-    parser.add_argument("--pao-output", default=None)
 
 
 def _add_pao_uv_arguments(parser: argparse.ArgumentParser) -> None:
@@ -201,7 +200,6 @@ def _pao_model_options(args: argparse.Namespace) -> dict[str, Any]:
             "threshold",
             "shift",
             "nspinor",
-            "output",
             "acbn0_max_iter",
             "acbn0_tol",
             "acbn0_mixing",

@@ -580,6 +580,7 @@ _HINT_KEYWORD_OPTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("dry run", ("Dry run",)),
     ("calculation = pao", ("Source PAO projection input", "Source config")),
     ("existing pao model", ("Source PAO projection input", "Source config")),
+    ("assembly model", ("Source PAO projection input", "Source config")),
     ("pao", ("PAO settings", "Attach PAO block")),
     ("optics", ("Optics settings",)),
     ("cell degrees", ("Cell degrees", "Advanced settings")),

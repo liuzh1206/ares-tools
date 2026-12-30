@@ -56,16 +56,11 @@ def test_pao_projection_generates_from_scf(tmp_path):
     )
 
     raw = output.read_text(encoding="utf-8")
-    assert "PAOMOD = 1" in raw
     assert "PAOBAS = 1" in raw
     assert "# " in raw
-    assert (
-        "# Mode codes: 0=off, 1=run (assemble the pair), 2=files (post-process the pair on disk)."
-    ) in raw
     document = config.load(output)
     pao = document["pao"]
     assert document["control"]["calculation"] == "pao"
-    assert pao["pao_mode"] == "run"
     assert pao["pao_basis"] == "upf"
     assert pao["pao_interp"] is True
     assert not any(key.startswith(("pao_acbn0", "pao_eacbn0", "pao_hk", "pao_dos")) for key in pao)
@@ -107,7 +102,7 @@ def test_pao_projection_rejects_uv_and_property_fields(tmp_path):
             pao_intent="projection",
         )
     with pytest.raises(InputError, match="cannot contain property tasks"):
-        validate_pao_model_intent({"pao_mode": "run", "pao_hk": True}, "projection")
+        validate_pao_model_intent({"pao_hk": True}, "projection")
 
 
 def test_pao_uv_requires_u_v_fields(tmp_path):
@@ -146,7 +141,6 @@ def test_pao_uv_generates_u_v_stage(tmp_path):
     )
 
     pao = config.load(output)["pao"]
-    assert pao["pao_mode"] == "run"
     assert pao["pao_acbn0"] is True
     assert pao["pao_acbn0_max_iter"] == 1
     assert pao["pao_acbn0_tol"] == pytest.approx(0.0003674932217565499)
@@ -166,37 +160,34 @@ def test_pao_uv_generates_u_v_stage(tmp_path):
 
 def test_pao_uv_rejects_property_tasks():
     with pytest.raises(InputError, match="cannot contain property tasks"):
-        validate_pao_model_intent({"pao_mode": "run", "pao_acbn0": True, "pao_hk": True}, "uv")
+        validate_pao_model_intent({"pao_acbn0": True, "pao_hk": True}, "uv")
 
 
 def test_pao_properties_accept_sparse_only():
     pao = merge_pao_properties(
-        {"pao_mode": "run", "pao_interp": True},
+        {"pao_interp": True},
         overrides={"pao_sparse": "save"},
     )
 
-    assert pao["pao_mode"] == "files"
     assert pao["pao_sparse"] == "save"
 
 
 def test_pao_properties_preserve_sparse_from_source():
     pao = merge_pao_properties(
-        {"pao_mode": "run", "pao_interp": True, "pao_sparse": "save"},
+        {"pao_interp": True, "pao_sparse": "save"},
         overrides={"pao_bands": True},
     )
 
-    assert pao["pao_mode"] == "files"
     assert pao["pao_sparse"] == "save"
     assert pao["pao_bands"] is True
 
 
 def test_pao_properties_accept_hrs_full_fft_only():
     pao = merge_pao_properties(
-        {"pao_mode": "run", "pao_interp": True},
+        {"pao_interp": True},
         overrides={"pao_hrs_full_fft": True},
     )
 
-    assert pao["pao_mode"] == "files"
     assert pao["pao_hrs_full_fft"] is True
 
 
@@ -211,11 +202,10 @@ def test_pao_properties_accept_hrs_full_fft_only():
 )
 def test_pao_properties_accept_model_transform_only(transform):
     pao = merge_pao_properties(
-        {"pao_mode": "run", "pao_interp": True},
+        {"pao_interp": True},
         overrides=transform,
     )
 
-    assert pao["pao_mode"] == "files"
     for key, value in transform.items():
         assert pao[key] == value
 
@@ -223,7 +213,7 @@ def test_pao_properties_accept_model_transform_only(transform):
 def test_pao_properties_reject_default_model_transforms_only():
     with pytest.raises(InputError, match="at least one property task"):
         merge_pao_properties(
-            {"pao_mode": "run", "pao_interp": True},
+            {"pao_interp": True},
             overrides={
                 "pao_efield": [0.0, 0.0, 0.0],
                 "pao_bfield": [0.0, 0.0, 0.0],
@@ -237,7 +227,7 @@ def test_pao_properties_reject_default_model_transforms_only():
 def test_pao_properties_treat_sparse_none_as_off():
     with pytest.raises(InputError, match="at least one property task"):
         merge_pao_properties(
-            {"pao_mode": "run", "pao_interp": True},
+            {"pao_interp": True},
             overrides={"pao_sparse": "none"},
         )
 
@@ -245,14 +235,13 @@ def test_pao_properties_treat_sparse_none_as_off():
 @pytest.mark.parametrize(
     ("pao", "intent"),
     [
-        ({"pao_mode": "files"}, "projection"),
-        ({"pao_mode": "run", "pao_sparse": "save"}, "projection"),
-        ({"pao_mode": "run", "pao_hrs_full_fft": True}, "projection"),
-        ({"pao_mode": "run", "pao_efield": [1.0, 0.0, 0.0]}, "projection"),
-        ({"pao_mode": "run", "pao_adaptive": True}, "projection"),
-        ({"pao_mode": "run", "pao_position_dipoles": True}, "projection"),
-        ({"pao_mode": "run", "pao_acbn0": True, "pao_sparse": "save"}, "uv"),
-        ({"pao_mode": "run", "pao_acbn0": True, "pao_doubling": [2, 1, 1]}, "uv"),
+        ({"pao_sparse": "save"}, "projection"),
+        ({"pao_hrs_full_fft": True}, "projection"),
+        ({"pao_efield": [1.0, 0.0, 0.0]}, "projection"),
+        ({"pao_adaptive": True}, "projection"),
+        ({"pao_position_dipoles": True}, "projection"),
+        ({"pao_acbn0": True, "pao_sparse": "save"}, "uv"),
+        ({"pao_acbn0": True, "pao_doubling": [2, 1, 1]}, "uv"),
     ],
 )
 def test_pao_model_intent_rejects_standalone_post_processing(pao, intent):
@@ -263,10 +252,10 @@ def test_pao_model_intent_rejects_standalone_post_processing(pao, intent):
 @pytest.mark.parametrize(
     "pao",
     [
-        {"pao_mode": "run", "pao_efield": [0.0, 0.0, 0.0]},
-        {"pao_mode": "run", "pao_doubling": [1, 1, 1]},
-        {"pao_mode": "run", "pao_cut": [False, False, False]},
-        {"pao_mode": "run", "pao_external_hubbard_u": [0.0, 0.0]},
+        {"pao_efield": [0.0, 0.0, 0.0]},
+        {"pao_doubling": [1, 1, 1]},
+        {"pao_cut": [False, False, False]},
+        {"pao_external_hubbard_u": [0.0, 0.0]},
     ],
 )
 def test_pao_model_intent_allows_default_model_transforms(pao):
@@ -304,13 +293,11 @@ def test_pao_properties_reads_projection_input(tmp_path):
     )
 
     raw = output.read_text(encoding="utf-8")
-    assert "PAOMOD = 2" in raw
     assert "PAOHK = true" in raw
     assert "PAOACB" not in raw
     document = config.load(output)
     pao = document["pao"]
     assert document["control"]["calculation"] == "pao"
-    assert pao["pao_mode"] == "files"
     assert pao["pao_hk"] is True
     assert pao["pao_dos"] is True
     assert pao["pao_dos_grid"] == [2, 2, 3]
@@ -389,7 +376,6 @@ def test_pao_properties_generate_sparse_files_mode(tmp_path):
     )
 
     pao = config.load(output)["pao"]
-    assert pao["pao_mode"] == "files"
     assert pao["pao_sparse"] == "save"
     text = output.read_text(encoding="utf-8")
     assert "# Sparse package codes: 0=off, 1=save, 2=load." in text
@@ -410,11 +396,81 @@ def test_pao_properties_can_omit_comments(tmp_path):
     assert "# Sparse package codes:" not in text
 
 
-def test_pao_properties_require_projection_input(tmp_path):
-    with pytest.raises(InputError, match="calculation = pao"):
+def test_pao_properties_require_model_source(tmp_path):
+    with pytest.raises(InputError, match="PAO assembly model"):
         config.generate_pao_config(
             source_path=SCF_INPUT,
             output_path=tmp_path / "pao_properties.toml",
+        )
+
+
+def test_pao_properties_accepts_nscf_assembly_source(tmp_path):
+    source = tmp_path / "nscf.toml"
+    source.write_text(
+        "[CTRL]\nCALC = 1\n[PAO]\nPAOBAS = 2\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_hk": True},
+    )
+
+    document = config.load(output)
+    assert document["control"]["calculation"] == "nscf"
+    assert document["pao"] == {"pao_hk": True}
+
+
+def test_pao_properties_accepts_pao_without_pao_table(tmp_path):
+    source = tmp_path / "pao.toml"
+    source.write_text("[CTRL]\nCALC = 10\n", encoding="utf-8")
+    output = tmp_path / "pao_properties.toml"
+
+    config.generate_pao_config(
+        source_path=source,
+        output_path=output,
+        overrides={"pao_hk": True},
+    )
+
+    document = config.load(output)
+    assert document["control"]["calculation"] == "pao"
+    assert document["pao"] == {"pao_hk": True}
+
+
+def test_pao_properties_reject_removed_pao_keys(tmp_path):
+    source = tmp_path / "old.toml"
+    source.write_text("[CTRL]\nCALC = 10\n[PAO]\nPAOMOD = 1\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="removed ARES2026 key"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=tmp_path / "pao_properties.toml",
+            overrides={"pao_hk": True},
+        )
+
+
+def test_pao_properties_reject_files_work_source(tmp_path):
+    source = tmp_path / "files.toml"
+    source.write_text("[CTRL]\nCALC = 10\n[PAO]\nPAOHK = true\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="assembly source"):
+        config.generate_pao_config(
+            source_path=source,
+            output_path=tmp_path / "pao_properties.toml",
+            overrides={"pao_dos": True},
+        )
+
+
+def test_pao_properties_require_line_kpoints_for_bands(tmp_path):
+    projection = _projection(tmp_path)
+
+    with pytest.raises(InputError, match="pao_bands requires a line"):
+        config.generate_pao_config(
+            source_path=projection,
+            output_path=tmp_path / "pao_properties.toml",
+            overrides={"pao_bands": True},
         )
 
 
@@ -505,4 +561,4 @@ def test_cli_pao_properties_reports_missing_projection(tmp_path, capsys):
         )
         == EXIT_INPUT
     )
-    assert "calculation = pao" in capsys.readouterr().err
+    assert "PAO assembly model" in capsys.readouterr().err

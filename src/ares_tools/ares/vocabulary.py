@@ -289,11 +289,9 @@ NAME_TABLE: Mapping[str, tuple[tuple[str, str], ...]] = MappingProxyType(
             ("CSHIFT", "broadening"),
         ),
         "pao": (
-            ("PAOMOD", "pao_mode"),
             ("PAOBAS", "pao_basis"),
             ("PAOPTH", "pao_threshold"),
             ("PAOSHF", "pao_shift"),
-            ("PAOOUT", "pao_output"),
             ("PAONSP", "pao_nspinor"),
             ("PAOINT", "pao_interp"),
             ("PAODSG", "pao_dos_grid"),
@@ -474,6 +472,9 @@ NAME_TABLE: Mapping[str, tuple[tuple[str, str], ...]] = MappingProxyType(
             ("BANDMODE", "band_mode"),
             ("BETASTORE", "paw_beta_storage"),
             ("TOPO", "topology_policy"),
+            ("FFTYRANKS", "fft_y_ranks"),
+            ("FFTGROUPS", "fft_groups"),
+            ("FFTSPLIT2D", "fft_split_2d"),
         ),
     }
 )
@@ -683,11 +684,6 @@ ENUM_TABLES: Mapping[str, tuple[tuple[int, str], ...]] = MappingProxyType(
             (8, "shape"),
             (9, "volume"),
             (10, "2dxy"),
-        ),
-        "pao.pao_mode": (
-            (0, "off"),
-            (1, "run"),
-            (2, "files"),
         ),
         "pao.pao_basis": (
             (0, "auto"),
@@ -918,6 +914,7 @@ BOOLEAN_PATHS = frozenset(
         "pao.pao_acbn0",
         "pao.pao_eacbn0",
         "pao.pao_hubbard_card",
+        "parallel.fft_split_2d",
         "wannier.use_bloch_phases",
         "wannier.bands_plot",
     }

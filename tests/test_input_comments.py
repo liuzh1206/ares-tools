@@ -27,7 +27,6 @@ def test_comment_columns_match_ares_and_epc_layouts():
 
 def test_pao_numeric_enum_comments_explain_codes():
     expected = {
-        "PAO.PAOMOD": ("0=off", "1=run", "2=files"),
         "PAO.PAOBAS": ("0=auto", "1=UPF", "2=generated"),
         "PAO.PAOSHF": ("0=projector", "1=overlap", "2=none"),
         "PAO.PAOBPR": ("0=minimal", "1=standard", "2=extended", "3=explicit"),

@@ -1,6 +1,6 @@
 """Field comments for generated ARES PAO and ARES-EPC inputs.
 
-PAO descriptions follow ARES2026 `PaoConfig` (d9745854e); ARES-EPC descriptions
+PAO descriptions follow ARES2026 `PaoConfig` (feef85f2f); ARES-EPC descriptions
 follow ARES-EPC `7907333` `src/inputKeys.h`.
 """
 
@@ -20,9 +20,6 @@ EPC_COMMENT_COLUMN = 40
 
 PAO_FIELD_COMMENTS = MappingProxyType(
     {
-        "PAO.PAOMOD": (
-            "Mode codes: 0=off, 1=run (assemble the pair), 2=files (post-process the pair on disk)."
-        ),
         "PAO.PAOBAS": "Basis codes: 0=auto, 1=UPF, 2=generated radial tables.",
         "PAO.PAOPTH": "PAO basis threshold.",
         "PAO.PAOSHF": "Shift codes: 0=projector, 1=overlap, 2=none.",
@@ -31,7 +28,6 @@ PAO_FIELD_COMMENTS = MappingProxyType(
         "PAO.PAOBSH": "Explicit per-element shell labels; overrides the preset for that element.",
         "PAO.PAOPSO": "Pseudo-orbital codes: 0=auto, 1=UPF, 2=table.",
         "PAO.PAOSEV": "Numeric completion energy in eV; `None` uses the automatic band edge.",
-        "PAO.PAOOUT": "PAO output directory.",
         "PAO.PAONSP": "Number of spinor components: 1 or 2.",
         "PAO.PAOINT": "Writes the real-space pair `.pao.hr.tb`/`.pao.sr.tb` (T24a).",
         "PAO.PAOHFF": "Writes the odd-padded full-grid FFT `HRs` table `<prefix>.pao.hr.full.dat`.",

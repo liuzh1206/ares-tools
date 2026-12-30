@@ -1478,7 +1478,7 @@ def test_menu_pao_properties_rejects_scf_source(monkeypatch, capsys):
     assert menu.run(lambda argv: 0, preflight=main) == 0
 
     captured = capsys.readouterr()
-    assert "PAO properties require an existing PAO model input" in captured.err
+    assert "PAO properties require an input with a PAO assembly model" in captured.err
     assert "edit option 1 (Source PAO projection input)" in captured.err
 
 

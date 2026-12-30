@@ -250,6 +250,46 @@ def test_paths_are_rebased_to_output_directory(tmp_path):
     assert document["CTRL"]["OUTDIR"] == "out"
 
 
+def test_read_and_pao_paths_are_rebased_to_output_directory(tmp_path):
+    source_dir = tmp_path / "source"
+    source_dir.mkdir()
+    _write_cell(source_dir / "structure.cell", labels="Si O", counts="1 1")
+    (source_dir / "restart").mkdir()
+    (source_dir / "density.xsf").write_text("", encoding="utf-8")
+    (source_dir / "old.wfc").mkdir()
+    (source_dir / "old.wfc" / "manifest.json").write_text("{}", encoding="utf-8")
+    (source_dir / "pao_tables").mkdir()
+    (source_dir / "bands_path.dat").write_text("", encoding="utf-8")
+    source = source_dir / "ares.toml"
+    source.write_text(
+        "\n".join(
+            [
+                "[CTRL]",
+                "CALC = 0",
+                'STRUCT = "structure.cell"',
+                'PPDIR = "."',
+                'READRESTART = "restart"',
+                'READRHO = "density.xsf"',
+                'READWFC = "old.wfc/manifest.json"',
+                "[PAO]",
+                'PAOBSP = "pao_tables"',
+                'PAOPBD = "bands_path.dat"',
+            ]
+        ),
+        encoding="utf-8",
+    )
+    output = tmp_path / "out" / "derived.toml"
+    output.parent.mkdir()
+
+    document, _notices = _build(tmp_path, source=source, task="scf", output_path=output)
+
+    assert document["CTRL"]["READRESTART"] == "../source/restart"
+    assert document["CTRL"]["READRHO"] == "../source/density.xsf"
+    assert document["CTRL"]["READWFC"] == "../source/old.wfc/manifest.json"
+    assert document["PAO"]["PAOBSP"] == "../source/pao_tables"
+    assert document["PAO"]["PAOPBD"] == "../source/bands_path.dat"
+
+
 def test_fixed_target_rejects_source_state_overrides(tmp_path):
     overrides = [
         {"structure_path": tmp_path / "new.cell"},

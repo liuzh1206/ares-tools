@@ -14,10 +14,10 @@ from ares_tools.core.errors import InputError
 
 def test_table_coverage():
     assert len(vocabulary.NAME_TABLE) == 30
-    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 380
-    assert len(vocabulary.ENUM_TABLES) == 64
-    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 234
-    assert len(vocabulary.BOOLEAN_PATHS) == 73
+    assert sum(len(pairs) for pairs in vocabulary.NAME_TABLE.values()) == 381
+    assert len(vocabulary.ENUM_TABLES) == 63
+    assert sum(len(pairs) for pairs in vocabulary.ENUM_TABLES.values()) == 231
+    assert len(vocabulary.BOOLEAN_PATHS) == 74
     assert vocabulary.ARRAY_ENUM_PATHS == {
         "output.rho_formats",
         "output.electrostatic.quantities",
@@ -26,9 +26,6 @@ def test_table_coverage():
 
 
 def test_pao_names_and_enums_are_registered():
-    assert vocabulary.canonical_name("pao", "PAOMOD") == "pao_mode"
-    assert vocabulary.uppercase_name("pao", "pao_mode") == "PAOMOD"
-    assert vocabulary.enum_code("pao.pao_mode", "run") == 1
     assert vocabulary.enum_code("pao.pao_basis", "upf") == 1
     assert vocabulary.enum_code("pao.pao_shift", "projector") == 0
     assert vocabulary.enum_code("pao.pao_acbn0_restart", "save") == 1
@@ -37,6 +34,14 @@ def test_pao_names_and_enums_are_registered():
     assert vocabulary.enum_code("pao.pao_topology_mode", "spin_hall") == 4
     assert vocabulary.enum_code("pao.pao_sparse", "save") == 1
     assert "pao.pao_hk" in vocabulary.BOOLEAN_PATHS
+
+
+def test_parallel_fft_fields_are_registered():
+    assert vocabulary.canonical_name("parallel", "FFTYRANKS") == "fft_y_ranks"
+    assert vocabulary.canonical_name("parallel", "FFTGROUPS") == "fft_groups"
+    assert vocabulary.canonical_name("parallel", "FFTSPLIT2D") == "fft_split_2d"
+    assert vocabulary.uppercase_name("parallel", "fft_split_2d") == "FFTSPLIT2D"
+    assert "parallel.fft_split_2d" in vocabulary.BOOLEAN_PATHS
 
 
 def test_all_names_resolve_from_both_spellings():
