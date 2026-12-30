@@ -63,6 +63,10 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见
 [T42-INPUT_DRIVEN_MENUS](architecture/T42_INPUT_DRIVEN_MENUS.md)。
 
+`T43-PAO_MINIMAL_INPUT` 进行中（R0）：把 `pao properties` 输出收敛为 `[control]`
+prefix/outdir 加 `[pao]`，仅在需要能带路径时写 line `[kpoints]`。设计见
+[T43-PAO_MINIMAL_INPUT](architecture/T43_PAO_MINIMAL_INPUT.md)。
+
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
 `SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
 [T20-INTERACTIVE_MENU](architecture/T20_INTERACTIVE_MENU.md)，状态见
@@ -185,7 +189,8 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T42` 已完成。
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T43` 的 R0 目前
+`T43-PAO_MINIMAL_INPUT` R1 待开始，其余已完成。
 任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 

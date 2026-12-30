@@ -40,6 +40,7 @@
 | 菜单/文档/EPC/CLI 结构刷新 | `T40-FRAMEWORK_REFRESH` 已完成 |
 | ARES2026 输入输出同步 | `T41-ARES_IO_SYNC` 已完成 |
 | 输入驱动的菜单与结果选择 | `T42-INPUT_DRIVEN_MENUS` 已完成 |
+| 最小 `ares-pao` 性质输入 | `T43-PAO_MINIMAL_INPUT` R0 已完成，R1 待开始 |
 | PyPI 与 TestPyPI 发布通道 | 已打通；`0.1.0`、`0.1.1`、`0.2.0`、`0.3.0`、`0.3.1`、`0.3.2`、`0.4.0`、`0.4.1` 和 `0.4.2` 已发布 |
 | 设计待确认项 | OQ-01～OQ-08 已决 |
 
@@ -50,6 +51,7 @@ R4 已完成。T38 已增加 ARES-EPC 控制输入生成和
 一级菜单；T39 已完成 PAO 类型化绘图，T40 已完成菜单/文档、EPC 规范、CLI/menu 拆分和
 功能审计，T41 已完成 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式同步；
 `T42-INPUT_DRIVEN_MENUS` 已完成输入状态解析、结果选择多选和生成表单回填，
+`T43-PAO_MINIMAL_INPUT` R0 已记录最小 `ares-pao` 性质输入的设计，
 见[任务拆分](TASKS.md)。
 
 ## 里程碑
@@ -169,6 +171,15 @@ projection/U-V 拒绝这些设置。T41 进一步按 ARES2026 删除 `pao_mode`/
 | 任务 | 交付 | 关键验收 |
 | --- | --- | --- |
 | `T42-INPUT_DRIVEN_MENUS`（已完成） | 输入状态解析、结果可用性、数字多选、多 kind CLI、生成表单回填 | 只列可用 kind；`1,2`/`1-3` 可选；单 kind 回归；源设置不丢失 |
+
+### M9：最小 `ares-pao` 性质输入（T43，进行中）
+
+目标：`pao properties` 只生成 `[control]`（prefix/outdir）、`[pao]`，需要能带时再加
+line `[kpoints]`；其余上下文由 `ares-pao` 从 `<outdir>/<prefix>.input.toml` 快照继承。
+
+| 任务 | 交付 | 关键验收 |
+| --- | --- | --- |
+| `T43-PAO_MINIMAL_INPUT`（R0 已完成） | 最小输出、outdir 重定位、k 点判定、快照覆盖保护和检查规则 | 最小形态；outdir 正确重定位；line k 点来源明确；快照不被覆盖 |
 
 ## 发布节奏
 
