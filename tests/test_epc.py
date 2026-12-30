@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from ares_tools.core.errors import ArtifactError
 from ares_tools.results.epc import (
     EPC_KIND_ARTIFACTS,
     EPC_PLOT_KINDS,
@@ -22,6 +25,7 @@ PHONON_SPECTRUM = EPC_FIXTURES / "phonon_spectrum.dat"
 PHONON_DOS = EPC_FIXTURES / "phonon_dos.dat"
 PHONON_THERMAL = EPC_FIXTURES / "phonon_thermal.yaml"
 SC_MAD = EPC_FIXTURES / "sc_mad_tc.yaml"
+SC_MCMILLAN = EPC_FIXTURES / "sc_mcmillan_tc.yaml"
 SC_ELIASHBERG = EPC_FIXTURES / "sc_eliashberg_tc.yaml"
 PHONON_SPECTRUM_CONNECTED = EPC_FIXTURES / "phonon_spectrum_connected.dat"
 PHONON_DOS_PROJECTED = EPC_FIXTURES / "phonon_dos_projected.dat"
@@ -35,6 +39,8 @@ def test_detects_epc_result_kinds():
     assert detect_kind(PHONON_THERMAL) == "phonon-thermal"
     assert detect_kind(PHONON_SPECTRUM_CONNECTED) == "phonon-spectrum-connected"
     assert detect_kind(PHONON_DOS_PROJECTED) == "phonon-dos-projected"
+    assert detect_kind(SC_MAD) == "sc-mad"
+    assert detect_kind(SC_MCMILLAN) == "sc-mcmillan"
 
 
 def test_plot_kinds_cover_all_registered_epc_results():
@@ -104,15 +110,41 @@ def test_reads_phonon_thermal_yaml():
 
 def test_reads_generic_entries_and_scalar_yaml():
     mad = read_dataset(SC_MAD)
+    mcmillan = read_dataset(SC_MCMILLAN)
     eliashberg = read_dataset(SC_ELIASHBERG)
 
-    assert mad.kind == "sc_mad_tc"
-    assert len(mad.rows) == 2
+    assert mad.kind == "sc_tc"
+    assert mad.metadata["method"] == "MAD"
+    assert mcmillan.kind == "sc_tc"
+    assert mcmillan.metadata["method"] == "McMillan"
+    assert len(mad.rows) == 10
     assert [column.name for column in mad.columns] == [
         "broadening_ev",
-        "lambda_grid",
+        "lambda",
+        "omega_log_thz",
+        "omega_log_k",
+        "omega_2_thz",
+        "omega_2_k",
         "tc_k",
     ]
     assert eliashberg.kind == "sc_eliashberg_tc"
     assert len(eliashberg.rows) == 1
     assert "tc_k" in [column.name for column in eliashberg.columns]
+
+
+def test_sc_tc_requires_current_artifact_and_known_method(tmp_path):
+    legacy = tmp_path / "legacy.yaml"
+    legacy.write_text(
+        SC_MAD.read_text(encoding="utf-8").replace("artifact: sc_tc", "artifact: sc_mad_tc"),
+        encoding="utf-8",
+    )
+    with pytest.raises(ArtifactError, match="unsupported EPC artifact"):
+        read_dataset(legacy)
+
+    unknown_method = tmp_path / "unknown-method.yaml"
+    unknown_method.write_text(
+        SC_MAD.read_text(encoding="utf-8").replace("method: MAD", "method: Unknown"),
+        encoding="utf-8",
+    )
+    with pytest.raises(ArtifactError, match="unsupported sc_tc method"):
+        detect_kind(unknown_method)

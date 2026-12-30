@@ -1,4 +1,4 @@
-# ARES-EPC 7907333 src/inputKeys.h registry (from utils/submit.py)
+# ARES-EPC 10eba0bd (v1.0.0) src/inputKeys.h registry (88 keys)
 calcType
 calcMethod
 calcRun
@@ -17,9 +17,7 @@ forceExplicitMinusDisplacement
 useSymmetry
 useTimeReversalSymmetry
 projectEpcSiteSymmetryBandRange
-epcSiteSymmetryProjectionMode
 symTolerance
-minSupercellLength
 kMesh
 qMesh
 dispAmplitude
@@ -30,9 +28,9 @@ qMeshFine
 qMeshFineShift
 minPhononFreq
 calcPhononThermal
-tempRange
+phononTemperatureRangeK
 calcPhononDos
-dosRange
+phononDosRangeTHz
 calcPhononSpectrum
 highSymmetryPathPointsFrac
 highSymmetryPathPointsSymbol
@@ -41,7 +39,7 @@ alpha2FSmearingWidthTHz
 restart
 checkProjectability
 projectabilityTolerance
-elphNumBands
+elphBandRange
 elphWfcSource
 elphWfcKPoints
 phononSelfEnergyMethod
@@ -49,11 +47,12 @@ phononSelfEnergyEtaEV
 electronSelfEnergyEtaEV
 phononSelfEnergyDoubleDeltaSmearingEV
 writeCartesianElph
+saveElphMatrix
 calcElphLambda
 calcElphAlpha2F
 alpha2FRangeTHz
 calcElphPhononSelfEnergy
-elphTemperature
+elphTemperatureRangeK
 calcElphElectronSelfEnergy
 scMuStar
 scAlpha2FFile
@@ -77,14 +76,14 @@ savePhononEigvec
 qParallel
 kParallel
 uvParallel
-maxNodeMemoryGB
-nonDiagonalWaveCacheMB
-nonDiagonalRotationCacheMB
-pawProjectorCacheMB
-pawLeftBatchMB
+maxNodeMemoryGiB
+nonDiagonalWaveCacheMiB
+nonDiagonalRotationCacheMiB
+pawProjectorCacheMiB
+pawLeftBatchMiB
 gParallelHdf5TaskChunkSize
 uvHdf5WriterMaxBlocksPerChunk
-uvHdf5WriterMaxPackedMBPerRank
+uvHdf5WriterMaxPackedMiBPerRank
 uvHdf5MatrixChunkRows
-supercellUvBandBlockMemoryMB
+supercellUvBandBlockMemoryMiB
 dumpPawEpcTerms

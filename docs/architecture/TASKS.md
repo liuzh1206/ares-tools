@@ -72,7 +72,7 @@
 | `T41-ARES_IO_SYNC` | 后续 | `T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T27-PAO_STAGE_SYNC`、`T37-EXTENDED_POSTPROCESS` | 对齐 ARES2026 PAO 输入阶段、FFT 并行字段、路径解析和新输出格式 | 已完成 |
 | `T42-INPUT_DRIVEN_MENUS` | 后续 | `T05-EXTRACT_BANDS`、`T06-EXTRACT_DOS`、`T23-PAO_PROJECTION`、`T24-PAO_PROPERTIES`、`T25-NSCF_INPUT`、`T26-PYTHON_INPUT_API`、`T37-EXTENDED_POSTPROCESS`、`T39-PAO_PLOTS`、`T41-ARES_IO_SYNC` | 菜单解析 ARES/ARES-EPC 输入状态；按输入限制后处理并支持数字多选；多 kind CLI；生成表单回填源设置 | 已完成（R1–R5） |
 | `T43-PAO_MINIMAL_INPUT` | 后续 | `T24-PAO_PROPERTIES`、`T41-ARES_IO_SYNC`、`T42-INPUT_DRIVEN_MENUS` | 把 `pao properties` 生成改成最小 `ares-pao` 输入：`[control]` 仅 prefix/outdir，加 `[pao]`，`pao_bands` 时补 line `[kpoints]`；outdir 重定位和快照覆盖保护 | 已完成（R1–R2） |
-| `T44-EPC_V1_SYNC` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 同步 ARES-EPC v1.0.0 输入键/默认值和 88 键注册表；解析 `artifact: sc_tc` 超导结果 | 进行中（R1） |
+| `T44-EPC_V1_SYNC` | 后续 | `T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT` | 同步 ARES-EPC v1.0.0 输入键/默认值和 88 键注册表；解析 `artifact: sc_tc` 超导结果 | 已完成（R1） |
 
 依赖关系：
 
@@ -815,7 +815,7 @@ T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT -> T44-EPC_V1_SYNC
 
 ### `T44-EPC_V1_SYNC`
 
-- 状态：进行中（R1）。
+- 状态：已完成（R1）。
 - 范围：同步 ARES-EPC v1.0.0 的 88 键注册表、改名/删除/新增键、生成默认值和字段注释；
   解析统一后的 `artifact: sc_tc` 超导结果并用 `method` 区分 MAD/McMillan。
 - 依赖：`T37-EXTENDED_POSTPROCESS`、`T38-EPC_INPUT`。
@@ -839,7 +839,7 @@ T37-EXTENDED_POSTPROCESS, T38-EPC_INPUT -> T44-EPC_V1_SYNC
 PAO 类型化绘图；`T40-FRAMEWORK_REFRESH` 已完成菜单/文档、EPC 规范、CLI/menu 拆分和
 功能审计；`T41-ARES_IO_SYNC` 已完成 ARES2026 输入输出同步；`T42-INPUT_DRIVEN_MENUS`
 已完成输入状态解析、结果多选和生成表单回填；`T43-PAO_MINIMAL_INPUT` 已完成最小
-`ares-pao` 性质输入和输出保护；`T44-EPC_V1_SYNC` 正在进行 ARES-EPC v1.0.0 同步。
+`ares-pao` 性质输入和输出保护；`T44-EPC_V1_SYNC` 已完成 ARES-EPC v1.0.0 同步。
 每个任务开始时先创建三件套
 R0 文档，再修改生产代码。
 

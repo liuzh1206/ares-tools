@@ -6,19 +6,25 @@
 
 ## 当前结果
 
-- 新增 `ares/epc.py`：89 个 ARES-EPC 键的清单、`EpcInput`（`load`/`from_ares`/
+- 新增 `ares/epc.py`：ARES-EPC 键清单（已随 T44 同步到 v1.0.0 的 88 键）、`EpcInput`（`load`/`from_ares`/
   `from_superconductor`/`set`/`write`/`copy`）、`build_epc_input`、
   `default_epc_method` 和 `default_epc_output`。
 - 新增 `epc input` CLI：从 ARES TOML 源生成 `phonon`/`elph` 控制输入，不依赖 ARES-EPC
   运行时；`superconductor` 无需源文件。
 - 顶层菜单新增 `3. ARES-EPC input generation`，提供状态化表单；`ARES-EPC results` 仍然只
   包含 EPC 结果提取/绘图。
-- ARES-EPC 的 89 个键都可以通过 `--set` 传入；核心工作流键有专用选项和约束。
+- ARES-EPC 当前的 88 个注册键（v1.0.0）都可以通过 `--set` 传入；核心工作流键有专用
+  选项和约束。
+- `EpcInput.load` 按当前键表校验；旧版改名/删除键（`tempRange`、`dosRange`、
+  `elphNumBands`、`elphTemperature`、`*MB` 内存键等）报未知键错误，不自动迁移。
 - `EPC_PROFILE_DEFAULTS` 为 phonon/elph/superconductor 写入常用默认配置，并默认打开 phonon
   热力学/DOS/能带和 elph lambda/alpha2F/phonon self-energy；diagonal phonon 不自动打开需要
   `qMeshFine` 的热力学/DOS。
 - 功能/方法开关会补齐缺失的基础默认参数：`EPC_FEATURE_DEFAULTS`/`EPC_METHOD_DEFAULTS`
-  覆盖 phonon 热力学/DOS、elph lambda/alpha2F/自能、Eliashberg 方法。
+  覆盖 phonon 热力学/DOS、elph lambda/alpha2F/自能、Eliashberg 方法。当前默认值使用
+  `phononTemperatureRangeK`、`phononDosRangeTHz = auto`、`elphBandRange = all`、
+  `elphTemperatureRangeK`、`saveElphMatrix = true`、smearing `[0.05, 0.5, 0.05]`；
+  Eliashberg 不再写入 `scEliashbergSourceBroadeningEV = 0.05`。
 
 ## 阶段
 

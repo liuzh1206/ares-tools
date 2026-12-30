@@ -30,7 +30,9 @@
 - PAO：ARES2026 `d9745854e` 的 `crates/ares-pao/src/pao/output.rs` 和
   `crates/ares-pao-cli/src/pao_spectrum/` 写出的结果表，具体样例在 R2 记录。
 - EPC：ARES-EPC `7907333` 的 `example/03_superconductor/` 中的
-  `elph_alpha2f.dat`、`elph_total_lambda.yaml`，其余样例在 R3 记录。
+  `elph_alpha2f.dat`、`elph_total_lambda.yaml`，其余样例在 R3 记录。T44 已把 EPC
+  结果夹具同步到 ARES-EPC `10eba0bd`（v1.0.0）：`sc_mad_tc.yaml`/`sc_mcmillan_tc.yaml`
+  改为真实运行输出（`artifact: sc_tc` + `method`），`input_keys.txt` 换成 88 键。
 
 ## 当前证据
 

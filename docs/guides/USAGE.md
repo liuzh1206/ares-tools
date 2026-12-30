@@ -73,6 +73,11 @@ ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启�
 生成器会写入常用默认设置，并默认打开常用后处理功能；显式设置优先，`--set KEY=false` 可以
 关闭某个默认功能。对角方法的 `qMeshFine` 需要显式设置，热力学和 DOS 才会生效。
 
+当前生成和修改的输入使用 ARES-EPC v1.0.0 的键名和默认值；旧版键名（如 `tempRange`、
+`dosRange`、`elphNumBands`、`elphTemperature` 或带 `MB` 的内存键）会被明确拒绝，
+需要改成对应的当前键名。超导结果 `sc_mad_tc.yaml`/`sc_mcmillan_tc.yaml` 的文件名不变，
+工具按文件内的 `method` 区分 MAD 和 McMillan。
+
 这里生成的是 ARES-EPC 的原生控制输入文件；从 `phonon.in`/`elph.in` 生成
 `SUPERCELL.*/DISP.*/ares.toml` 等超胞、位移 ARES 输入是 ARES-EPC preprocess 的职责，
 本工具不执行这一步。

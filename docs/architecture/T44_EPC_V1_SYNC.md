@@ -1,6 +1,6 @@
 # T44-EPC_V1_SYNC 设计
 
-- 状态：进行中（R1）
+- 状态：已完成（R1）
 - 任务：`T44-EPC_V1_SYNC`
 - 分支：`feat/epc-v1-sync`
 - 基线：`main@09a2a4a`（0.5.0）

@@ -7,6 +7,28 @@
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
 
+## 未发布变化
+
+- ARES-EPC 输入键表和生成默认值同步到 ARES-EPC v1.0.0（`10eba0bd`）：当前注册键为
+  88 个，改用 `phononTemperatureRangeK`、`phononDosRangeTHz`、`elphBandRange`、
+  `elphTemperatureRangeK` 及 `*GiB`/`*MiB` 内存键；新增 `saveElphMatrix`，删除
+  `epcSiteSymmetryProjectionMode`、`minSupercellLength`。
+- `EpcInput.load`、`EpcInput.set` 和 `--set` 都按当前键表校验，旧版改名/删除键报错，
+  不自动迁移。
+- EPC 生成默认值跟随当前文档：展宽三元组 `[0.05, 0.5, 0.05]`、DOS/alpha2F 范围
+  `auto`、elph 默认 `saveElphMatrix = true`；Eliashberg 不再写入
+  `scEliashbergSourceBroadeningEV = 0.05`。
+- 超导结果读取 ARES-EPC v1.0.0 的 `artifact: sc_tc`，按顶层 `method` 识别
+  MAD/McMillan 并保留 `omega_2_*` 等条目字段；固定文件名不变。
+
+### 兼容性提示
+
+- 旧版 EPC 输入键（如 `tempRange`、`dosRange`、`elphNumBands`、`elphTemperature`、
+  `*MB` 内存键）不再接受；请改用 v1.0.0 键名。
+- 旧版 `artifact: sc_mad_tc`/`sc_mcmillan_tc` 的结果文件不再兼容，请使用 ARES-EPC
+  v1.0.0 写出的 `artifact: sc_tc` 结果。
+- 最低 Python 和运行时依赖要求不变。
+
 ## 0.5.0 主要变化
 
 - 菜单读取输入配置后解析计算状态，只列出输入启用的受支持结果，并支持数字/范围/名称
@@ -187,8 +209,8 @@
 | `.dos.dat`/`.pdos.dat` | schema 1；标量/自旋、通道标签和 `unavailable` | 缺列/坏行/不支持 schema 失败 |
 | `.optics.dat` | schema 1，13 列，提供解析和 CSV/TSV/JSON/`.dat` 导出；缺少当前 `momentum_unit`/`normalization` 头时明确失败 | 缺头/坏行/不支持 schema 失败 |
 | `ares-pao` 文本结果 | 提供 `pao extract`；23 个注册结果类型提供 `pao plot`，`cond`/`linresp` 从输入配置驱动；模型/基组表不在结果范围内 | 不支持或损坏的表明确失败 |
-| ARES-EPC 文本/YAML | 提供 `epc extract`；phonon spectrum/DOS、thermal 和 alpha2F 提供 `epc plot`；HDF5 不在范围内 | 不支持或损坏的结果明确失败 |
-| ARES-EPC 控制输入 | `epc input` 从 ARES TOML 生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 输入；支持 89 个注册键的 `--set` | 未知键/非法流程约束明确失败 |
+| ARES-EPC 文本/YAML | 提供 `epc extract`；14 个注册结果类型提供 `epc plot`；超导结果使用 `artifact: sc_tc` 加 `method` 区分 MAD/McMillan；HDF5 和内部工作流 YAML/DAT 不在范围内 | 不支持或损坏的结果明确失败 |
+| ARES-EPC 控制输入 | `epc input` 从 ARES TOML 生成 `dftCode=ares` 的 `phonon`/`elph`/`superconductor` 输入；支持 v1.0.0 的 88 个注册键 `--set` | 未知键（含旧键）/非法流程约束明确失败 |
 
 单位按文件里的声明保留；需要 eV/Ha 双列时只作为显式导出列，不做自动换算。`inspect` 以
 报告和 `artifacts` 为准；数据后处理按总体设计 7.1.1 的输入配置 outdir/prefix、outdir

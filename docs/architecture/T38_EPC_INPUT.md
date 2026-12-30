@@ -2,9 +2,11 @@
 
 - 状态：已完成（R1 CLI/输入模型、R2 一级菜单）
 - 任务：`T38-EPC_INPUT`
-- 依据：ARES-EPC `7907333` 的 `src/inputKeys.h`、
+- 依据：ARES-EPC `10eba0bd`（v1.0.0）的 `src/inputKeys.h`、
   `docs/en/user/03_reference/input_and_interfaces.md`、`keys_*.md` 和
   `utils/submit.py` 的输入键清单；ARES 输入生成 T09/T25/T26
+- ARES-EPC 基线：`7907333` 起的 T38 输入模型，已在 T44-EPC_V1_SYNC 同步到
+  `10eba0bd`（v1.0.0）的 88 键
 - 相关设计：[总体设计](ARES_TOOLS_DESIGN.md)第 5.9 节，
   [T37-EXTENDED_POSTPROCESS](T37_EXTENDED_POSTPROCESS.md)（EPC 结果后处理）
 - 范围：生成 ARES-EPC 控制输入，覆盖 `dftCode=ares` 下的 `phonon`、`elph` 和
@@ -35,10 +37,12 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
 
 `src/ares_tools/ares/epc.py` 提供 `EpcInput`（有序键值映射）和 `build_epc_input`。
 
-- 键清单来自 ARES-EPC `7907333` 的 89 个注册键；未知键在生成前报错。
+- 键清单来自 ARES-EPC `10eba0bd`（v1.0.0）的 88 个注册键；未知键在生成前报错。
+  `EpcInput.load` 也按同一键表校验，旧输入里的改名/删除键给出明确未知键错误，不做自动
+  迁移（见 [T44-EPC_V1_SYNC](T44_EPC_V1_SYNC.md)）。
 - CLI 强控制的键（`calcType`、`calcMethod`、`calcRun`、`structFile`、`dftCode`、
   `qMesh`、`kMesh`、`superMatrix`）不允许再用 `--set` 覆盖；分别由专用选项控制。
-- 其余键都可以通过可重复的 `--set KEY=VALUE` 传入，值按原样写出。这样 89 个键没有
+- 其余键都可以通过可重复的 `--set KEY=VALUE` 传入，值按原样写出。这样 88 个键没有
   在 Python 中复制完整类型表，但 ARES-EPC 的程序仍会拒绝错误值。
 - `EpcInput.render()` 默认输出稳定的 `key = value` 文本并带字段注释；`comments=False` 时不写
   文件头和字段注释。字符串写成双引号，整数向量和
@@ -91,30 +95,32 @@ ARES-EPC 使用独立的 `key = value` 控制文件，与 ARES TOML 分开。输
   `calcPhononThermal`、`calcPhononDos`、`calcPhononSpectrum`。
 - `phonon` 的 `diagonal` 方法不自动打开热力学/DOS，因为 `qMeshFine` 必须显式给出；保留
   `calcPhononSpectrum`。
-- `elph`：`dispAmplitude = 0.001`、上述位移/对称性设置、`elphNumBands = "all"`、
-  `elphWfcSource = "nscf"`、`elphWfcKPoints = "full"`、`checkProjectability = true`；
+- `elph`：`dispAmplitude = 0.001`、上述位移/对称性设置、`elphBandRange = "all"`、
+  `elphWfcSource = "nscf"`、`elphWfcKPoints = "full"`、`checkProjectability = true`、
+  `saveElphMatrix = true`；
   默认打开 `calcElphLambda`、`calcElphAlpha2F`、`calcElphPhononSelfEnergy`。显式设置
   `elphWfcSource = "scf"` 时不再写 `scfKPointsMode`。
 - `superconductor`：`scMuStar = 0.10`、`scAlpha2FFile = "elph_alpha2f.dat"`、
   `scLambdaTotalFile = "elph_total_lambda.yaml"`。
 
-功能默认值（来源：ARES-EPC `7907333` 的 `input_keys.md`/`keys_*.md` 默认值）：
+功能默认值（来源：ARES-EPC `10eba0bd` 的 `input_keys.md`/`keys_*.md` 默认值）：
 
-- `calcPhononThermal`：`tempRange = [0, 1000, 10]`、`minPhononFreq = 1e-5`；存在
+- `calcPhononThermal`：`phononTemperatureRangeK = [0, 1000, 10]`、`minPhononFreq = 1e-5`；存在
   `qMesh` 时补 `qMeshFine = qMesh`。
-- `calcPhononDos`：`dosRange = [0, 0, 0]`、`minPhononFreq = 1e-5`；存在 `qMesh` 时补
+- `calcPhononDos`：`phononDosRangeTHz = auto`、`minPhononFreq = 1e-5`；存在 `qMesh` 时补
   `qMeshFine`。
 - `calcPhononSpectrum`：无非自动数值默认值，不自动写路径。
 - `calcElphLambda`/`calcElphPhononSelfEnergy`：`phononSelfEnergyMethod = "double-delta"`、
-  `phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.05, 10]`、`minPhononFreq = 1e-5`。
-- `calcElphAlpha2F`：上述电声基础参数，另加 `alpha2FRangeTHz = [0, 0, 0]`。
+  `phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.5, 0.05]`、`minPhononFreq = 1e-5`。
+- `calcElphAlpha2F`：上述电声基础参数，另加 `alpha2FRangeTHz = auto`。
 - `calcElphElectronSelfEnergy`：`electronSelfEnergyEtaEV = 0.05`、
-  `elphTemperature = [50, 300, 50]`、`minPhononFreq = 1e-5`。
-- `calcMethod = Eliashberg`：补 `scEliashbergSourceBroadeningEV = 0.05`、
-  `scEliashbergPhononCutoffFactor = 40`、
+  `elphTemperatureRangeK = [50, 300, 50]`、`minPhononFreq = 1e-5`。
+- `calcMethod = Eliashberg`：补 `scEliashbergPhononCutoffFactor = 40`、
   `scEliashbergMaxMatsubaraPoints = 40000`、`scEliashbergMaxIterations = 500`、
   `scEliashbergTcSearch = true`、`scEliashbergMixing = 0.7`、
-  `scEliashbergTolerance = 1e-10`、`scEliashbergTcToleranceK = 0.1`。
+  `scEliashbergTolerance = 1e-10`、`scEliashbergTcToleranceK = 0.1`。ARES-EPC 的
+  `scEliashbergSourceBroadeningEV` 默认由输入谱自动选单一展宽块，生成器不再写入过时的
+  `0.05`；需要时由用户显式设置。
 
 `phononDosSmearingWidthTHz`、`alpha2FSmearingWidthTHz`、高对称路径、
 `scEliashbergTemperatureRangeK` 等 `automatic` 值不自动写入。

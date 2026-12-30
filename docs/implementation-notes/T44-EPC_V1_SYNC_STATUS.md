@@ -7,15 +7,15 @@
 - 设计：[T44-EPC_V1_SYNC](../architecture/T44_EPC_V1_SYNC.md)
 - 测试矩阵：[T44-EPC_V1_SYNC 测试](../testing/T44-EPC_V1_SYNC_TESTING.md)
 - 开放问题：[T44-EPC_V1_SYNC 开放问题](../open-questions/T44-EPC_V1_SYNC_OPEN_QUESTIONS.md)
-- 当前阶段：R1（实现）
-- 第一个未完成阶段：R1
+- 当前阶段：已完成
+- 第一个未完成阶段：无
 
 ## 阶段表
 
 | 阶段 | 内容 | 前置 | 退出条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | R0 | 核对 ARES-EPC v1.0.0 的输入键、默认值和 `sc_tc` 结果契约，冻结设计和测试计划 | `main@09a2a4a` | 设计与任务记录提交 | 已完成 |
-| R1 | 同步键表/默认值/注释、超导结果解析、真实夹具和测试 | R0 | 目标测试与全量检查通过 | 进行中 |
+| R1 | 同步键表/默认值/注释、超导结果解析、真实夹具和测试 | R0 | 目标测试与全量检查通过 | 已完成 |
 
 ## 范围
 
@@ -31,8 +31,9 @@
 - 不保留预发布键名和 `sc_mad_tc`/`sc_mcmillan_tc` artifact 的兼容层。
 - 不改 CLI 入口、菜单层级和 EPC 结果固定文件名。
 
-## 恢复入口
+## 后续入口
 
-从 `src/ares_tools/ares/epc.py` 的键表/defaults、`src/ares_tools/results/epc.py` 的
-artifact 映射和 `tests/fixtures/epc/` 夹具开始；核对 `tests/test_epc_input.py` 与
-`tests/test_epc.py` 后运行全量检查。
+本次已完成的实现位于 `src/ares_tools/ares/epc.py` 的键表/defaults、
+`src/ares_tools/results/epc.py` 的 artifact 映射和 `tests/fixtures/epc/` 夹具。
+若再次同步 ARES-EPC，先从上游 `src/inputKeys.h` 和结果文档更新键表、夹具与测试，再
+核对 `tests/test_epc_input.py` 与 `tests/test_epc.py` 并运行全量检查。

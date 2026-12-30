@@ -20,6 +20,9 @@
 - R4 菜单入口已实现：PAO 结果处理是 `PAO results extraction / plotting` 一级入口，
   放在 DOS 处理下面；PAO 输入生成在 `NSCF / PAO input generation` 内。Optics 与 Bands/DOS
   并列放在顶层；EPC 结果保留在 `ARES-EPC results`。三类结果都提供状态化提取和绘图表单。
+- ARES-EPC `sc_tc` 结果随 T44-EPC_V1_SYNC 同步：`sc_mad_tc.yaml`/`sc_mcmillan_tc.yaml`
+  按 `method` 识别为 `sc-mad`/`sc-mcmillan`，旧 `sc_mad_tc`/`sc_mcmillan_tc` artifact
+  不再兼容；见 [T44-EPC_V1_SYNC](../architecture/T44_EPC_V1_SYNC.md)。
 
 ## 阶段
 

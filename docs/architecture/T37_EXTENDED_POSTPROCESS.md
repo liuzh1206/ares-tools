@@ -6,7 +6,8 @@
   `crates/ares-io/src/spectrum/optics.rs`、`docs/guides/LINEAR_OPTICS.md`、
   `crates/ares-pao/src/pao/output.rs`、`crates/ares-pao/src/pao/output/optics.rs`、
   `crates/ares-pao-cli/src/pao_spectrum/`；ARES-EPC `7907333` 的
-  `docs/en/user/03_reference/outputs.md` 和 `utils/ares_epc_tools/`
+  `docs/en/user/03_reference/outputs.md` 和 `utils/ares_epc_tools/`；EPC 结果契约已随
+  T44 同步到 ARES-EPC `10eba0bd`（v1.0.0）的 `sc_tc` 格式
 - 相关设计：[总体设计](ARES_TOOLS_DESIGN.md)第 7.5、7.6、8.3 节，
   [T35-WIDE_EXPORT](T35_WIDE_EXPORT.md)，[T36-ARTIFACT_LOOKUP](T36_ARTIFACT_LOOKUP.md)
 - 范围：原生 ARES 光学结果的提取和绘图；`ares-pao` 文本结果的提取和部分绘图；
@@ -176,7 +177,10 @@ ARES-EPC 的结果分布在固定文件名中，没有 ARES 的 prefix/report �
 - 电声耦合：`elph_alpha2f.dat`、`elph_total_lambda.yaml`、
   `elph_phonon_mode_coupling.dat`、`elph_electron_self_energy.dat`；
 - 超导：`sc_mad_tc.yaml`、`sc_mcmillan_tc.yaml`、`sc_eliashberg_tc.yaml`、
-  `sc_eliashberg_tc_search.dat`、`sc_eliashberg_gap_t.dat`。
+  `sc_eliashberg_tc_search.dat`、`sc_eliashberg_gap_t.dat`。ARES-EPC v1.0.0 起前两个文件
+  都写 `artifact: sc_tc`，用顶层 `method`（`MAD` / `McMillan`）区分；`detect_kind` 据此
+  返回 `sc-mad` 或 `sc-mcmillan`。旧版 `sc_mad_tc`/`sc_mcmillan_tc` artifact 标记不再
+  兼容。
 
 `.dat` 文件使用 `# ---` 包围的 YAML frontmatter；YAML 文件顶层提供 `format`、
 `artifact`、`schema_version`、`units`，表格文件还提供 `columns`。读取器校验

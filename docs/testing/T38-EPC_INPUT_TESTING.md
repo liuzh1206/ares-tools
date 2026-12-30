@@ -25,6 +25,9 @@
 - ARES-EPC 键清单和默认值参考：ARES-EPC `7907333` 的 `src/inputKeys.h`、
   `docs/en/user/03_reference/input_and_interfaces.md` 和 `utils/submit.py`；没有把
   ARES-EPC 的完整运行输出放进本任务的夹具。
+- T44-EPC_V1_SYNC 已把键清单、默认值和 `tests/fixtures/epc/input_keys.txt` 同步到
+  ARES-EPC `10eba0bd`（v1.0.0）的 88 键，并新增旧键拒绝测试；见
+  [T44-EPC_V1_SYNC 测试](T44-EPC_V1_SYNC_TESTING.md)。
 - 测试不执行 ARES-EPC；生成的文本只验证结构、键和显式约束。
 
 ## 当前证据

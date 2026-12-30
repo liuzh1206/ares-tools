@@ -67,8 +67,9 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 加 `[pao]`，仅在需要能带路径时写 line `[kpoints]`。设计见
 [T43-PAO_MINIMAL_INPUT](architecture/T43_PAO_MINIMAL_INPUT.md)。
 
-`T44-EPC_V1_SYNC` 进行中：同步 ARES-EPC v1.0.0 的输入键/默认值和 `sc_tc` 结果格式。
-设计见 [T44-EPC_V1_SYNC](architecture/T44_EPC_V1_SYNC.md)。
+`T44-EPC_V1_SYNC` 已完成：同步 ARES-EPC v1.0.0 的输入键/默认值和 `sc_tc` 结果格式。
+设计见 [T44-EPC_V1_SYNC](architecture/T44_EPC_V1_SYNC.md)，状态见
+[T44-EPC_V1_SYNC_STATUS](implementation-notes/T44-EPC_V1_SYNC_STATUS.md)。
 
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
 `SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
