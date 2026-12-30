@@ -32,6 +32,7 @@
 | MENU-A25 | 自动 prefix 与歧义错误色 | Config/Directory 自动识别唯一 prefix；目录多 prefix 且未指定时 Prefix 字段/摘要红色 | `test_menu_bands_plot_autofills_prefix_from_config`、`test_menu_bands_plot_autofills_prefix_from_directory`、`test_menu_prefix_error_color_for_ambiguous_directory` | Passed |
 | MENU-A26 | Source SCF 自动字段与颜色 | 自动填入 K-points/NBND 但不变绿；手动设置后变绿；生成输入保留未显示源态 | `test_menu_nscf_autofills_source_kpoints_and_nbnd`、`test_menu_nscf_auto_values_stay_neutral_until_manual`、`test_nscf_generates_from_scf` | Passed |
 | MENU-A27 | bands 的 SCF k 点警告色 | bands 计算选定 SCF 后 K-points 字段和摘要使用 warning 色，含源 line 路径 | `test_menu_bands_kpoints_warns_after_scf_source`、`test_menu_bands_warns_for_auto_source_line_kpoints` | Passed |
+| MENU-A29 | 命令确认不重复表单头 | 生成命令确认页在命令预览与 `Run this command?` 之间不重复打印 `Current settings` 摘要；取消后仍回到原表单 | `test_menu_nscf_preflight_warnings_force_continue`、`test_menu_nscf_preflight_warning_defaults_to_no` | Passed |
 | MENU-A28 | line 模式 k 点提问顺序与 Shift 校验 | `line` 先问 Path source（`1=auto`、`2=text`、`3=file`），再填路径/PBC，最后问每段点数；automatic/spacing 的 Shift 只接受 0/1，reduced 接受相对生成矢量的偏移（如 `0.25 0 0`） | `test_menu_kpoint_auto_path_explains_pbc`、`test_menu_kpoint_shift_validation` | Passed |
 
 ## 执行证据

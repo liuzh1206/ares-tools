@@ -149,8 +149,9 @@ Current settings:
   pao 增加 PAO 设置，optics 增加光学设置，vc-relax 增加晶格自由度）。
 - 执行失败时不退出表单、不丢草稿；CLI 的文件不存在、输入范围或强制覆盖提示会留在终端，
   菜单不再额外追加通用的 `Command exited with code ...` 行。
-- 输入生成命令在执行前确认。菜单先用 `--dry-run` 预检，确认页显示最终命令与该命令的
-  warning（不重复显示已经展示的 warning/note）；有 warning 时默认 `[y/N]`，无 warning 时默认
+- 输入生成命令在执行前确认。菜单先用 `--dry-run` 预检，确认页只显示最终命令与该命令的
+  warning（不重复显示已经展示的 warning/note，也不重复打印表单头和 `Current settings`
+  摘要）；有 warning 时默认 `[y/N]`，无 warning 时默认
   `[Y/n]`，note 不改变默认。warning 不阻止生成；`y` 继续，直接回车按默认值处理。取消时清除
   命令块并回到
   同一表单，设置保留。SCF/relax 的 `config init` 没有派生 warning，但保留同一确认流程。
