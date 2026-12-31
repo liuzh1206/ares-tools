@@ -415,7 +415,21 @@ epc = reader.epc("alpha2f")
 
 ## 版本变化
 
-### Unreleased
+### 0.5.1
+
+- ARES-EPC 输入生成与 `EpcInput` 同步到 ARES-EPC v1.0.0 的 88 个注册键：改用新键名
+  （如 `phononTemperatureRangeK`、`phononDosRangeTHz`、`elphBandRange`、
+  `elphTemperatureRangeK` 和 `*GiB`/`*MiB` 内存键），新增 `saveElphMatrix`，删除
+  `epcSiteSymmetryProjectionMode`、`minSupercellLength`。旧键在 `--set`、
+  `EpcInput.set` 和 `EpcInput.load` 中明确报错，不做自动迁移。
+- 生成默认值跟随 v1.0.0：展宽三元组改为 `[0.05, 0.5, 0.05]`，DOS/alpha2F 范围写
+  `auto`，elph 默认写 `saveElphMatrix = true`；Eliashberg 输入不再强制写入
+  `scEliashbergSourceBroadeningEV = 0.05`。
+- 超导结果识别 ARES-EPC v1.0.0 的 `artifact: sc_tc`：`sc_mad_tc.yaml` 和
+  `sc_mcmillan_tc.yaml` 由顶层 `method` 区分 `sc-mad`/`sc-mcmillan` 并保留 `omega_2_*`
+  等条目字段；旧 `sc_mad_tc`/`sc_mcmillan_tc` artifact 标记不再兼容，文件名不变。
+
+### 0.5.0
 
 - 结果菜单读取 ARES/ARES-EPC 输入配置，按输入启用的功能只列出受支持的后处理结果；
   支持 `1,2`、`1-3` 等数字/范围多选。CLI 的 `--kind` 可重复，多结果写入输出目录

@@ -95,6 +95,14 @@ def test_epc_plot_alpha2f(tmp_path, monkeypatch, capsys):
     _assert_png(tmp_path / "epc_alpha2f.png")
 
 
+def test_epc_plot_detects_sc_tc_from_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["epc", "plot", "--file", str(EPC_FIXTURES / "sc_mad_tc.yaml")]) == 0
+    assert capsys.readouterr().out == ""
+    _assert_png(tmp_path / "epc_sc_mad.png")
+
+
 def test_epc_plot_phonon_and_thermal_from_dir(tmp_path, capsys):
     spectrum_output = tmp_path / "spectrum.png"
     dos_output = tmp_path / "dos.png"

@@ -31,7 +31,7 @@ __all__ = [
     "epc_input_summary",
 ]
 
-# Mirrors ARES-EPC 7907333 src/inputKeys.h; keep this list in sync when bumping
+# Mirrors ARES-EPC 10eba0bd (v1.0.0) src/inputKeys.h; keep this list in sync when bumping
 # the ARES-EPC reference.
 EPC_INPUT_KEYS = (
     "calcType",
@@ -52,9 +52,7 @@ EPC_INPUT_KEYS = (
     "useSymmetry",
     "useTimeReversalSymmetry",
     "projectEpcSiteSymmetryBandRange",
-    "epcSiteSymmetryProjectionMode",
     "symTolerance",
-    "minSupercellLength",
     "kMesh",
     "qMesh",
     "dispAmplitude",
@@ -65,9 +63,9 @@ EPC_INPUT_KEYS = (
     "qMeshFineShift",
     "minPhononFreq",
     "calcPhononThermal",
-    "tempRange",
+    "phononTemperatureRangeK",
     "calcPhononDos",
-    "dosRange",
+    "phononDosRangeTHz",
     "calcPhononSpectrum",
     "highSymmetryPathPointsFrac",
     "highSymmetryPathPointsSymbol",
@@ -76,7 +74,7 @@ EPC_INPUT_KEYS = (
     "restart",
     "checkProjectability",
     "projectabilityTolerance",
-    "elphNumBands",
+    "elphBandRange",
     "elphWfcSource",
     "elphWfcKPoints",
     "phononSelfEnergyMethod",
@@ -84,11 +82,12 @@ EPC_INPUT_KEYS = (
     "electronSelfEnergyEtaEV",
     "phononSelfEnergyDoubleDeltaSmearingEV",
     "writeCartesianElph",
+    "saveElphMatrix",
     "calcElphLambda",
     "calcElphAlpha2F",
     "alpha2FRangeTHz",
     "calcElphPhononSelfEnergy",
-    "elphTemperature",
+    "elphTemperatureRangeK",
     "calcElphElectronSelfEnergy",
     "scMuStar",
     "scAlpha2FFile",
@@ -112,16 +111,16 @@ EPC_INPUT_KEYS = (
     "qParallel",
     "kParallel",
     "uvParallel",
-    "maxNodeMemoryGB",
-    "nonDiagonalWaveCacheMB",
-    "nonDiagonalRotationCacheMB",
-    "pawProjectorCacheMB",
-    "pawLeftBatchMB",
+    "maxNodeMemoryGiB",
+    "nonDiagonalWaveCacheMiB",
+    "nonDiagonalRotationCacheMiB",
+    "pawProjectorCacheMiB",
+    "pawLeftBatchMiB",
     "gParallelHdf5TaskChunkSize",
     "uvHdf5WriterMaxBlocksPerChunk",
-    "uvHdf5WriterMaxPackedMBPerRank",
+    "uvHdf5WriterMaxPackedMiBPerRank",
     "uvHdf5MatrixChunkRows",
-    "supercellUvBandBlockMemoryMB",
+    "supercellUvBandBlockMemoryMiB",
     "dumpPawEpcTerms",
 )
 
@@ -158,7 +157,7 @@ _RESERVED_KEYS = frozenset(
 _EPC_ELPH_SELFENERGY_DEFAULTS = MappingProxyType(
     {
         "phononSelfEnergyMethod": "double-delta",
-        "phononSelfEnergyDoubleDeltaSmearingEV": [0.05, 0.05, 10.0],
+        "phononSelfEnergyDoubleDeltaSmearingEV": [0.05, 0.50, 0.05],
         "minPhononFreq": 1e-5,
     }
 )
@@ -166,13 +165,13 @@ EPC_FEATURE_DEFAULTS = MappingProxyType(
     {
         "calcPhononThermal": MappingProxyType(
             {
-                "tempRange": [0.0, 1000.0, 10.0],
+                "phononTemperatureRangeK": [0.0, 1000.0, 10.0],
                 "minPhononFreq": 1e-5,
             }
         ),
         "calcPhononDos": MappingProxyType(
             {
-                "dosRange": [0.0, 0.0, 0.0],
+                "phononDosRangeTHz": "auto",
                 "minPhononFreq": 1e-5,
             }
         ),
@@ -181,14 +180,14 @@ EPC_FEATURE_DEFAULTS = MappingProxyType(
         "calcElphAlpha2F": MappingProxyType(
             {
                 **_EPC_ELPH_SELFENERGY_DEFAULTS,
-                "alpha2FRangeTHz": [0.0, 0.0, 0.0],
+                "alpha2FRangeTHz": "auto",
             }
         ),
         "calcElphPhononSelfEnergy": _EPC_ELPH_SELFENERGY_DEFAULTS,
         "calcElphElectronSelfEnergy": MappingProxyType(
             {
                 "electronSelfEnergyEtaEV": 0.05,
-                "elphTemperature": [50.0, 300.0, 50.0],
+                "elphTemperatureRangeK": [50.0, 300.0, 50.0],
                 "minPhononFreq": 1e-5,
             }
         ),
@@ -198,7 +197,6 @@ EPC_METHOD_DEFAULTS = MappingProxyType(
     {
         "Eliashberg": MappingProxyType(
             {
-                "scEliashbergSourceBroadeningEV": 0.05,
                 "scEliashbergPhononCutoffFactor": 40.0,
                 "scEliashbergMaxMatsubaraPoints": 40000,
                 "scEliashbergMaxIterations": 500,
@@ -227,10 +225,11 @@ _EPC_PHONON_COMMON_DEFAULTS = MappingProxyType(
 )
 _EPC_ELPH_COMMON_DEFAULTS = MappingProxyType(
     {
-        "elphNumBands": "all",
+        "elphBandRange": "all",
         "elphWfcSource": "nscf",
         "elphWfcKPoints": "full",
         "checkProjectability": True,
+        "saveElphMatrix": True,
     }
 )
 _EPC_PHONON_FEATURE_DEFAULTS = MappingProxyType(
@@ -394,6 +393,11 @@ class EpcInput:
             raise FileIOError(f"cannot read ARES-EPC input {source}: {detail}") from error
         instance = cls()
         for key, value in _parse_epc_entries(text, source):
+            if key not in EPC_INPUT_KEYS:
+                raise InputError(
+                    f"{source}: unknown ARES-EPC input key: {key}",
+                    hint="use a key from the ARES-EPC input reference",
+                )
             instance._set_raw(key, value)
         apply_epc_defaults(instance)
         return instance

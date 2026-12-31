@@ -11,7 +11,7 @@ from ares_tools import EpcInput
 from ares_tools.ares.epc import EPC_INPUT_KEYS
 from ares_tools.ares.input_comments import EPC_COMMENT_COLUMN
 from ares_tools.cli import main
-from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE, FileIOError
+from ares_tools.core.errors import EXIT_INPUT, EXIT_IO, EXIT_USAGE, FileIOError, InputError
 
 FIXTURE_SCF = Path(__file__).parent / "fixtures" / "ares_runs" / "scf_si_gamma" / "ares.toml"
 
@@ -89,8 +89,8 @@ def test_epc_input_phonon_profile_defaults(tmp_path):
     assert config.values["calcPhononThermal"] == "true"
     assert config.values["calcPhononDos"] == "true"
     assert config.values["calcPhononSpectrum"] == "true"
-    assert config.values["tempRange"] == "[0.0, 1000.0, 10.0]"
-    assert config.values["dosRange"] == "[0.0, 0.0, 0.0]"
+    assert config.values["phononTemperatureRangeK"] == "[0.0, 1000.0, 10.0]"
+    assert config.values["phononDosRangeTHz"] == '"auto"'
     assert config.values["qMeshFine"] == "[2, 2, 2]"
 
 
@@ -104,16 +104,17 @@ def test_epc_input_elph_profile_defaults(tmp_path):
     )
 
     assert config.values["dispAmplitude"] == "0.001"
-    assert config.values["elphNumBands"] == '"all"'
+    assert config.values["elphBandRange"] == '"all"'
     assert config.values["elphWfcSource"] == '"nscf"'
     assert config.values["elphWfcKPoints"] == '"full"'
     assert config.values["checkProjectability"] == "true"
+    assert config.values["saveElphMatrix"] == "true"
     assert config.values["calcElphLambda"] == "true"
     assert config.values["calcElphAlpha2F"] == "true"
     assert config.values["calcElphPhononSelfEnergy"] == "true"
     assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
-    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.05, 10.0]"
-    assert config.values["alpha2FRangeTHz"] == "[0.0, 0.0, 0.0]"
+    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.5, 0.05]"
+    assert config.values["alpha2FRangeTHz"] == '"auto"'
 
 
 def test_epc_input_struct_file_is_relative_to_output_directory(tmp_path):
@@ -170,7 +171,7 @@ def test_epc_input_profile_keeps_explicit_overrides(tmp_path):
 
     assert config.values["calcPhononThermal"] == "false"
     assert config.values["dispAmplitude"] == "0.02"
-    assert "tempRange" not in config.values
+    assert "phononTemperatureRangeK" not in config.values
     assert config.values["calcPhononDos"] == "true"
 
 
@@ -289,14 +290,14 @@ def test_epc_input_set_and_key_validation(tmp_path):
                 "2",
                 "2",
                 "--set",
-                "elphNumBands=all",
+                "elphBandRange=all",
                 "-o",
                 str(output),
             ]
         )
         == 0
     )
-    assert "elphNumBands = all" in output.read_text(encoding="utf-8")
+    assert "elphBandRange = all" in output.read_text(encoding="utf-8")
     assert (
         main(
             [
@@ -481,6 +482,76 @@ def test_epc_input_key_registry_matches_ares_epc_manifest():
     assert set(EPC_INPUT_KEYS) == keys
 
 
+def test_epc_input_rejects_removed_or_renamed_keys(tmp_path):
+    source = _source(tmp_path)
+    config = EpcInput.from_ares(
+        source=source,
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+    )
+
+    with pytest.raises(InputError):
+        config.set("tempRange", [0, 800, 10])
+    with pytest.raises(InputError):
+        EpcInput.from_ares(
+            source=source,
+            output=tmp_path / "elph.in",
+            calc_type="elph",
+            q_mesh=(2, 2, 2),
+            extra={"elphNumBands": "all"},
+        )
+    assert (
+        main(
+            [
+                "epc",
+                "input",
+                "--from",
+                str(source),
+                "--calc-type",
+                "elph",
+                "--qmesh",
+                "2",
+                "2",
+                "2",
+                "--set",
+                "phononSelfEnergyDoubleDeltaSmearingEV=[0.05, 0.5, 0.05]",
+                "--set",
+                "tempRange=[0, 800, 10]",
+                "-o",
+                str(tmp_path / "bad.in"),
+            ]
+        )
+        == EXIT_INPUT
+    )
+
+
+def test_epc_input_load_rejects_removed_keys(tmp_path):
+    source = tmp_path / "old.in"
+    source.write_text(
+        'calcType = "elph"\n'
+        'calcMethod = "nondiagonal"\n'
+        'calcRun = "preprocess"\n'
+        "tempRange = [0, 800, 10]\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(InputError, match="unknown ARES-EPC input key: tempRange"):
+        EpcInput.load(source)
+
+
+def test_epc_input_save_elph_matrix_can_be_disabled(tmp_path):
+    config = EpcInput.from_ares(
+        source=_source(tmp_path),
+        output=tmp_path / "elph.in",
+        calc_type="elph",
+        q_mesh=(2, 2, 2),
+        extra={"saveElphMatrix": "false"},
+    )
+
+    assert config.values["saveElphMatrix"] == "false"
+
+
 def test_epc_input_api_load_modify_write(tmp_path):
     output = tmp_path / "elph.in"
     assert (
@@ -559,8 +630,8 @@ def test_epc_input_feature_defaults_for_phonon(tmp_path):
     )
 
     text = output.read_text(encoding="utf-8")
-    assert "tempRange = [0.0, 1000.0, 10.0]" in text
-    assert "dosRange = [0.0, 0.0, 0.0]" in text
+    assert "phononTemperatureRangeK = [0.0, 1000.0, 10.0]" in text
+    assert 'phononDosRangeTHz = "auto"' in text
     assert "minPhononFreq = 1e-05" in text
     assert "qMeshFine = [2, 2, 2]" in text
 
@@ -595,10 +666,10 @@ def test_epc_input_feature_defaults_for_elph(tmp_path):
 
     text = output.read_text(encoding="utf-8")
     assert 'phononSelfEnergyMethod = "double-delta"' in text
-    assert "phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.05, 10.0]" in text
-    assert "alpha2FRangeTHz = [0.0, 0.0, 0.0]" in text
+    assert "phononSelfEnergyDoubleDeltaSmearingEV = [0.05, 0.5, 0.05]" in text
+    assert 'alpha2FRangeTHz = "auto"' in text
     assert "electronSelfEnergyEtaEV = 0.05" in text
-    assert "elphTemperature = [50.0, 300.0, 50.0]" in text
+    assert "elphTemperatureRangeK = [50.0, 300.0, 50.0]" in text
     assert "minPhononFreq = 1e-05" in text
 
 
@@ -610,11 +681,11 @@ def test_epc_input_feature_defaults_keep_explicit_values(tmp_path):
         q_mesh=(2, 2, 2),
         extra={
             "calcPhononThermal": "true",
-            "tempRange": "[0, 800, 10]",
+            "phononTemperatureRangeK": "[0, 800, 10]",
         },
     )
 
-    assert config.values["tempRange"] == "[0, 800, 10]"
+    assert config.values["phononTemperatureRangeK"] == "[0, 800, 10]"
 
 
 def test_epc_input_eliashberg_defaults(tmp_path):
@@ -630,7 +701,7 @@ def test_epc_input_eliashberg_defaults(tmp_path):
     assert config.values["scEliashbergMixing"] == "0.7"
     assert config.values["scEliashbergTolerance"] == "1e-10"
     assert config.values["scEliashbergTcToleranceK"] == "0.1"
-    assert config.values["scEliashbergSourceBroadeningEV"] == "0.05"
+    assert "scEliashbergSourceBroadeningEV" not in config.values
 
 
 def test_epc_input_set_feature_fills_defaults(tmp_path):
@@ -643,7 +714,7 @@ def test_epc_input_set_feature_fills_defaults(tmp_path):
     config.set("calcElphLambda", True)
 
     assert config.values["phononSelfEnergyMethod"] == '"double-delta"'
-    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.05, 10.0]"
+    assert config.values["phononSelfEnergyDoubleDeltaSmearingEV"] == "[0.05, 0.5, 0.05]"
 
 
 def test_epc_input_load_native_ares_epc_syntax(tmp_path):

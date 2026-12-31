@@ -57,7 +57,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 初始配置生成、NSCF/PAO 输入生成、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
 要求跳过，光学后处理由 T37 设计接管；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
-2026-12-24 确认，OQ-01～OQ-08 已决定；`0.4.2` 已发布到 PyPI。
+2026-12-24 确认，OQ-01～OQ-09 已决定；`0.5.1` 已发布到 PyPI。
 
 `T42-INPUT_DRIVEN_MENUS` 已完成：菜单读取 ARES/ARES-EPC 输入后解析计算状态，按输入
 打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见
@@ -66,6 +66,10 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 `T43-PAO_MINIMAL_INPUT` 已完成：把 `pao properties` 输出收敛为 `[control]` prefix/outdir
 加 `[pao]`，仅在需要能带路径时写 line `[kpoints]`。设计见
 [T43-PAO_MINIMAL_INPUT](architecture/T43_PAO_MINIMAL_INPUT.md)。
+
+`T44-EPC_V1_SYNC` 已完成：同步 ARES-EPC v1.0.0 的输入键/默认值和 `sc_tc` 结果格式。
+设计见 [T44-EPC_V1_SYNC](architecture/T44_EPC_V1_SYNC.md)，状态见
+[T44-EPC_V1_SYNC_STATUS](implementation-notes/T44-EPC_V1_SYNC_STATUS.md)。
 
 `T20-INTERACTIVE_MENU` 已完成：`arestools` 提供编号菜单；
 `SCF/relax input generation`（第一项）支持状态化设置，所有编号菜单共用固定摘要区域刷新。设计见
@@ -189,7 +193,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 [implementation-notes/T17-DOCS_GUIDES_STATUS.md](implementation-notes/T17-DOCS_GUIDES_STATUS.md)、
 [testing/T17-DOCS_GUIDES_TESTING.md](testing/T17-DOCS_GUIDES_TESTING.md) 和
 [open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md](open-questions/T17-DOCS_GUIDES_OPEN_QUESTIONS.md)。
-`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T43` 已完成。
+`T18-RELEASE_AUTOMATION`、`T19-FINAL_ACCEPTANCE` 待开始；`T21`–`T44` 已完成。
 任务顺序见
 [任务拆分](architecture/TASKS.md)和[路线图](architecture/ROADMAP.md)。
 

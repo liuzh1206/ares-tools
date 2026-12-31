@@ -74,8 +74,8 @@ EPC_ARTIFACT_NAMES = {
     "epc_total_lambda": "elph_total_lambda",
     "epc_mode_coupling": "elph_phonon_mode_coupling",
     "epc_electron_self_energy": "elph_electron_self_energy",
-    "epc_sc_mad": "sc_mad_tc",
-    "epc_sc_mcmillan": "sc_mcmillan_tc",
+    "epc_sc_mad": "sc_tc",
+    "epc_sc_mcmillan": "sc_tc",
     "epc_sc_eliashberg": "sc_eliashberg_tc",
     "epc_sc_eliashberg_search": "sc_eliashberg_tc_search",
     "epc_sc_eliashberg_gap": "sc_eliashberg_gap_t",
@@ -86,8 +86,10 @@ _ARTIFACT_TO_KIND = {
     document_artifact: kind
     for kind, artifact_kind in EPC_KIND_ARTIFACTS.items()
     for document_artifact in (EPC_ARTIFACT_NAMES[artifact_kind],)
+    if EPC_ARTIFACT_NAMES[artifact_kind] != "sc_tc"
 }
 _KNOWN_ARTIFACTS = frozenset(EPC_ARTIFACT_NAMES.values())
+_SC_TC_METHODS = {"MAD": "sc-mad", "McMillan": "sc-mcmillan"}
 _UNIT_ALIASES = {
     "broadening_ev": "broadening",
     "omega_thz": "omega",
@@ -173,6 +175,15 @@ def detect_kind(path: str | Path) -> str:
     """Return the CLI kind for an EPC result file."""
 
     table = read_table(path)
+    if table.artifact == "sc_tc":
+        method = table.metadata.get("method")
+        kind = _SC_TC_METHODS.get(method) if isinstance(method, str) else None
+        if kind is None:
+            raise ArtifactError(
+                f"{path}: unsupported sc_tc method {method!r}",
+                hint="expected MAD or McMillan",
+            )
+        return kind
     kind = _ARTIFACT_TO_KIND.get(table.artifact)
     if kind is None:
         raise ArtifactError(f"{path}: unsupported EPC artifact {table.artifact!r}")

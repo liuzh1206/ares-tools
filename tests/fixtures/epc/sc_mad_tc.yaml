@@ -1,11 +1,85 @@
 format: ares-epc
-artifact: sc_mad_tc
+artifact: sc_tc
 schema_version: 1
-mu_star: 0.1
+units:
+  broadening: eV
+  lambda: dimensionless
+  omega_log_thz: THz
+  omega_log_k: K
+  omega_2_thz: THz
+  omega_2_k: K
+  tc_k: K
+method: MAD
+phonon_self_energy_method: double-delta
+mu_star: 0.13
 entries:
   - broadening_ev: 0.05
-    lambda_grid: 0.4
-    tc_k: 2.0
+    lambda: 4.152297570707488
+    omega_log_thz: 20.65619291477315
+    omega_log_k: 991.3409076834146
+    omega_2_thz: 23.90213194697846
+    omega_2_k: 1147.121411852218
+    tc_k: 272.6241836103953
   - broadening_ev: 0.1
-    lambda_grid: 0.3
-    tc_k: 1.0
+    lambda: 3.715351468173393
+    omega_log_thz: 20.00315385999737
+    omega_log_k: 959.9999760807112
+    omega_2_thz: 23.61348706323414
+    omega_2_k: 1133.268642262493
+    tc_k: 246.698218879967
+  - broadening_ev: 0.15
+    lambda: 3.546516061316505
+    omega_log_thz: 19.99356587189208
+    omega_log_k: 959.5398252256931
+    omega_2_thz: 23.73352990272727
+    omega_2_k: 1139.029789921939
+    tc_k: 239.0492621300402
+  - broadening_ev: 0.2
+    lambda: 3.414898498914373
+    omega_log_thz: 19.97559518360296
+    omega_log_k: 958.6773682127412
+    omega_2_thz: 23.78548820522228
+    omega_2_k: 1141.52339515547
+    tc_k: 232.6256322249245
+  - broadening_ev: 0.25
+    lambda: 3.27626282628619
+    omega_log_thz: 19.92318493463064
+    omega_log_k: 956.1620729692033
+    omega_2_thz: 23.7778506902605
+    omega_2_k: 1141.156852247689
+    tc_k: 225.2046148015168
+  - broadening_ev: 0.3
+    lambda: 3.173548186915397
+    omega_log_thz: 19.87051872751978
+    omega_log_k: 953.6344936724305
+    omega_2_thz: 23.7667446594837
+    omega_2_k: 1140.623846834908
+    tc_k: 219.4755803490601
+  - broadening_ev: 0.35
+    lambda: 3.114574664195448
+    omega_log_thz: 19.83434699647276
+    omega_log_k: 951.8985243756398
+    omega_2_thz: 23.77185827330368
+    omega_2_k: 1140.869261591962
+    tc_k: 216.1339008123982
+  - broadening_ev: 0.4
+    lambda: 3.086634718031447
+    omega_log_thz: 19.81528879863887
+    omega_log_k: 950.9838751361888
+    omega_2_thz: 23.79135393506354
+    omega_2_k: 1141.804905788579
+    tc_k: 214.5751636205668
+  - broadening_ev: 0.45
+    lambda: 3.077261092833012
+    omega_log_thz: 19.80793352763041
+    omega_log_k: 950.6308778017875
+    omega_2_thz: 23.8193383452819
+    omega_2_k: 1143.147945657606
+    tc_k: 214.1065265221325
+  - broadening_ev: 0.5
+    lambda: 3.078933941347704
+    omega_log_thz: 19.80738342523329
+    omega_log_k: 950.6044770505974
+    omega_2_thz: 23.85200911012835
+    omega_2_k: 1144.715895076514
+    tc_k: 214.2885001839047

@@ -1,7 +1,7 @@
 """Field comments for generated ARES PAO and ARES-EPC inputs.
 
 PAO descriptions follow ARES2026 `PaoConfig` (feef85f2f); ARES-EPC descriptions
-follow ARES-EPC `7907333` `src/inputKeys.h`.
+follow ARES-EPC `10eba0bd` (v1.0.0) `src/inputKeys.h`.
 """
 
 from __future__ import annotations
@@ -214,7 +214,7 @@ EPC_KEY_COMMENTS = MappingProxyType(
         ),
         "structFile": "Structure file; its format follows dftCode.",
         "elementsName": (
-            "Element names; detected from the structure file when omitted. "
+            "Element names; detected from the structure file when omitted or auto. "
             "dftCode=qe: one element per ATOMIC_SPECIES line (labels Fe1, Fe2 -> "
             "Fe, Fe)."
         ),
@@ -244,10 +244,11 @@ EPC_KEY_COMMENTS = MappingProxyType(
             "site-symmetry projection (unless restart = elph)."
         ),
         "useTimeReversalSymmetry": "Use time-reversal symmetry.",
-        "projectEpcSiteSymmetryBandRange": "Band window of the site-symmetry projection.",
-        "epcSiteSymmetryProjectionMode": "Average every task (full) or only star representatives.",
+        "projectEpcSiteSymmetryBandRange": (
+            "Band window of the site-symmetry projection; explicit bounds must lie within "
+            "elphBandRange."
+        ),
         "symTolerance": "Symmetry search tolerance (spglib symprec, a Cartesian distance).",
-        "minSupercellLength": "Minimum supercell length of the nondiagonal method.",
         "kMesh": "Electron k mesh of the EPC calculation.",
         "qMesh": "Commensurate q mesh of the nondiagonal method.",
         "dispAmplitude": "Finite-displacement amplitude.",
@@ -257,15 +258,18 @@ EPC_KEY_COMMENTS = MappingProxyType(
             "SCF k-mesh mode: spacing, bvk, or folded; how the SCF k meshes of the "
             "written cells follow the structure mesh."
         ),
-        "qMeshFine": "Fine q mesh of the phonon thermal and DOS calculations.",
+        "qMeshFine": (
+            "Fine q mesh of the phonon thermal and DOS calculations; diagonal thermal/DOS "
+            "requires an explicit positive mesh."
+        ),
         "qMeshFineShift": "Shift of the fine q mesh.",
         "minPhononFreq": (
             "Lowest phonon frequency kept by thermal, EPC mode projection, and EPC properties."
         ),
         "calcPhononThermal": "Phonon thermal properties.",
-        "tempRange": "Temperature grid of the thermal properties.",
+        "phononTemperatureRangeK": "Temperature grid of the phonon thermal properties.",
         "calcPhononDos": "Phonon density of states.",
-        "dosRange": "Frequency grid of the phonon DOS.",
+        "phononDosRangeTHz": "Frequency grid of the phonon DOS.",
         "calcPhononSpectrum": "Phonon band structure.",
         "highSymmetryPathPointsFrac": "High-symmetry path of the phonon spectrum.",
         "highSymmetryPathPointsSymbol": "Labels of the high-symmetry points.",
@@ -277,7 +281,7 @@ EPC_KEY_COMMENTS = MappingProxyType(
         ),
         "checkProjectability": "Check overlap projectability/completeness.",
         "projectabilityTolerance": "Projectability failure tolerance.",
-        "elphNumBands": "Number of lowest primitive bands used for EPC.",
+        "elphBandRange": "Active 0-based inclusive primitive band window used for EPC.",
         "elphWfcSource": "Wavefunction source: nscf or scf.",
         "elphWfcKPoints": (
             "Wavefunction k list: full or ibz; ibz writes the irreducible part and "
@@ -288,13 +292,16 @@ EPC_KEY_COMMENTS = MappingProxyType(
         ),
         "phononSelfEnergyEtaEV": "Finite-frequency phonon self-energy broadening.",
         "electronSelfEnergyEtaEV": "Electron self-energy broadening.",
-        "phononSelfEnergyDoubleDeltaSmearingEV": "Double-delta smearing value or scan.",
+        "phononSelfEnergyDoubleDeltaSmearingEV": (
+            "Double-delta smearing value or [min, max, step] scan."
+        ),
         "writeCartesianElph": "Write the Cartesian EPC to elph_cartesian.h5.",
+        "saveElphMatrix": "Write the mode-resolved EPC matrix /g to elph_matrix.h5.",
         "calcElphLambda": "Mode-resolved and total lambda.",
         "calcElphAlpha2F": "Eliashberg spectral function alpha2F.",
         "alpha2FRangeTHz": "Frequency grid of alpha2F.",
         "calcElphPhononSelfEnergy": "Phonon self-energy Im Pi(q, nu).",
-        "elphTemperature": "Temperature grid of the EPC properties.",
+        "elphTemperatureRangeK": "Temperature grid of the EPC properties.",
         "calcElphElectronSelfEnergy": "On-shell electron self-energy.",
         "scMuStar": "Coulomb pseudopotential mu*.",
         "scAlpha2FFile": "alpha2F input of the Tc calculation.",
@@ -311,9 +318,7 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "scEliashbergTolerance": "Gap convergence tolerance.",
         "scEliashbergTcToleranceK": "Tc search tolerance.",
         "scEliashbergTcSearch": "Search Tc over the temperature range.",
-        "scEliashbergTemperatureRangeK": (
-            "Temperatures of the Eliashberg solution ('auto' is case-insensitive)."
-        ),
+        "scEliashbergTemperatureRangeK": ("Temperatures of the Eliashberg solution."),
         "verbosity": (
             "Output level: low, normal, high, or debug; high and debug print the detailed "
             "input block."
@@ -325,22 +330,22 @@ EPC_KEY_COMMENTS = MappingProxyType(
         "qParallel": "q-point parallel groups.",
         "kParallel": "k-point parallel groups.",
         "uvParallel": "Upper bound of U/V generation workers.",
-        "maxNodeMemoryGB": (
+        "maxNodeMemoryGiB": (
             "Per-node physical memory cap (1 GiB = 1024^3 bytes); scheduler-independent."
         ),
-        "nonDiagonalWaveCacheMB": (
+        "nonDiagonalWaveCacheMiB": (
             "Per-rank primitive wavefunction cache of the nondiagonal recovery."
         ),
-        "nonDiagonalRotationCacheMB": "Per-rank rotation matrix cache of the nondiagonal recovery.",
-        "pawProjectorCacheMB": "Per-rank PAW projector output cache.",
-        "pawLeftBatchMB": "Per-rank PAW left projector batching target.",
-        "gParallelHdf5TaskChunkSize": "Task chunk of the grouped /g HDF5 writes.",
-        "uvHdf5WriterMaxBlocksPerChunk": "U/V HDF5 writer blocks per chunk.",
-        "uvHdf5WriterMaxPackedMBPerRank": "U/V HDF5 writer packed buffer per rank.",
-        "uvHdf5MatrixChunkRows": (
-            "HDF5 chunk rows of the U/V matrices ('auto' and 'contiguous' are case-insensitive)."
+        "nonDiagonalRotationCacheMiB": (
+            "Per-rank rotation matrix cache of the nondiagonal recovery."
         ),
-        "supercellUvBandBlockMemoryMB": "Per-work-item memory target of the U/V row blocking.",
+        "pawProjectorCacheMiB": "Per-rank PAW projector output cache.",
+        "pawLeftBatchMiB": "Per-rank PAW left projector batching target.",
+        "gParallelHdf5TaskChunkSize": "Task chunk of the grouped /g and /g_cart HDF5 I/O.",
+        "uvHdf5WriterMaxBlocksPerChunk": "U/V HDF5 writer blocks per chunk.",
+        "uvHdf5WriterMaxPackedMiBPerRank": "U/V HDF5 writer packed buffer per rank.",
+        "uvHdf5MatrixChunkRows": "HDF5 chunk rows of the U/V matrices.",
+        "supercellUvBandBlockMemoryMiB": "Per-work-item memory target of the U/V row blocking.",
         "dumpPawEpcTerms": "Diagnostic dump of the PAW EPC split for about N tasks.",
     }
 )

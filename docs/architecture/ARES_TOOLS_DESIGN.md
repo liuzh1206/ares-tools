@@ -484,8 +484,10 @@ TOML 源生成 `phonon`/`elph` 输入，把 `structFile` 写成源 ARES TOML 相
 `dftCode = "ares"`；`superconductor` 不读取结构源。生成器写显式设置的键、流程必需键、
 按 `calcType` 选择的常用默认配置，以及启用功能/方法的缺失基础默认值，其余键交给
 ARES-EPC 默认值；核心参数有专用选项，
-其余 89 个注册键通过 `--set` 透传。ARES-EPC 的逐键默认值和完整科学校验仍由 ARES-EPC
-自己完成。具体范围、默认值、约束和一级菜单见 [T38-EPC_INPUT](T38_EPC_INPUT.md)。
+其余 88 个当前注册键（ARES-EPC v1.0.0）通过 `--set` 透传。ARES-EPC 的逐键默认值和完整
+科学校验仍由 ARES-EPC 自己完成。具体范围、默认值、约束和一级菜单见
+[T38-EPC_INPUT](T38_EPC_INPUT.md)，v1.0.0 同步见
+[T44-EPC_V1_SYNC](T44_EPC_V1_SYNC.md)。
 
 ### 5.10 运行/结果位置门面
 
