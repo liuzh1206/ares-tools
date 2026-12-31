@@ -57,7 +57,7 @@ CLI 入口、ARES 输入词表、`ares.cell` 结构读取、运行报告/产物�
 初始配置生成、NSCF/PAO 输入生成、配置检查和顶层 section 合并能力可用；`T07-EXTRACT_OPTICS` 按用户
 要求跳过，光学后处理由 T37 设计接管；k 点明确模式（`gamma`/`automatic`/`spacing`/`reduced`/`explicit`/手动 `line`）
 已实现；T14 的 ASE 自动 1D/2D/3D 路径也已实现。ASE 与 matplotlib 是基础依赖。总体设计已于
-2026-12-24 确认，OQ-01～OQ-09 已决定；`0.5.1` 已发布到 PyPI。
+2026-12-24 确认，OQ-01～OQ-09 已决定；`0.5.2` 已发布到 PyPI。
 
 `T42-INPUT_DRIVEN_MENUS` 已完成：菜单读取 ARES/ARES-EPC 输入后解析计算状态，按输入
 打开的功能提供后处理，并支持数字多选和生成表单的源状态回填。设计见

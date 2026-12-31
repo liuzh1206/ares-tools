@@ -34,6 +34,7 @@ MODULES = [
     "ares_tools.plotting.bands",
     "ares_tools.plotting.dos",
     "ares_tools.plotting.optics",
+    "ares_tools.plotting.pao",
 ]
 
 

@@ -318,14 +318,15 @@ XC、nspin、cutoff 和 FFT grid 等参数，仍会从 Source SCF 保留下来�
 
 #### 6. Bands extraction / plotting
 
-选 `Extract bands/eigenvalues` 或 `Plot bands`。提取表单可选择 Config、Prefix、Outdir、
-File、格式、宽表和相对 Fermi；输出留空时，`.dat` 使用默认文件名。绘图表单使用已解析的
-能带/本征值数据。
+选 `Extract bands/eigenvalues` 或 `Plot bands`。提取表单可选择 `Run dir`、Config、Prefix、
+Outdir、File、格式、宽表和相对 Fermi；输出留空时，`.dat` 使用默认文件名。绘图表单使用
+已解析的能带/本征值数据。
 
 #### 7. DOS/PDOS extraction / plotting
 
 提供 `Extract total DOS`、`Extract PDOS`、`Plot total DOS`、`Plot PDOS`。提取表单同样提供
-Config、Prefix、Outdir、File、spin、格式、宽表和相对 Fermi。
+`Run dir`、Config、Prefix、Outdir、File、spin、格式、宽表和相对 Fermi；`dos plot` 默认以
+`eV` 显示并按 Fermi 能平移。
 
 #### 8. PAO results extraction / plotting
 
@@ -340,7 +341,7 @@ temperature、mu、spin 和 label。
 #### 10. ARES-EPC results
 
 提供 `EPC result extraction` 和 `EPC result plot`；EPC 结果使用固定文件名。提取表单可设置
-Result directory、Result file、Result kind 和输出；绘图表单可设置 Result kind 和图片输出。
+`Run dir`、Result file、Result kind 和输出；绘图表单可设置 Result kind 和图片输出。
 
 #### 11. Configuration check / apply
 
@@ -414,6 +415,21 @@ epc = reader.epc("alpha2f")
 - [项目规范](https://github.com/liuzh1206/ares-tools/blob/main/docs/guides/PROJECT_STANDARDS.md)
 
 ## 版本变化
+
+### 0.5.2
+
+- 绘图统一升级为科研风格（统一调色板、STIX 数学字体、`Γ` 格式化、发散色图与软填充），
+  `plotting/pao.py` 拆分为 `plotting/pao/` 子包；各绘图命令共享 `--figsize`/`--dpi`/`--title`。
+- 恢复 `bands plot` 与声子色散图纵轴向内主/次刻度；`dos plot` 默认 `ev` 并对齐 Fermi 平移
+  显示 `E - E_F (eV)`；`optics plot` 新增 `--yscale`/`--linthresh`/`--diagonal-only`，
+  `pao plot` 新增 `--diagonal-only`/`--energy-window`/`--fermi-energy-ha`，`derived` 改 3×2 网格。
+- 结果菜单分离 `Run dir`（`--dir`）与 `Outdir`（`--outdir`）：选择 Config 只在 Outdir 显示
+  `CTRL.OUTDIR`（中性色），不再覆写 `Run dir` 或重复传 `--outdir`；手动修改 `Outdir override`
+  才变绿并生效。
+- 修复输入与结果边界：`nscf --attach-pao` 补齐 `PAO_PROJECTION_DEFAULTS`；
+  `dos extract --wide` 保留 PDOS 的 `dos_up`/`dos_down`；EPC 方法默认值大小写不敏感、拒绝
+  `NaN`/`Inf` 和缺失键；严格校验 `# ARES optics` 文件头；`--file`/`--kind` 不匹配报错；
+  多 kind 输出目录支持含点号目录名；修复配置枚举注释与覆盖保护。
 
 ### 0.5.1
 

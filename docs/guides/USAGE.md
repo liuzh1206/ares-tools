@@ -86,17 +86,16 @@ ARES-EPC 从进程工作目录解析该路径，因此通常在输出目录启�
 `<prefix>.arestools.<kind>.dat` 写文件，双自旋拆成 `.up.dat`/`.down.dat`；覆盖已有输出
 需要 `--force`。图片支持 PNG/PDF/SVG，无显示环境默认使用 Agg；`--show` 显式显示。
 
-所有图片使用统一科研风格：白底、衬线字体、无网格、无图例边框，并以 300 dpi 保存；
-除能带图和声子色散图的纵轴外，坐标轴使用四边向内的主/次刻度。能带图的纵轴只显示数值
-标签、不画刻度线；单自旋能带使用黑色线条，自旋极化时 spin 1 黑色、spin 2 红色，两个
-自旋通道画在同一张图中。声子色散图所有模式使用同一种颜色，纵轴同样只显示数值标签、
-不画刻度线。
+所有图片使用统一科研风格：白底、衬线字体、无网格、无图例边框，各绘图命令支持
+`--figsize`、`--dpi`（默认 300）与 `--title`，坐标轴均使用四边向内的主/次刻度。单自旋能带
+使用黑色线条，自旋极化时 spin 1 黑色、spin 2 红色，两个自旋通道画在同一张图中并附 spin
+图例；声子色散图所有模式使用同一种颜色。
 
 `optics plot` 与 PAO `eps`/`sigma` 为每个 `(分量, 实/虚部)` 组合使用
 独立面板和独立纵轴，不再把所有方向或实虚部叠在同一坐标轴上；`--component all --part both`
-共 12 个分组面板，`--component xx` 只画所选分量，`--part real`/`imag` 只画对应部分。
-
-PAO `eps`/`sigma` 图的 y 轴可以选择 `--yscale linear|log|symlog`（默认 `linear`）。
+共 12 个分组面板，`--component xx` 只画所选分量，`--part real`/`imag` 只画对应部分，
+`--diagonal-only` 只保留对角分量。`optics plot` 与 PAO `eps`/`sigma` 均支持
+`--yscale linear|log|symlog`（默认 `linear`）和 `--linthresh`（`symlog` 默认 `0.1`）。
 `log` 只在所选面板数据全部大于 0 时允许；ε₁/σ₁ 会过零或变负、或需要跨数量级观察时用
 `symlog`，其线性区半宽由 `--linthresh` 控制（默认 `0.1`）。`log`/`symlog` 的纵轴主刻度
 以 `10^x` 形式显示（`symlog` 另有 `0` 和负数 `-10^x`），并带小刻度；默认刻度不足或数据
@@ -120,8 +119,8 @@ bands/DOS/optics 省略 kind 的既有默认行为不变。
 输入后会回填可编辑的 PAO/光学/NBND 等设置，并在 `Current settings` 中显示计算状态
 摘要；未显示的源设置仍由生成器保留。
 
-能带图的 `--energy-window MIN MAX` 可选，默认不设置；窗口用 eV，有 Fermi 能时按
-`E - E_F` 解释，否则按绝对能量解释。DOS 的能量窗需要显式给出 `--energy-unit ha|ev`。
+能带图和 DOS 图的 `--energy-window MIN MAX` 可选，默认不设置；`bands plot` 默认用 eV，
+`dos plot` 默认 `--energy-unit ev`（兼容 `ha`），在有 Fermi 能时按 `E - E_F` 显示与解释。
 
 `--wide` 把能带或 DOS 输出为一行一个 k 点/能量点的宽表，列出 `kline,band1,...` 或
 `energy_ev,dos`，方便直接导入 Origin 画图。可加 `--relative-to-fermi` 使用标量 Fermi
@@ -131,14 +130,15 @@ bands/DOS/optics 省略 kind 的既有默认行为不变。
 
 在交互终端运行 `arestools`，会看到编号菜单：
 
-Bands/DOS 的提取和绘图表单提供 Config、Prefix、Outdir、File；提取表单还可选择
-`dat` 格式、宽表和相对 Fermi。输出留空时，`.dat` 使用默认文件命名。设置 Config 或
-Directory 后会自动识别唯一 prefix；只有目录匹配到多个 prefix 且尚未指定时，Prefix 字段
+Bands/DOS 的提取和绘图表单提供 `Run dir`、Config、Prefix、Outdir、File；提取表单还可
+选择 `dat` 格式、宽表和相对 Fermi。输出留空时，`.dat` 使用默认文件命名。设置 Config 或
+`Run dir` 后会自动识别唯一 prefix；只有目录匹配到多个 prefix 且尚未指定时，Prefix 字段
 会以错误色提示重新指定。
 
-在 ARES/PAO 结果表单中选定输入配置后，若尚未手动修改 `Result directory`，目录会自动
-跟到输入配置解析出的 outdir（包括最小 PAO 输入）；之后手动设置的目录会保留。
-EPC 输入文件只用于推导可用 kind，EPC 结果目录仍需在 `Result directory` 中指定。
+在 ARES/PAO 结果表单中选定输入配置后，`Run dir`（`--dir`）保持不变，`Outdir` 以中性色
+展示输入配置解析出的 `CTRL.OUTDIR`，不会额外传入 `--outdir`；若手动设置 `Outdir override`
+则变绿并作为 `--outdir` 传入。EPC 输入文件只用于推导可用 kind，EPC 结果目录仍在
+`Run dir` 中指定。
 
 NSCF 菜单选定 Source SCF 后，会把源配置中菜单可改的 K-points 和 NBND 填入表单；
 自动读到的值保持默认色，只有手动设置后才变绿。其他不能从菜单修改的源态参数不在摘要
@@ -171,8 +171,8 @@ Bands/DOS 并列，按输入配置的 outdir/prefix 定位结果。`3. ARES-EPC 
 ARES TOML 源生成 ARES-EPC 控制输入；`10. ARES-EPC results` 目前提供 ARES-EPC 文本/YAML
 结果的提取与绘图表单。
 
-`Optics` 和 PAO 结果表单提供 Result directory、Config、Prefix、Outdir 和
-Result file；EPC result 表单使用 Result directory、EPC input file、Result file 和
+`Optics` 和 PAO 结果表单提供 Run directory、Config、Prefix、Outdir 和
+Result file；EPC result 表单使用 Run directory、EPC input file、Result file 和
 Result kinds。bands/DOS/PAO/EPC 表单用 `Result kinds` 编号多选可用结果；Optics 只有
 一个结果，不显示 kind 字段。提取表单有 Format 和 Output file，绘图表单有 Component、
 Part、Output image 和 Show figure。Prefix 自动识别和多 prefix 错误色沿用能带/DOS 表单
@@ -182,8 +182,9 @@ Part、Output image 和 Show figure。Prefix 自动识别和多 prefix 错误色
 Component/Spin，`linresp` 为 Label，`sigma-dc`/`hall`/`nernst`/`mobility` 为
 Column/Temperature/Mu；多 kind 显示并集，`--file` 模式未确定 kind 时显示全部。CLI 对应
 `--column`、`--temperature`、`--mu`、`--spin`、`--label`。结果表单顶部的
-`Prefix override`/`Outdir override` 是显式覆盖字段；输入解析出的实际值显示在 `Input`
-摘要行。`7. DOS/PDOS extraction / plotting` 提供
+`Run dir` 对应 `--dir`（运行目录，不被选择 Config 覆写）；`Outdir` 自动以中性色显示
+输入配置解析出的 `CTRL.OUTDIR`，手动编辑 `Outdir override` 后才变绿并作为 `--outdir`
+传入，输入解析摘要显示在 `Input` 行。`7. DOS/PDOS extraction / plotting` 提供
 `Extract DOS/PDOS` 和 `Plot DOS/PDOS` 两个表单，在表单内选择 total/pdos。
 
 `3. ARES-EPC input generation` 表单在 `phonon`/`elph` 下要求 Source ARES TOML (structFile)、网格或
@@ -507,7 +508,7 @@ warning；其他段用 `--path` 手动提供，工具不会拼接断点。
   EPC 输入后修改；本工具不运行 ARES-EPC。
 - ARES 本身由外部程序运行；作业提交、`.log` 科学数据解析和 PAW/WFC/PAW 重构都不在这个
   包内。
-- 当前发布版本是 `0.5.1`。
+- 当前发布版本是 `0.5.2`。
 - 支持 Python 3.10 及以上，CI 在 Ubuntu 上验证 3.10–3.15。
 
 更多兼容与变更规则见 [发布与兼容说明](RELEASE_AND_COMPATIBILITY.md)。

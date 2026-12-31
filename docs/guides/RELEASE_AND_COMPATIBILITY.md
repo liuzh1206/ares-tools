@@ -2,10 +2,44 @@
 
 ## 版本状态
 
-- 当前包版本：`0.5.1`。
+- 当前包版本：`0.5.2`。
 - 版本号不会因为后续硬化任务自动提升；是否发布 `1.0.0` 由 T19 和用户决定。
 - 版本号唯一来源是 `src/ares_tools/__init__.py` 的 `__version__`；`--version` 同时报告包版本
   和 ARES 报告 schema。
+
+## 0.5.2 主要变化
+
+- 绘图统一升级为科研风格（统一调色板、STIX 数学字体、`Γ` 高对称点格式化、发散色图、
+  色条和软填充样式），并将 `plotting/pao.py` 拆分为 `plotting/pao/` 子包；各绘图命令共享
+  `--figsize`/`--dpi`/`--title` 样式选项。
+- 恢复 `bands plot` 与 `epc plot`（声子色散）纵轴四边向内的主/次刻度；自旋能带图补充
+  spin 图例。
+- `dos plot` 默认 `--energy-unit` 改为 `ev`，存在 Fermi 能时将横轴统一平移为
+  `E - E_F (eV)` 并在 `0.0` 处绘制 Fermi 参考线；`--energy-window` 按显示坐标解释且不
+  截断底层数据，新增软填充以及超过 6 通道时的外部图例。
+- `optics plot` 新增 `--yscale linear|log|symlog`、`--linthresh` 和 `--diagonal-only`；
+  `pao plot` 新增 `--diagonal-only`、`--energy-window` 及 `--fermi-energy-ha` 覆盖，
+  `derived` 结果改为 3×2 网格。
+- 交互结果菜单分离 `Run dir`（`--dir`）和 `Outdir`（`--outdir`）：选择 `Config` 后只在
+  `Outdir` 中性显示 `CTRL.OUTDIR`，不再覆写 `Run dir` 或额外传入 `--outdir`；手动编辑
+  `Outdir override` 才变绿并传递 `--outdir`。表单未改动字段不再误标为已触碰绿色。
+- 输入与结果处理加固：`nscf --attach-pao` 补齐 `PAO_PROJECTION_DEFAULTS`；
+  `dos extract --wide` 对 `PdosData` 保留 `dos_up`/`dos_down` 列；
+  `validate_pao_properties` 校验未知属性；`resolve_result_root` 支持 PAO 快照合并与
+  `--file` 自推导；EPC 方法默认值大小写不敏感，EPC YAML 拒绝 `NaN`/`Inf` 与缺失键；
+  `optics` 严格校验 `# ARES optics` 文件头；PAO 列单位自动填充。
+- CLI 与菜单细节修复：`--file` 与单个 `--kind` 不匹配时报错；多 kind 输出目录允许含
+  点号的目录名（仅拒绝已知产物后缀）；修复配置枚举注释（`SYS.VDWCORR`、
+  `ADV.DFTU.UTPROJ`）与输入输出覆盖保护。
+
+### 兼容性提示
+
+- `dos plot` 默认 `--energy-unit` 由 `ha` 改为 `ev`，并在存在 Fermi 能时横轴按
+  `E - E_F (eV)` 平移；`--energy-window` 按显示坐标解释。
+- `bands plot` 和声子色散图纵轴恢复向内主/次刻度线。
+- `nscf --attach-pao` 生成的投影输入现在补齐 `PAO_PROJECTION_DEFAULTS` 基础默认值。
+- `dos extract --wide` 导出 PDOS 时保留 `dos_up`/`dos_down` 列，不再丢失自旋通道。
+- 最低 Python（>=3.10）和运行时依赖要求不变。
 
 ## 0.5.1 主要变化
 
