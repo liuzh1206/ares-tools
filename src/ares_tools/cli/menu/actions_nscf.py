@@ -67,7 +67,7 @@ def _format_number(value: object) -> str:
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
-        return f"{value:g}"
+        return repr(float(value))
     return str(value)
 
 

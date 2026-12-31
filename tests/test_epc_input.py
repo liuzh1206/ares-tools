@@ -709,3 +709,12 @@ def test_epc_input_api_from_ares_and_superconductor(tmp_path):
     assert 'calcType = "superconductor"' in text
     assert 'calcMethod = "MAD"' in text
     assert "scMuStar = 0.1" in text
+
+
+def test_apply_epc_defaults_case_insensitive_method():
+    from ares_tools.ares.epc import apply_epc_defaults
+
+    input_file = EpcInput(values={"calcType": "superconductor", "calcMethod": "eliashberg"})
+    apply_epc_defaults(input_file)
+    assert "scEliashbergTcSearch" in input_file.values
+    assert "scEliashbergMixing" in input_file.values

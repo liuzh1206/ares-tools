@@ -65,12 +65,17 @@ src/ares_tools/
 │   └── epc.py               # ARES-EPC 文本/YAML 结果
 └── plotting/
     ├── __init__.py          # 对外的 plot_* 函数
-    ├── _common.py           # 后端、保存、--show 等公共行为
+    ├── _common.py           # 后端、保存、--show、样式等公共行为
     ├── bands.py
     ├── dos.py
     ├── epc.py
     ├── optics.py
-    └── pao.py               # PAO 结果按类型绘图
+    └── pao/                 # PAO 结果按类型绘图
+        ├── __init__.py      # 公共 plot_pao_* 导出与分派
+        ├── _helpers.py      # 列访问与公共格式化辅助
+        ├── optical.py       # 光学/光谱与 PDOS 图
+        ├── transport.py     # 输运与参数化曲线图
+        └── topology.py      # 投影带与拓扑图
 ```
 
 `tools/` 不属于运行时包，只放可复现的开发/维护脚本；`tests/fixtures/` 放测试夹具。
@@ -154,8 +159,9 @@ src/ares_tools/
 | `results/pao.py` | `ares-pao` 文本结果表和 PAO 谱/介电转换 | 读取模型/基组表、重算谱、发现文件 |
 | `results/epc.py` | ARES-EPC 文本/YAML 结果、声子谱/DOS/热力学/alpha2F | 读取 HDF5、运行 ARES-EPC、重算物理量 |
 | `results/_yaml.py` | ARES-EPC 的受限 YAML/frontmatter 解析 | 通用 YAML 1.2 的全部语法、读非 EPC 配置 |
-| `plotting/_common.py` | 后端选择、图尺寸/保存、`--show` 边界 | 解析数据、改变单位 |
+| `plotting/_common.py` | 后端选择、图尺寸/DPI/标题、保存、`--show` 边界 | 解析数据、改变单位 |
 | `plotting/bands.py` 等 | 消费对应数据模型并生成图 | 读取原始 ARES 文件 |
+| `plotting/pao/` | 按结果家族（optical/transport/topology）分派并绘制 PAO 文本结果 | 读取原始 ARES 文件、重算科学量 |
 
 ## 4. 数据模型归属
 

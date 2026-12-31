@@ -322,8 +322,9 @@ def test_menu_pao_properties_form(monkeypatch, capsys, tmp_path):
 
 def test_menu_pao_property_parameters_cover_cli_options():
     from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS
+    from ares_tools.cli import options as cli_options
 
-    expected = set(cli_main._PAO_PROPERTY_VALUE_KEYS) | {"pao_adaptive"}
+    expected = set(cli_options._PAO_PROPERTY_VALUE_KEYS) | {"pao_adaptive"}
     actual = {spec.key for spec in menu._PAO_PROPERTY_PARAMETERS}
     defaults = {key for task_defaults in PAO_PROPERTY_DEFAULTS.values() for key in task_defaults}
 
@@ -1162,7 +1163,7 @@ def test_menu_inspect_missing_file_keeps_form_settings(monkeypatch, capsys, tmp_
         "    HINT check that the path exists and is readable; edit option 2 (Config file)."
         in captured.err
     )
-    assert f"Directory = {run_dir}" in captured.out
+    assert f"Run dir   = {run_dir}" in captured.out
 
 
 class _TtyBuffer(io.StringIO):

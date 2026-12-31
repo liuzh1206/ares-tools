@@ -739,6 +739,7 @@ class InspectDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     json_output: bool = False
 
     def argv(self) -> list[str]:
@@ -757,10 +758,13 @@ class InspectDraft:
         return [
             "Run inspection",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(f"  Prefix override = {self.prefix or '-'}", keys=("Prefix override",)),
-            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                keys=("Outdir override",) if self.outdir is not None else (),
+            ),
             _summary_line(
                 f"  JSON      = {'yes' if self.json_output else 'no'}",
                 keys=("JSON output",),
@@ -780,6 +784,7 @@ class BandsExtractDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     source_file: str | None = None
     kinds: tuple[str, ...] = ()
     available: tuple[str, ...] = ()
@@ -827,14 +832,17 @@ class BandsExtractDraft:
         lines = [
             "Bands extraction",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
                 f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                keys=("Outdir override",) if self.outdir is not None else (),
+            ),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -846,11 +854,11 @@ class BandsExtractDraft:
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
             _summary_line(
                 f"  Wide      = {'yes' if self.wide else 'no'}",
-                keys=("Wide output",),
+                keys=("Wide table output",),
             ),
             _summary_line(
                 f"  Fermi     = {'relative' if self.relative_to_fermi else 'absolute'}",
-                keys=("Relative to Fermi",),
+                keys=("Subtract scalar Fermi energy",),
             ),
             _summary_line(
                 f"  Output    = {self.output or default_output}",
@@ -872,6 +880,7 @@ class BandsPlotDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     source_file: str | None = None
     kinds: tuple[str, ...] = ()
     available: tuple[str, ...] = ()
@@ -911,14 +920,17 @@ class BandsPlotDraft:
         lines = [
             "Bands plot",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
                 f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                keys=("Outdir override",) if self.outdir is not None else (),
+            ),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -950,6 +962,7 @@ class DosExtractDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     source_file: str | None = None
     kinds: tuple[str, ...] = ("total",)
     available: tuple[str, ...] = ()
@@ -997,14 +1010,17 @@ class DosExtractDraft:
         lines = [
             "DOS extraction",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
                 f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                keys=("Outdir override",) if self.outdir is not None else (),
+            ),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -1020,11 +1036,11 @@ class DosExtractDraft:
             _summary_line(f"  Format    = {self.output_format}", keys=("Format",)),
             _summary_line(
                 f"  Wide      = {'yes' if self.wide else 'no'}",
-                keys=("Wide output",),
+                keys=("Wide table output",),
             ),
             _summary_line(
                 f"  Fermi     = {'relative' if self.relative_to_fermi else 'absolute'}",
-                keys=("Relative to Fermi",),
+                keys=("Subtract scalar Fermi energy",),
             ),
             _summary_line(
                 f"  Output    = {self.output or default_output}",
@@ -1046,6 +1062,7 @@ class DosPlotDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     source_file: str | None = None
     kinds: tuple[str, ...] = ("total",)
     available: tuple[str, ...] = ()
@@ -1085,14 +1102,17 @@ class DosPlotDraft:
         lines = [
             "DOS plot",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Run directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
             _summary_line(f"  Config    = {self.config or '-'}", keys=("Config file",)),
             _summary_line(
                 f"  Prefix override = {self.prefix or '-'}",
                 required=self.prefix_ambiguous,
                 keys=("Prefix override",),
             ),
-            _summary_line(f"  Outdir override = {self.outdir or '-'}", keys=("Outdir override",)),
+            _summary_line(
+                f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                keys=("Outdir override",) if self.outdir is not None else (),
+            ),
             *_input_state_lines(
                 self.input_summary,
                 self.input_note,
@@ -1166,6 +1186,7 @@ class OtherResultsDraft:
     config: str | None = None
     prefix: str | None = None
     outdir: str | None = None
+    config_outdir: str | None = None
     source_file: str | None = None
     kinds: tuple[str, ...] = ()
     available: tuple[str, ...] = ()
@@ -1249,7 +1270,7 @@ class OtherResultsDraft:
         lines = [
             f"{effective_family} {self.action}",
             "Current settings:",
-            _summary_line(f"  Directory = {self.directory}", keys=("Result directory",)),
+            _summary_line(f"  Run dir   = {self.directory}", keys=("Run directory",)),
         ]
         if self.family in {"optics", "pao"}:
             lines.extend(
@@ -1264,8 +1285,8 @@ class OtherResultsDraft:
                         keys=("Prefix override (optional)",),
                     ),
                     _summary_line(
-                        f"  Outdir override = {self.outdir or '-'}",
-                        keys=("Outdir override (optional)",),
+                        f"  Outdir    = {self.outdir or self.config_outdir or '-'}",
+                        keys=("Outdir override (optional)",) if self.outdir is not None else (),
                     ),
                 ]
             )

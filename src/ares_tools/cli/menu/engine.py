@@ -952,7 +952,8 @@ def _run_form(
                     ctx.restore_drafts(snapshot)
                     screen.clear_notice()
                     continue
-                touched.add(selected_field.label)
+                if ctx.snapshot_drafts() != snapshot:
+                    touched.add(selected_field.label)
             elif index == len(current) + 1:
                 screen.clear_notice()
                 screen.clear_command()

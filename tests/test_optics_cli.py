@@ -186,3 +186,35 @@ def test_optics_plot_refuses_to_overwrite_input(tmp_path):
     shutil.copy(FIXTURE, source)
 
     assert main(["optics", "plot", "--file", str(source), "-o", str(source)]) == EXIT_IO
+
+
+def test_optics_plot_diagonal_only_yscale_and_style_options(tmp_path):
+    output = tmp_path / "optics_diag.png"
+    assert (
+        main(
+            [
+                "optics",
+                "plot",
+                "--file",
+                str(FIXTURE),
+                "--component",
+                "all",
+                "--diagonal-only",
+                "--yscale",
+                "symlog",
+                "--linthresh",
+                "0.05",
+                "--figsize",
+                "8",
+                "4",
+                "--dpi",
+                "150",
+                "--title",
+                "Si optics",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    _assert_png(output)

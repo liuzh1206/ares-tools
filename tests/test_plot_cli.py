@@ -186,8 +186,8 @@ def test_dos_plot_pdos_and_energy_window(tmp_path, capsys):
                 "--kind",
                 "pdos",
                 "--energy-window",
-                "-10",
-                "-5",
+                "-2",
+                "5",
                 "--energy-unit",
                 "ev",
                 "-o",
@@ -230,26 +230,6 @@ def test_dos_plot_energy_window_usage_errors(tmp_path, capsys):
                 "plot",
                 "--dir",
                 str(SI_RUN),
-                "--energy-window",
-                "-1",
-                "1",
-                "-o",
-                str(output),
-            ]
-        )
-        == EXIT_USAGE
-    )
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert not output.exists()
-
-    assert (
-        main(
-            [
-                "dos",
-                "plot",
-                "--dir",
-                str(SI_RUN),
                 "--energy-unit",
                 "ev",
                 "-o",
@@ -261,6 +241,30 @@ def test_dos_plot_energy_window_usage_errors(tmp_path, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert not output.exists()
+
+
+def test_dos_plot_energy_window_defaults_to_ev(tmp_path, capsys):
+    output = tmp_path / "dos.png"
+
+    assert (
+        main(
+            [
+                "dos",
+                "plot",
+                "--dir",
+                str(SI_RUN),
+                "--energy-window",
+                "-1",
+                "1",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    _assert_png(output)
 
 
 def test_dos_plot_empty_energy_window_is_input_error(tmp_path, capsys):
@@ -508,3 +512,26 @@ def test_subprocess_non_tty_plot(tmp_path):
 
     assert result.returncode == 0
     assert output.is_file()
+
+
+def test_multi_kind_output_directory_allows_dotted_dir_name(tmp_path):
+    output_dir = tmp_path / "out.v1"
+    assert (
+        main(
+            [
+                "bands",
+                "extract",
+                "--dir",
+                str(BANDS_SI_RUN),
+                "--kind",
+                "bands",
+                "--kind",
+                "eigen",
+                "-o",
+                str(output_dir),
+            ]
+        )
+        == 0
+    )
+    assert output_dir.is_dir()
+    assert list(output_dir.glob("*.csv"))

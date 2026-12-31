@@ -57,6 +57,28 @@ def _unique_kind_list(
     return tuple(dict.fromkeys(values))
 
 
+_OUTPUT_FILE_SUFFIXES = frozenset(
+    {".png", ".pdf", ".svg", ".csv", ".tsv", ".dat", ".json", ".toml", ".yaml", ".yml"}
+)
+
+
+def _guard_input_overwrite(output_path: Path | None, data_path: Path) -> None:
+    if output_path is not None and output_path == data_path.resolve():
+        raise FileIOError(
+            "refusing to overwrite the selected input artifact",
+            hint="choose a different --output path",
+        )
+
+
+def _plot_style_kwargs(args: argparse.Namespace) -> dict[str, Any]:
+    figsize = getattr(args, "figsize", None)
+    return {
+        "figsize": tuple(figsize) if figsize is not None else None,
+        "dpi": getattr(args, "dpi", 300),
+        "title": getattr(args, "title", None),
+    }
+
+
 def _multi_kind_output_directory(
     output: str | Path | None,
     *,
@@ -77,7 +99,7 @@ def _multi_kind_output_directory(
             f"multiple kinds need a directory for -o: {path}",
             hint="pass a directory, or omit -o to write files in the current directory",
         )
-    if not path.exists() and path.suffix:
+    if not path.exists() and path.suffix.lower() in _OUTPUT_FILE_SUFFIXES:
         raise UsageError(
             f"multiple kinds need a directory for -o: {path}",
             hint="pass a directory without a file suffix, or omit -o",

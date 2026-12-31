@@ -436,9 +436,10 @@ def test_to_wide_dataset_pdos():
 def test_to_wide_dataset_pdos_spin_selection():
     up = to_wide_dataset(read_projected(SPIN_PDOS), spin="up")
 
-    assert len(up.columns) == 9
+    assert len(up.columns) == 10
     assert up.columns[1].name == "channel_1"
-    assert up.columns[-1].name == "channel_8"
+    assert up.columns[8].name == "channel_8"
+    assert up.columns[-1].name == "dos_up"
     assert up.metadata["spin_channels"] == [1]
 
 

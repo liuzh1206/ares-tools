@@ -178,12 +178,23 @@ def test_nscf_attach_pao(tmp_path):
     )
 
     assert document["CTRL"]["CALC"] == 1
-    assert document["PAO"] == {"PAOINT": True}
+    assert document["PAO"] == {
+        "PAOBAS": 0,
+        "PAONSP": 1,
+        "PAOPTH": pytest.approx(0.95),
+        "PAOSHF": 1,
+        "PAOINT": True,
+    }
     assert document["OUT"]["SAVEWFC"] is True
     assert document["OUT"]["SAVEEIG"] is True
 
     empty, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints, attach_pao=True)
-    assert empty["PAO"] == {}
+    assert empty["PAO"] == {
+        "PAOBAS": 0,
+        "PAONSP": 1,
+        "PAOPTH": pytest.approx(0.95),
+        "PAOSHF": 1,
+    }
     assert empty["OUT"]["SAVEWFC"] is True
 
     without, _notices = _build(tmp_path, task="nscf", kpoints_path=kpoints)
@@ -196,7 +207,13 @@ def test_nscf_attach_pao(tmp_path):
         kpoints_path=kpoints,
         pao_options={"pao_interp": True},
     )
-    assert implied["PAO"] == {"PAOINT": True}
+    assert implied["PAO"] == {
+        "PAOBAS": 0,
+        "PAONSP": 1,
+        "PAOPTH": pytest.approx(0.95),
+        "PAOSHF": 1,
+        "PAOINT": True,
+    }
 
 
 def test_pao_rejects_wrong_tasks_and_kpoints_override(tmp_path):
@@ -305,7 +322,12 @@ def test_cli_pao_target_and_nscf_attach(tmp_path):
     )
     nscf = config.load(nscf_output)
     assert nscf["control"]["calculation"] == "nscf"
-    assert nscf["pao"] == {}
+    assert nscf["pao"] == {
+        "pao_basis": "auto",
+        "pao_threshold": pytest.approx(0.95),
+        "pao_shift": "overlap",
+        "pao_nspinor": 1,
+    }
 
     assert (
         main(

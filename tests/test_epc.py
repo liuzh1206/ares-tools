@@ -116,3 +116,45 @@ def test_reads_generic_entries_and_scalar_yaml():
     assert eliashberg.kind == "sc_eliashberg_tc"
     assert len(eliashberg.rows) == 1
     assert "tc_k" in [column.name for column in eliashberg.columns]
+
+
+def test_epc_yaml_rejects_non_finite_values(tmp_path):
+    import pytest
+
+    from ares_tools.core.errors import ArtifactError
+
+    bad = tmp_path / "phonon_thermal.yaml"
+    bad.write_text(
+        PHONON_THERMAL.read_text(encoding="utf-8").replace(
+            "free_energy_ev: 0.08", "free_energy_ev: .nan"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ArtifactError, match="non-finite"):
+        read_phonon_thermal(bad)
+
+
+def test_epc_total_lambda_missing_field_raises_artifact_error(tmp_path):
+    import pytest
+
+    from ares_tools.core.errors import ArtifactError
+
+    bad = tmp_path / "elph_total_lambda.yaml"
+    bad.write_text(
+        "format: ares-epc\n"
+        "artifact: elph_total_lambda\n"
+        "schema_version: 1\n"
+        "fermi_dos:\n"
+        "  - temperature_k: 300.0\n"
+        "    broadening_ev: 0.1\n"
+        "    dos_ef_per_spin: 0.2\n"
+        "entries:\n"
+        "  - temperature_k: 300.0\n"
+        "    broadening_ev: 0.1\n"
+        "    lambda: 1.0\n"
+        "  - temperature_k: 300.0\n"
+        "    lambda: 1.2\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ArtifactError, match="entries\\[1\\] missing broadening_ev"):
+        read_dataset(bad)

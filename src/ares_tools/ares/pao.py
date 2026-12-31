@@ -8,10 +8,12 @@ or write files and does not run ARES.
 from __future__ import annotations
 
 import copy
+import math
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
+from ares_tools.ares import vocabulary
 from ares_tools.core.errors import InputError
 
 __all__ = [
@@ -130,26 +132,11 @@ PAO_PROPERTY_FLAGS: tuple[tuple[str, str], ...] = (
     ("pao_conductivity", "--pao-conductivity"),
 )
 
-_PAO_PROPERTY_BOOLEANS = frozenset(
-    {
-        "pao_hk",
-        "pao_z2pack",
-        "pao_optics",
-        "pao_conductivity",
-        "pao_transport",
-        "pao_kappa",
-        "pao_hall",
-        "pao_mobility",
-        "pao_band_occ",
-        "pao_topology",
-        "pao_bands",
-        "pao_dos",
-        "pao_effective_mass",
-        "pao_density",
-        "pao_ipr",
-        "pao_hrs_full_fft",
-    }
-)
+PAO_JDOS_SMEARTYPES: tuple[str, ...] = ("gauss", "lorentz")
+
+_PAO_PROPERTY_BOOLEANS = frozenset(key for key, _flag in PAO_PROPERTY_FLAGS) | {
+    "pao_hrs_full_fft",
+}
 
 # Defaults copied from ARES2026 `crates/ares-io/src/config/pao.rs` (PaoConfig::default),
 # commit d9745854e. They are written only when a task in the group is selected and the
@@ -285,9 +272,9 @@ _PAO_PROPERTY_KEYS = frozenset(
 
 _PROPERTY_MESSAGE = (
     "pao_hk, pao_z2pack, pao_topology, pao_bands, pao_dos, pao_optics, "
-    "pao_transport, pao_band_occ, pao_pbands, pao_effective_mass, "
-    "pao_fermi_surface, pao_density, pao_ipr, pao_doping, pao_wavefunction, "
-    "pao_kappa, pao_hall, pao_mobility, pao_hrs_full_fft or pao_sparse"
+    "pao_emissivity, pao_conductivity, pao_transport, pao_band_occ, pao_pbands, "
+    "pao_effective_mass, pao_fermi_surface, pao_density, pao_ipr, pao_doping, "
+    "pao_wavefunction, pao_kappa, pao_hall, pao_mobility, pao_hrs_full_fft or pao_sparse"
 )
 
 
@@ -468,6 +455,79 @@ def check_pao_model_source(document: Mapping[str, Any]) -> dict[str, Any]:
     return dict(pao)
 
 
+_PAO_ENERGY_GRID_KEYS = (
+    "pao_dos_energy",
+    "pao_optics_energy",
+    "pao_transport_energy",
+    "pao_conductivity_energy",
+    "pao_doping_energy",
+)
+_PAO_POSITIVE_FLOAT_KEYS = (
+    "pao_dos_delta",
+    "pao_optics_eta_ev",
+    "pao_optics_intrasmear_ev",
+    "pao_optics_degauss_ev",
+    "pao_temperature_k",
+    "pao_tau_fs",
+    "pao_conductivity_delta_ev",
+)
+
+
+def validate_pao_properties(
+    pao: Mapping[str, Any],
+    *,
+    unknown_source: Mapping[str, Any] | None = None,
+) -> None:
+    """Validate PAO property parameter values and reject unknown overrides."""
+
+    keys_to_check = pao if unknown_source is None else unknown_source
+    unknown = vocabulary.unknown_fields({"pao": dict(keys_to_check)})
+    if unknown:
+        raise InputError(
+            f"unknown PAO parameter(s): {', '.join(unknown)}",
+            hint="use documented ARES PAO field names",
+        )
+    for key in _PAO_ENERGY_GRID_KEYS:
+        if key not in pao:
+            continue
+        grid = pao[key]
+        if not isinstance(grid, (list, tuple)) or len(grid) != 3:
+            raise InputError(f"{key} must be a 3-element [emin, emax, npoints] list")
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in grid):
+            raise InputError(f"{key} entries must be finite numbers")
+        emin, emax, npts = float(grid[0]), float(grid[1]), float(grid[2])
+        if not (math.isfinite(emin) and math.isfinite(emax) and math.isfinite(npts)):
+            raise InputError(f"{key} entries must be finite numbers")
+        if emin >= emax:
+            raise InputError(f"{key} minimum ({emin}) must be less than maximum ({emax})")
+        if npts < 2 or not npts.is_integer():
+            raise InputError(f"{key} point count must be an integer >= 2, got {grid[2]!r}")
+    for key in _PAO_POSITIVE_FLOAT_KEYS:
+        if key not in pao:
+            continue
+        value = pao[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise InputError(f"{key} must be a positive finite number")
+        fval = float(value)
+        if not math.isfinite(fval) or fval <= 0.0:
+            raise InputError(f"{key} must be a positive finite number, got {value!r}")
+    if "pao_topology_search" in pao:
+        search = pao["pao_topology_search"]
+        if (
+            not isinstance(search, (list, tuple))
+            or len(search) != 3
+            or any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in search)
+        ):
+            raise InputError("pao_topology_search must be three positive integers")
+    if "pao_jdos_smeartype" in pao:
+        smear = pao["pao_jdos_smeartype"]
+        if not isinstance(smear, str) or smear not in PAO_JDOS_SMEARTYPES:
+            raise InputError(
+                f"unsupported pao_jdos_smeartype: {smear!r}",
+                hint=f"choose one of: {', '.join(PAO_JDOS_SMEARTYPES)}",
+            )
+
+
 def merge_pao_properties(
     source_pao: Mapping[str, Any],
     *,
@@ -488,4 +548,5 @@ def merge_pao_properties(
             hint=f"enable one of: {_PROPERTY_MESSAGE}",
         )
     apply_pao_property_defaults(merged)
+    validate_pao_properties(merged, unknown_source=overrides or {})
     return merged

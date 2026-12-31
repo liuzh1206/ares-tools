@@ -19,8 +19,9 @@
 
 ## 1. 架构
 
-新增 `src/ares_tools/plotting/pao.py`。`plotting/optics.py` 只保留 ARES 原生光学，
-不再接收 `PaoEpsData`。`plotting/__init__.py` 导出 PAO 公开绘图函数。
+拆分为 `src/ares_tools/plotting/pao/` 子包（`__init__.py`、`_helpers.py`、`optical.py`、
+`transport.py`、`topology.py`），对外保持原有导出。`plotting/optics.py` 只保留 ARES
+原生光学，不再接收 `PaoEpsData`。`plotting/__init__.py` 导出 PAO 公开绘图函数。
 
 `pao plot` 只负责定位和分派，按 `kind` 调 PAO 自己的绘图函数；`PAO_PLOT_KINDS` 由
 可绘图种类注册表产生。现有 `bands`、`bands-eigen`、`dos`、`eps` 的行为保持不变，但
@@ -54,8 +55,10 @@ ARES 的 0 基文件名后缀：`nspin=2` 生成 `_0`/`_1`，`nspin=1/4` 生成�
 一个 kind。`eps`/`sigma` 保留 `--component`/`--part`；`--component all --part both`
 按 `(分量, 实/虚部)` 生成 12 个独立面板，每个面板有独立纵轴；`--part real|imag` 只画
 对应部分；`sigma` 等复杂表按需要增加选择器，但不改变现有选项语义。
-`eps`/`sigma` 另接受 `--yscale linear|log|symlog`（默认 `linear`）与 `--linthresh VALUE`
-（`symlog` 的线性区半宽，默认 `0.1`）。`log` 只在所选面板数据全部大于 0 时允许，否则
+`eps`/`sigma`/`optics plot` 均支持 `--yscale linear|log|symlog`（默认 `linear`）、
+`--linthresh VALUE`（`symlog` 的线性区半宽，默认 `0.1`）和 `--diagonal-only`（`--component all` 时仅画 `xx/yy/zz`）。
+`pao plot` 同时支持 `--energy-window MIN MAX`（用于 PAO `bands`/`dos` 并透传报告 `fermi_energy_ha`），
+以及公共绘图样式选项 `--figsize WIDTH HEIGHT`、`--dpi DPI`、`--title TEXT`。`log` 只在所选面板数据全部大于 0 时允许，否则
 报错并提示改用 `symlog` 或 `linear`；`symlog` 用于 ε₁/σ₁ 过零或变负、以及跨数量级的
 数据。非 `eps`/`sigma` 的 kind 不支持非默认 y 轴比例；多 kind 执行时只对
 `eps`/`sigma` 面板应用。`--linthresh` 只能和 `--yscale symlog` 一起使用。

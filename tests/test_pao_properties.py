@@ -945,3 +945,44 @@ def test_cli_pao_properties_rejects_non_line_kpoints_mode(tmp_path, capsys):
         == EXIT_INPUT
     )
     assert "only supports --kpoints line" in capsys.readouterr().err
+
+
+def test_pao_emissivity_alone_is_valid_property_task(tmp_path):
+    source = _projection(tmp_path)
+    output = tmp_path / "pao_emissivity.toml"
+
+    assert (
+        main(
+            [
+                "pao",
+                "properties",
+                "--from",
+                str(source),
+                "--pao-emissivity",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    parsed = config.load(output)
+    assert parsed["pao"]["pao_emissivity"] is True
+    assert "pao_optics_energy" in parsed["pao"]
+
+
+def test_validate_pao_properties_rejects_invalid_parameters():
+    from ares_tools.ares.pao import validate_pao_properties
+
+    validate_pao_properties({"pao_hk": True, "pao_dos_energy": [-1.0, 1.0, 100.0]})
+    with pytest.raises(InputError, match="minimum"):
+        validate_pao_properties({"pao_hk": True, "pao_dos_energy": [1.0, -1.0, 100.0]})
+    with pytest.raises(InputError, match="integer >= 2"):
+        validate_pao_properties({"pao_hk": True, "pao_dos_energy": [-1.0, 1.0, 10.5]})
+    with pytest.raises(InputError, match="positive finite"):
+        validate_pao_properties({"pao_hk": True, "pao_dos_delta": 0.0})
+    with pytest.raises(InputError, match="positive finite"):
+        validate_pao_properties({"pao_hk": True, "pao_tau_fs": -1.0})
+    with pytest.raises(InputError, match="unsupported pao_jdos_smeartype"):
+        validate_pao_properties({"pao_hk": True, "pao_jdos_smeartype": "cosine"})
+    with pytest.raises(InputError, match="unknown PAO parameter"):
+        validate_pao_properties({"pao_hk": True}, unknown_source={"pao_future": 1})

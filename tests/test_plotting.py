@@ -25,8 +25,10 @@ from ares_tools.plotting._common import (
     HARTREE_TO_EV,
     apply_scientific_style,
     apply_y_scale,
+    format_high_symmetry_label,
     import_pyplot,
     resolve_image_path,
+    select_colormap,
 )
 from ares_tools.results.bands import read as read_bands
 from ares_tools.results.dos import read_projected, read_total
@@ -77,7 +79,7 @@ def test_plot_bands_x_axis_uses_high_symmetry_nodes(tmp_path, monkeypatch):
     max_coordinate = max(row.path_coordinate for row in data.rows)
     assert axis.get_xlim()[0] == pytest.approx(0.0)
     assert axis.get_xlim()[1] == pytest.approx(max_coordinate)
-    assert [label.get_text() for label in axis.get_xticklabels()] == ["G", "L"]
+    assert [label.get_text() for label in axis.get_xticklabels()] == [r"$\Gamma$", "L"]
     assert axis.get_xlabel() == ""
 
 
@@ -94,7 +96,7 @@ def test_plot_bands_energy_is_shifted_by_fermi(tmp_path, monkeypatch):
         key=lambda row: row.k_index,
     )
     expected = [row.eigenvalue_ev - fermi for row in band_one]
-    assert axis.get_ylabel() == "E - E_F (eV)"
+    assert axis.get_ylabel() == r"$E - E_{\mathrm{F}}$ (eV)"
     assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
 
 
@@ -111,7 +113,7 @@ def test_plot_eigen_energy_is_shifted_by_fermi(tmp_path, monkeypatch):
         key=lambda row: row.k_index,
     )
     expected = [row.eigenvalue_ev - fermi for row in band_one]
-    assert axis.get_ylabel() == "E - E_F (eV)"
+    assert axis.get_ylabel() == r"$E - E_{\mathrm{F}}$ (eV)"
     assert list(axis.lines[0].get_ydata()) == pytest.approx(expected)
 
 
@@ -186,17 +188,17 @@ def test_plot_bands_spin_schema_2(tmp_path):
     _assert_png(output)
 
 
-def test_plot_bands_uses_black_lines_and_no_y_tick_marks(tmp_path, monkeypatch):
+def test_plot_bands_uses_black_lines_and_inward_y_tick_marks(tmp_path, monkeypatch):
     captured = _capture_figure(monkeypatch, bands_plotting)
 
     plot_bands(read_bands(BANDS_SI), tmp_path / "bands.png")
 
     axis = captured["figure"].axes[0]
     band_colors = {
-        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(1.25)
     }
-    assert band_colors == {"black"}
-    assert captured["kwargs"]["y_tick_marks"] is False
+    assert band_colors == {"#1A1A1A"}
+    assert captured["kwargs"]["y_tick_marks"] is True
 
 
 def test_plot_bands_spin_channels_share_one_axis(tmp_path, monkeypatch):
@@ -208,9 +210,11 @@ def test_plot_bands_spin_channels_share_one_axis(tmp_path, monkeypatch):
     assert len(figure.axes) == 1
     axis = figure.axes[0]
     band_colors = {
-        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(1.25)
     }
-    assert band_colors == {"black", "red"}
+    assert band_colors == {"#1A1A1A", "#C83E37"}
+    labels = [text.get_text() for text in axis.get_legend().texts]
+    assert labels == ["Spin up", "Spin down"]
 
 
 def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
@@ -222,7 +226,7 @@ def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
     assert data.fermi_energy_ha is None
     scalar_fermi = (data.fermi_up_ha + data.fermi_down_ha) / 2
     axis = captured["figure"].axes[0]
-    for spin, color in ((1, "black"), (2, "red")):
+    for spin, color in ((1, "#1A1A1A"), (2, "#C83E37")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
@@ -231,7 +235,7 @@ def test_plot_bands_spin_uses_scalar_fermi_shift(tmp_path, monkeypatch):
         line = next(
             line
             for line in axis.lines
-            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+            if line.get_linewidth() == pytest.approx(1.25) and line.get_color() == color
         )
         assert list(line.get_ydata()) == pytest.approx(expected)
 
@@ -243,7 +247,7 @@ def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
     plot_bands(data, tmp_path / "bands_spin.png")
 
     axis = captured["figure"].axes[0]
-    for spin, color in ((1, "black"), (2, "red")):
+    for spin, color in ((1, "#1A1A1A"), (2, "#C83E37")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
@@ -252,7 +256,7 @@ def test_plot_bands_spin_prefers_scalar_fermi(tmp_path, monkeypatch):
         line = next(
             line
             for line in axis.lines
-            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+            if line.get_linewidth() == pytest.approx(1.25) and line.get_color() == color
         )
         assert list(line.get_ydata()) == pytest.approx(expected)
 
@@ -264,7 +268,7 @@ def test_plot_bands_uses_fermi_override(tmp_path, monkeypatch):
     plot_bands(data, tmp_path / "bands_spin.png", fermi_energy_ha=-0.1)
 
     axis = captured["figure"].axes[0]
-    for spin, color in ((1, "black"), (2, "red")):
+    for spin, color in ((1, "#1A1A1A"), (2, "#C83E37")):
         band_one = sorted(
             (row for row in data.rows if row.spin == spin and row.band_index == 1),
             key=lambda row: row.k_index,
@@ -273,7 +277,7 @@ def test_plot_bands_uses_fermi_override(tmp_path, monkeypatch):
         line = next(
             line
             for line in axis.lines
-            if line.get_linewidth() == pytest.approx(0.9) and line.get_color() == color
+            if line.get_linewidth() == pytest.approx(1.25) and line.get_color() == color
         )
         assert list(line.get_ydata()) == pytest.approx(expected)
 
@@ -298,17 +302,17 @@ def test_plot_bands_formats(tmp_path, suffix, magic):
     assert magic in output.read_bytes()[:2048]
 
 
-def test_plot_phonon_spectrum_uses_one_color_and_no_y_tick_marks(tmp_path, monkeypatch):
+def test_plot_phonon_spectrum_uses_one_color_and_inward_y_tick_marks(tmp_path, monkeypatch):
     captured = _capture_figure(monkeypatch, epc_plotting)
 
     plot_phonon_spectrum(read_phonon_spectrum(PHONON_SPECTRUM), tmp_path / "phonon.png")
 
     axis = captured["figure"].axes[0]
     band_colors = {
-        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(0.9)
+        line.get_color() for line in axis.lines if line.get_linewidth() == pytest.approx(1.25)
     }
-    assert band_colors == {"black"}
-    assert captured["kwargs"]["y_tick_marks"] is False
+    assert band_colors == {"#1A1A1A"}
+    assert captured["kwargs"]["y_tick_marks"] is True
 
 
 def test_plot_dos_scalar(tmp_path):
@@ -352,7 +356,11 @@ def test_plot_dos_spin_is_mirrored(tmp_path, monkeypatch):
     assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
     fermi_lines = [line for line in axis.lines if line.get_linestyle() == "--"]
     assert len(fermi_lines) == 1
-    assert fermi_lines[0].get_xdata()[0] == pytest.approx(data.target_fermi_energy_ev)
+    assert fermi_lines[0].get_xdata()[0] == pytest.approx(0.0)
+    assert axis.get_xlabel() == r"$E - E_{\mathrm{F}}$ (eV)"
+    assert axis.lines[0].get_xdata()[0] == pytest.approx(
+        data.rows[0].energy_ev - data.target_fermi_energy_ev
+    )
 
 
 def test_plot_pdos_scalar(tmp_path):
@@ -392,15 +400,19 @@ def test_plot_pdos_spin_is_mirrored(tmp_path, monkeypatch):
     assert any(min(line.get_ydata()) < 0 for line in axis.lines if line.get_linestyle() == "-")
     fermi_lines = [line for line in axis.lines if line.get_linestyle() == "--"]
     assert len(fermi_lines) == 1
-    assert fermi_lines[0].get_xdata()[0] == pytest.approx(data.target_fermi_energy_ev)
+    assert fermi_lines[0].get_xdata()[0] == pytest.approx(0.0)
+    assert axis.get_xlabel() == r"$E - E_{\mathrm{F}}$ (eV)"
+    assert axis.lines[0].get_xdata()[0] == pytest.approx(
+        data.rows[0].energy_ev - data.target_fermi_energy_ev
+    )
 
 
 def test_plot_dos_energy_window(tmp_path):
     output = plot_dos(
         read_total(SPIN_DOS),
         tmp_path / "window.png",
-        energy_min=-10.0,
-        energy_max=-5.0,
+        energy_min=-2.0,
+        energy_max=5.0,
         energy_unit="ev",
     )
     _assert_png(output)
@@ -410,8 +422,8 @@ def test_plot_dos_energy_window_in_ha(tmp_path):
     output = plot_dos(
         read_total(SPIN_DOS),
         tmp_path / "window_ha.png",
-        energy_min=-0.4,
-        energy_max=-0.2,
+        energy_min=-0.05,
+        energy_max=0.2,
         energy_unit="ha",
     )
     _assert_png(output)
@@ -430,10 +442,43 @@ def test_plot_dos_empty_energy_window(tmp_path):
     assert error.value.exit_code == EXIT_INPUT
 
 
+def test_plot_dos_energy_window_uses_xlim_without_dropping_rows(tmp_path, monkeypatch):
+    data = read_total(SPIN_DOS)
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(
+        data,
+        tmp_path / "window.png",
+        energy_min=-2.0,
+        energy_max=5.0,
+    )
+
+    axis = captured["figure"].axes[0]
+    assert len(axis.lines[0].get_xdata()) == len(data.rows)
+    assert axis.get_xlim() == pytest.approx((-2.0, 5.0))
+
+
+def test_plot_dos_without_fermi_uses_absolute_axis(tmp_path, monkeypatch):
+    data = replace(
+        read_total(SI_DOS),
+        target_fermi_energy_ev=None,
+        source_fermi_energy_ev=None,
+        target_fermi_energy_ha=None,
+        source_fermi_energy_ha=None,
+    )
+    captured = _capture_figure(monkeypatch, dos_plotting)
+
+    plot_dos(data, tmp_path / "dos_abs.png")
+
+    axis = captured["figure"].axes[0]
+    assert axis.get_xlabel() == "Energy (eV)"
+    assert [line for line in axis.lines if line.get_linestyle() == "--"] == []
+    assert axis.lines[0].get_xdata()[0] == pytest.approx(data.rows[0].energy_ev)
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"energy_min": -1.0, "energy_max": 1.0},
         {"energy_unit": "ev"},
         {"energy_min": -1.0, "energy_max": 1.0, "energy_unit": "ry"},
         {"energy_min": 1.0, "energy_max": -1.0, "energy_unit": "ev"},
@@ -505,15 +550,15 @@ def test_scientific_style_applies_publication_defaults():
     apply_scientific_style(figure)
 
     assert figure.get_facecolor()[:3] == (1.0, 1.0, 1.0)
-    assert all(spine.get_linewidth() == 0.8 for spine in axis.spines.values())
+    assert all(spine.get_linewidth() == 1.0 for spine in axis.spines.values())
     assert axis.xaxis.get_tick_params()["direction"] == "in"
     assert axis.xaxis.get_tick_params()["top"] is True
     assert axis.yaxis.get_tick_params()["direction"] == "in"
     assert axis.yaxis.get_tick_params()["right"] is True
     assert "DejaVu Serif" in axis.xaxis.label.get_fontfamily()
-    assert axis.xaxis.label.get_fontsize() == 10
+    assert axis.xaxis.label.get_fontsize() == 11
     assert "DejaVu Serif" in axis.get_xticklabels()[0].get_fontfamily()
-    assert axis.get_xticklabels()[0].get_fontsize() == 9
+    assert axis.get_xticklabels()[0].get_fontsize() == 9.5
     assert isinstance(axis.yaxis.get_minor_locator(), AutoMinorLocator)
     assert isinstance(axis.xaxis.get_minor_locator(), AutoMinorLocator)
     assert axis.get_legend().get_frame_on() is False
@@ -558,13 +603,23 @@ def test_plot_optics_uses_independent_component_panels(tmp_path, monkeypatch):
         "yz (Re)",
         "yz (Im)",
     ]
-    assert all(len(axis.lines) == 1 for axis in axes)
+    assert all(
+        len([line for line in axis.lines if line.get_linewidth() == pytest.approx(1.35)]) == 1
+        for axis in axes
+    )
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
     assert axes[0].get_ylim() != axes[1].get_ylim()
     assert axes[0].get_ylim() != axes[6].get_ylim()
-    assert [line.get_label() for line in axes[0].lines] == ["Re ε"]
-    assert [line.get_label() for line in axes[1].lines] == ["Im ε"]
-    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re ε", "Im ε"]
+    assert [line.get_label() for line in axes[0].lines if not line.get_label().startswith("_")] == [
+        r"$\mathrm{Re}\,\varepsilon$"
+    ]
+    assert [line.get_label() for line in axes[1].lines if not line.get_label().startswith("_")] == [
+        r"$\mathrm{Im}\,\varepsilon$"
+    ]
+    assert [axis.get_ylabel() for axis in axes[:2]] == [
+        r"$\mathrm{Re}\,\varepsilon$",
+        r"$\mathrm{Im}\,\varepsilon$",
+    ]
 
 
 def test_plot_optics_single_component_real_part(tmp_path, monkeypatch):
@@ -580,9 +635,9 @@ def test_plot_optics_single_component_real_part(tmp_path, monkeypatch):
     axes = captured["figure"].axes
     assert len(axes) == 1
     assert axes[0].get_title() == "xx"
-    assert len(axes[0].lines) == 1
-    assert axes[0].lines[0].get_label() == "Re ε"
-    assert axes[0].get_ylabel() == "Re ε"
+    assert len([line for line in axes[0].lines if line.get_linewidth() == pytest.approx(1.35)]) == 1
+    assert axes[0].lines[0].get_label() == r"$\mathrm{Re}\,\varepsilon$"
+    assert axes[0].get_ylabel() == r"$\mathrm{Re}\,\varepsilon$"
 
 
 def test_plot_optics_single_component_separates_real_and_imag(tmp_path, monkeypatch):
@@ -592,10 +647,16 @@ def test_plot_optics_single_component_separates_real_and_imag(tmp_path, monkeypa
 
     axes = captured["figure"].axes
     assert [axis.get_title() for axis in axes] == ["xx (Re)", "xx (Im)"]
-    assert all(len(axis.lines) == 1 for axis in axes)
+    assert all(
+        len([line for line in axis.lines if line.get_linewidth() == pytest.approx(1.35)]) == 1
+        for axis in axes
+    )
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
     assert axes[0].get_ylim() != axes[1].get_ylim()
-    assert [axis.get_ylabel() for axis in axes] == ["Re ε", "Im ε"]
+    assert [axis.get_ylabel() for axis in axes] == [
+        r"$\mathrm{Re}\,\varepsilon$",
+        r"$\mathrm{Im}\,\varepsilon$",
+    ]
 
 
 def test_plot_pao_eps_uses_independent_component_panels(tmp_path, monkeypatch):
@@ -618,10 +679,16 @@ def test_plot_pao_eps_uses_independent_component_panels(tmp_path, monkeypatch):
         "yz (Re)",
         "yz (Im)",
     ]
-    assert all(len(axis.lines) == 1 for axis in axes)
+    assert all(
+        len([line for line in axis.lines if line.get_linewidth() == pytest.approx(1.35)]) == 1
+        for axis in axes
+    )
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
     assert axes[0].get_ylim() != axes[1].get_ylim()
-    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re ε", "Im ε"]
+    assert [axis.get_ylabel() for axis in axes[:2]] == [
+        r"$\mathrm{Re}\,\varepsilon$",
+        r"$\mathrm{Im}\,\varepsilon$",
+    ]
 
 
 def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch):
@@ -648,10 +715,16 @@ def test_plot_pao_sigma_uses_independent_component_panels(tmp_path, monkeypatch)
         "yz (Re)",
         "yz (Im)",
     ]
-    assert all(len(axis.lines) == 1 for axis in axes)
+    assert all(
+        len([line for line in axis.lines if line.get_linewidth() == pytest.approx(1.35)]) == 1
+        for axis in axes
+    )
     assert all(axis.get_shared_y_axes().get_siblings(axis) == [axis] for axis in axes)
     assert axes[0].get_ylim() != axes[1].get_ylim()
-    assert [axis.get_ylabel() for axis in axes[:2]] == ["Re σ", "Im σ"]
+    assert [axis.get_ylabel() for axis in axes[:2]] == [
+        r"$\mathrm{Re}\,\sigma$",
+        r"$\mathrm{Im}\,\sigma$",
+    ]
 
 
 def test_plot_pao_eps_uses_requested_y_scale(tmp_path, monkeypatch):
@@ -667,7 +740,10 @@ def test_plot_pao_eps_uses_requested_y_scale(tmp_path, monkeypatch):
 
     axes = captured["figure"].axes
     assert [axis.get_yscale() for axis in axes] == ["symlog", "symlog"]
-    assert [axis.get_ylabel() for axis in axes] == ["Re ε", "Im ε"]
+    assert [axis.get_ylabel() for axis in axes] == [
+        r"$\mathrm{Re}\,\varepsilon$",
+        r"$\mathrm{Im}\,\varepsilon$",
+    ]
 
 
 def test_plot_pao_sigma_uses_requested_log_scale(tmp_path, monkeypatch):
@@ -683,7 +759,10 @@ def test_plot_pao_sigma_uses_requested_log_scale(tmp_path, monkeypatch):
 
     axes = captured["figure"].axes
     assert [axis.get_yscale() for axis in axes] == ["log", "log"]
-    assert [axis.get_ylabel() for axis in axes] == ["Re σ", "Im σ"]
+    assert [axis.get_ylabel() for axis in axes] == [
+        r"$\mathrm{Re}\,\sigma$",
+        r"$\mathrm{Im}\,\sigma$",
+    ]
 
 
 def test_apply_y_scale_validates_options_and_data():
@@ -767,3 +846,46 @@ def test_apply_y_scale_log_adds_minor_ticks_and_power_labels():
     assert all("10^{" in label for label in labels)
     assert len(axis.get_yticks(minor=True)) > 0
     pyplot.close(figure)
+
+
+def test_format_high_symmetry_label():
+    assert format_high_symmetry_label("G") == r"$\Gamma$"
+    assert format_high_symmetry_label("Gamma|L") == r"$\Gamma$|L"
+    assert format_high_symmetry_label("X|M") == "X|M"
+
+
+def test_select_colormap():
+    assert select_colormap([1.0, 2.0, 3.0]) == ("viridis", None, None)
+    assert select_colormap([-2.0, 1.5]) == ("RdBu_r", -2.0, 2.0)
+    assert select_colormap([0.0, 1.0]) == ("viridis", None, None)
+
+
+def test_scientific_style_handles_3d_axes():
+    pyplot = import_pyplot(show=False)
+    figure = pyplot.figure()
+    axis = figure.add_subplot(111, projection="3d")
+    axis.scatter([0.0], [0.0], [0.0], c=[1.0])
+    axis.set_xlabel("x")
+    axis.set_ylabel("y")
+    axis.set_zlabel("z")
+
+    apply_scientific_style(figure)
+
+    assert "DejaVu Serif" in axis.xaxis.label.get_fontfamily()
+    assert axis.xaxis.label.get_fontsize() == 11
+    pyplot.close(figure)
+
+
+def test_plot_pao_derived_uses_grid_layout(tmp_path, monkeypatch):
+    derived_fixture = Path(__file__).parent / "fixtures" / "pao" / "workflow.pao.derived.dat"
+    captured = _capture_figure(monkeypatch, pao_plotting)
+
+    plot_pao_table(
+        "derived",
+        read_pao_table(derived_fixture).to_dataset(),
+        tmp_path / "derived.png",
+    )
+
+    figure = captured["figure"]
+    assert len(figure.axes) == 6
+    assert len([axis for axis in figure.axes if axis.get_visible()]) == 5

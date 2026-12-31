@@ -43,9 +43,10 @@
 - 绘图函数只读数据模型；不写回 `.dat`、不改变单位、不做平滑/缩放/物理修正。
 - 调用方使用 `--outdir` 时只影响运行上下文解析；不改变显式图片路径的解析规则。
 - 所有图在保存前应用统一科研风格（`plotting/_common.py` 的 `apply_scientific_style`）：
-  白底、四边向内刻度、主/次刻度、衬线字体（DejaVu Serif）、无网格、无图例边框、
-  300 dpi 并以 tight bbox 保存；不修改 matplotlib 全局 rcParams。能带图和声子色散图
-  例外：纵轴只保留数值标签，不画主/次刻度线。
+  白底、四边向内刻度、主/次刻度、衬线字体（DejaVu Serif，数学公式保存期用 STIX 渲染且
+  不污染全局 rcParams）、无网格、无图例边框、统一科研配色、默认 300 dpi（可用 `--dpi`
+  覆盖）并以 tight bbox 保存；支持 `--figsize WIDTH HEIGHT` 和 `--title TEXT`；不修改
+  matplotlib 全局 rcParams。能带图和声子色散图已恢复向内纵轴主/次刻度线。
 
 ## 3. 能带图
 
@@ -55,9 +56,8 @@
   - `BandData`：使用 `path_coordinate` 作为节点位置，横轴范围为 `0` 到最大
     `path_coordinate`；带标签的节点作为横轴刻度标签，空标签节点不写文字；
   - `EigenData`：`k_index`（1-based k 点索引）。
-- 纵轴：有 Fermi 能时使用 `eigenvalue_ev - E_F`（eV），标题为 `E - E_F (eV)`；没有
-  Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。纵轴保留数值标签，不画
-  主/次刻度线。
+- 纵轴：有 Fermi 能时使用 `eigenvalue_ev - E_F`（eV），标题为 `$E - E_{\mathrm{F}}$ (eV)`；没有
+  Fermi 能时使用绝对 `eigenvalue_ev`，标题为 `Energy (eV)`。保留向内主/次刻度线。
 - 可选能量窗口（T33）：`--energy-window MIN MAX`，默认不设置；只设置纵轴显示范围，不删除
   数据行；有 Fermi 能时窗口按 `E - E_F` 解释，否则按绝对能量解释。
 - 自旋：
@@ -65,8 +65,8 @@
   - 含 spin 1/2 的数据仍画在同一个坐标轴（一张图）中，spin 1 黑色、spin 2 红色，
     共享纵轴和同一个标量 Fermi 平移。
 - 高对称点：`BandData.nodes` 的 `k_index` 映射到对应 `path_coordinate` 画竖直线；
-  标签来自节点 `label`，空标签不写文字；标签直接作为横轴刻度，不再在顶部重复显示。
-  `EigenData` 没有节点和路径坐标，不画节点线。
+  标签来自节点 `label`（`G`/`Gamma` 渲染为 `$\Gamma$`），空标签不写文字；标签直接作为
+  横轴刻度，不再在顶部重复显示。`EigenData` 没有节点和路径坐标，不画节点线。
 - Fermi 参考线（T34 统一使用标量值）：有值时画在平移后的 0 处：
   - `bands plot` 优先使用 JSON 报告 `summary.fermi_energy_ha`；独立 `plot_bands` 可用
     显式标量覆盖，否则用数据标量，bands 文件没有标量字段时取 up/down 平均；
@@ -76,7 +76,7 @@
 - 颜色/图例：能带图不强制图例；单自旋通道使用黑色线条，自旋极化时 spin 1 使用黑色、
   spin 2 使用红色，两条自旋通道画在同一坐标轴内，不按每条能带换色；不自作主张重排
   k 路径或能带；线宽和线型由能带数据决定，公共科研风格统一设置坐标轴、字体和保存质量。
-- 纵轴标签明确标注单位：`E - E_F (eV)` 或 `Energy (eV)`；`BandData` 横轴只用高对称点
+- 纵轴标签明确标注单位：`$E - E_{\mathrm{F}}$ (eV)` 或 `Energy (eV)`；`BandData` 横轴只用高对称点
   刻度标签，`EigenData` 保留 `k index`。
 
 ## 4. DOS/PDOS 图
@@ -86,7 +86,8 @@
   - `--kind pdos` 选择 `pdos` 产物；
   - 不读取能带/投影能带产物。输入定位已由 T36 改为统一 resolver；`--file` 和 outdir
     搜索由 T36 补充。
-- 横轴：`energy_ev`（eV）；纵轴：`states/eV`。
+- 横轴：有标量 Fermi 能时平移为 `$E - E_{\mathrm{F}}$ (eV)`，纵轴：`states/eV`；无 Fermi 能时
+  横轴为绝对 `Energy (eV)`。
 - 总 DOS：
   - 标量：单轴画 `dos_states_per_ev`；
   - 自旋：单轴画 `dos_up_states_per_ev` 为正值、`dos_down_states_per_ev` 为负值，纵轴
@@ -101,15 +102,14 @@
   - 通道曲线顺序保持输入通道顺序。
 - Fermi 参考线（竖直虚线）：
   - 总 DOS/PDOS 统一优先标量 `target_fermi_energy_ev`，否则 `source_fermi_energy_ev`；
-  - 不再使用 `target_fermi_up_ev`/`target_fermi_down_ev`；每张图只画一条参考线；
+  - 不再使用 `target_fermi_up_ev`/`target_fermi_down_ev`；每张图只画一条参考线，平移后位于 `0`；
   - 缺失标量 target/source Fermi 时不画 Fermi 线。
-- 能量窗：`--energy-window MIN MAX --energy-unit ha|ev`：
-  - 单位必须显式给出且为 `ha`/`ev`；窗口按对应 Ha/eV 列闭区间筛选绘图行；
-  - 缺少单位或只给单位不给窗口为 `UsageError`（退出码 2）；
+- 能量窗：`--energy-window MIN MAX [--energy-unit ha|ev]`：
+  - 单位缺省为 `ev`（仍支持显式 `ha|ev`）；窗口按显示坐标（有 Fermi 能时相对 `E - E_F`，否则绝对能量）闭区间解释；
+  - 只给单位不给窗口为 `UsageError`（退出码 2）；
   - 窗内没有数据为 `InputError`（退出码 3）；
-  - 横轴仍使用文件中的 eV 列；窗口只用于选择显示范围，不做数据改写；
-  - 未指定窗口时显示全部行。
-- 不进行 DOS 重算、展宽、平滑、归一化或 Fermi 平移；仅按自旋正负布局显示数据。
+  - 通过 `xlim` 控制显示范围，不删除数据行；未指定窗口时显示全部行。
+- 不进行 DOS 重算、展宽、平滑或归一化；仅按自旋正负布局显示数据。
 
 ## 5. CLI
 

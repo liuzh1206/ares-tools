@@ -79,3 +79,10 @@ def test_optics_bad_column_count_is_rejected(tmp_path):
 
     with pytest.raises(ArtifactError, match="expected 13 columns"):
         read(bad)
+
+
+def test_rejects_malformed_optics_header_prefix(tmp_path):
+    bad = tmp_path / "bad.optics.dat"
+    bad.write_text("# ARES opticsBAD schema=1\n", encoding="utf-8")
+    with pytest.raises(ArtifactError, match="unsupported ARES optics file"):
+        read(bad)

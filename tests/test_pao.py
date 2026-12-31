@@ -182,3 +182,18 @@ def test_model_tables_are_rejected(tmp_path):
 
     with pytest.raises(ArtifactError, match="model table"):
         read_dataset(model)
+
+
+def test_generic_pao_columns_carry_units():
+    transport = read_dataset(TRANSPORT)
+    transport_units = {column.name: column.unit for column in transport.columns}
+    assert transport_units["temperature_k"] == "K"
+    assert transport_units["mu_ev"] == "eV"
+    assert transport_units["sigma_xx"] == "S/m"
+    assert transport_units["seebeck_xx"] == "V/K"
+
+    sigma_dc = read_dataset(SIGMA_DC)
+    dc_units = {column.name: column.unit for column in sigma_dc.columns}
+    assert dc_units["temperature_k"] == "K"
+    assert dc_units["mu_ha"] == "Ha"
+    assert dc_units["kappa_xx"] == "W/(m*K)"

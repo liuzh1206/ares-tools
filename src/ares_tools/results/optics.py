@@ -67,7 +67,10 @@ def read(path: str | Path) -> OpticsData:
     try:
         with source.open("r", encoding="utf-8", newline=None) as handle:
             first = handle.readline()
-            if not first.strip().startswith("# ARES optics"):
+            stripped_first = first.strip()
+            if stripped_first != "# ARES optics" and not stripped_first.startswith(
+                "# ARES optics "
+            ):
                 raise ArtifactError(
                     f"unsupported ARES optics file: {source}",
                     hint="expected a header starting with '# ARES optics'",

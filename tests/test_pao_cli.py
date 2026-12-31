@@ -377,3 +377,56 @@ def test_pao_plot_grid_slice(tmp_path):
         == 0
     )
     _assert_png(output)
+
+
+def test_pao_extract_file_kind_mismatch_is_input_error():
+    assert main(["pao", "extract", "--file", str(EPS), "--kind", "dos"]) == EXIT_INPUT
+
+
+def test_pao_plot_energy_window_and_diagonal_only(tmp_path):
+    out_eps = tmp_path / "eps_diag.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(EPS),
+                "--component",
+                "all",
+                "--diagonal-only",
+                "--figsize",
+                "7",
+                "5",
+                "--dpi",
+                "150",
+                "--title",
+                "PAO eps",
+                "-o",
+                str(out_eps),
+            ]
+        )
+        == 0
+    )
+    _assert_png(out_eps)
+
+    out_bands = tmp_path / "bands_win.png"
+    assert (
+        main(
+            [
+                "pao",
+                "plot",
+                "--file",
+                str(BANDS),
+                "--kind",
+                "bands",
+                "--energy-window",
+                "-2",
+                "2",
+                "-o",
+                str(out_bands),
+            ]
+        )
+        == 0
+    )
+    _assert_png(out_bands)

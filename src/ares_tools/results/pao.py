@@ -434,7 +434,9 @@ def _parse_generic(
                 names = stripped_line[len("# columns:") :].split()
                 if not names:
                     raise _file_error(source, line_number, "empty column list")
-                columns = tuple(ColumnSpec(name) for name in names)
+                columns = tuple(
+                    ColumnSpec(name, _generic_column_unit(name, metadata)) for name in names
+                )
                 continue
             for key, value in parse_header_fields(stripped_line).items():
                 metadata[key] = value
@@ -460,6 +462,42 @@ def _parse_generic(
         columns=columns,
         rows=tuple(rows),
     )
+
+
+def _generic_column_unit(name: str, metadata: Mapping[str, object]) -> str | None:
+    fixed = {
+        "energy_ha": "Ha",
+        "energy_ev": "eV",
+        "temperature_k": "K",
+        "mu_ev": "eV",
+        "mu_ha": "Ha",
+        "omega_angstrom2": "Å²",
+        "phase_rad": "rad",
+        "electronic_polarization_c_per_m2": "C/m²",
+        "kx_cart": "1/Å",
+        "ky_cart": "1/Å",
+        "kz_cart": "1/Å",
+        "band_occupation_electrons": "electrons",
+    }
+    if name in fixed:
+        return fixed[name]
+    prefixes = (
+        ("sigma", "sigma_unit"),
+        ("mobility", "mobility_unit"),
+        ("seebeck", "seebeck_unit"),
+        ("kappa", "kappa_unit"),
+        ("r_h", "hall_unit"),
+        ("n_", "nernst_unit"),
+        ("alpha_", "absorption_unit"),
+        ("jdos", "dos_unit"),
+        ("pdos_", "dos_unit"),
+    )
+    for prefix, meta_key in prefixes:
+        if name.startswith(prefix):
+            unit = metadata.get(meta_key)
+            if isinstance(unit, str) and unit:
+                return unit
+    return None
 
 
 def _read_pdos(source: Path) -> PaoTable:

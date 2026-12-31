@@ -188,7 +188,14 @@ def to_wide_dataset(
         else:
             selected = (("dos", "dos_down_states_per_ev"),)
     else:
-        selected = tuple((name, name) for name in source_columns if name.startswith("channel_"))
+        selected_list: list[tuple[str, str]] = [
+            (name, name) for name in source_columns if name.startswith("channel_")
+        ]
+        if "dos_up_states_per_ev" in source_columns:
+            selected_list.append(("dos_up", "dos_up_states_per_ev"))
+        if "dos_down_states_per_ev" in source_columns:
+            selected_list.append(("dos_down", "dos_down_states_per_ev"))
+        selected = tuple(selected_list)
 
     columns = (ColumnSpec("energy_ev", "eV"),) + tuple(
         ColumnSpec(name, "states/eV") for name, _source in selected

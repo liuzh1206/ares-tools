@@ -321,7 +321,7 @@ _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "SYS.LSPINORB": "enable spin-orbit coupling",
         "SYS.DFT": "functional name or numeric code",
         "SYS.XCBACK": "XC backend: 0=builtin, 1=libxc",
-        "SYS.VDWCORR": "vdW recipe code (2-9: D3/D3M)",
+        "SYS.VDWCORR": "vdW recipe code (1=d2, 2-9: D3/D3M)",
         "SYS.ECUT": "wavefunction cutoff (Ha); 0 uses the UPF recommendation",
         "SYS.ERHO": "density cutoff (Ha); 0 derives from ECUT/UPF",
         "SYS.NBND": "number of bands",
@@ -371,7 +371,9 @@ _FIELD_COMMENTS: Mapping[str, str] = MappingProxyType(
         "OUT.TRAJ": "write ionic trajectory",
         "ADV.DFTU.DFTUON": "enable DFT+U",
         "ADV.DFTU.FORM": "DFT+U formulation: 0=dudarev, 1=liechtenstein",
-        "ADV.DFTU.UTPROJ": "DFT+U projector: 0=atomic, 1=ortho-atomic",
+        "ADV.DFTU.UTPROJ": (
+            "DFT+U projector: 0=atomic, 1=ortho-atomic, 2=pseudo, 3=wf, 4=norm-atomic"
+        ),
         "ADV.DFTU.VPAIRS": "V-pair file, relative to this input",
         "ADV.DFTU.UHUBB.ATOMS": "1-based atom index",
         "ADV.DFTU.UHUBB.SPECTYPE": "species label",
@@ -1160,7 +1162,8 @@ def build_derived_config(
             output.parent,
         )
         merged_pao.update(normalized_pao)
-        pao_rules.apply_pao_model_defaults(merged_pao, intent=pao_intent)
+        effective_pao_intent = pao_intent or ("projection" if task == "nscf" else None)
+        pao_rules.apply_pao_model_defaults(merged_pao, intent=effective_pao_intent)
         _validate_pao_dependencies(merged_pao)
         if pao_intent is not None:
             pao_rules.validate_pao_model_intent(merged_pao, pao_intent)

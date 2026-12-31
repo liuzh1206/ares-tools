@@ -335,7 +335,16 @@ def apply_epc_defaults(input_file: EpcInput) -> None:
                 input_file._set_raw(key, _render_value(key, deepcopy(value)))
     method = values.get("calcMethod")
     if method is not None:
-        for key, value in EPC_METHOD_DEFAULTS.get(_raw_scalar(method), {}).items():
+        method_lower = _raw_scalar(method).lower()
+        method_defaults = next(
+            (
+                defaults
+                for key_name, defaults in EPC_METHOD_DEFAULTS.items()
+                if key_name.lower() == method_lower
+            ),
+            {},
+        )
+        for key, value in method_defaults.items():
             if key not in values:
                 input_file._set_raw(key, _render_value(key, deepcopy(value)))
     if (

@@ -161,11 +161,12 @@ def test_menu_pao_plot_config_follows_input_outdir(monkeypatch, capsys, tmp_path
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert f"Directory = {(run / 'results').resolve()}" in output
+    assert "Run dir   = ." in output
+    assert f"Outdir    = {(run / 'results').resolve()}" in output
     assert "prefix=workflow, outdir=results" in output
 
 
-def test_menu_pao_plot_keeps_manually_set_result_directory(monkeypatch, capsys, tmp_path):
+def test_menu_pao_plot_keeps_manually_set_outdir(monkeypatch, capsys, tmp_path):
     run = tmp_path / "run"
     run.mkdir()
     config = run / "pao.toml"
@@ -174,14 +175,60 @@ def test_menu_pao_plot_keeps_manually_set_result_directory(monkeypatch, capsys, 
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    responses = iter(["8", "2", "1", "custom", "2", str(config), "q"])
+    responses = iter(["8", "2", "4", "custom", "2", str(config), "q"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
 
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert "Directory = custom" in output
-    assert f"Directory = {(run / 'results').resolve()}" not in output
+    assert "Run dir   = ." in output
+    assert "Outdir    = custom" in output
+    assert f"Outdir    = {(run / 'results').resolve()}" not in output
+
+
+def test_menu_pao_plot_config_outdir_does_not_emit_outdir_flag(monkeypatch, capsys, tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    config = run / "pao.toml"
+    config.write_text(
+        '[control]\nprefix = "workflow"\noutdir = "results"\n[pao]\npao_optics = true\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    responses = iter(["8", "2", "2", str(config), "13"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Run dir   = ." in output
+    assert f"Outdir    = {(run / 'results').resolve()}" in output
+    assert len(calls) == 1
+    assert "--outdir" not in calls[0]
+
+
+def test_menu_pao_plot_manual_outdir_emits_outdir_flag(monkeypatch, capsys, tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    config = run / "pao.toml"
+    config.write_text(
+        '[control]\nprefix = "workflow"\noutdir = "results"\n[pao]\npao_optics = true\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    responses = iter(["8", "2", "2", str(config), "4", "custom", "13"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(responses))
+
+    assert menu.run(lambda argv: calls.append(tuple(argv)) or 0) == 0
+
+    output = capsys.readouterr().out
+    assert "Run dir   = ." in output
+    assert "Outdir    = custom" in output
+    assert len(calls) == 1
+    assert "--outdir" in calls[0]
+    assert calls[0][calls[0].index("--outdir") + 1] == "custom"
 
 
 def test_menu_bands_extract_config_follows_input_outdir(monkeypatch, capsys, tmp_path):
@@ -192,7 +239,8 @@ def test_menu_bands_extract_config_follows_input_outdir(monkeypatch, capsys, tmp
     assert menu.run(lambda argv: 0) == 0
 
     output = capsys.readouterr().out
-    assert f"Directory = {BANDS_RUN.resolve()}" in output
+    assert "Run dir   = ." in output
+    assert f"Outdir    = {BANDS_RUN.resolve()}" in output
 
 
 def test_menu_pao_plot_form_carries_selectors(monkeypatch, capsys):
@@ -730,3 +778,39 @@ def test_pao_plot_y_scale_resets_when_no_optical_kind_remains(tmp_path):
     _sync_result_kinds(draft, "pao", "plot")
     assert draft.yscale == "linear"
     assert draft.linthresh is None
+
+
+def test_sync_prefix_autofills_outdir_without_config(tmp_path):
+    from ares_tools.cli.menu.actions_results import _sync_prefix
+    from ares_tools.cli.menu.engine import MenuContext
+    from ares_tools.cli.menu.state import OtherResultsDraft
+
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "si2.optics.dat").write_text("data", encoding="utf-8")
+    draft = OtherResultsDraft(family="optics", action="plot", directory=str(out))
+    ctx = MenuContext(execute=lambda argv: 0)
+    _sync_prefix(draft, ctx, "Optics plot")
+    assert draft.prefix == "si2"
+    assert draft.outdir == str(out)
+
+
+def test_summary_touched_keys_match_wide_and_fermi_fields(monkeypatch):
+    from ares_tools.cli.menu import formatting
+    from ares_tools.cli.menu.state import BandsExtractDraft, DosExtractDraft
+
+    monkeypatch.setattr(formatting, "_color_enabled", lambda stream: True)
+    token = formatting._ACTIVE_TOUCHED.set({"Wide table output", "Subtract scalar Fermi energy"})
+    try:
+        for draft in (BandsExtractDraft(), DosExtractDraft()):
+            lines = draft.header_lines()
+            assert any("Wide" in line and "\033[32m" in line for line in lines)
+            assert any("Fermi" in line and "\033[32m" in line for line in lines)
+    finally:
+        formatting._ACTIVE_TOUCHED.reset(token)
+
+
+def test_format_number_preserves_float_precision():
+    from ares_tools.cli.menu.actions_nscf import _format_number
+
+    assert _format_number(0.3333333333333333) == "0.3333333333333333"

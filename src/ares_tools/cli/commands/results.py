@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from ares_tools.ares.artifacts import (
+    DataSource,
     resolve_data_source,
     resolve_result_root,
 )
@@ -74,7 +75,9 @@ from ares_tools.results.pao import read_dataset as read_pao_dataset
 from .common import (
     _args_with_output,
     _extract_output_targets,
+    _guard_input_overwrite,
     _multi_kind_output_directory,
+    _plot_style_kwargs,
     _unique_kind_list,
 )
 
@@ -161,11 +164,7 @@ def _handle_bands_extract(args: argparse.Namespace) -> int:
             selected_spins if len(source_spins) > 1 else [],
         )
         for target_spin, _label, output_path in targets:
-            if output_path is not None and output_path == data_path:
-                raise FileIOError(
-                    "refusing to overwrite the selected input artifact",
-                    hint="choose a different --output path",
-                )
+            _guard_input_overwrite(output_path, data_path)
             target_data = filter_bands(data, spin=target_spin) if target_spin is not None else data
             if args.wide:
                 text = render_dataset(
@@ -244,11 +243,7 @@ def _handle_dos_extract(args: argparse.Namespace) -> int:
             target_spins,
         )
         for target_spin, _label, output_path in targets:
-            if output_path is not None and output_path == data_path:
-                raise FileIOError(
-                    "refusing to overwrite the selected input artifact",
-                    hint="choose a different --output path",
-                )
+            _guard_input_overwrite(output_path, data_path)
             if args.format == "dat":
                 spin_arg = "all" if target_spin is None else ("up" if target_spin == 1 else "down")
             else:
@@ -304,11 +299,7 @@ def _handle_bands_plot(args: argparse.Namespace) -> int:
             output_path, _ = resolve_image_path(output_dir / default_name, default_name)
         else:
             output_path, _ = resolve_image_path(args.output, "bands.png")
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         data = read_bands(data_path)
         plot_bands(
             data,
@@ -318,13 +309,12 @@ def _handle_bands_plot(args: argparse.Namespace) -> int:
             energy_min=args.energy_window[0] if args.energy_window else None,
             energy_max=args.energy_window[1] if args.energy_window else None,
             fermi_energy_ha=source.fermi_energy_ha,
+            **_plot_style_kwargs(args),
         )
     return 0
 
 
 def _handle_dos_plot(args: argparse.Namespace) -> int:
-    if args.energy_window is not None and args.energy_unit is None:
-        raise UsageError("--energy-window requires --energy-unit ha|ev")
     if args.energy_unit is not None and args.energy_window is None:
         raise UsageError("--energy-unit requires --energy-window")
     kinds = _unique_kind_list(args.kind, ("total",))
@@ -351,11 +341,7 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
             output_path, _ = resolve_image_path(output_dir / default_name, default_name)
         else:
             output_path, _ = resolve_image_path(args.output, "dos.png")
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         data = read_dos_total(data_path) if kind == "total" else read_dos_projected(data_path)
         energy_min: float | None = None
         energy_max: float | None = None
@@ -371,6 +357,7 @@ def _handle_dos_plot(args: argparse.Namespace) -> int:
             energy_min=energy_min,
             energy_max=energy_max,
             energy_unit=energy_unit,
+            **_plot_style_kwargs(args),
         )
     return 0
 
@@ -386,11 +373,7 @@ def _handle_optics_extract(args: argparse.Namespace) -> int:
     )
     data_path = source.artifact
     output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-    if output_path is not None and output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+    _guard_input_overwrite(output_path, data_path)
     data = read_optics(data_path)
     text = render_dataset(optics_to_dataset(data), args.format)
     if output_path is None:
@@ -411,11 +394,7 @@ def _handle_optics_plot(args: argparse.Namespace) -> int:
     )
     data_path = source.artifact
     output_path, _ = resolve_image_path(args.output, "optics.png")
-    if output_path == data_path.resolve():
-        raise FileIOError(
-            "refusing to overwrite the selected input artifact",
-            hint="choose a different --output path",
-        )
+    _guard_input_overwrite(output_path, data_path)
     plot_optics(
         read_optics(data_path),
         output_path,
@@ -423,6 +402,10 @@ def _handle_optics_plot(args: argparse.Namespace) -> int:
         force=args.force,
         component=args.component,
         part=args.part,
+        yscale=args.yscale,
+        linthresh=args.linthresh,
+        diagonal_only=args.diagonal_only,
+        **_plot_style_kwargs(args),
     )
     return 0
 
@@ -459,15 +442,25 @@ def _pao_kinds(args: argparse.Namespace, allowed: tuple[str, ...]) -> tuple[str,
 def _plot_pao_result(
     args: argparse.Namespace,
     kind: str,
-    data_path: Path,
+    source: DataSource,
     output_path: Path,
 ) -> None:
+    data_path = source.artifact
+    style = _plot_style_kwargs(args)
+    energy_window = getattr(args, "energy_window", None)
+    energy_min = energy_window[0] if energy_window else None
+    energy_max = energy_window[1] if energy_window else None
+    diagonal_only = getattr(args, "diagonal_only", False)
     if kind in {"bands", "bands-eigen"}:
         plot_pao_bands(
             read_bands(data_path),
             output_path,
             show=args.show,
             force=args.force,
+            energy_min=energy_min,
+            energy_max=energy_max,
+            fermi_energy_ha=getattr(source, "fermi_energy_ha", None),
+            **style,
         )
     elif kind == "dos":
         plot_pao_dos(
@@ -475,6 +468,9 @@ def _plot_pao_result(
             output_path,
             show=args.show,
             force=args.force,
+            energy_min=energy_min,
+            energy_max=energy_max,
+            **style,
         )
     elif kind == "eps":
         plot_pao_eps(
@@ -486,6 +482,8 @@ def _plot_pao_result(
             part=args.part,
             yscale=args.yscale,
             linthresh=args.linthresh,
+            diagonal_only=diagonal_only,
+            **style,
         )
     else:
         plot_pao_table(
@@ -498,9 +496,11 @@ def _plot_pao_result(
             part=args.part,
             yscale=args.yscale if kind == "sigma" else "linear",
             linthresh=args.linthresh if kind == "sigma" else None,
+            diagonal_only=diagonal_only if kind == "sigma" else False,
             column=args.column,
             temperature=args.temperature,
             mu=args.mu,
+            **style,
         )
 
 
@@ -536,11 +536,7 @@ def _handle_pao_extract(args: argparse.Namespace) -> int:
         )
         data_path = source.artifact
         output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-        if output_path is not None and output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         text = render_dataset(read_pao_dataset(data_path), args.format)
         if output_path is None:
             sys.stdout.write(text)
@@ -559,17 +555,20 @@ def _handle_pao_extract(args: argparse.Namespace) -> int:
             kinds=(PAO_KIND_ARTIFACTS[kind],),
         )
         data_path = source.artifact
+        if args.file is not None:
+            detected = detect_pao_plot_kind(data_path)
+            if detected != kind:
+                raise InputError(
+                    f"PAO file {data_path} is kind {detected!r}, not requested {kind!r}",
+                    hint="remove --kind or pass a matching PAO result file",
+                )
         if multiple:
             assert output_dir is not None
             prefix = source.prefix or "ares"
             output_path = output_dir / f"{prefix}.arestools.pao_{_kind_slug(kind)}.{args.format}"
         else:
             output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-        if output_path is not None and output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         text = render_dataset(read_pao_dataset(data_path), args.format)
         if output_path is None:
             sys.stdout.write(text)
@@ -606,12 +605,8 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
         _validate_pao_y_scale(args, (kind,))
         default_name = f"pao_{kind.replace('-', '_')}.png"
         output_path, _ = resolve_image_path(args.output, default_name)
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
-        _plot_pao_result(args, kind, data_path, output_path)
+        _guard_input_overwrite(output_path, data_path)
+        _plot_pao_result(args, kind, source, output_path)
         return 0
     multiple = len(kinds) > 1
     output_dir = _multi_kind_output_directory(args.output, action="plot") if multiple else None
@@ -644,12 +639,8 @@ def _handle_pao_plot(args: argparse.Namespace) -> int:
             output_path, _ = resolve_image_path(output_dir / default_name, default_name)
         else:
             output_path, _ = resolve_image_path(args.output, default_name)
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
-        _plot_pao_result(args, kind, data_path, output_path)
+        _guard_input_overwrite(output_path, data_path)
+        _plot_pao_result(args, kind, source, output_path)
     return 0
 
 
@@ -704,6 +695,7 @@ def _plot_parameterized_pao(
         output_path,
         show=args.show,
         force=args.force,
+        **_plot_style_kwargs(args),
     )
     return 0
 
@@ -732,12 +724,14 @@ def _plot_epc_result(
     data_path: Path,
     output_path: Path,
 ) -> None:
+    style = _plot_style_kwargs(args)
     if kind in {"phonon-spectrum", "phonon-spectrum-connected"}:
         plot_phonon_spectrum(
             read_phonon_spectrum(data_path),
             output_path,
             show=args.show,
             force=args.force,
+            **style,
         )
     elif kind in {"phonon-dos", "phonon-dos-projected"}:
         plot_phonon_dos(
@@ -745,6 +739,7 @@ def _plot_epc_result(
             output_path,
             show=args.show,
             force=args.force,
+            **style,
         )
     elif kind == "phonon-thermal":
         plot_phonon_thermal(
@@ -752,6 +747,7 @@ def _plot_epc_result(
             output_path,
             show=args.show,
             force=args.force,
+            **style,
         )
     elif kind == "alpha2f":
         plot_alpha2f(
@@ -759,6 +755,7 @@ def _plot_epc_result(
             output_path,
             show=args.show,
             force=args.force,
+            **style,
         )
     else:
         plot_epc_table(
@@ -767,6 +764,7 @@ def _plot_epc_result(
             output_path,
             show=args.show,
             force=args.force,
+            **style,
         )
 
 
@@ -786,11 +784,7 @@ def _handle_epc_extract(args: argparse.Namespace) -> int:
         )
         data_path = source.artifact
         output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-        if output_path is not None and output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         text = render_dataset(read_epc_dataset(data_path), args.format)
         if output_path is None:
             sys.stdout.write(text)
@@ -807,16 +801,19 @@ def _handle_epc_extract(args: argparse.Namespace) -> int:
             fixed_files=EPC_FIXED_FILES,
         )
         data_path = source.artifact
+        if args.file is not None:
+            detected = detect_epc_kind(data_path)
+            if detected != kind:
+                raise InputError(
+                    f"EPC file {data_path} is kind {detected!r}, not requested {kind!r}",
+                    hint="remove --kind or pass a matching EPC result file",
+                )
         if multiple:
             assert output_dir is not None
             output_path = output_dir / f"epc_{_kind_slug(kind)}.{args.format}"
         else:
             output_path = None if args.output in (None, "-") else Path(args.output).resolve()
-        if output_path is not None and output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         text = render_dataset(read_epc_dataset(data_path), args.format)
         if output_path is None:
             sys.stdout.write(text)
@@ -848,11 +845,7 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             )
         default_name = f"epc_{_kind_slug(kind)}.png"
         output_path, _ = resolve_image_path(args.output, default_name)
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         _plot_epc_result(args, kind, data_path, output_path)
         return 0
     multiple = len(kinds) > 1
@@ -871,10 +864,6 @@ def _handle_epc_plot(args: argparse.Namespace) -> int:
             output_path, _ = resolve_image_path(output_dir / default_name, default_name)
         else:
             output_path, _ = resolve_image_path(args.output, default_name)
-        if output_path == data_path.resolve():
-            raise FileIOError(
-                "refusing to overwrite the selected input artifact",
-                hint="choose a different --output path",
-            )
+        _guard_input_overwrite(output_path, data_path)
         _plot_epc_result(args, kind, data_path, output_path)
     return 0

@@ -15,7 +15,7 @@ from ares_tools.core.errors import (
 from ares_tools.core.schemas import ARES_REPORT_SCHEMA
 
 from . import menu
-from .options import _PAO_PROPERTY_VALUE_KEYS, add_run_location_options  # noqa: F401
+from .options import add_run_location_options  # noqa: F401
 from .parser import register_subcommands
 
 

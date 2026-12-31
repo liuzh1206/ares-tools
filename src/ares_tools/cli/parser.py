@@ -58,6 +58,7 @@ from .options import (
     _add_pao_projection_arguments,
     _add_pao_property_arguments,
     _add_pao_uv_arguments,
+    add_plot_style_options,
     add_run_location_options,
 )
 
@@ -209,6 +210,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="display the figure when a display backend is available",
     )
+    add_plot_style_options(bands_plot_parser)
     bands_plot_parser.set_defaults(handler=_handle_bands_plot)
 
     dos_parser = subparsers.add_parser(
@@ -326,6 +328,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="display the figure when a display backend is available",
     )
+    add_plot_style_options(dos_plot_parser)
     dos_plot_parser.set_defaults(handler=_handle_dos_plot)
 
     optics_parser = subparsers.add_parser(
@@ -395,6 +398,24 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="real part, imaginary part, or both (default: both)",
     )
     optics_plot_parser.add_argument(
+        "--yscale",
+        choices=("linear", "log", "symlog"),
+        default="linear",
+        help="y-axis scale for optics panels (default: linear)",
+    )
+    optics_plot_parser.add_argument(
+        "--linthresh",
+        type=float,
+        default=None,
+        metavar="VALUE",
+        help="linear half-width for the symlog y scale (default: 0.1)",
+    )
+    optics_plot_parser.add_argument(
+        "--diagonal-only",
+        action="store_true",
+        help="plot only diagonal xx/yy/zz components when --component all",
+    )
+    optics_plot_parser.add_argument(
         "-o",
         "--output",
         default=None,
@@ -411,6 +432,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="display the figure when a display backend is available",
     )
+    add_plot_style_options(optics_plot_parser)
     optics_plot_parser.set_defaults(handler=_handle_optics_plot)
 
     epc_parser = subparsers.add_parser(
@@ -526,6 +548,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="display the figure when a display backend is available",
     )
+    add_plot_style_options(epc_plot_parser)
     epc_plot_parser.set_defaults(handler=_handle_epc_plot)
 
     epc_input_parser = epc_subparsers.add_parser(
@@ -1110,6 +1133,22 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="real/imag part for eps/sigma results (default: both)",
     )
     pao_plot_parser.add_argument(
+        "--diagonal-only",
+        action="store_true",
+        help="plot only diagonal xx/yy/zz components when --component all",
+    )
+    pao_plot_parser.add_argument(
+        "--energy-window",
+        nargs=2,
+        type=float,
+        metavar=("MIN", "MAX"),
+        default=None,
+        help=(
+            "inclusive visible energy window in eV for PAO bands/dos; "
+            "relative to E_F when available for bands"
+        ),
+    )
+    pao_plot_parser.add_argument(
         "--yscale",
         choices=("linear", "log", "symlog"),
         default="linear",
@@ -1175,6 +1214,7 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="display the figure when a display backend is available",
     )
+    add_plot_style_options(pao_plot_parser)
     pao_plot_parser.set_defaults(handler=_handle_pao_plot)
 
     structure_parser = subparsers.add_parser(

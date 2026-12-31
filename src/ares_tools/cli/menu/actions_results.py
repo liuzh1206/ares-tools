@@ -34,6 +34,7 @@ from .state import (
     BandsPlotDraft,
     DosExtractDraft,
     DosPlotDraft,
+    InspectDraft,
     OtherResultsDraft,
     _format_kind_selection,
     _parse_kind_selection,
@@ -57,25 +58,46 @@ def _sync_prefix(
     )
     draft.prefix = prefix
     draft.prefix_ambiguous = bool(candidates)
+    if (
+        draft.config or (Path(draft.directory).resolve() / "ares.toml").is_file()
+    ) and "Outdir override (optional)" not in touched:
+        draft.outdir = None
+    elif (
+        prefix
+        and not candidates
+        and draft.config is None
+        and not (Path(draft.directory).resolve() / "ares.toml").is_file()
+        and "Outdir override (optional)" not in touched
+    ):
+        draft.outdir = draft.directory
 
 
-def _adopt_config_outdir(
-    draft: BandsExtractDraft | BandsPlotDraft | DosExtractDraft | DosPlotDraft | OtherResultsDraft,
-    ctx: MenuContext,
-    run_label: str,
-    *,
-    directory_label: str,
+def _sync_config_outdir(
+    draft: (
+        InspectDraft
+        | BandsExtractDraft
+        | BandsPlotDraft
+        | DosExtractDraft
+        | DosPlotDraft
+        | OtherResultsDraft
+    ),
 ) -> None:
-    """Follow a selected ARES/PAO input's outdir unless the directory was edited."""
+    """Read the selected input's outdir into the summary without overwriting Run dir."""
 
-    touched = ctx.field_touched.setdefault(run_label, set())
-    if directory_label in touched or not draft.config:
+    config_path = (
+        Path(draft.config).resolve()
+        if draft.config
+        else (Path(draft.directory).resolve() / "ares.toml")
+    )
+    if not config_path.is_file():
+        draft.config_outdir = None
         return
     try:
-        state = load_input_state(draft.config)
+        state = load_input_state(config_path)
     except AresToolsError:
+        draft.config_outdir = None
         return
-    draft.directory = str(state.outdir_path)
+    draft.config_outdir = str(state.outdir_path)
 
 
 _RESULT_FAMILY_LABELS = {
@@ -243,11 +265,18 @@ def _input_kind_error(
 def _action_inspect(ctx: MenuContext) -> None:
     draft = ctx.inspect
 
+    def sync() -> None:
+        _sync_config_outdir(draft)
+
+    sync()
+
     def edit_directory(_: MenuContext) -> None:
         draft.directory = _ask_text("Run directory (ARES output folder)", default=draft.directory)
+        sync()
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
+        sync()
 
     def edit_prefix(_: MenuContext) -> None:
         draft.prefix = _ask_clearable("Prefix override (optional)", draft.prefix)
@@ -281,6 +310,7 @@ def _action_bands_extract(ctx: MenuContext) -> None:
 
     def sync() -> None:
         _sync_prefix(draft, ctx, run_label)
+        _sync_config_outdir(draft)
         _sync_result_kinds(draft, "bands", "extract")
 
     sync()
@@ -291,12 +321,6 @@ def _action_bands_extract(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
-        _adopt_config_outdir(
-            draft,
-            ctx,
-            run_label,
-            directory_label="Run directory (ARES output folder)",
-        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -306,7 +330,10 @@ def _action_bands_extract(ctx: MenuContext) -> None:
             sync()
 
     def edit_outdir(_: MenuContext) -> None:
+        previous = draft.outdir
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if draft.outdir != previous:
+            ctx.field_touched.setdefault(run_label, set()).add("Outdir override (optional)")
         sync()
 
     def edit_file(_: MenuContext) -> None:
@@ -403,6 +430,7 @@ def _action_bands_plot(ctx: MenuContext) -> None:
 
     def sync() -> None:
         _sync_prefix(draft, ctx, run_label)
+        _sync_config_outdir(draft)
         _sync_result_kinds(draft, "bands", "plot")
 
     sync()
@@ -413,12 +441,6 @@ def _action_bands_plot(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
-        _adopt_config_outdir(
-            draft,
-            ctx,
-            run_label,
-            directory_label="Run directory (ARES output folder)",
-        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -428,7 +450,10 @@ def _action_bands_plot(ctx: MenuContext) -> None:
             sync()
 
     def edit_outdir(_: MenuContext) -> None:
+        previous = draft.outdir
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if draft.outdir != previous:
+            ctx.field_touched.setdefault(run_label, set()).add("Outdir override (optional)")
         sync()
 
     def edit_file(_: MenuContext) -> None:
@@ -505,6 +530,7 @@ def _action_dos_extract(ctx: MenuContext) -> None:
 
     def sync() -> None:
         _sync_prefix(draft, ctx, run_label)
+        _sync_config_outdir(draft)
         _sync_result_kinds(draft, "dos", "extract")
 
     sync()
@@ -515,12 +541,6 @@ def _action_dos_extract(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
-        _adopt_config_outdir(
-            draft,
-            ctx,
-            run_label,
-            directory_label="Run directory (ARES output folder)",
-        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -530,7 +550,10 @@ def _action_dos_extract(ctx: MenuContext) -> None:
             sync()
 
     def edit_outdir(_: MenuContext) -> None:
+        previous = draft.outdir
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if draft.outdir != previous:
+            ctx.field_touched.setdefault(run_label, set()).add("Outdir override (optional)")
         sync()
 
     def edit_file(_: MenuContext) -> None:
@@ -633,6 +656,7 @@ def _action_dos_plot(ctx: MenuContext) -> None:
 
     def sync() -> None:
         _sync_prefix(draft, ctx, run_label)
+        _sync_config_outdir(draft)
         _sync_result_kinds(draft, "dos", "plot")
 
     sync()
@@ -643,12 +667,6 @@ def _action_dos_plot(ctx: MenuContext) -> None:
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable("Config file (optional; default ares.toml)", draft.config)
-        _adopt_config_outdir(
-            draft,
-            ctx,
-            run_label,
-            directory_label="Run directory (ARES output folder)",
-        )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -658,7 +676,10 @@ def _action_dos_plot(ctx: MenuContext) -> None:
             sync()
 
     def edit_outdir(_: MenuContext) -> None:
+        previous = draft.outdir
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if draft.outdir != previous:
+            ctx.field_touched.setdefault(run_label, set()).add("Outdir override (optional)")
         sync()
 
     def edit_file(_: MenuContext) -> None:
@@ -759,23 +780,17 @@ def _action_other_results(
     def sync() -> None:
         if sync_prefix:
             _sync_prefix(draft, ctx, run_label)
+            _sync_config_outdir(draft)
         _sync_result_kinds(draft, draft.family, draft.action)
 
     sync()
 
     def edit_directory(_: MenuContext) -> None:
-        draft.directory = _ask_text("Result directory", default=draft.directory)
+        draft.directory = _ask_text("Run directory", default=draft.directory)
         sync()
 
     def edit_config(_: MenuContext) -> None:
         draft.config = _ask_clearable(config_label, draft.config)
-        if sync_prefix:
-            _adopt_config_outdir(
-                draft,
-                ctx,
-                run_label,
-                directory_label="Result directory",
-            )
         sync()
 
     def edit_prefix(_: MenuContext) -> None:
@@ -785,7 +800,10 @@ def _action_other_results(
             _sync_prefix(draft, ctx, run_label)
 
     def edit_outdir(_: MenuContext) -> None:
+        previous = draft.outdir
         draft.outdir = _ask_clearable("Outdir override (optional)", draft.outdir)
+        if draft.outdir != previous:
+            ctx.field_touched.setdefault(run_label, set()).add("Outdir override (optional)")
         sync()
 
     def edit_file(_: MenuContext) -> None:
@@ -916,7 +934,7 @@ def _action_other_results(
 
     def fields() -> tuple[_FormField, ...]:
         items: list[_FormField] = [
-            _FormField("Result directory", edit_directory),
+            _FormField("Run directory", edit_directory),
         ]
         if sync_prefix:
             items.extend(

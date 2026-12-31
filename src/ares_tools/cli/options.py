@@ -11,7 +11,33 @@ from ares_tools.ares.config import (
     PAO_BASIS_OPTIONS,
     PAO_SHIFT_OPTIONS,
 )
-from ares_tools.ares.pao import PAO_PROPERTY_FLAGS
+from ares_tools.ares.pao import PAO_JDOS_SMEARTYPES, PAO_PROPERTY_FLAGS
+
+
+def add_plot_style_options(parser: argparse.ArgumentParser) -> None:
+    """Add shared figure style options to a plot subcommand."""
+
+    parser.add_argument(
+        "--figsize",
+        nargs=2,
+        type=float,
+        metavar=("WIDTH", "HEIGHT"),
+        default=None,
+        help="override figure size in inches (default: per-plot size)",
+    )
+    parser.add_argument(
+        "--dpi",
+        type=int,
+        default=300,
+        metavar="DPI",
+        help="output image resolution in DPI (default: 300)",
+    )
+    parser.add_argument(
+        "--title",
+        default=None,
+        metavar="TEXT",
+        help="optional figure title",
+    )
 
 
 def add_run_location_options(parser: argparse.ArgumentParser) -> None:
@@ -146,7 +172,7 @@ def _add_pao_property_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--pao-optics-degauss-ev", type=float, default=None)
     parser.add_argument(
         "--pao-jdos-smeartype",
-        choices=("gauss", "lorentz"),
+        choices=PAO_JDOS_SMEARTYPES,
         default=None,
     )
     parser.add_argument("--pao-temperature-k", type=float, default=None)

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ares_tools.ares import vocabulary
-from ares_tools.ares.pao import PAO_PROPERTY_DEFAULTS
+from ares_tools.ares.pao import PAO_JDOS_SMEARTYPES, PAO_PROPERTY_DEFAULTS
 
 from .validators import (
     _doping_values,
@@ -198,7 +198,7 @@ _PAO_PROPERTY_PARAMETERS: tuple[_PaoPropertyParameter, ...] = (
         "optics",
         "choice",
         "JDOS smearing kernel" + _default_suffix("pao_jdos_smeartype"),
-        choices=("gauss", "lorentz"),
+        choices=PAO_JDOS_SMEARTYPES,
     ),
     _pao_spec(
         "pao_transport_t",

@@ -418,7 +418,7 @@ def _yaml_rows(
                 raise ArtifactError(f"{source}: temperatures[{index}] missing {', '.join(missing)}")
             rows.append(tuple(record[field] for field in fields))
         columns = tuple(ColumnSpec(name, _unit_for_column(name, units)) for name in fields)
-        return columns, tuple(rows)
+        return columns, _validate_finite_rows(tuple(rows), source)
     if artifact == "elph_total_lambda":
         fermi = _records(document, "fermi_dos", source)
         entries = _records(document, "entries", source)
@@ -432,12 +432,18 @@ def _yaml_rows(
         if not keys:
             raise ArtifactError(f"{source}: elph_total_lambda lists have no common key")
         merged: dict[tuple[object, ...], dict[str, object]] = {}
-        for record in fermi:
+        for index, record in enumerate(fermi):
+            missing = [k for k in keys if k not in record]
+            if missing:
+                raise ArtifactError(f"{source}: fermi_dos[{index}] missing {', '.join(missing)}")
             key = tuple(record[k] for k in keys)
             if key in merged:
                 raise ArtifactError(f"{source}: duplicate elph_total_lambda key {key}")
             merged[key] = dict(record)
-        for record in entries:
+        for index, record in enumerate(entries):
+            missing = [k for k in keys if k not in record]
+            if missing:
+                raise ArtifactError(f"{source}: entries[{index}] missing {', '.join(missing)}")
             key = tuple(record[k] for k in keys)
             if key not in merged:
                 raise ArtifactError(f"{source}: unmatched elph_total_lambda key {key}")
@@ -452,7 +458,15 @@ def _yaml_rows(
                 *[name for name in entries[0] if name not in keys],
             ]
         )
-        rows = tuple(tuple(record[name] for name in names) for record in merged.values())
+        rows_list: list[tuple[object, ...]] = []
+        for record in merged.values():
+            missing = [name for name in names if name not in record]
+            if missing:
+                raise ArtifactError(
+                    f"{source}: elph_total_lambda record missing {', '.join(missing)}"
+                )
+            rows_list.append(tuple(record[name] for name in names))
+        rows = _validate_finite_rows(tuple(rows_list), source)
         columns = tuple(ColumnSpec(name, _unit_for_column(name, units)) for name in names)
         return columns, rows
     if "entries" in document:
@@ -472,6 +486,17 @@ def _yaml_rows(
     return _records_to_table((scalars,), units, source)
 
 
+def _validate_finite_rows(
+    rows: tuple[tuple[object, ...], ...],
+    source: Path,
+) -> tuple[tuple[object, ...], ...]:
+    for row in rows:
+        for value in row:
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ArtifactError(f"{source}: non-finite numeric value {value!r} in EPC result")
+    return rows
+
+
 def _records_to_table(
     records: Sequence[Mapping[str, object]],
     units: object,
@@ -484,7 +509,10 @@ def _records_to_table(
         for name in record:
             if name not in names:
                 names.append(name)
-    rows = tuple(tuple(record.get(name) for name in names) for record in records)
+    rows = _validate_finite_rows(
+        tuple(tuple(record.get(name) for name in names) for record in records),
+        source,
+    )
     columns = tuple(ColumnSpec(name, _unit_for_column(name, units)) for name in names)
     return columns, rows
 

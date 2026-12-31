@@ -449,3 +449,72 @@ def test_detect_data_prefix_reports_multiple_prefixes(tmp_path):
         None,
         ("alpha", "beta"),
     )
+
+
+def test_inspect_classifies_report_pao_artifacts(tmp_path):
+    run = _write_run(
+        tmp_path,
+        report=_report(
+            calculation="pao",
+            artifacts=["ares.pao.dos.dat", "ares.pao.bands.eigen.dat"],
+        ),
+        extra_files=("ares.pao.dos.dat", "ares.pao.bands.eigen.dat"),
+    )
+
+    context = inspect_run(run)
+    kinds = [artifact.kind for artifact in context.artifacts if artifact.path.suffix == ".dat"]
+    assert "pao_dos" in kinds
+    assert "pao_eigen" in kinds
+
+
+def test_resolve_result_root_merges_pao_snapshot(tmp_path):
+    from ares_tools.ares.artifacts import resolve_result_root
+
+    run = tmp_path / "run"
+    run.mkdir()
+    cfg = run / "ares.toml"
+    cfg.write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "."\n',
+        encoding="utf-8",
+    )
+    (run / "si.input.toml").write_text(
+        '[control]\ncalculation = "pao"\nprefix = "si"\noutdir = "."\n'
+        '[pao]\npao_conductivity = true\npao_conductivity_components = ["xx"]\n',
+        encoding="utf-8",
+    )
+    root = resolve_result_root(run, config=cfg)
+    assert root.document is not None
+    pao = root.document["pao"]
+    assert pao["pao_conductivity"] is True
+    assert pao["pao_conductivity_components"] == ["xx"]
+
+
+def test_resolve_data_source_explicit_file_uses_file_location_for_report(tmp_path):
+    from ares_tools.ares.artifacts import resolve_data_source
+
+    other = tmp_path / "other"
+    other.mkdir()
+    bands_file = other / "other.bands.dat"
+    bands_file.write_text("data", encoding="utf-8")
+    (other / "other.json").write_text(
+        json.dumps(
+            _report(
+                calculation="bands",
+                summary={"converged": True, "fermi_energy_ha": -0.25},
+            )
+        ),
+        encoding="utf-8",
+    )
+    cfg = tmp_path / "ares.toml"
+    cfg.write_text('[control]\nprefix = "local"\noutdir = "."\n', encoding="utf-8")
+
+    source = resolve_data_source(
+        tmp_path,
+        config=cfg,
+        file=bands_file,
+        kinds=("bands",),
+    )
+    assert source.prefix == "other"
+    assert source.outdir == other.resolve()
+    assert source.report == (other / "other.json").resolve()
+    assert source.fermi_energy_ha == pytest.approx(-0.25)

@@ -173,3 +173,7 @@ def test_epc_plot_each_result_kind(tmp_path, kind, filename):
         == 0
     )
     _assert_png(output)
+
+
+def test_epc_extract_file_kind_mismatch_is_input_error():
+    assert main(["epc", "extract", "--file", str(ALPHA2F), "--kind", "total-lambda"]) == 3

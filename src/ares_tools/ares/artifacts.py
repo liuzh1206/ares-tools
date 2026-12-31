@@ -86,16 +86,10 @@ ArtifactKind = Literal[
 ]
 
 _REPORT_STATUSES = frozenset({"running", "completed", "failed", "stopped"})
-_SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = (
+_NON_RESULT_SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = (
     (".input.toml", "input_snapshot"),
     (".pao.json", "pao_model"),
     (".pao.log", "pao_log"),
-    (".bands.proj.dat", "bands_projection"),
-    (".eigen.dat", "eigen"),
-    (".bands.dat", "bands"),
-    (".dos.dat", "dos"),
-    (".pdos.dat", "pdos"),
-    (".optics.dat", "optics"),
     (".steps", "steps"),
     (".log", "log"),
 )
@@ -132,6 +126,17 @@ _KIND_SUFFIXES: dict[ArtifactKind, str] = {
     "pao_hall_ac": ".pao.hall.ac.dat",
     "pao_polarization": ".pao.polarization.dat",
 }
+
+_SUFFIX_KINDS: tuple[tuple[str, ArtifactKind], ...] = tuple(
+    sorted(
+        [
+            *_NON_RESULT_SUFFIX_KINDS,
+            *((suffix, kind) for kind, suffix in _KIND_SUFFIXES.items()),
+        ],
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+)
 
 _PREFIX_SUFFIXES = tuple(
     sorted(
@@ -221,7 +226,10 @@ def resolve_result_root(
     prefix_value: str | None = None
     outdir_path: Path | None = None
     if config_exists:
-        document = load_config(config_path)
+        from ares_tools.ares.input_state import effective_input_document, load_input_state
+
+        state = load_input_state(config_path)
+        document = effective_input_document(state)
         control = document.get(_CONTROL, {})
         if not isinstance(control, Mapping):
             raise InputError(
@@ -410,7 +418,10 @@ def resolve_data_source(
     prefix_value: str | None = None
     outdir_path: Path | None = None
     if config_exists:
-        document = load_config(config_path)
+        from ares_tools.ares.input_state import effective_input_document, load_input_state
+
+        state = load_input_state(config_path)
+        document = effective_input_document(state)
         control = document.get(_CONTROL, {})
         if not isinstance(control, Mapping):
             raise InputError(
@@ -444,17 +455,23 @@ def resolve_data_source(
                 f"data artifact not found: {artifact}",
                 hint="check the explicit --file path",
             )
-        if prefix_value is None:
-            prefix_value = _prefix_from_artifact_name(artifact)
-        if outdir_path is None:
-            outdir_path = artifact.parent
-        report_path = (outdir_path / f"{prefix_value}.json").resolve()
-        _artifacts, fermi = _optional_report(report_path, base)
+        file_prefix = (
+            _nonempty_override("prefix", prefix)
+            if prefix is not None
+            else _prefix_from_artifact_name(artifact)
+        )
+        file_outdir = (
+            _resolve_relative(_nonempty_override("outdir", outdir), base)
+            if outdir is not None
+            else artifact.parent
+        )
+        report_path = (file_outdir / f"{file_prefix}.json").resolve()
+        _artifacts, fermi = _optional_report(report_path, file_outdir)
         return DataSource(
             directory=directory_path,
             config=config_path if config_exists else None,
-            prefix=prefix_value,
-            outdir=outdir_path,
+            prefix=file_prefix,
+            outdir=file_outdir,
             report=report_path if report_path.is_file() else None,
             fermi_energy_ha=fermi,
             artifact=artifact,

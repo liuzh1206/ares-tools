@@ -6,6 +6,7 @@ import io
 import math
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,72 @@ _IMAGE_FORMATS = {
 _SCIENTIFIC_FONT = "DejaVu Serif"
 _Y_SCALES = ("linear", "log", "symlog")
 _DEFAULT_SYMLOG_LINTHRESH = 0.1
+
+SCIENTIFIC_PALETTE = (
+    "#1F4E79",
+    "#C84B31",
+    "#2A9D8F",
+    "#D99B26",
+    "#6C4F9E",
+    "#2D6A4F",
+    "#B56576",
+    "#4A5568",
+    "#3B82A6",
+    "#E07A5F",
+)
+BAND_SPIN1_COLOR = "#1A1A1A"
+BAND_SPIN2_COLOR = "#C83E37"
+OPTICS_REAL_COLOR = "#1F5A96"
+OPTICS_IMAG_COLOR = "#D1493E"
+FERMI_LINE_COLOR = "#4A5568"
+GUIDE_LINE_COLOR = "#CBD5E1"
+ZERO_LINE_COLOR = "#94A3B8"
+SPINE_COLOR = "#222222"
+
+
+def apply_palette(axis: Any) -> None:
+    """Set the shared scientific color cycle on one axes without touching rcParams."""
+
+    axis.set_prop_cycle(color=list(SCIENTIFIC_PALETTE))
+
+
+def format_high_symmetry_label(label: str) -> str:
+    """Render Gamma/G high-symmetry labels with math formatting."""
+
+    parts = [
+        r"$\Gamma$" if part.strip().lower() in {"g", "gamma"} else part.strip()
+        for part in label.split("|")
+    ]
+    return "|".join(parts)
+
+
+def select_colormap(values: Sequence[float]) -> tuple[str, float | None, float | None]:
+    """Return a balanced colormap and limits for signed or non-negative values."""
+
+    finite = [float(value) for value in values if math.isfinite(float(value))]
+    if not finite:
+        return "viridis", None, None
+    low = min(finite)
+    high = max(finite)
+    if low < 0.0 < high:
+        bound = max(abs(low), abs(high))
+        return "RdBu_r", -bound, bound
+    return "viridis", None, None
+
+
+def style_colorbar(colorbar: Any) -> None:
+    """Apply consistent typography and outline styling to a colorbar."""
+
+    colorbar.outline.set_linewidth(0.8)
+    colorbar.outline.set_edgecolor(SPINE_COLOR)
+    colorbar.ax.tick_params(
+        direction="in",
+        width=0.8,
+        length=3.5,
+        labelsize=9.0,
+        color=SPINE_COLOR,
+        labelcolor=SPINE_COLOR,
+    )
 
 
 def resolve_image_path(
@@ -166,6 +233,29 @@ def apply_scientific_style(figure: Any, *, y_tick_marks: bool = True) -> None:
 
     figure.set_facecolor("white")
     for axis in figure.axes:
+        is_3d = getattr(axis, "name", "") == "3d"
+        if is_3d:
+            axis.tick_params(axis="both", which="major", labelsize=9.5, colors=SPINE_COLOR)
+            for label_axis in (axis.xaxis, axis.yaxis, axis.zaxis):
+                label_axis.label.set_fontfamily(_SCIENTIFIC_FONT)
+                label_axis.label.set_fontsize(11)
+                label_axis.label.set_color(SPINE_COLOR)
+                for tick in label_axis.get_major_ticks():
+                    tick.label1.set_fontfamily(_SCIENTIFIC_FONT)
+                    tick.label1.set_fontsize(9.5)
+                    tick.label1.set_color(SPINE_COLOR)
+                    tick.label2.set_fontfamily(_SCIENTIFIC_FONT)
+                    tick.label2.set_fontsize(9.5)
+                    tick.label2.set_color(SPINE_COLOR)
+            axis.title.set_fontfamily(_SCIENTIFIC_FONT)
+            axis.title.set_fontsize(10.5)
+            legend = axis.get_legend()
+            if legend is not None:
+                legend.set_frame_on(False)
+                for text in legend.get_texts():
+                    text.set_fontfamily(_SCIENTIFIC_FONT)
+                legend.get_title().set_fontfamily(_SCIENTIFIC_FONT)
+            continue
         axis.grid(False, which="both")
         axis.tick_params(
             axis="both",
@@ -173,18 +263,21 @@ def apply_scientific_style(figure: Any, *, y_tick_marks: bool = True) -> None:
             direction="in",
             top=True,
             right=True,
-            length=4.0,
-            width=0.8,
-            labelsize=9,
-            pad=3,
+            length=4.5,
+            width=0.9,
+            labelsize=9.5,
+            pad=4,
+            color=SPINE_COLOR,
+            labelcolor=SPINE_COLOR,
         )
         axis.tick_params(
             axis="y",
             which="minor",
             direction="in",
             right=True,
-            length=2.0,
-            width=0.6,
+            length=2.4,
+            width=0.65,
+            color=SPINE_COLOR,
         )
         if axis.get_yscale() == "linear":
             axis.yaxis.set_minor_locator(AutoMinorLocator())
@@ -196,25 +289,26 @@ def apply_scientific_style(figure: Any, *, y_tick_marks: bool = True) -> None:
                 which="minor",
                 direction="in",
                 top=True,
-                length=2.0,
-                width=0.6,
+                length=2.4,
+                width=0.65,
+                color=SPINE_COLOR,
             )
             if axis.get_xscale() == "linear":
                 axis.xaxis.set_minor_locator(AutoMinorLocator())
         else:
             axis.xaxis.set_minor_locator(NullLocator())
         for spine in axis.spines.values():
-            spine.set_linewidth(0.8)
-            spine.set_color("black")
+            spine.set_linewidth(1.0)
+            spine.set_color(SPINE_COLOR)
         axis.xaxis.label.set_fontfamily(_SCIENTIFIC_FONT)
-        axis.xaxis.label.set_fontsize(10)
+        axis.xaxis.label.set_fontsize(11)
         axis.yaxis.label.set_fontfamily(_SCIENTIFIC_FONT)
-        axis.yaxis.label.set_fontsize(10)
+        axis.yaxis.label.set_fontsize(11)
         axis.title.set_fontfamily(_SCIENTIFIC_FONT)
-        axis.title.set_fontsize(10)
+        axis.title.set_fontsize(10.5)
         for label in [*axis.get_xticklabels(), *axis.get_yticklabels()]:
             label.set_fontfamily(_SCIENTIFIC_FONT)
-            label.set_fontsize(9)
+            label.set_fontsize(9.5)
         legend = axis.get_legend()
         if legend is not None:
             legend.set_frame_on(False)
@@ -242,13 +336,42 @@ def finalize_figure(
     show: bool,
     force: bool,
     y_tick_marks: bool = True,
+    figsize: tuple[float, float] | None = None,
+    dpi: int = 300,
+    title: str | None = None,
 ) -> Path:
     """Save a figure atomically, optionally show it, and close it."""
 
+    import matplotlib
+
+    if dpi <= 0:
+        raise InputError("dpi must be a positive integer")
+    if figsize is not None:
+        if (
+            not isinstance(figsize, (list, tuple))
+            or len(figsize) != 2
+            or any(not math.isfinite(float(v)) or float(v) <= 0 for v in figsize)
+        ):
+            raise InputError("figsize must be two positive finite numbers (width height)")
     try:
-        apply_scientific_style(figure, y_tick_marks=y_tick_marks)
-        buffer = io.BytesIO()
-        figure.savefig(buffer, format=image_format, dpi=300, bbox_inches="tight")
+        if figsize is not None:
+            figure.set_size_inches(float(figsize[0]), float(figsize[1]))
+        if title:
+            visible_axes = [axis for axis in figure.axes if axis.get_visible()]
+            if len(visible_axes) == 1:
+                visible_axes[0].set_title(title)
+            else:
+                figure.suptitle(title, fontsize=11.5)
+        with matplotlib.rc_context({"mathtext.fontset": "stix"}):
+            apply_scientific_style(figure, y_tick_marks=y_tick_marks)
+            buffer = io.BytesIO()
+            figure.savefig(
+                buffer,
+                format=image_format,
+                dpi=dpi,
+                bbox_inches="tight",
+                pad_inches=0.06,
+            )
         write_bytes(output, buffer.getvalue(), force=force)
         if show and display_available():
             pyplot.show()
